@@ -32,11 +32,11 @@ godot --headless --script tests/steady_sim.gd   # 末法 4000 年稳态实测
 
 # 实验室侧（C# 秒级；本机 dotnet 不在 PATH，用绝对路径 /usr/local/share/dotnet/dotnet）
 D=/usr/local/share/dotnet/dotnet
-$D test QiCycle/QiCycle.slnx                                # 85 项：单元（聚合行为/时序/性质）+ 模拟（稳态/贫瘠/扫局/A-B）
-$D run --project QiCycle/src/QiCycle.Console                # 阶梯五标准局（坊市入局 · 20 万息）
-$D run --project QiCycle/src/QiCycle.Console -- --sweep 32  # 32 种子扫局
-$D run --project QiCycle/src/QiCycle.Console -- --no-wanderer  # 市无客局（钱沉钱箱对照）
-$D run --project QiCycle/src/QiCycle.Console -- --ab        # 浅采 vs 贪婪 A/B（v9 病根复现现场）
+$D test QiCycle/QiCycle.csproj                            # 85 项：单元（聚合行为/时序/性质）+ 模拟（稳态/贫瘠/扫局/A-B）
+$D run --project QiCycle                                   # 阶梯五标准局（坊市入局 · 20 万息）
+$D run --project QiCycle -- --sweep 32                     # 32 种子扫局
+$D run --project QiCycle -- --no-wanderer                  # 市无客局（钱沉钱箱对照）
+$D run --project QiCycle -- --ab                           # 浅采 vs 贪婪 A/B（v9 病根复现现场）
 ```
 
 游戏侧 v11 实测（2026-12-20）：98 项 + 经济 3/3 全绿、末法 4000 年稳态收敛。

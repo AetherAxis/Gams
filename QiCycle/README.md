@@ -20,23 +20,22 @@
 ## 运行
 
 ```bash
-# 本机 dotnet 不在 PATH，用绝对路径：
+# 本机 dotnet 不在 PATH，用绝对路径（单工程：run 跑实验室，test 跑测试套件）：
 D=/usr/local/share/dotnet/dotnet
 
-$D test QiCycle/QiCycle.slnx                                # 85 项测试（单元 + 模拟，约 3 分钟）
-$D run --project QiCycle/src/QiCycle.Console                # 阶梯五标准局（青禾村 · 坊市入局 · 20 万息）
-$D run --project QiCycle/src/QiCycle.Console -- --sweep 32  # 32 种子扫局（20 万息/局）
-$D run --project QiCycle/src/QiCycle.Console -- --no-wanderer          # 市无客局（钱沉钱箱对照）
-$D run --project QiCycle/src/QiCycle.Console -- --stage stones --ticks 200000   # 阶梯四（万物无市）
-$D run --project QiCycle/src/QiCycle.Console -- --stage realms --ticks 200000   # 阶梯三（纯灵田经济）
-$D run --project QiCycle/src/QiCycle.Console -- --stage mortals --ticks 200000   # 阶梯二（无境界之局）
-$D run --project QiCycle/src/QiCycle.Console -- --stage carriers --ticks 100000  # 阶梯一（无人之局）
-$D run --project QiCycle/src/QiCycle.Console -- --ab        # 浅采 vs 贪婪 A/B 对照（同种子、同阶梯）
-$D run --project QiCycle/src/QiCycle.Console -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒与活口）
+$D test QiCycle/QiCycle.csproj                # 85 项测试（单元 + 模拟，约 3 分钟）
+$D run --project QiCycle                      # 阶梯五标准局（青禾村 · 坊市入局 · 20 万息）
+$D run --project QiCycle -- --sweep 32        # 32 种子扫局（20 万息/局）
+$D run --project QiCycle -- --no-wanderer               # 市无客局（钱沉钱箱对照）
+$D run --project QiCycle -- --stage stones --ticks 200000   # 阶梯四（万物无市）
+$D run --project QiCycle -- --stage realms --ticks 200000   # 阶梯三（纯灵田经济）
+$D run --project QiCycle -- --stage mortals --ticks 200000  # 阶梯二（无境界之局）
+$D run --project QiCycle -- --stage carriers --ticks 100000 # 阶梯一（无人之局）
+$D run --project QiCycle -- --ab              # 浅采 vs 贪婪 A/B 对照（同种子、同阶梯）
+$D run --project QiCycle -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒与活口）
 ```
 
 退出码 0 = 全过。同种子同局完全可复现（splitmix64 + 整数账，无浮点累加漂移）。
-**注意**：`dotnet test` 不会重建 Console 工程——改了 Console 源码先 `dotnet build QiCycle.slnx`。
 
 ## 阶梯五实测（2026-12-21 · 青禾村 · 盘 10 万缕 · 坊市入局）
 
@@ -79,7 +78,7 @@ $D run --project QiCycle/src/QiCycle.Console -- --total 6000 --no-steady  # 贫�
 | 浮点账，守恒误差 ~2.8e-7 | **整数缕账 + 定点余数累加器**（吐纳/采集/突破攒够一缕才入账），误差恒为 0 |
 | 无领域事件 | 生发/枯亡/薅死/出没/猎杀/挥镐/碎石/觉醒/坐化/突破成/败/封顶/转世——领域陈述事实，应用决定播报 |
 | 无单元测试，只有端到端 PASS | xUnit 70 项：剧本骰逐息断言时序 + 性质断言 + 多种子稳态 + 贫瘠局 + A/B |
-| 单项目三层文件夹 | 四工程分层：Domain（零依赖）/ Application（用例）/ Console / Tests |
+| 单项目三层文件夹 | 仍是单工程（EconLab 式布局），但分层是文件夹与命名空间纪律 + internal 封装 + 测试守护；整数账与聚合不变式才是真骨架 |
 
 统一语言即代码：`Qi`（灵气·缕）、`GenesisWallet`（创世钱包）、`SpiritHerb`（灵药）、
 `SpiritBeast`（妖兽）、`StoneMine`（灵石矿）、`Cultivator`（修士）、`Wanderer`（游方修士）、`Market`（坊市）、
