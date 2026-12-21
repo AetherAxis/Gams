@@ -61,6 +61,23 @@ const TITHE_RATE := 0.10          # 保护钱——高阶修士的地盘上收�
 # 税是修士搞出来的东西，收税的是人（坐镇修士本人，税入其腰包），不是天地，也不是集市
 # 上级无人镇得住场子（无坐镇者）则无人来收，税断（权力真空）；蕴藏采尽涌停，税随涌停
 # （省略处诸村诸镇同理，唯不入此账——账本只录呈现的这一个村、这一个镇；市之九百三十五万，便是那省略处亿万年上贡的沉淀）
+# ---------- 河对岸坑田（玩家产业·鱼稻共生——《修仙录·河对岸篇：泉眼坑田》） ----------
+# 数值与实验室 QiCycle·FishRiceField 同源镜像（同一套规格的两份实现，改一处须两处同改）：
+# 泉眼是环境灵气的隐藏导管（坑田总进项 20/息——约当半条村灵脉，诚实的生态成本）；
+# 灵稻与宝鱼分食泉眼（稻 16/息 / 鱼 4/息）；鱼粪在田则稻株蕴灵上限翻倍
+# （低品 800 → 中品 1600——「稻谷低品升中品」的账上实义：每株真的更饱，不是价格魔法）；
+# 季末鱼吃三成穗（稻→鱼易主，一缕不灭）；秋收稻全割、鱼捞大留小（留种 40 续季——带籽是种子不是存货）；
+# 灵牛吸灵即转灵粪，改土山上旱地（旱地产物留白——设计待定项）。收割入「坑田粮仓」，
+# 玩家回村自取（灵气不出本区——货物不出村，人回来背）。一切走 draw 流水，恒等式自动涵盖。
+const PADDY_SPRING := 20.0        # 泉眼涌灵（灵气/息——坑田总进项）
+const PADDY_RICE_SHARE := 0.8     # 稻份额（余者为鱼；无鱼之季泉眼全给稻，低品上限）
+const PADDY_RICE_CAP_LOW := 800.0     # 低品稻株蕴灵上限（无鱼粪之田）
+const PADDY_RICE_CAP_FERTILE := 1600.0  # 中品稻株蕴灵上限（鱼粪肥田——恰为低品两倍）
+const PADDY_FISH_CAP := 1200.0    # 鱼群蕴灵上限（饱和不食）
+const PADDY_SEASON := 100.0       # 一季之长（息；季满吃穗·秋收·留种）
+const PADDY_FISH_BITE := 0.3      # 季末吃穗份额（三成）
+const PADDY_FISH_SEED := 40.0     # 留种鱼苗（缕——季末鱼群留此续田，可持续收成）
+const PADDY_COW_RATE := 2.0       # 灵牛吐纳（灵气/息——经牛转灵粪，改土山上旱地）
 # ---------- 村民性情（12 人各一套台词：join入村/harvest采药/advance精进/realmup破境/cap封顶/die坐化） ----------
 const PERSONAS: Array = [
 	{
@@ -214,6 +231,8 @@ var plants: Array = []  # 灵植（活账户：{qi, age}）
 var beasts: Array = []  # 妖兽（活账户：{qi, age}）
 var _plant_timer := 8.0
 var _beast_timer := 60.0
+# 河对岸坑田（玩家产业活账户；{} = 未开垦）：{active, fish, rice_qi, fish_qi, time, seasons, cow, dry_qi, store, harvest_total}
+var paddy := {}
 
 # 统计（不参与账目，仅观测）
 var deaths := 0
@@ -308,6 +327,7 @@ func reset(p_env: float, p_e_max: float, p_vein: float, p_pop: int, p_reserve: f
 	beasts.clear()
 	_plant_timer = 8.0
 	_beast_timer = 60.0
+	paddy = {}  # 河对岸荒地未开垦（玩家推进「河对岸」六回后方可激活）
 	# 天地初开：矿中已有露头的天然灵石（环境→矿藏，走账；此后矿脉按 MINE_INTERVAL 再凝）
 	# （市无矿——郡治之地矿脉早绝，城里灵石全靠商路自下运来）
 	if has_mine:
@@ -408,6 +428,7 @@ func holdings() -> float:
 		s += float(b["qi"])
 	for n in npcs:
 		s += float(n["qi"]) + float(n["invested"])
+	s += paddy_holdings()  # 河对岸坑田（玩家产业——守恒账自动涵盖）
 	return s
 
 
@@ -560,6 +581,84 @@ func total_plant_qi() -> float:
 	for p in plants:
 		s += float(p["qi"])
 	return s
+
+
+# ================== 河对岸坑田（玩家产业·鱼稻共生） ==================
+
+## 坑田演化一息（零随机——速率全确定，账只走 draw/note_transfer）：
+##   ① 灵稻吐纳（泉眼经水系入稻；鱼粪在田 → 中品上限）；
+##   ② 宝鱼吐纳（泉眼分流直入鱼身——带籽宝鱼开局为零，全凭潭中自吸长大）；
+##   ③ 灵牛吐纳（牛是过手管道：吸多少先改土多少——灵粪即旱地改土的沉淀）；
+##   ④ 季满结算：鱼吃三成穗（稻→鱼易主）→ 秋收（稻全割、鱼捞大留小，入坑田粮仓）→
+##       留种鱼苗在潭续季，稻籽无蕴灵、来春从零再吸。
+## 收割所得入坑田粮仓（计入本区持有），玩家回村取粮（paddy_take_store）——灵气不出本区。
+func paddy_step(delta: float) -> float:
+	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
+		return 0.0
+	var has_fish := bool(paddy.get("fish", false))
+	# ① 灵稻吐纳（泉眼分流·稻：鱼粪在田则中品上限——低品升中品的账上实义）
+	var cap: float = PADDY_RICE_CAP_FERTILE if has_fish else PADDY_RICE_CAP_LOW
+	var rice_rate: float = PADDY_SPRING * (PADDY_RICE_SHARE if has_fish else 1.0)
+	var give_rice: float = minf(minf(rice_rate * delta, cap - float(paddy["rice_qi"])), env)
+	if give_rice > 0.0:
+		draw(give_rice, "泉眼·灵稻")
+		paddy["rice_qi"] = float(paddy["rice_qi"]) + give_rice
+	# ② 宝鱼吐纳（泉眼分流·鱼）
+	if has_fish:
+		var give_fish: float = minf(minf((PADDY_SPRING - rice_rate) * delta, PADDY_FISH_CAP - float(paddy["fish_qi"])), env)
+		if give_fish > 0.0:
+			draw(give_fish, "泉眼·宝鱼")
+			paddy["fish_qi"] = float(paddy["fish_qi"]) + give_fish
+	# ③ 灵牛吐纳（吸即转灵粪——改土山上旱地，产物留白）
+	if bool(paddy.get("cow", false)):
+		var give_cow: float = minf(PADDY_COW_RATE * delta, env)
+		if give_cow > 0.0:
+			draw(give_cow, "泉眼·灵牛")
+			paddy["dry_qi"] = float(paddy.get("dry_qi", 0.0)) + give_cow
+			note_transfer("灵牛", "旱地改土", give_cow)
+	# ④ 季满结算：吃穗 → 秋收 → 留种 → 来春重播
+	paddy["time"] = float(paddy.get("time", 0.0)) + delta
+	if float(paddy["time"]) >= PADDY_SEASON:
+		paddy["time"] = float(paddy["time"]) - PADDY_SEASON
+		paddy["seasons"] = int(paddy.get("seasons", 0)) + 1
+		if has_fish:
+			# 鱼吃穗：三成稻穗入鱼腹（载体间易主——灵气一缕不灭，只挪了地方）
+			var bite: float = minf(float(paddy["rice_qi"]) * PADDY_FISH_BITE, PADDY_FISH_CAP - float(paddy["fish_qi"]))
+			if bite > 0.0:
+				paddy["rice_qi"] = float(paddy["rice_qi"]) - bite
+				paddy["fish_qi"] = float(paddy["fish_qi"]) + bite
+				note_transfer("灵稻", "宝鱼", bite)
+		# 秋收：稻全割、鱼捞大留小——两笔易主入坑田粮仓（玩家回村自取）
+		var gained: float = float(paddy["rice_qi"])
+		paddy["rice_qi"] = 0.0
+		if has_fish and float(paddy["fish_qi"]) > PADDY_FISH_SEED:
+			gained += float(paddy["fish_qi"]) - PADDY_FISH_SEED
+			paddy["fish_qi"] = PADDY_FISH_SEED
+		if gained > 0.0:
+			paddy["store"] = float(paddy.get("store", 0.0)) + gained
+			paddy["harvest_total"] = float(paddy.get("harvest_total", 0.0)) + gained
+			note_transfer("坑田秋收", "坑田粮仓", gained)
+			return gained
+	return 0.0
+
+
+## 玩家回村取粮：坑田粮仓 → 玩家（村账内易主——灵气不出本区，人回来背）
+func paddy_take_store() -> float:
+	if paddy is Dictionary:
+		var s: float = float(paddy.get("store", 0.0))
+		if s > 0.0:
+			paddy["store"] = 0.0
+			note_transfer("坑田粮仓", "玩家", s)
+		return s
+	return 0.0
+
+
+## 坑田持有（灵稻 + 宝鱼 + 旱地改土沉淀 + 待取粮仓——恒等式自动涵盖）
+func paddy_holdings() -> float:
+	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
+		return 0.0
+	return float(paddy.get("rice_qi", 0.0)) + float(paddy.get("fish_qi", 0.0)) \
+		+ float(paddy.get("dry_qi", 0.0)) + float(paddy.get("store", 0.0))
 
 
 # ================== 坊市（实物货币 · 平价易货） ==================
@@ -972,6 +1071,7 @@ func to_dict() -> Dictionary:
 		"emigrated": emigrated, "immigrants": immigrants,
 		"tithed": tithed, "tithed_in": tithed_in,
 		"caravan": _caravan_timer,
+		"paddy": paddy.duplicate(),
 	}
 
 
@@ -1018,6 +1118,8 @@ func from_dict(d: Dictionary) -> void:
 	tithed = maxf(float(d.get("tithed", 0.0)), 0.0)
 	tithed_in = maxf(float(d.get("tithed_in", 0.0)), 0.0)
 	_caravan_timer = maxf(float(d.get("caravan", 30.0)), 0.0)
+	# v10 河对岸坑田（旧档无此字段 = 荒地未开垦）
+	paddy = d.get("paddy", {}) if typeof(d.get("paddy", {})) == TYPE_DICTIONARY else {}
 	# 旧档无蕴藏字段：按默认蕴藏扣除已涌部分补齐
 	reserve = maxf(float(d.get("reserve", maxf(DEFAULT_RESERVE - produced, 0.0))), 0.0)
 	depleted = bool(d.get("depleted", false)) or reserve <= 0.0

@@ -301,6 +301,14 @@ theme_override_colors/font_color = Color(0.541, 0.796, 0.604, 1)
 theme_override_font_sizes/font_size = 16
 text = "生灵  灵植 0 株（蕴灵 0）· 妖兽 0 头"
 
+[node name="PaddyLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.541, 0.796, 0.604, 1)
+theme_override_font_sizes/font_size = 16
+text = "河对岸 · 坑田"
+
 [node name="WindowLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -464,6 +472,21 @@ theme_override_styles/hover = SubResource("btn_hover")
 theme_override_styles/pressed = SubResource("btn_pressed")
 theme_override_styles/disabled = SubResource("btn_disabled")
 text = "服回气丹 ×1"
+
+[node name="RiverButton" type="Button" parent="Margin/RootVBox/QiSection/ButtonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(150, 48)
+theme_override_colors/font_color = Color(0.541, 0.796, 0.604, 1)
+theme_override_colors/font_hover_color = Color(0.639, 0.875, 0.651, 1)
+theme_override_colors/font_pressed_color = Color(0.42, 0.659, 0.475, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "河对岸·分地"
 
 [node name="HintLabel" type="Label" parent="Margin/RootVBox/QiSection"]
 layout_mode = 2

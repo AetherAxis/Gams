@@ -345,6 +345,13 @@ var dig_cd := 0.0           # 挖矿冷却
 var realm_tries: Array = [0, 0, 0, 0, 0, 0, 0]
 var realm_lock_age := 0.0   # 下次可尝试大境界突破的年龄（冷却）
 
+# v10 河对岸（玩家产业·六回故事链）：0 未分地 → 1 已分地 → 2 开荒见泉 → 3 引水成田
+#   → 4 带籽宝鱼入潭（鱼稻共生运转）→ 5 灵牛入栏（旱地改土，产物留白）
+# 数值与机制见 region.gd 坑田段（实验室 QiCycle·FishRiceField 同源镜像）；
+# 转世保留产业（田是身外之物，却传得下去——与灵石同理）
+var river_stage := 0
+var river_timer := 0.0   # 开荒耗时（第二回：整了小半年方见泉眼）
+
 # ---------- UI 引用 ----------
 @onready var realm_label: Label = %RealmLabel
 @onready var age_label: Label = %AgeLabel
@@ -390,6 +397,8 @@ var realm_lock_age := 0.0   # 下次可尝试大境界突破的年龄（冷却�
 @onready var area_label: Label = %AreaLabel
 @onready var area_btns: Array = [%AreaButton0, %AreaButton1, %AreaButton2]
 @onready var market_close_btn: Button = %MarketCloseButton
+@onready var river_btn: Button = %RiverButton
+@onready var paddy_label: Label = %PaddyLabel
 
 
 ## 当前所在区域的账本（村/镇/市三方天地，玩家操作只作用于脚下这片地）
@@ -422,6 +431,7 @@ func _ready() -> void:
 	pill_btn.pressed.connect(_on_pill)
 	adventure_btn.pressed.connect(_on_adventure)
 	mine_btn.pressed.connect(_on_dig)
+	river_btn.pressed.connect(_on_river)
 	overlay_btn.pressed.connect(_on_rebirth)
 	market_btn.pressed.connect(_open_market)
 	market_close_btn.pressed.connect(_close_market)
@@ -488,6 +498,23 @@ func _process(delta: float) -> void:
 	# 只有脚下这片地的动静入日志（他乡之事，闭关不闻）
 	for i in regions.size():
 		regions[i].step(delta, Callable(self, "_village_log") if i == area_idx else Callable(), stone_count if i == area_idx else 0)
+	# 河对岸坑田演化（玩家产业——人在他乡，鱼照吃稻照长；收割入坑田粮仓待取）
+	var paddy_gain: float = regions[0].paddy_step(delta)
+	if paddy_gain > 0.0:
+		_log("【秋收】河对岸坑田又熟一季：稻谷与宝鱼合计 %s 灵气入了坑田粮仓，回村自取。" % fmt(paddy_gain), GOLD)
+	# 玩家回村自动取粮（灵气不出本区——货物不出村，人回来背）
+	if area_idx == 0:
+		var store: float = reg().paddy_take_store()
+		if store > 0.0:
+			qi += store
+			_log("你自坑田粮仓取回秋收：%s 灵气（稻香鱼肥，一年的活计没白费）。" % fmt(store), TEAL)
+	# 开荒耗时（第二回：整了小半年，锄头磕空方见泉眼）
+	if river_stage == 1 and river_timer > 0.0:
+		river_timer = maxf(river_timer - delta, 0.0)
+		if river_timer == 0.0:
+			river_stage = 2
+			_log("【第二回·开荒见泉】整到洼地那日，锄头磕在石上，「咚」的一声空响——撬开石板，一股清灵之气涌上来：泉眼！那片「略显有用」的湿地，原来是一眼灵泉渗出来的。水从岩缝里冒，四季不涸，荒地一夜变活地。", GOLD)
+			_save_game()
 
 	# 玩家采集：从灵植被上割取（铁律：修士不直接引天地灵气）
 	var need := qi_needed()
@@ -718,6 +745,50 @@ func _on_dig() -> void:
 		got, reg().mine_stock, int(reg().STONE_QI),
 	], GOLD)
 	_refresh_all()
+
+
+# ================== 河对岸（玩家产业·六回故事链） ==================
+
+## 河对岸六回：分地 → 开荒见泉 → 引水成田 → 带籽宝鱼 → 鱼稻共生（自动运转）→ 山上灵牛。
+## 每回推进只走确定账（买鱼 3 枚灵石或渔翁白送——零随机），坑田机制与守恒账见 region.gd。
+func _on_river() -> void:
+	if not alive or ascended or event_active or market_active:
+		return
+	match river_stage:
+		0:
+			river_stage = 1
+			_log("【第一回·分地】村长领你过河，指着密林边上一块巴掌大的荒地：「就这块。荆棘遍地、杂树丛生、石砾散布，能捡的早被人捡走了。就河边一小片湿地，勉强略显有用。爱要不要。」对岸望不见人家——密林遮挡，连村口炊烟都看不见。你搭了间小茅屋，住下了。", GOLD)
+		1:
+			if river_timer > 0.0:
+				return
+			river_timer = 60.0
+			_log("你清荆棘、伐杂树、捡石砾，一锄一锄整地——这荒地，得整上些时日。", DIM)
+		2:
+			river_stage = 3
+			regions[0].paddy = {
+				"active": true, "fish": false, "rice_qi": 0.0, "fish_qi": 0.0,
+				"time": 0.0, "seasons": 0, "cow": false, "dry_qi": 0.0,
+				"store": 0.0, "harvest_total": 0.0,
+			}
+			_log("【第三回·引水成田】依泉凿潭，引沟灌田。潭边留瀑口，沟不封死；三块坑田的田埂各留缺口，浅水覆田，沟、潭、田连成一片。村人笑你：「田埂开缺口，不怕跑水？」你不答。泉眼涌灵 %s 灵气/息——自此坑田自立一账，稻熟自入粮仓，回村自取。" % fmt(regions[0].PADDY_SPRING), GOLD)
+		3:
+			river_stage = 4
+			regions[0].paddy["fish"] = true
+			if stone_count >= 3:
+				stone_count -= 3
+				regions[0].stones_to_market(3)
+				_log("【第四回·机缘·带籽宝鱼】赶集那日，渔翁担里剩最后一条鱼，鱼腹滚圆——带籽的宝鱼。渔翁不识货，你以三枚灵石换得。携鱼归潭，次年开春，潭里鱼苗成群。", GOLD)
+			else:
+				_log("【第四回·机缘·带籽宝鱼】赶集那日，渔翁担里剩最后一条鱼，鱼腹滚圆——带籽的宝鱼。你囊中灵石不足，渔翁见你日日巡田护水、心诚志坚，摆摆手白送了你。携鱼归潭，次年开春，潭里鱼苗成群。", GOLD)
+			_log("鱼粪肥田，稻株蕴灵上限翻倍（低品升中品）；宝鱼见穗就跃，季末吃去三成——灵气一缕不灭，全在鱼身。鱼稻共生，自此运转。", TEAL)
+		4:
+			river_stage = 5
+			regions[0].paddy["cow"] = true
+			_log("【第六回·机缘·山上灵牛】坑田成了秘密基地——密林遮挡，对岸不可见，无人知道你怎么发的家。你盯上后山：高山密林、妖兽出没，山腰一片石砾旱地。旱地无水，泉眼引不上山。山里却有灵牛——险中求得，牛拉灵粪，一车车驮上山坡，改土旱地。山的篇章，开了。", GOLD)
+		5:
+			_log("山上旱地改土中（灵粪沉淀 %s 灵气）——旱地种什么，且看来年。" % fmt(float(regions[0].paddy.get("dry_qi", 0.0))), DIM)
+	_refresh_all()
+	_save_game()
 
 
 # ================== 历练奇遇 ==================
@@ -1056,6 +1127,8 @@ func new_run(fresh_world := true) -> void:
 	if fresh_world:
 		_reset_world()
 		stone_count = 0  # 全新开局，身无分文
+		river_stage = 0  # 河对岸荒地未开垦（转世则保留产业——田是身外之物，却传得下去）
+		river_timer = 0.0
 	_reset_player()
 	if fresh_world:
 		log_rich.clear()
@@ -1209,6 +1282,8 @@ func _save_game() -> void:
 		"realm_lock": realm_lock_age,
 		"area": area_idx,
 		"unlock": area_unlocked.duplicate(),
+		"river": river_stage,
+		"river_timer": river_timer,
 		"regions": regions.map(func(r): return r.to_dict()),
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -1263,6 +1338,8 @@ func _load_game() -> bool:
 		var ul: Array = data.get("unlock", [true, false, false])
 		for i in mini(area_unlocked.size(), ul.size()):
 			area_unlocked[i] = bool(ul[i])
+		river_stage = clampi(int(data.get("river", 0)), 0, 5)  # v10 河对岸（旧档=0：荒地未开垦）
+		river_timer = maxf(float(data.get("river_timer", 0.0)), 0.0)
 		_apply_v9_structure(int(data.get("version", 0)))
 	elif data.has("region"):
 		# v7- 旧档迁移：天地重划，旧界整体并入云都（大数不变，总账不损）
@@ -1282,7 +1359,13 @@ func _load_game() -> bool:
 		while t < away:
 			for r in regions:
 				r.step(minf(60.0, away - t), Callable(), stone_count if r == reg() else 0)
+			regions[0].paddy_step(minf(60.0, away - t))  # 河对岸坑田照常运转（鱼照吃稻照长）
 			t += 60.0
+		if area_idx == 0:
+			var store: float = reg().paddy_take_store()  # 归来恰在村中：坑田粮仓一并取回
+			if store > 0.0:
+				qi += store
+				_log("洞府闭关 %d 分钟，坑田秋收 %s 灵气入了粮仓，一并取回。" % [roundi(away / 60.0), fmt(store)], TEAL)
 		var want: float = minf(reg().total_plant_qi() * OFFLINE_RATIO, qi_needed() - qi)
 		var got: float = reg().drain_plants(want)
 		if got > 0.0:
@@ -1416,6 +1499,36 @@ func _refresh_all() -> void:
 	market_btn.text = "坊市" if reg().market_open else "坊市（未开张）"
 	mine_btn.disabled = not alive or ascended or event_active or market_active or dig_cd > 0.0
 	mine_btn.text = "挖灵石" if dig_cd <= 0.0 else "矿镐冷却 %d 息" % ceilf(dig_cd)
+	_refresh_river()
+
+
+## 河对岸：按钮随回目换文案；坑田状态行（第三回起显示——泉眼·稻·鱼·粮仓·旱地）
+func _refresh_river() -> void:
+	match river_stage:
+		0: river_btn.text = "河对岸·分地"
+		1: river_btn.text = "开荒中 %d 息" % ceilf(river_timer) if river_timer > 0.0 else "开荒河对岸"
+		2: river_btn.text = "引水成田"
+		3: river_btn.text = "赶集·带籽宝鱼"
+		4: river_btn.text = "上山寻灵牛"
+		5: river_btn.text = "旱地改土中"
+	river_btn.disabled = not alive or ascended or event_active or market_active \
+		or (river_stage == 1 and river_timer > 0.0)
+	if river_stage < 3 or not (regions[0].paddy is Dictionary):
+		paddy_label.visible = false
+		return
+	var p: Dictionary = regions[0].paddy
+	var has_fish := bool(p.get("fish", false))
+	var grade := "中品" if has_fish else "低品"
+	var txt := "河对岸 · 坑田  灵稻 %s（%s）· 宝鱼 %s · 待取粮仓 %s" % [
+		fmt(float(p.get("rice_qi", 0.0))), grade,
+		fmt(float(p.get("fish_qi", 0.0))), fmt(float(p.get("store", 0.0))),
+	]
+	if has_fish:
+		txt += " · 第 %d 季（鱼粪在田，稻株上限翻倍）" % int(p.get("seasons", 0))
+	if bool(p.get("cow", false)):
+		txt += "\n山上 · 灵牛在栏 · 旱地改土 %s（种什么，且看来年）" % fmt(float(p.get("dry_qi", 0.0)))
+	paddy_label.text = txt
+	paddy_label.visible = true
 	pill_btn.disabled = not alive or ascended or event_active or pill_cd > 0.0 or pill_count <= 0
 	if pill_count <= 0:
 		pill_btn.text = "回气丹（无）"
@@ -1908,8 +2021,56 @@ func _run_self_test() -> void:
 	checks.append(t_reg.npcs.size() == int(AREAS[1]["pop"]) + AREAS[1]["elders"].size())  # 山外点将：修仙早成气候
 	checks.append(absf(c_reg.fixed_supply_error(0.0, 0.0, 0)) < 0.01)  # 老祖修为如实入账（自环境划转，黑账必被抓住）
 
-	# 3) 坐化：修为归还天地（灵气走地脉取，账目诚实）
+	# 2.9) 河对岸坑田（鱼稻共生·玩家产业）：六回链路与守恒账——数值与实验室 QiCycle·FishRiceField 同源镜像
 	new_run()
+	river_stage = 3
+	regions[0].paddy = {
+		"active": true, "fish": false, "rice_qi": 0.0, "fish_qi": 0.0,
+		"time": 0.0, "seasons": 0, "cow": false, "dry_qi": 0.0,
+		"store": 0.0, "harvest_total": 0.0,
+	}
+	var paddy_env0: float = regions[0].env
+	for i in 100:
+		regions[0].paddy_step(1.0)  # 无鱼之季：泉眼全给稻，吸满低品上限 800
+	checks.append(absf(float(regions[0].paddy["store"]) - 800.0) < 1.0)   # 一季恰收 800（低品之顶）
+	checks.append(absf(regions[0].env - (paddy_env0 - 800.0)) < 1.0)          # 泉眼自环境抽取——诚实的生态成本
+	checks.append(absf(fixed_supply_error_all(0.0, 0.0, 0)) < 0.01)       # 收割入坑田粮仓，恒等式自动涵盖
+	# 带籽宝鱼入潭：鱼粪在田 → 稻株上限翻倍（中品 1600）；季末吃穗三成（稻→鱼易主，一缕不灭）
+	river_stage = 4
+	regions[0].paddy["fish"] = true
+	for i in 100:
+		regions[0].paddy_step(1.0)
+	var two_seasons: float = float(regions[0].paddy["store"])
+	checks.append(absf(two_seasons - 2760.0) < 2.0)                      # 无鱼季 800 + 带鱼季 1960（稻 1120 + 鱼 840）
+	checks.append(absf(float(regions[0].paddy["fish_qi"]) - 40.0) < 0.01)  # 留种鱼苗在潭续季（带籽是种子不是存货）
+	checks.append(absf(fixed_supply_error_all(0.0, 0.0, 0)) < 0.01)
+	# 翻倍：带鱼季 1960 vs 无鱼季 800——鱼稻共生收益翻倍（底是泉眼进项 2000/季 vs 800/季，一缕不虚增）
+	checks.append((two_seasons - 800.0) / 800.0 >= 2.0)
+	# 回村取粮：坑田粮仓 → 玩家（村账内易主——灵气不出本区，人回来背）
+	var got_store: float = regions[0].paddy_take_store()
+	qi += got_store
+	checks.append(absf(got_store - 2760.0) < 2.0)
+	checks.append(float(regions[0].paddy.get("store", 0.0)) == 0.0)
+	checks.append(absf(fixed_supply_error_all(qi, 0.0, 0)) < 0.01)
+	# 灵牛入栏：牛吸灵即转灵粪改土山上旱地（产物留白——改土沉淀只进不出，账仍平）
+	river_stage = 5
+	regions[0].paddy["cow"] = true
+	for i in 100:
+		regions[0].paddy_step(1.0)
+	checks.append(absf(float(regions[0].paddy["dry_qi"]) - 200.0) < 0.01)  # 2/息 × 100 息，尽数沉淀改土
+	checks.append(absf(float(regions[0].paddy["fish_qi"]) - 40.0) < 0.01)  # 下一季照常留种（可持续收成）
+	checks.append(absf(fixed_supply_error_all(qi, 0.0, 0)) < 0.01)
+	# 存档往返（坑田态 + 回目）；转世保留产业（田传得下去）
+	_save_game()
+	river_stage = 0
+	regions[0].paddy = {}
+	checks.append(_load_game())
+	checks.append(river_stage == 5 and bool(regions[0].paddy.get("cow", false)))
+	checks.append(absf(float(regions[0].paddy.get("dry_qi", 0.0)) - 200.0) < 0.01)
+	_reset_player()
+	checks.append(river_stage == 5)  # 转世不清产业——河对岸的田还在
+
+	# 3) 坐化：修为归还天地（灵气走地脉取，账目诚实）	new_run()
 	qi += reg().draw(100.0, "玩家")
 	invested += reg().draw(50.0, "玩家")
 	var env2 := reg().env
