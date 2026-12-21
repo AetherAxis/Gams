@@ -1,0 +1,854 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://game.gd" id="1_game"]
+
+[sub_resource type="Gradient" id="bg_grad"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.106, 0.122, 0.161, 1, 0.149, 0.173, 0.235, 1)
+
+[sub_resource type="GradientTexture2D" id="bg_tex"]
+gradient = SubResource("bg_grad")
+width = 64
+height = 256
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="moon_grad"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.96, 0.84, 0.5, 1, 0.93, 0.78, 0.12, 1, 0.93, 0.78, 0)
+
+[sub_resource type="GradientTexture2D" id="moon_tex"]
+gradient = SubResource("moon_grad")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StyleBoxFlat" id="panel_style"]
+bg_color = Color(0.184, 0.204, 0.259, 0.88)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="qi_fill"]
+bg_color = Color(0.298, 0.761, 0.71, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="qi_bg"]
+bg_color = Color(0.125, 0.141, 0.192, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="btn_normal"]
+bg_color = Color(0.176, 0.2, 0.255, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.627, 0.537, 0.337, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="btn_hover"]
+bg_color = Color(0.231, 0.259, 0.322, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.663, 0.42, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="btn_pressed"]
+bg_color = Color(0.137, 0.157, 0.216, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.627, 0.537, 0.337, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="btn_disabled"]
+bg_color = Color(0.149, 0.169, 0.216, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.271, 0.286, 0.322, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_game")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch_mode = 0
+texture = SubResource("bg_tex")
+
+[node name="MoonGlow" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.62
+anchor_top = 0.0
+anchor_right = 0.99
+anchor_bottom = 0.42
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch_mode = 0
+texture = SubResource("moon_tex")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="RootVBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleRow" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/RootVBox/TitleRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_font_sizes/font_size = 34
+text = "修 仙 录"
+
+[node name="TitleSpacer" type="Control" parent="Margin/RootVBox/TitleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TagLabel" type="Label" parent="Margin/RootVBox/TitleRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.651, 0.702, 1)
+text = "放置 · 修仙 · 采集纪元"
+
+[node name="AreaRow" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AreaLabel" type="Label" parent="Margin/RootVBox/AreaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+theme_override_font_sizes/font_size = 16
+text = "所在  青禾村"
+
+[node name="AreaButton0" type="Button" parent="Margin/RootVBox/AreaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(96, 34)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.788, 0.804, 0.839, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "青禾村"
+
+[node name="AreaButton1" type="Button" parent="Margin/RootVBox/AreaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(96, 34)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.788, 0.804, 0.839, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "？？？"
+
+[node name="AreaButton2" type="Button" parent="Margin/RootVBox/AreaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(96, 34)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.788, 0.804, 0.839, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "？？？"
+
+[node name="ContentRow" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="StatsPanel" type="PanelContainer" parent="Margin/RootVBox/ContentRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(390, 0)
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="StatsMargin" type="MarginContainer" parent="Margin/RootVBox/ContentRow/StatsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="StatsVBox" type="VBoxContainer" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 13
+
+[node name="RealmLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_font_sizes/font_size = 26
+text = "境界  炼气期 · 一层"
+
+[node name="AgeLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.867, 0.894, 1)
+text = "寿元  16 / 80 岁"
+
+[node name="RootLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.867, 0.894, 1)
+text = "灵根  平庸灵根（×1.0）"
+
+[node name="GongfaLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.867, 0.894, 1)
+text = "功法  《吐纳诀》（×1.0）"
+
+[node name="RateLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+text = "吐纳  10 灵气 / 息"
+
+[node name="BuffLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.749, 0.796, 0.871, 1)
+text = "状态  平心静气"
+
+[node name="VeinLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+text = "地脉  灵气 90%（浓郁）· 同修 6 人"
+
+[node name="ReserveLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.604, 0.631, 0.682, 1)
+theme_override_font_sizes/font_size = 16
+text = "蕴藏  1000.0万（采尽即末法）"
+
+[node name="StoneLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.733, 0.608, 1)
+text = "身家  0 灵石"
+
+[node name="WildLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.541, 0.796, 0.604, 1)
+theme_override_font_sizes/font_size = 16
+text = "生灵  灵植 0 株（蕴灵 0）· 妖兽 0 头"
+
+[node name="WindowLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.851, 0.792, 0.635, 1)
+text = "契机  稳步精进"
+
+[node name="StatsSpacer" type="Control" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="QuoteLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.604, 0.631, 0.682, 1)
+theme_override_font_sizes/font_size = 14
+text = "「大道五十，天衍四九，人遁其一。」"
+
+[node name="LogPanel" type="PanelContainer" parent="Margin/RootVBox/ContentRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="LogMargin" type="MarginContainer" parent="Margin/RootVBox/ContentRow/LogPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="LogRich" type="RichTextLabel" parent="Margin/RootVBox/ContentRow/LogPanel/LogMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.851, 0.871, 0.902, 1)
+bbcode_enabled = true
+scroll_following = true
+fit_content = false
+
+[node name="QiSection" type="VBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="QiRow" type="HBoxContainer" parent="Margin/RootVBox/QiSection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="QiLabel" type="Label" parent="Margin/RootVBox/QiSection/QiRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 0)
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+text = "灵气"
+
+[node name="QiBar" type="ProgressBar" parent="Margin/RootVBox/QiSection/QiRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 30)
+theme_override_styles/fill = SubResource("qi_fill")
+theme_override_styles/background = SubResource("qi_bg")
+max_value = 160.0
+value = 0.0
+show_percentage = false
+
+[node name="QiText" type="Label" parent="Margin/RootVBox/QiSection/QiRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(180, 0)
+theme_override_colors/font_color = Color(0.839, 0.867, 0.894, 1)
+horizontal_alignment = 2
+text = "0 / 160"
+
+[node name="ButtonRow" type="HBoxContainer" parent="Margin/RootVBox/QiSection"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MeditateButton" type="Button" parent="Margin/RootVBox/QiSection/ButtonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(172, 48)
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.729, 0.471, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "采药炼化"
+
+[node name="BreakButton" type="Button" parent="Margin/RootVBox/QiSection/ButtonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(228, 48)
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.729, 0.471, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "尝试突破 · 92%"
+
+[node name="AdventureButton" type="Button" parent="Margin/RootVBox/QiSection/ButtonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(172, 48)
+theme_override_colors/font_color = Color(0.78, 0.855, 0.553, 1)
+theme_override_colors/font_hover_color = Color(0.878, 0.933, 0.71, 1)
+theme_override_colors/font_pressed_color = Color(0.682, 0.761, 0.467, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "外出历练"
+
+[node name="MineButton" type="Button" parent="Margin/RootVBox/QiSection/ButtonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(118, 48)
+theme_override_colors/font_color = Color(0.788, 0.804, 0.871, 1)
+theme_override_colors/font_hover_color = Color(0.886, 0.9, 0.957, 1)
+theme_override_colors/font_pressed_color = Color(0.71, 0.725, 0.792, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "挖灵石"
+
+[node name="MarketButton" type="Button" parent="Margin/RootVBox/QiSection/ButtonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(118, 48)
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.729, 0.471, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "坊 市"
+
+[node name="PillButton" type="Button" parent="Margin/RootVBox/QiSection/ButtonRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(180, 48)
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+theme_override_colors/font_hover_color = Color(0.573, 0.894, 0.843, 1)
+theme_override_colors/font_pressed_color = Color(0.369, 0.741, 0.678, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "服回气丹 ×1"
+
+[node name="HintLabel" type="Label" parent="Margin/RootVBox/QiSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.604, 0.631, 0.682, 1)
+theme_override_font_sizes/font_size = 14
+text = "灵气藏于灵植妖兽，采集方得修炼之资；大境界突破讲究火候窗口，一生机会有限；坐化与飞升皆反哺天地。"
+
+[node name="EventRoot" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="EventDim" type="ColorRect" parent="EventRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="EventCenter" type="CenterContainer" parent="EventRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="EventPanel" type="PanelContainer" parent="EventRoot/EventCenter"]
+layout_mode = 2
+custom_minimum_size = Vector2(600, 0)
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="EventMargin" type="MarginContainer" parent="EventRoot/EventCenter/EventPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 26
+
+[node name="EventVBox" type="VBoxContainer" parent="EventRoot/EventCenter/EventPanel/EventMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EventTitle" type="Label" parent="EventRoot/EventCenter/EventPanel/EventMargin/EventVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+text = "奇遇"
+
+[node name="EventText" type="Label" parent="EventRoot/EventCenter/EventPanel/EventMargin/EventVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "……"
+
+[node name="EventOptions" type="VBoxContainer" parent="EventRoot/EventCenter/EventPanel/EventMargin/EventVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EventOptionTemplate" type="Button" parent="EventRoot/EventCenter/EventPanel/EventMargin/EventVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.788, 0.804, 0.839, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "选项"
+
+[node name="MarketRoot" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="MarketDim" type="ColorRect" parent="MarketRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="MarketCenter" type="CenterContainer" parent="MarketRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarketPanel" type="PanelContainer" parent="MarketRoot/MarketCenter"]
+layout_mode = 2
+custom_minimum_size = Vector2(820, 0)
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="MarketMargin" type="MarginContainer" parent="MarketRoot/MarketCenter/MarketPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 24
+
+[node name="MarketVBox" type="VBoxContainer" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MarketTitle" type="Label" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+text = "青云坊市"
+
+[node name="MarketQuote" type="Label" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.604, 0.631, 0.682, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = "行情 ……"
+
+[node name="MarketStones" type="Label" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+text = "你身怀 0 枚灵石"
+
+[node name="TradeRow1" type="HBoxContainer" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SellSmallButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/TradeRow1"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(365, 46)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.788, 0.804, 0.839, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "卖一株药材"
+
+[node name="SellBigButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/TradeRow1"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(365, 46)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.788, 0.804, 0.839, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "卖五株药材"
+
+[node name="TradeRow2" type="HBoxContainer" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BuySmallButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/TradeRow2"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(365, 46)
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+theme_override_colors/font_hover_color = Color(0.573, 0.894, 0.843, 1)
+theme_override_colors/font_pressed_color = Color(0.369, 0.741, 0.678, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "买一成灵气"
+
+[node name="BuyBigButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/TradeRow2"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(365, 46)
+theme_override_colors/font_color = Color(0.42, 0.831, 0.784, 1)
+theme_override_colors/font_hover_color = Color(0.573, 0.894, 0.843, 1)
+theme_override_colors/font_pressed_color = Color(0.369, 0.741, 0.678, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "买半仓灵气"
+
+[node name="ShopTitle" type="Label" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+text = "── 货 郎 担 ──"
+
+[node name="ShopRow" type="HBoxContainer" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ShopPillButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/ShopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(182, 44)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "回气丹"
+
+[node name="ShopHealButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/ShopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(182, 44)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "疗伤散"
+
+[node name="ShopLifeButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/ShopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(182, 44)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "续命丹"
+
+[node name="ShopRootButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox/ShopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(182, 44)
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "洗髓丹"
+
+[node name="MarketHint" type="Label" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.604, 0.631, 0.682, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+text = "灵石封灵百缕，既是钱亦是粮；矿脉铸之，修士炼之，其数自稳。"
+
+[node name="MarketCloseButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(240, 48)
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.729, 0.471, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "离开坊市"
+
+[node name="OverlayRoot" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Dim" type="ColorRect" parent="OverlayRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="OverlayRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="OverlayPanel" type="PanelContainer" parent="OverlayRoot/Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(500, 0)
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="OverlayMargin" type="MarginContainer" parent="OverlayRoot/Center/OverlayPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 26
+
+[node name="OverlayVBox" type="VBoxContainer" parent="OverlayRoot/Center/OverlayPanel/OverlayMargin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="OverlayTitle" type="Label" parent="OverlayRoot/Center/OverlayPanel/OverlayMargin/OverlayVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+text = "寿元耗尽"
+
+[node name="OverlayText" type="Label" parent="OverlayRoot/Center/OverlayPanel/OverlayMargin/OverlayVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "……"
+
+[node name="OverlayButton" type="Button" parent="OverlayRoot/Center/OverlayPanel/OverlayMargin/OverlayVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(240, 52)
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.729, 0.471, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "转世重修"

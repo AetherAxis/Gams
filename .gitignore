@@ -6,8 +6,5 @@ bin/
 obj/
 *.user
 
-# 游戏本体是独立仓库（xiuxian/.git 自治，历史不并入）
-xiuxian/
-
-# Godot 引擎缓存（若未来有别的工作区）
+# Godot 引擎缓存（xiuxian/.gitignore 亦覆盖其工作区）
 .godot/
