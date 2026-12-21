@@ -19,7 +19,7 @@
 | `xiuxian/` | 游戏本体：玩法、界面、存档、玩家逻辑（GDScript，**仍跑 v11 两态实现，待镜像**） | `godot --path xiuxian` 开玩；详见 [xiuxian/README.md](xiuxian/README.md) |
 | `QiCycle/` | 经济实验室：**阶梯式 DDD 重建**（C#/.NET 10，整数账零漂移、聚合不变量、领域事件） | `dotnet test` + `dotnet run --project src/QiCycle.Console`；详见 [QiCycle/README.md](QiCycle/README.md) |
 
-> **实验室沿革**：v12「单一余额」（拆蕴藏、万物直吸）先由 EconLab 验证可行（三局全 PASS、32 种子 31/32，逮到「村被上行链抽干」的真实软肋）后功成身退（2026-12-21，已移入废纸篓）。现行 `QiCycle/` 按**阶梯计划**从零重建：阶梯一「载体循环」、阶梯二「修士循环」、阶梯三「境界与突破」、阶梯四「万物与开环」（妖兽·灵石矿·游方修士开双环·枚数账）均已落地并 32 种子全过，后续逐级加坊市、区划——**每一步先搭起来、测试过、再加下一步**（阶梯路线图见 QiCycle/README）。
+> **实验室沿革**：v12「单一余额」（拆蕴藏、万物直吸）先由 EconLab 验证可行（三局全 PASS、32 种子 31/32，逮到「村被上行链抽干」的真实软肋）后功成身退（2026-12-21，已移入废纸篓）。现行 `QiCycle/` 按**阶梯计划**从零重建：阶梯一「载体循环」、阶梯二「修士循环」、阶梯三「境界与突破」、阶梯四「万物与开环」（妖兽·灵石矿·游方修士开双环·枚数账）、阶梯五「坊市」（演化开张·商队运石·平价收药·粮仓赈济）均已落地并 32 种子全过，后续逐级加区划——**每一步先搭起来、测试过、再加下一步**（阶梯路线图见 QiCycle/README）。
 
 ## 验证（不是口头保证）
 
@@ -32,15 +32,15 @@ godot --headless --script tests/steady_sim.gd   # 末法 4000 年稳态实测
 
 # 实验室侧（C# 秒级；本机 dotnet 不在 PATH，用绝对路径 /usr/local/share/dotnet/dotnet）
 D=/usr/local/share/dotnet/dotnet
-$D test QiCycle/QiCycle.slnx                                # 72 项：单元（聚合行为/时序/性质）+ 模拟（稳态/贫瘠/扫局/A-B）
-$D run --project QiCycle/src/QiCycle.Console                # 阶梯四标准局（万物入局 · 20 万息）
+$D test QiCycle/QiCycle.slnx                                # 85 项：单元（聚合行为/时序/性质）+ 模拟（稳态/贫瘠/扫局/A-B）
+$D run --project QiCycle/src/QiCycle.Console                # 阶梯五标准局（坊市入局 · 20 万息）
 $D run --project QiCycle/src/QiCycle.Console -- --sweep 32  # 32 种子扫局
-$D run --project QiCycle/src/QiCycle.Console -- --no-wanderer  # 无人开环局（死期存款对照）
+$D run --project QiCycle/src/QiCycle.Console -- --no-wanderer  # 市无客局（钱沉钱箱对照）
 $D run --project QiCycle/src/QiCycle.Console -- --ab        # 浅采 vs 贪婪 A/B（v9 病根复现现场）
 ```
 
 游戏侧 v11 实测（2026-12-20）：98 项 + 经济 3/3 全绿、末法 4000 年稳态收敛。
-实验室实测（2026-12-21，QiCycle 阶梯四）：72 项测试全过；标准局稳态：修为 43,686 缕锁仓（44% 的盘在修为大坑）· 妖兽环开着（窗口被猎 47 头）· 凝⇄炼动态平衡（碎石 946 枚/窗）；32 种子 **32/32**；**两条恒等式逐息为零**（钱包恒等式 + 灵石枚数账，整数账无一违例）；无人开环对照实测**死期存款**（妖兽冻满 2×3000、矿冻满 40——唯修士可开环）。
+实验室实测（2026-12-21，QiCycle 阶梯五）：85 项测试全过；标准局稳态：坊市库存 271 枚 · 粮仓 774 缕 · 赈济 588 次/窗（「你卖的药在荒年养活全村」闭环）· 修为 36,711 缕锁仓（37%）· 货币供给 ~305 枚封走 ~30.5k 缕（钱包 33k→20k，浓度负反馈自洽）；32 种子 **32/32**；**两条恒等式逐息为零**（坊市库存与粮仓计入③修士持有——坊市本质是修士）。
 
 ## 漂移纪律（双实现不漂的办法）
 

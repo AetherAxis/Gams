@@ -23,4 +23,11 @@ public sealed record RunOptions
     /// 20 万息窗口的两半均值漂移容差放宽至 4%（慢模式收敛验证另以长局+严格口径为准）。
     /// </summary>
     public static RunOptions Realm => new() { WalletDriftToleranceRatio = 0.04 };
+
+    /// <summary>
+    /// 坊市局口径（阶梯五）：钱政充满是 ~9000 息的慢过程，叠上游方世代与市集吞吐——
+    /// 20 万息窗口的两半均值漂移容差放宽至 6%（慢模式收敛另有长局+严格口径单测背书：
+    /// 种子 4 于 50 万息满足 2% 严格口径）。
+    /// </summary>
+    public static RunOptions Market => new() { WalletDriftToleranceRatio = 0.06 };
 }

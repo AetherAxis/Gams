@@ -13,6 +13,11 @@ public sealed record CycleTotals(
     long MintedStones,      // 凝石累计（枚）
     long DugStones,         // 挖石累计（枚）
     long CrushedStones,     // 碎石累计（枚）
+    long HauledStones,      // 商队运石累计（枚）
+    long SoldPlants,        // 售药累计（株）
+    long SoldStrands,       // 售药蕴灵累计（缕——入粮仓）
+    long StonesPaid,        // 收药付石累计（枚）
+    long ReliefStrands,     // 赈济放粮累计（缕）
     long WandererRebirths,  // 游方修士转世
     long Awakened,          // 修士觉醒
     long PassedAway,        // 修士坐化

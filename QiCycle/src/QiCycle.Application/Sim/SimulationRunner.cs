@@ -56,6 +56,8 @@ public sealed class SimulationRunner
                 audit.BeastHoldings.Strands,
                 audit.BeastCount,
                 audit.MineStones,
+                audit.MarketStones,
+                audit.MarketGranary.Strands,
                 audit.MortalHoldings.Strands,
                 audit.MortalInvested.Strands,
                 audit.MortalStones,
@@ -78,6 +80,12 @@ public sealed class SimulationRunner
                 region.CrushedStonesTotal,
                 region.DugStonesTotal,
                 region.WandererRebirthsTotal,
+                region.HauledStonesTotal,
+                region.SoldPlantsTotal,
+                region.SoldStrandsTotal,
+                region.StonesPaidTotal,
+                region.ReliefStrandsTotal,
+                region.ReliefsTotal,
                 region.SproutedTotal,
                 region.WitheredTotal,
                 region.StrippedTotal,
@@ -109,6 +117,8 @@ public sealed class SimulationRunner
                             || region.BreakthroughsTotal >= 1;
         var ringLiveness = !rules.Wanderer.Present
                            || (region.HuntedBeastsTotal >= 1 && region.CrushedStonesTotal >= 1);
+        var marketLiveness = !rules.Market.Enabled || !rules.Wanderer.Present
+                             || (region.Market.IsOpen && region.SoldPlantsTotal >= 1);
 
         var failures = new List<string>();
         if (violations.Count > 0)
@@ -121,6 +131,8 @@ public sealed class SimulationRunner
             failures.Add($"天梯无人攀：突破 {region.BreakthroughsTotal}");
         if (!ringLiveness)
             failures.Add($"双环未开：猎妖 {region.HuntedBeastsTotal} · 碎石 {region.CrushedStonesTotal}");
+        if (!marketLiveness)
+            failures.Add($"市集冷清：开张 {region.Market.IsOpen} · 售药 {region.SoldPlantsTotal}");
         if (options.RequireSteadyState)
         {
             if (steady == null) failures.Add("局太短，无法评稳态");
@@ -131,6 +143,8 @@ public sealed class SimulationRunner
             region.SproutedTotal, region.WitheredTotal, region.StrippedTotal,
             region.BeastSpawnedTotal, region.HuntedBeastsTotal, region.HuntedStrandsTotal,
             region.MintedStonesTotal, region.DugStonesTotal, region.CrushedStonesTotal,
+            region.HauledStonesTotal, region.SoldPlantsTotal, region.SoldStrandsTotal,
+            region.StonesPaidTotal, region.ReliefStrandsTotal,
             region.WandererRebirthsTotal,
             region.AwakenedTotal, region.PassedAwayTotal,
             region.BreakthroughsTotal, region.BreakthroughFailuresTotal, region.CappedTotal,
@@ -139,7 +153,7 @@ public sealed class SimulationRunner
 
         return new SimulationReport(
             rules, seed, ticks, checks, violations, steady,
-            herbLiveness && mortalLiveness && realmLiveness && ringLiveness,
+            herbLiveness && mortalLiveness && realmLiveness && ringLiveness && marketLiveness,
             totals,
             eventsTail.ToArray(),
             region.Ledger.Entries.TakeLast(TailKeep).ToArray(),

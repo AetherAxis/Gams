@@ -23,6 +23,8 @@ public sealed record SteadyStateAnalysis(
     double BeastQiMean,           // 妖兽林蕴灵（无人开环则冻在 2×3000）
     double BeastCountMean,
     double MineStonesMean,        // 矿藏灵石（枚）
+    double MarketStonesMean,      // 坊市灵石库存（枚——乡下的钱箱）
+    double GranaryMean,           // 坊市粮仓（缕——荒年的赈济储备）
     double MortalQiMean,          // 修士随身灵气（应小——按需割攒到本层需求即停）
     double MortalInvestedMean,    // 修士已炼修为（修为大坑的存量）
     double MortalStonesMean,      // 修士持石（枚）
@@ -44,6 +46,9 @@ public sealed record SteadyStateAnalysis(
     double BeastIntakePerTick, // 妖兽吐纳流量（钱包 → 妖兽）
     double HuntPerTick,        // 猎妖流量（妖兽 → 游方修士）
     double CrushPerTick,       // 碎石流量（持石 → 灵气）
+    double HaulStonesPerTick,  // 商队运石流量（枚/息）
+    double SellPerTick,        // 售药流量（缕/息：灵田 → 粮仓）
+    double ReliefPerTick,      // 赈济流量（缕/息：粮仓 → 村民）
     double NetPerTick,         // 吐纳 − 归还（≈ 0 即平衡）
     long WindowDeaths,         // 窗口灵药枯亡
     long WindowSprouts,
@@ -53,6 +58,9 @@ public sealed record SteadyStateAnalysis(
     long WindowBreakthroughFailures,
     long WindowHunted,         // 窗口妖兽被猎（双环之一）
     long WindowCrushed,        // 窗口灵石被炼（双环之一）
+    long WindowSells,          // 窗口售药趟数（市集在赶）
+    long WindowHauls,          // 窗口商队运石（钱在路上）
+    long WindowReliefs,        // 窗口赈济放粮次数
     long WindowRebirths,       // 窗口游方转世
     bool FlowBalanced,
     bool WalletStable,
@@ -62,6 +70,7 @@ public sealed record SteadyStateAnalysis(
     bool MortalPopulationAlive,
     bool RealmsClimbing,       // 天梯在爬：有突破、修为有存量（空天梯局豁免）
     bool RingsOpen,            // 双环皆开：妖兽被猎、灵石被炼（无游方修士局豁免）
+    bool MarketCycling,        // 坊市在赶集：有售有运（无坊市局豁免）
     bool Converged,
     string[] Failures)
 {
@@ -77,6 +86,7 @@ public sealed record SteadyStateAnalysis(
 
         double walletSum = 0, walletSqSum = 0, herbQiSum = 0, herbCountSum = 0, saturatedSum = 0;
         double beastQiSum = 0, beastCountSum = 0, mineStonesSum = 0;
+        double marketStonesSum = 0, granarySum = 0;
         double mortalQiSum = 0, mortalInvestedSum = 0, mortalStonesSum = 0, cultivatorCountSum = 0;
         double wandererQiSum = 0, wandererInvestedSum = 0, wandererStonesSum = 0, wandererRealmSum = 0;
         double realm0Sum = 0, realm1Sum = 0, realm2Sum = 0;
@@ -94,6 +104,8 @@ public sealed record SteadyStateAnalysis(
             beastQiSum += s.BeastHoldingsStrands;
             beastCountSum += s.BeastCount;
             mineStonesSum += s.MineStones;
+            marketStonesSum += s.MarketStones;
+            granarySum += s.MarketGranaryStrands;
             mortalQiSum += s.MortalHoldingsStrands - s.MortalInvestedStrands
                            - (long)s.MortalStones * rules.Stones.SealedQi;
             mortalInvestedSum += s.MortalInvestedStrands;
@@ -125,6 +137,9 @@ public sealed record SteadyStateAnalysis(
         var beastIntakePerTick = (last.BeastIntakeStrandsTotal - first.BeastIntakeStrandsTotal) / (double)flowTicks;
         var huntPerTick = (last.HuntedStrandsTotal - first.HuntedStrandsTotal) / (double)flowTicks;
         var crushPerTick = (last.CrushedStonesTotal - first.CrushedStonesTotal) * (double)rules.Stones.SealedQi / flowTicks;
+        var haulStonesPerTick = (last.HauledStonesTotal - first.HauledStonesTotal) / (double)flowTicks;
+        var sellPerTick = (last.SoldStrandsTotal - first.SoldStrandsTotal) / (double)flowTicks;
+        var reliefPerTick = (last.ReliefStrandsTotal - first.ReliefStrandsTotal) / (double)flowTicks;
         var netPerTick = intakePerTick - returnPerTick;
         var windowDeaths = last.WitheredTotal - first.WitheredTotal;
         var windowSprouts = last.SproutedTotal - first.SproutedTotal;
@@ -134,6 +149,9 @@ public sealed record SteadyStateAnalysis(
         var windowBreakthroughFailures = last.BreakthroughFailuresTotal - first.BreakthroughFailuresTotal;
         var windowHunted = last.HuntedBeastsTotal - first.HuntedBeastsTotal;
         var windowCrushed = last.CrushedStonesTotal - first.CrushedStonesTotal;
+        var windowSells = last.SoldPlantsTotal - first.SoldPlantsTotal; // 株数作趟数近似
+        var windowHauls = last.HauledStonesTotal - first.HauledStonesTotal;
+        var windowReliefs = last.ReliefsTotal - first.ReliefsTotal;
         var windowRebirths = last.WandererRebirthsTotal - first.WandererRebirthsTotal;
 
         var hasMortals = rules.Mortals.PopCap > 0;
@@ -141,6 +159,7 @@ public sealed record SteadyStateAnalysis(
         var hasWanderer = rules.Wanderer.Present;
         var hasBeasts = rules.Beasts.BeastSlots > 0;
         var hasStones = rules.Stones.MineCap > 0;
+        var hasMarket = rules.Market.Enabled;
 
         var flow = Math.Abs(netPerTick) <= Math.Max(0.5, options.FlowToleranceRatio * Math.Max(intakePerTick, returnPerTick));
         var drift = Math.Abs(firstHalfWallet / half - secondHalfWallet / (n - half))
@@ -161,6 +180,9 @@ public sealed record SteadyStateAnalysis(
         var ringsOpen = !hasWanderer
                         || ((!hasBeasts || windowHunted >= 10)
                             && (!hasStones || windowCrushed >= 10));
+        // 坊市在赶集（无坊市局/无游方局豁免：市无客则钱沉钱箱——与死期存款同型的对照局）
+        var marketCycling = !hasMarket || !hasWanderer
+                            || (windowSells >= 10 && windowHauls >= 10);
 
         var failures = new List<string>();
         if (!flow) failures.Add($"流量失衡：净流 {netPerTick:F2} 缕/息（吐纳 {intakePerTick:F2} vs 归还 {returnPerTick:F2}）");
@@ -171,23 +193,27 @@ public sealed record SteadyStateAnalysis(
         if (!mortalPopulation) failures.Add($"修士人口不足：均值 {cultivatorCountSum / n:F1} 人");
         if (!realmsClimbing) failures.Add($"天梯无人攀：窗口突破 {windowBreakthroughs} · 修为存量 {mortalInvestedSum / n:F0}");
         if (!ringsOpen) failures.Add($"双环未开：妖兽被猎 {windowHunted} · 灵石被炼 {windowCrushed}");
+        if (!marketCycling) failures.Add($"市集冷清：售药 {windowSells} 株 · 运石 {windowHauls} 枚");
 
         return new SteadyStateAnalysis(
             first.Tick, windowLen,
             walletMean, walletStd,
             herbQiSum / n, herbCountSum / n, saturatedSum / n, saturatedMax,
             beastQiSum / n, beastCountSum / n, mineStonesSum / n,
+            marketStonesSum / n, granarySum / n,
             mortalQiSum / n, mortalInvestedSum / n, mortalStonesSum / n, cultivatorCountSum / n,
             wandererQiSum / n, wandererInvestedSum / n, wandererStonesSum / n, wandererRealmSum / n,
             realm0Sum / n, realm1Sum / n, realm2Sum / n,
             intakePerTick, returnPerTick, herbReturnPerTick, mortalReturnPerTick, dissipatedPerTick,
             harvestPerTick, refinedPerTick, beastIntakePerTick, huntPerTick, crushPerTick,
+            haulStonesPerTick, sellPerTick, reliefPerTick,
             netPerTick,
             windowDeaths, windowSprouts, windowAwakened, windowPassedAway,
-            windowBreakthroughs, windowBreakthroughFailures, windowHunted, windowCrushed, windowRebirths,
-            flow, drift, dynamicSaturation, population, mortalsCycling, mortalPopulation, realmsClimbing, ringsOpen,
+            windowBreakthroughs, windowBreakthroughFailures, windowHunted, windowCrushed,
+            windowSells, windowHauls, windowReliefs, windowRebirths,
+            flow, drift, dynamicSaturation, population, mortalsCycling, mortalPopulation, realmsClimbing, ringsOpen, marketCycling,
             flow && drift && dynamicSaturation && population && mortalsCycling && mortalPopulation
-                && realmsClimbing && ringsOpen,
+                && realmsClimbing && ringsOpen && marketCycling,
             failures.ToArray());
     }
 }

@@ -10,6 +10,8 @@ public readonly record struct TickSample(
     long BeastHoldingsStrands,
     int BeastCount,
     int MineStones,
+    int MarketStones,              // 坊市灵石库存（枚）
+    long MarketGranaryStrands,     // 坊市粮仓（缕）
     long MortalHoldingsStrands,
     long MortalInvestedStrands,
     int MortalStones,
@@ -34,6 +36,12 @@ public readonly record struct TickSample(
     long CrushedStonesTotal,       // 累计碎石（枚）
     long DugStonesTotal,           // 累计挖石（枚）
     long WandererRebirthsTotal,
+    long HauledStonesTotal,        // 累计商队运石（枚）
+    long SoldPlantsTotal,          // 累计售药（株）
+    long SoldStrandsTotal,         // 累计售药蕴灵（缕——入粮仓）
+    long StonesPaidTotal,          // 累计收药付石（枚）
+    long ReliefStrandsTotal,       // 累计赈济放粮（缕）
+    long ReliefsTotal,
     long SproutedTotal,
     long WitheredTotal,
     long StrippedTotal,

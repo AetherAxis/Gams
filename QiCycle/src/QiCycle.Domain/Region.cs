@@ -3,6 +3,7 @@ using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Flora;
+using QiCycle.Domain.Commerce;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Stones;
@@ -52,6 +53,7 @@ public sealed class Region
     private readonly List<IDomainEvent> _events = new();
     private readonly RealmLadder _ladder;
     private readonly StoneMine _mine;
+    private readonly Market _market = new();
 
     /// <summary>游方修士（玩家代理——天地间第一个觉醒的凡人，转世不灭）。</summary>
     private readonly Cultivator? _wanderer;
@@ -61,6 +63,8 @@ public sealed class Region
     private double _mineTimer;
     private double _huntTimer;
     private double _digTimer;
+    private double _haulTimer;
+    private double _tradeTimer;
     private double _awakenTimer;
     private long _nextHerbSerial = 1;
     private long _nextBeastSerial = 1;
@@ -75,6 +79,7 @@ public sealed class Region
     public IReadOnlyList<Cultivator> Cultivators => _cultivators;
     public Cultivator? Wanderer => _wanderer;
     public StoneMine Mine => _mine;
+    public Market Market => _market;
     public Qi WalletBalance => _wallet.Balance;
     public Ledger Ledger => _ledger;
     public RealmLadder Ladder => _ladder;
@@ -91,6 +96,12 @@ public sealed class Region
     public long CrushedStonesTotal { get; private set; }
     public long DugStonesTotal { get; private set; }
     public long WandererRebirthsTotal { get; private set; }
+    public long HauledStonesTotal { get; private set; }
+    public long SoldPlantsTotal { get; private set; }
+    public long SoldStrandsTotal { get; private set; }
+    public long StonesPaidTotal { get; private set; }
+    public long ReliefStrandsTotal { get; private set; }
+    public long ReliefsTotal { get; private set; }
     public long AwakenedTotal { get; private set; }
     public long PassedAwayTotal { get; private set; }
     public long BreakthroughsTotal { get; private set; }
@@ -112,6 +123,8 @@ public sealed class Region
         _mineTimer = rules.Stones.MineInterval;
         _huntTimer = rules.Wanderer.HuntEvery;
         _digTimer = rules.Stones.DigCooldown;
+        _haulTimer = rules.Market.HaulEvery;                    // 商队首趟约一个运石节律后上路
+        _tradeTimer = rules.Market.TradeEvery;                  // 开张后游方修士头一趟赶集
         _awakenTimer = rules.Mortals.AwakenEvery;               // 首位修士约一个觉醒节律后入道
         _ladder = new RealmLadder(rules.Mortals.Realms);
 
@@ -149,6 +162,7 @@ public sealed class Region
         Intake(factorMicro);
         BeastsIntake(factorMicro);
         CondenseStones();
+        HaulStones();
         AgeAndPassAway();
         WandererLifecycle();
         Harvest();
@@ -156,6 +170,7 @@ public sealed class Region
         WandererHunt();
         WandererDig();
         WandererCrush();
+        WandererSell();
         Awaken();
     }
 
@@ -202,6 +217,7 @@ public sealed class Region
         var sealedQi = _rules.Stones.SealedQi;
         var mineQi = (long)_mine.Count * sealedQi;
         var mortalStoneQi = mortalStones * sealedQi;
+        var marketQi = _market.Granary.Strands + (long)_market.StoneStock * sealedQi;
 
         var herbsWithinCap = _herbs.Count <= _rules.Flora.HerbSlots
                              && maxStored <= _rules.Flora.HerbStorageCap;
@@ -210,13 +226,14 @@ public sealed class Region
         var mineWithinCap = _mine.Count <= _rules.Stones.MineCap;
         var error = _rules.TotalStrands - _wallet.Balance.Strands
                     - herbHoldings - beastHoldings - mineQi
-                    - mortalQi - mortalInvested - mortalStoneQi;
-        // 枚数账：灵石不灭，唯炼化可销（凝 − 炼 == 矿 + 持石——矿藏与持石的封灵已计入恒等式）
-        var stoneCountError = MintedStonesTotal - CrushedStonesTotal - _mine.Count - mortalStones;
+                    - mortalQi - mortalInvested - mortalStoneQi - marketQi;
+        // 枚数账：灵石不灭，唯炼化可销（凝 − 炼 == 矿 + 持石 + 坊市库存——皆已计入恒等式）
+        var stoneCountError = MintedStonesTotal - CrushedStonesTotal - _mine.Count - mortalStones - _market.StoneStock;
         return new AuditResult(Tick, Name, Total, _wallet.Balance,
             Qi.Of(herbHoldings), _herbs.Count, saturated, Qi.Of(maxStored),
             Qi.Of(beastHoldings), _beasts.Count,
             _mine.Count, (int)mortalStones,
+            _market.StoneStock, _market.Granary,
             Qi.Of(mortalQi + mortalInvested + mortalStoneQi), Qi.Of(mortalInvested), _cultivators.Count,
             error, stoneCountError,
             herbsWithinCap && beastsWithinCap && mortalsWithinCap && mineWithinCap,
@@ -329,7 +346,7 @@ public sealed class Region
         var jitter = _rng.NextRange(1.0 - _rules.Stones.MineJitter, 1.0 + _rules.Stones.MineJitter);
         _mineTimer = _rules.Stones.MineInterval * jitter;
 
-        var circulating = _mine.Count + TotalMortalStones();
+        var circulating = _mine.Count + TotalMortalStones() + _market.StoneStock;
         if (_mine.Count >= _rules.Stones.MineCap
             || circulating >= _rules.Stones.CirculatingSoftTarget
             || _wallet.Balance.Strands < _rules.Stones.SealedQi)
@@ -341,13 +358,41 @@ public sealed class Region
         MintedStonesTotal++;
     }
 
-    /// <summary>在册修士持石总数（枚）——市面灵石数的一半（另一半在矿里）。</summary>
+    /// <summary>在册修士持石总数（枚）——市面灵石数的一翼（矿与坊市是另外两翼）。</summary>
     private int TotalMortalStones()
     {
         var stones = 0;
         foreach (var mortal in _cultivators) stones += mortal.Stones;
         if (_wanderer != null) stones += _wanderer.Stones;
         return stones;
+    }
+
+    /// <summary>⑥ 商队运石：矿藏 → 坊市库存（演化开张——村中修士渐多，集市自然成形；
+    /// 库存低于软线才来抢运，乡下的钱是商队一枚枚背上来的）。</summary>
+    private void HaulStones()
+    {
+        if (!_rules.Market.Enabled) return; // 无市之局（随机流不动）
+        if (!_market.IsOpen)
+        {
+            if (_cultivators.Count >= _rules.Market.OpenThreshold)
+            {
+                _market.Open();
+                _events.Add(new MarketOpened(Tick));
+            }
+            return;
+        }
+        _haulTimer -= 1.0;
+        if (_haulTimer > 0) return;
+        var jitter = _rng.NextRange(1.0 - _rules.Market.HaulJitter, 1.0 + _rules.Market.HaulJitter);
+        _haulTimer = _rules.Market.HaulEvery * jitter;
+        if (_market.StoneStock >= _rules.Market.StockSoftLine || _mine.Count <= 0) return;
+
+        var got = _mine.Take(1);
+        if (got <= 0) return;
+        _market.ReceiveStones(got);
+        HauledStonesTotal += got;
+        _ledger.RecordTransfer(Tick, "灵石矿", "坊市", Qi.Of(got * _rules.Stones.SealedQi));
+        _events.Add(new StonesHauled(Tick, got));
     }
 
     /// <summary>⑥ 修士长岁与坐化：寿尽者随身灵气＋修为全额归还钱包、销名腾位。</summary>
@@ -417,17 +462,19 @@ public sealed class Region
         }
     }
 
-    /// <summary>单个修士的一采（按需/无界、浅采/贪婪由规则册定）。</summary>
+    /// <summary>单个修士的一采（按需/无界、浅采/贪婪由规则册定；
+    /// 田荒（一缕未采到）且饥饿时，坊市放赈济粮——你卖的药在荒年养活全村）。</summary>
     private void HarvestOne(SpiritHerb[] sorted, Cultivator mortal)
     {
         var wantMicro = HarvestWantMicro(mortal);
         var want = mortal.AccumulateHarvestWant(wantMicro);
         if (want <= 0) return;
 
+        long need = 0;
         if (_rules.Mortals.HarvestPolicy == HarvestPolicy.ByNeed)
         {
             if (mortal.IsCapped) return; // 封顶：无层可破，不采
-            var need = _ladder.NeedOf(mortal.RealmIndex, mortal.Layer);
+            need = _ladder.NeedOf(mortal.RealmIndex, mortal.Layer);
             var room = need - mortal.Qi.Strands;
             if (room <= 0) return; // 攒够本层需求：停手等突破
             want = Math.Min(want, room);
@@ -446,10 +493,25 @@ public sealed class Region
             got += take;
             want -= take;
         }
-        if (got <= 0) return;
-        mortal.Receive(Qi.Of(got));
-        HarvestedStrandsTotal += got;
-        _ledger.RecordTransfer(Tick, "灵田", mortal.LedgerName, Qi.Of(got));
+        if (got > 0)
+        {
+            mortal.Receive(Qi.Of(got));
+            HarvestedStrandsTotal += got;
+            _ledger.RecordTransfer(Tick, "灵田", mortal.LedgerName, Qi.Of(got));
+            return;
+        }
+
+        // 田荒赈济：一缕未采到且饥饿（坊市开张、粮仓有粮）——单次至多 ReliefCap 缕
+        if (need <= 0 || mortal.Qi.Strands >= need || !_market.IsOpen || !_market.Granary.IsPositive)
+            return;
+        var wantRelief = Math.Min(_rules.Market.ReliefCapStrands, need - mortal.Qi.Strands);
+        var relief = _market.GiveRelief(wantRelief);
+        if (relief.IsZero) return;
+        mortal.Receive(relief);
+        ReliefStrandsTotal += relief.Strands;
+        ReliefsTotal++;
+        _ledger.RecordTransfer(Tick, "坊市粮仓", mortal.LedgerName, relief);
+        _events.Add(new GranaryRelief(Tick, mortal.LedgerName, relief));
     }
 
     /// <summary>采集意愿速率（百万分缕/息）：空天梯用基数×灵根；有天梯用境界采速×功法×灵根。</summary>
@@ -599,7 +661,61 @@ public sealed class Region
         _events.Add(new StonesCrushed(Tick, _wanderer.LedgerName, crush, Qi.Of(crush * sealedQi)));
     }
 
-    /// <summary>⑫ 凡人觉醒：节律到点，人满不收、保底必醒、常态掷骰（灵根与寿元掷定）。</summary>
+    /// <summary>⑬ 游方售药：盈余（攒够本层需求、候破之际）才赶集——整株售予至多 5 株最肥的药，
+    /// 平价兑石（蕴灵 ÷ 封灵，无滑点往返无损——DESIGN.md 2.7）；药入粮仓（荒年放粮），
+    /// 灵石由坊市库存支付（告罄则<b>整笔拒收</b>）。钱与药各走各的账。</summary>
+    private void WandererSell()
+    {
+        if (_wanderer == null || !_market.IsOpen || _ladder.Count == 0) return;
+        if (_wanderer.IsCapped || _wanderer.Qi.Strands < _ladder.NeedOf(_wanderer.RealmIndex, _wanderer.Layer))
+            return; // 饥饿不卖——采药优先；封顶不卖
+
+        _tradeTimer -= 1.0;
+        if (_tradeTimer > 0) return;
+        var jitter = _rng.NextRange(1.0 - _rules.Market.TradeJitter, 1.0 + _rules.Market.TradeJitter);
+        _tradeTimer = _rules.Market.TradeEvery * jitter;
+
+        if (_herbs.Count == 0) return;
+        var batch = (int)_rng.NextLong(1, _rules.Market.SellBatchMax);
+        var sealedQi = _rules.Stones.SealedQi;
+
+        // 整株售予最肥的 batch 株（盈余之际，田里的熟药正是货）
+        var order = _herbs.OrderByDescending(h => h.Stored.Strands).ToList();
+        var plants = 0;
+        long totalQi = 0;
+        var take = new List<SpiritHerb>();
+        foreach (var herb in order)
+        {
+            if (plants >= batch) break;
+            if (herb.Stored.Strands < sealedQi) continue; // 不足一石成色，不收
+            take.Add(herb);
+            totalQi += herb.Stored.Strands;
+            plants++;
+        }
+        if (plants <= 0) return;
+
+        var stones = totalQi / sealedQi; // 平价：无滑点、往返无损
+        if (stones < 1) return;
+        if (_market.StoneStock < stones) return; // 库存告罄：整笔拒收（不折零头）
+
+        foreach (var herb in take)
+        {
+            _herbs.Remove(herb);
+            herb.TakeAll(); // 蕴灵全额易主（连根——玩家卖药是整株的）
+        }
+        _market.ReceiveGranary(Qi.Of(totalQi));   // 药入粮仓（荒年放赈济粮）
+        _market.PayStones((int)stones);           // 坊市库存支付
+        _wanderer.ReceiveStones((int)stones);     // 灵石是实物：钱到了人身上
+
+        SoldPlantsTotal += plants;
+        SoldStrandsTotal += totalQi;
+        StonesPaidTotal += stones;
+        _ledger.RecordTransfer(Tick, "灵田", "坊市粮仓", Qi.Of(totalQi));
+        _ledger.RecordTransfer(Tick, "坊市", _wanderer.LedgerName, Qi.Of(stones * sealedQi));
+        _events.Add(new HerbsSold(Tick, _wanderer.LedgerName, plants, Qi.Of(totalQi), (int)stones));
+    }
+
+    /// <summary>⑭ 凡人觉醒：节律到点，人满不收、保底必醒、常态掷骰（灵根与寿元掷定）。</summary>
     private void Awaken()
     {
         _awakenTimer -= 1.0;

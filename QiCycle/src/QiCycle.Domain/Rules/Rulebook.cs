@@ -64,14 +64,15 @@ public sealed record Rulebook(
     BeastRules Beasts,       // 妖兽林（阶梯四；禁用 = 无此环）
     StoneRules Stones,       // 灵石矿（阶梯四；禁用 = 无此环）
     WandererRules Wanderer,  // 游方修士·玩家代理（阶梯四；禁用 = 无人开环）
+    MarketRules Market,      // 坊市（阶梯五；禁用 = 无市可赶）
     MortalRules Mortals,
     double GrowthFloor,      // 浓度负反馈：长势下限
     double GrowthSpan)       // 长势跨度（满盘时 = floor + span）
 {
-    /// <summary>阶梯四标准局：青禾村（村盘 10 万缕）——妖兽林、灵石矿、游方修士入局，
-    /// 天梯到筑基、按需采集。greedyHarvest = true 即 v9 病根对照（见株割到死）。
+    /// <summary>阶梯五标准局：青禾村（村盘 10 万缕）——坊市入局（演化开张 · 商队运石 ·
+    /// 平价收药 · 粮仓赈济），万物与游方修士同阶梯四。greedyHarvest = true 即 v9 病根对照。
     /// withWanderer = false 即无人开环局（妖兽与矿冻结为死期存款——A/B 对照面）。</summary>
-    public static Rulebook Stage4(string regionName = "青禾村", long totalStrands = 100_000,
+    public static Rulebook Stage5(string regionName = "青禾村", long totalStrands = 100_000,
         bool greedyHarvest = false, bool withWanderer = true)
         => new(
             regionName,
@@ -104,6 +105,15 @@ public sealed record Rulebook(
                 LifespansInTicks: new[] { 960L, 2400L, 3600L }, // 80/200/300 岁（DESIGN.md 3.1 玩家列）
                 HuntEvery: 150.0,
                 HuntJitter: 0.4),
+            new MarketRules(
+                OpenThreshold: 2,        // 村中另有 2 名修士，集市自然成形
+                HaulEvery: 30.0,         // 商队约 30 息一枚
+                HaulJitter: 0.3,
+                StockSoftLine: 300,      // 库存软线：低于才来抢运
+                ReliefCapStrands: 200,   // 赈济单次至多 200 缕
+                TradeEvery: 50.0,        // 游方修士约 50 息赶一趟集
+                TradeJitter: 0.3,
+                SellBatchMax: 5),        // 一趟至多整株售予 5 株
             new MortalRules(
                 PopCap: 8,
                 PopFloor: 3,
@@ -124,6 +134,13 @@ public sealed record Rulebook(
             GrowthFloor: 0.2,
             GrowthSpan: 1.3);
 
+    /// <summary>阶梯四标准局：万物与游方修士入局，无坊市（无市可赶——阶梯五的对照面）。</summary>
+    public static Rulebook Stage4(string regionName = "青禾村", long totalStrands = 100_000,
+        bool greedyHarvest = false, bool withWanderer = true)
+        => Stage5(regionName, totalStrands, greedyHarvest, withWanderer) with
+        {
+            Market = MarketRules.Disabled,
+        };
     /// <summary>阶梯三标准局：天梯到筑基、按需采集（无妖兽无矿——纯灵田经济）。</summary>
     public static Rulebook Stage3(string regionName = "青禾村", long totalStrands = 100_000,
         bool greedyHarvest = false)

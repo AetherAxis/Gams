@@ -25,6 +25,8 @@ public sealed record AuditResult(
     int BeastCount,        // 在林头数
     int MineStones,        // ② 矿藏灵石（枚）
     int MortalStones,      // ③ 修士持石（枚）
+    int MarketStones,      // ③ 坊市灵石库存（枚——库房修士的钱箱）
+    Qi MarketGranary,      // ③ 坊市粮仓（收购的药材灵气）
     Qi MortalHoldings,     // ③ 修士持有（灵气 + 修为 + 持石封灵）
     Qi MortalInvested,     // 其中的已炼修为（锁仓部分）
     int CultivatorCount,   // 在册村民修士数（不含游方修士）

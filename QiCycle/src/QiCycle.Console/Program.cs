@@ -21,7 +21,7 @@ internal static class Program
 {
     private const double TicksPerYear = 12.0; // 12 息 = 1 年（DESIGN.md 3.4）
 
-    private enum Stage { Carriers, Mortals, Realms, Stones }
+    private enum Stage { Carriers, Mortals, Realms, Stones, Market }
 
     private static int Main(string[] args)
     {
@@ -32,7 +32,7 @@ internal static class Program
         var requireSteady = true;
         var greedy = false;
         var withWanderer = true;
-        var stage = Stage.Stones;
+        var stage = Stage.Market;
         var ab = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -47,12 +47,13 @@ internal static class Program
                 case "--greedy-harvest": greedy = true; break;
                 case "--no-wanderer": withWanderer = false; break;
                 case "--stage":
-                    stage = ParseString(args, ref i, "stones") switch
+                    stage = ParseString(args, ref i, "market") switch
                     {
                         "carriers" => Stage.Carriers,
                         "mortals" => Stage.Mortals,
                         "realms" => Stage.Realms,
-                        _ => Stage.Stones,
+                        "stones" => Stage.Stones,
+                        _ => Stage.Market,
                     };
                     break;
                 case "--ab": ab = true; break;
@@ -63,7 +64,16 @@ internal static class Program
         }
 
         var runner = new SimulationRunner();
-        var options = requireSteady ? RunOptions.Standard : RunOptions.Barren;
+        // 验收口径随阶梯：境界/万物局放宽至 4%（封顶世代波）、坊市局 6%（钱政充满+世代慢模式）
+        // ——慢模式收敛皆另有长局+严格口径的单测背书
+        var options = requireSteady
+            ? stage switch
+            {
+                Stage.Carriers or Stage.Mortals => RunOptions.Standard,
+                Stage.Realms or Stage.Stones => RunOptions.Realm,
+                _ => RunOptions.Market,
+            }
+            : RunOptions.Barren;
 
         if (ab)
             return RunAb(runner, stage, total, seed, ticks, options, withWanderer);
@@ -80,7 +90,8 @@ internal static class Program
         Stage.Carriers => Rulebook.Stage1(totalStrands: total),
         Stage.Mortals => Rulebook.Stage2(totalStrands: total, greedyHarvest: greedy),
         Stage.Realms => Rulebook.Stage3(totalStrands: total, greedyHarvest: greedy),
-        _ => Rulebook.Stage4(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
+        Stage.Stones => Rulebook.Stage4(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
+        _ => Rulebook.Stage5(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
     };
 
     private static string StageName(Stage stage) => stage switch
@@ -88,7 +99,8 @@ internal static class Program
         Stage.Carriers => "一（载体）",
         Stage.Mortals => "二（修士）",
         Stage.Realms => "三（境界）",
-        _ => "四（万物）",
+        Stage.Stones => "四（万物）",
+        _ => "五（坊市）",
     };
 
     private static int RunSingle(SimulationRunner runner, Rulebook rules, ulong seed, long ticks, RunOptions options)
@@ -99,10 +111,12 @@ internal static class Program
         var hasBeasts = rules.Beasts.BeastSlots > 0;
         var hasStones = rules.Stones.MineCap > 0;
         var hasWanderer = rules.Wanderer.Present;
+        var hasMarket = rules.Market.Enabled;
         var stage = !hasMortals ? "一（载体）"
             : !hasRealms ? "二（修士）"
             : !hasBeasts && !hasStones ? "三（境界）"
-            : "四（万物）";
+            : !hasMarket ? "四（万物）"
+            : "五（坊市）";
 
         Console.WriteLine($"════════ 灵气循环 · 阶梯{stage} ════════");
         Console.WriteLine($"{rules.RegionName} · 盘 {Qi.Of(rules.TotalStrands)} 缕"
@@ -124,9 +138,12 @@ internal static class Program
             + (hasRealms ? " · 按需割" : " · 无界采"));
         }
         if (hasWanderer)
-            Console.WriteLine("游方修士（玩家代理：猎妖挑最弱 · 挥镐五枚 · 饥馑碎石 · 转世传承灵石 · 按需行事）");
+            Console.WriteLine("游方修士（玩家代理：猎妖挑最弱 · 挥镐五枚 · 饥馑碎石 · 盈余售药 · 转世传承灵石 · 按需行事）");
         else if (hasBeasts || hasStones)
             Console.WriteLine("无人开环（妖兽与矿将冻结为死期存款——DESIGN.md 六之对照局）");
+        if (rules.Market.Enabled)
+            Console.WriteLine($"坊市（演化开张：村中 {rules.Market.OpenThreshold} 名修士后成集市 · 商队 {rules.Market.HaulEvery} 息一枚"
+                + $" · 库存软线 {rules.Market.StockSoftLine} · 平价收药 · 赈济单次 {rules.Market.ReliefCapStrands} 缕——库房修士，只持有不吸收）");
         Console.WriteLine($"种子 {seed} · {ticks} 息（约 {(long)(ticks / TicksPerYear)} 年）");
         Console.WriteLine();
 
@@ -148,6 +165,9 @@ internal static class Program
             if (hasStones)
                 Console.WriteLine($"  矿藏 {steady.MineStonesMean:F1} 枚 · 修士持石 {steady.MortalStonesMean:F1} 枚"
                     + $"（窗口碎石 {steady.WindowCrushed} 枚——凝 ⇄ 炼动态平衡）");
+            if (rules.Market.Enabled)
+                Console.WriteLine($"  坊市：灵石库存 {steady.MarketStonesMean:F1} 枚 · 粮仓 {steady.GranaryMean:F0} 缕"
+                    + $"（窗口售药 {steady.WindowSells} 株 · 运石 {steady.WindowHauls} 枚 · 赈济 {steady.WindowReliefs} 次）");
             if (hasMortals)
             {
                 var investedShare = steady.MortalInvestedMean / rules.TotalStrands;
@@ -193,7 +213,11 @@ internal static class Program
 
         if (report.Passed)
         {
-            Console.WriteLine(hasBeasts && hasStones
+            Console.WriteLine(hasBeasts && hasStones && rules.Market.Enabled
+                ? (hasWanderer
+                    ? "[PASS] 万物皆环、市集在赶、账两清：坊市是只持有不吸收的库房修士——钱与药各走各的账。"
+                    : "[PASS] 市无客之稳态：钱沉坊市钱箱（软线为顶）、无人售药无赈济（设计如此），两条账仍分毫不差。")
+                : hasBeasts && hasStones
                 ? (hasWanderer
                     ? "[PASS] 万物皆环、账两清：钱包恒等式 + 灵石枚数账皆零——妖兽与灵石的环，唯修士可开。"
                     : "[PASS] 无人开环之稳态：妖兽与矿冻结为死期存款（设计如此），两条账仍分毫不差。")
@@ -298,6 +322,10 @@ internal static class Program
         HerbStripped strip => $"[{strip.Tick,6}] 薅死 {strip.Herb}（贪婪采集，整株拿走）",
         BeastSpawned spawn => $"[{spawn.Tick,6}] 出没 {spawn.Beast}",
         BeastHunted hunt => $"[{hunt.Tick,6}] 猎杀 {hunt.Beast} · {hunt.Hunter} 整头得 {hunt.Qi} 缕",
+        MarketOpened open => $"[{open.Tick,6}] 坊市开张（村中修士渐多，互通有无——货架空空从零攒起）",
+        StonesHauled hauled => $"[{hauled.Tick,6}] 商队运石 {hauled.Count} 枚入坊市",
+        HerbsSold sold => $"[{sold.Tick,6}] 售药 {sold.Seller} 整株 {sold.Plants} 株（{sold.HerbQi} 缕）· 兑灵石 {sold.StonesPaid} 枚",
+        GranaryRelief relief => $"[{relief.Tick,6}] 赈济 {relief.Villager} 领赈济粮 {relief.Relieved} 缕",
         StonesDug dug => $"[{dug.Tick,6}] 挥镐 {dug.Digger} 得灵石 {dug.Count} 枚",
         StonesCrushed crush => $"[{crush.Tick,6}] 碎石 {crush.Crusher} {crush.Count} 枚 · 引出封灵 {crush.Qi} 缕",
         WandererReborn reborn => $"[{reborn.Tick,6}] 游方转世 · 归还 {reborn.ReturnedQi} 缕 · 传承灵石 {reborn.InheritedStonesQi} 缕 · 新灵根 {reborn.NewRoot}",
