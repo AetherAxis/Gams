@@ -1,5 +1,7 @@
+using QiCycle.Application.Rng;
 using QiCycle.Application.Sim;
 using QiCycle.Domain.Common;
+using QiCycle.Domain.Emergence;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
@@ -13,6 +15,7 @@ namespace QiCycle.ConsoleApp;
 ///   --greedy-harvest      —— 贪婪采集（见株割到死——v9 病根对照；单区阶梯用）
 ///   --no-wanderer         —— 无人开环局（世界局即全程无游方——上行链只剩村民与商队）
 ///   --ab                  —— 浅采 vs 贪婪 A/B 对照（同种子、同阶梯；单区阶梯用）
+///   --emergence           —— 自涌现实验（无预设职业/产业：野采 → 种养 → 采掘/炼制；默认 300 息）
 ///   --sweep 32            —— 32 种子扫局
 ///   --seed N / --ticks N / --total N / --no-steady（贫瘠口径）
 /// 退出码：0 = 全过，1 = 有失败。
@@ -34,6 +37,8 @@ internal static class Program
         var withWanderer = true;
         var stage = Stage.World;
         var ab = false;
+        var emergence = false;
+        var ticksExplicit = false;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -41,7 +46,7 @@ internal static class Program
             {
                 case "--sweep": sweep = ParseInt(args, ref i, 32); break;
                 case "--seed": seed = (ulong)ParseInt(args, ref i, 7); break;
-                case "--ticks": ticks = ParseInt(args, ref i, 200_000); break;
+                case "--ticks": ticks = ParseInt(args, ref i, 200_000); ticksExplicit = true; break;
                 case "--total": total = ParseInt(args, ref i, 100_000); break;
                 case "--no-steady": requireSteady = false; break;
                 case "--greedy-harvest": greedy = true; break;
@@ -60,11 +65,15 @@ internal static class Program
                     };
                     break;
                 case "--ab": ab = true; break;
+                case "--emergence": emergence = true; break;
                 default:
                     Console.Error.WriteLine($"未知参数：{args[i]}");
                     return 2;
             }
         }
+
+        if (emergence)
+            return RunEmergence(seed, sweep > 0 ? sweep : 1, ticksExplicit ? ticks : 300);
 
         var runner = new SimulationRunner();
         // 验收口径随阶梯：境界/万物局 4%（封顶世代波）、坊市局 6%（钱政充满+世代慢模式）、
@@ -304,6 +313,40 @@ internal static class Program
     }
 
     // ================== 世界局（阶梯六——区划/迁徙） ==================
+
+    private static int RunEmergence(ulong seed, int count, long ticks)
+    {
+        var seeds = count > 1
+            ? Enumerable.Range(1, count).Select(s => (ulong)s).ToArray()
+            : new[] { seed };
+        var allPassed = true;
+        foreach (var s in seeds)
+        {
+            var economy = new EmergentEconomy(EmergenceRules.Standard, new SeededRng(s));
+            for (var t = 0; t < ticks; t++) economy.EvolveOneTick();
+            var r = economy.Snapshot();
+            allPassed = allPassed && r.AuditPassed;
+
+            Console.WriteLine($"════════ 自涌现实验 · 种子 {s} · {ticks} 息（无预设职业/产业）════════");
+            Console.WriteLine($"  开局：{r.InitialAgents} 名无产低阶修士；田 0 · 矿 0 · 坊 0（野采为唯一活路）");
+            Console.WriteLine($"  结果：存活 {r.AliveAgents} · 亡故 {r.DeathsTotal} · 野采余 {r.WildOnlyAgents}"
+                + $" · 田主 {r.FieldOwners} · 矿主 {r.MineOwners} · 坊主 {r.WorkshopOwners}"
+                + $" · 由野采转行 {r.TransitionedFromWild}");
+            Console.WriteLine($"  首次出现：种养第 {r.FirstFieldTick} 息 · 采掘第 {r.FirstMineTick} 息 · 炼制第 {r.FirstWorkshopTick} 息"
+                + $"（开荒累计 {r.FieldClaimsTotal} · 占矿 {r.MineClaimsTotal} · 建坊 {r.WorkshopBuildsTotal}）");
+            Console.WriteLine($"  产出：野采 {r.WildRawTotal} 生药 · 种养 {r.FieldRawTotal} 生药 · 采掘 {r.MineQiTotal} 缕"
+                + $" · 炼制售出 {r.WorkshopSalesTotal} 炉 / {r.WorkshopRevenueQiTotal} 缕"
+                + $"（成品库存 {r.ExternalInventoryQi} · 买家池余 {r.ExternalPoolRemainingQi}）");
+            Console.WriteLine($"  守恒：开局 {economy.InitialTotalQi} 缕 · 逐息误差 {r.MaxAuditError}"
+                + $" · 末态 钱包 {r.WalletQi} + 修士 {r.AgentQiTotal}+{r.AgentRawTotal} + 外市 {r.ExternalPoolRemainingQi}+{r.ExternalInventoryQi}");
+            if (count == 1) Console.WriteLine(r.AuditPassed ? "  [PASS]" : "  [FAIL]");
+            Console.WriteLine();
+        }
+        Console.WriteLine(allPassed
+            ? $"[PASS] 自涌现实验 {seeds.Length} 种子全过：职业与产业由个体选择长出，不是预设分配；逐息守恒零误差。"
+            : "[FAIL] 自涌现实验存在守恒违例。");
+        return allPassed ? 0 : 1;
+    }
 
     private static int RunWorldSingle(SimulationRunner runner, WorldRulebook rules, ulong seed, long ticks, RunOptions options)
     {
