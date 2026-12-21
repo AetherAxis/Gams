@@ -30,4 +30,12 @@ public sealed record RunOptions
     /// 种子 4 于 50 万息满足 2% 严格口径）。
     /// </summary>
     public static RunOptions Market => new() { WalletDriftToleranceRatio = 0.06 };
+
+    /// <summary>
+    /// 战争局口径（阶梯五·五）：阵亡回流是脉冲式归还（一潮可吐上千缕入钱包），
+    /// 浓度负反馈需数百息方能吸回，叠上修士世代慢模式——20 万息窗口两半均值漂移
+    /// 容差放宽至 8%（慢模式收敛另有长局+严格口径单测背书：种子 3 于 50 万息
+    /// 满足 2% 严格口径——回流的脉冲是真的被天地吸掉的，不是晃荡）。
+    /// </summary>
+    public static RunOptions War => new() { WalletDriftToleranceRatio = 0.08 };
 }

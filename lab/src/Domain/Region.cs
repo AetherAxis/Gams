@@ -20,12 +20,18 @@ namespace QiCycle.Domain;
 ///                                + Σ修士持有（灵气 + 修为 + 持石封灵）</code>
 /// <code>灵石枚数账：凝 − 炼 == 矿藏 + 修士持石（灵石不灭，唯炼化可销）</code>
 ///
+/// 阶梯六加跨区项：灵气不出本区——跨区唯人、货可携（区划是人类规则，账本只认各区各自立账）。
+/// 恒等式两侧各加跨区入/出项（盘 + 入 == 钱包 + 持有 + 出；枚数账同构），
+/// 单区之局（阶梯一~五·五）入出皆零，即原式。跨区入口一律 internal——唯 World 聚合根可唤。
+///
 /// 灵气移动只有四种：钱包 ⇄ 载体/修士（Draw/Deposit：吐纳、凝石、枯亡、坐化、溃散）、
 /// 载体 → 修士的易主（采药、猎妖、挖石）、修士账户内的炼化（突破）与碎石（持石 → 灵气，
 /// 持有总数不动——只有枚数账在动）。<b>修士不得直接引天地灵气</b>（铁律）：
 /// 钱包的出口只有万物吐纳与矿脉凝灵。
 /// 游方修士是玩家代理（压力位）：猎妖挑最弱的一头（整头易主）、挥镐挖矿、饥馑时碎石，
 /// 皆按需行事（攀登时才动手）；寿尽坐化归还修为、转世重掷灵根、灵石随身传承。
+/// 战争（阶梯五·五）是回流的<b>强制泵</b>：林压淤满则兽潮下山、饥馑淤积则修士内战，
+/// 败者阵亡，精气全额尸解归还钱包（科目「阵亡」——没有战利品，胜者赢得的只是活着）。
 ///
 /// 一息之账（次序即规格）：
 ///   ① 浓度定格——本息一切吐纳共用的长势系数，先于任何走账算定；
@@ -39,7 +45,10 @@ namespace QiCycle.Domain;
 ///   ⑨ 游方猎妖——最弱的一头整头易主（攀登时才猎——不为猎而猎）；
 ///   ⑩ 游方挖矿——冷却一挥镐至多五枚（饥馑时才动手——矿是储备）；
 ///   ⑪ 游方碎石——捏碎灵石引出封灵（底牌：采药不足才烧）；
-///   ⑫ 凡人觉醒——名额有空则新修士入册。
+///   ⑫ 凡人觉醒——名额有空则新修士入册；
+///   ⑬ 兽潮——林压淤满（饱和妖兽累计满阈值）群兽下山：一头对一人，力大者活，
+///       败者阵亡全额归还（游方修士游历在外，不在此列）；
+///   ⑭ 修士内战——荒田之下饥馑淤满，资源相争：力最弱者败亡，全额归还。
 /// </summary>
 public sealed class Region
 {
@@ -55,8 +64,12 @@ public sealed class Region
     private readonly StoneMine _mine;
     private readonly Market _market = new();
 
-    /// <summary>游方修士（玩家代理——天地间第一个觉醒的凡人，转世不灭）。</summary>
-    private readonly Cultivator? _wanderer;
+    /// <summary>游方修士（玩家代理——天地间第一个觉醒的凡人，转世不灭）。
+    /// 阶梯六可在区间迁徙（村→镇→市→坐化→转世回村），故非 readonly。</summary>
+    private Cultivator? _wanderer;
+
+    /// <summary>本息游方修士是否坐化转世（World 取旗后送魂归乡——转世重修，回村再来一轮）。</summary>
+    private bool _wandererReborn;
 
     private double _spawnTimer;
     private double _beastSpawnTimer;
@@ -66,6 +79,8 @@ public sealed class Region
     private double _haulTimer;
     private double _tradeTimer;
     private double _awakenTimer;
+    private long _beastPressure;   // 兽潮压力（饱和妖兽·息——死期存款淤出来的林压）
+    private long _faminePressure;  // 饥馑压力（荒田饥饿·人·息——荒年淤出来的怨气）
     private long _nextHerbSerial = 1;
     private long _nextBeastSerial = 1;
     private long _nextMortalSerial = 1;
@@ -112,6 +127,42 @@ public sealed class Region
     public long MortalReturnStrandsTotal { get; private set; }
     public long RefinedStrandsTotal { get; private set; }
     public long DissipatedStrandsTotal { get; private set; }
+    public long BeastTidesTotal { get; private set; }
+    public long MortalsFellInTideTotal { get; private set; }
+    public long BeastsFellInTideTotal { get; private set; }
+    public long InfightingDeathsTotal { get; private set; }
+    public long WarReturnStrandsTotal { get; private set; }
+
+    // ---- 跨区项（阶梯六：灵气不出本区——人货可携，各区各自立账） ----
+    /// <summary>跨区入项（缕：徙入者随身修为 + 商队到货封灵）。单区之局恒 0。</summary>
+    public long XferInTotal { get; private set; }
+
+    /// <summary>跨区出项（缕：徙出者随身修为 + 商队出货封灵）。</summary>
+    public long XferOutTotal { get; private set; }
+
+    /// <summary>跨区石入（枚）。</summary>
+    public long StoneXferInTotal { get; private set; }
+
+    /// <summary>跨区石出（枚）。</summary>
+    public long StoneXferOutTotal { get; private set; }
+
+    /// <summary>徙出人次（封顶束装上行——游方修士另计）。</summary>
+    public long EmigratedTotal { get; private set; }
+
+    /// <summary>徙入人次（新修士入册）。</summary>
+    public long ImmigratedTotal { get; private set; }
+
+    /// <summary>商队出货（缕——熟药与余石封灵之和）。</summary>
+    public long CaravanStrandsOutTotal { get; private set; }
+
+    /// <summary>商队出货（枚——余石）。</summary>
+    public long CaravanStonesOutTotal { get; private set; }
+
+    /// <summary>商队到货（缕）。</summary>
+    public long CaravanStrandsInTotal { get; private set; }
+
+    /// <summary>商队到货（枚）。</summary>
+    public long CaravanStonesInTotal { get; private set; }
 
     public Region(Rulebook rules, IRng rng)
     {
@@ -172,6 +223,8 @@ public sealed class Region
         WandererCrush();
         WandererSell();
         Awaken();
+        BeastTide();
+        Infighting();
     }
 
     /// <summary>取出并清空自上次取以来的领域事件（生发/枯亡/觉醒/坐化/突破/猎妖/碎石……）。</summary>
@@ -184,7 +237,8 @@ public sealed class Region
     }
 
     /// <summary>钱包恒等式核验（从实体状态独立重算，不走任何累计数）。
-    /// 含灵石枚数账：凝 − 炼 == 矿藏 + 修士持石。</summary>
+    /// 含灵石枚数账：凝 − 炼 == 矿藏 + 修士持石。
+    /// 阶梯六含跨区项：盘 + 跨区入 == 钱包 + 持有 + 跨区出（单区之局入出皆零，即原式）。</summary>
     public AuditResult Audit()
     {
         long herbHoldings = 0, maxStored = 0;
@@ -224,11 +278,14 @@ public sealed class Region
         var beastsWithinCap = _beasts.Count <= _rules.Beasts.BeastSlots;
         var mortalsWithinCap = _cultivators.Count <= _rules.Mortals.PopCap;
         var mineWithinCap = _mine.Count <= _rules.Stones.MineCap;
-        var error = _rules.TotalStrands - _wallet.Balance.Strands
+        var error = _rules.TotalStrands + XferInTotal - XferOutTotal
+                    - _wallet.Balance.Strands
                     - herbHoldings - beastHoldings - mineQi
                     - mortalQi - mortalInvested - mortalStoneQi - marketQi;
-        // 枚数账：灵石不灭，唯炼化可销（凝 − 炼 == 矿 + 持石 + 坊市库存——皆已计入恒等式）
-        var stoneCountError = MintedStonesTotal - CrushedStonesTotal - _mine.Count - mortalStones - _market.StoneStock;
+        // 枚数账：灵石不灭，唯炼化可销（凝 − 炼 + 跨区石入 == 矿 + 持石 + 坊市库存 + 跨区石出）
+        var stoneCountError = MintedStonesTotal - CrushedStonesTotal
+                              + StoneXferInTotal - StoneXferOutTotal
+                              - _mine.Count - mortalStones - _market.StoneStock;
         return new AuditResult(Tick, Name, Total, _wallet.Balance,
             Qi.Of(herbHoldings), _herbs.Count, saturated, Qi.Of(maxStored),
             Qi.Of(beastHoldings), _beasts.Count,
@@ -427,6 +484,7 @@ public sealed class Region
         var newRoot = RollRoot();
         _wanderer.Rebirth(newRoot, _rules.Wanderer.LifespansInTicks[0]);
         WandererRebirthsTotal++;
+        _wandererReborn = true; // 立旗：World 每息查旗，转世之魂归乡回村（阶梯六）
         _events.Add(new WandererReborn(Tick, returned,
             Qi.Of(inherited * _rules.Stones.SealedQi), newRoot));
     }
@@ -739,6 +797,104 @@ public sealed class Region
         _events.Add(new CultivatorAwakened(Tick, mortal.Id, ledgerName, root));
     }
 
+    /// <summary>⑬ 兽潮：每头冻成死期存款的妖兽每息淤一分林压，淤满阈值则群兽下山。
+    /// 一头对一人（骰子选人，战场无序），兽之力（蕴灵）对人之力（灵气＋修为），
+    /// 力大者活：兽胜则修士阵亡，人胜则妖兽剿灭——败者精气全额尸解归还钱包，
+    /// 没有战利品（战争不是猎杀——妖兽环的强制开环）。游方修士游历在外，不在此列。</summary>
+    private void BeastTide()
+    {
+        if (!_rules.War.Enabled) return; // 无战争之局（阶梯一~五：随机流不动）
+
+        foreach (var beast in _beasts)
+            if (beast.IsSaturated(_rules.Beasts.BeastStorageCap))
+                _beastPressure++;
+        if (_beastPressure < _rules.War.TidePressureTicks || _beasts.Count == 0) return;
+
+        _beastPressure = 0; // 泄洪：潮起即放压，战后重新淤
+        BeastTidesTotal++;
+        _events.Add(new BeastTideBroke(Tick, _beasts.Count));
+
+        for (var i = _beasts.Count - 1; i >= 0; i--)
+        {
+            if (_cultivators.Count == 0) break; // 无人可战：群兽踏空，各自归林
+            var beast = _beasts[i];
+            var target = _cultivators[(int)_rng.NextLong(0, _cultivators.Count - 1)];
+            var beastPower = beast.Stored.Strands;
+            var mortalPower = target.Qi.Strands + target.Invested.Strands;
+            if (beastPower > mortalPower)
+            {
+                // 兽胜人亡：随身灵气＋已炼修为全额尸解归还
+                var returned = target.TakeAll();
+                _cultivators.Remove(target);
+                MortalsFellInTideTotal++;
+                FallInWarToWallet(returned, target.LedgerName);
+                _events.Add(new WarMortalFell(Tick, target.Id, target.LedgerName, returned, "兽潮"));
+            }
+            else
+            {
+                // 人胜兽毙：蕴灵尸解归天（不入胜者之体——战争不是猎杀）
+                var returned = beast.TakeAll();
+                _beasts.RemoveAt(i);
+                BeastsFellInTideTotal++;
+                FallInWarToWallet(returned, beast.Id.ToString());
+                _events.Add(new WarBeastFell(Tick, beast.Id, target.LedgerName, returned));
+            }
+        }
+    }
+
+    /// <summary>⑭ 修士内战：荒田（无株可采）之下，每名饥饿修士每息淤一分怨气，
+    /// 淤满阈值则资源相争——力（灵气＋修为）最弱的饥饿者败亡，精气全额尸解归还
+    /// （汰弱是饥饿的账，不是天道的善）。田里有食或无人饿则怨气渐消。</summary>
+    private void Infighting()
+    {
+        if (!_rules.War.Enabled) return; // 无战争之局（随机流不动）
+
+        var hungry = 0;
+        foreach (var mortal in _cultivators)
+            if (IsHungry(mortal)) hungry++;
+        if (hungry > 0 && FieldIsBarren()) _faminePressure += hungry;
+        else if (_faminePressure > 0) _faminePressure--;
+        if (_faminePressure < _rules.War.FaminePressureTicks) return;
+
+        _faminePressure = 0;
+        Cultivator? weakest = null;
+        foreach (var mortal in _cultivators)
+        {
+            if (!IsHungry(mortal)) continue;
+            if (weakest is null
+                || mortal.Qi.Strands + mortal.Invested.Strands
+                   < weakest.Qi.Strands + weakest.Invested.Strands)
+                weakest = mortal;
+        }
+        if (weakest == null) return; // 泄了压却无人可汰（保底新血刚醒又饿是常态，下息再淤）
+
+        var returned = weakest.TakeAll();
+        _cultivators.Remove(weakest);
+        InfightingDeathsTotal++;
+        FallInWarToWallet(returned, weakest.LedgerName);
+        _events.Add(new WarMortalFell(Tick, weakest.Id, weakest.LedgerName, returned, "内战"));
+    }
+
+    /// <summary>饥饿（候破之需未足——与采集/赈济/挖矿同一饥饿口径）。</summary>
+    private bool IsHungry(Cultivator mortal)
+    {
+        if (_ladder.Count == 0 || mortal.IsCapped) return false; // 无天梯无候破；封顶无饥
+        return mortal.Qi.Strands < _ladder.NeedOf(mortal.RealmIndex, mortal.Layer);
+    }
+
+    /// <summary>荒田（浅采口径下一株都采不动——真饥馑，不是手慢）。</summary>
+    private bool FieldIsBarren()
+    {
+        foreach (var herb in _herbs)
+        {
+            var avail = _rules.Mortals.GreedyHarvest
+                ? herb.Stored.Strands
+                : herb.Stored.Strands - _rules.Mortals.ShallowLeaveStrands;
+            if (avail > 0) return false;
+        }
+        return true;
+    }
+
     /// <summary>灵根掷骰（按权重——资质是命，不是选择）。</summary>
     private SpiritRoot RollRoot()
     {
@@ -790,5 +946,135 @@ public sealed class Region
         if (amount.IsZero) return;
         _wallet.Receive(amount);
         _ledger.RecordDissipate(Tick, who, amount);
+    }
+
+    /// <summary>阵亡者 → 钱包：战争死者的尸解归还（归还族——科目「阵亡」单列，全额无战利品）。</summary>
+    private void FallInWarToWallet(Qi amount, string who)
+    {
+        if (amount.IsZero) return;
+        _wallet.Receive(amount);
+        WarReturnStrandsTotal += amount.Strands;
+        _ledger.RecordWarReturn(Tick, who, amount);
+    }
+
+    // ================== 跨区走账（阶梯六——唯 World 聚合根可唤） ==================
+    // 灵气不出本区：跨区唯人、货可携。一切跨区转移纯记出项/入项（不动钱包），
+    // 两区各记一笔、数额同一——全图恒等式里互抵，恒等式不动分毫。
+
+    /// <summary>封顶修士销名离册（束装上行）：修为与持石随身。本区记出项，
+    /// 返回随身总额（World 持此数交予上级记入项——两笔同额，互抵有据）。</summary>
+    internal Qi ReleaseEmigrant(Cultivator mortal, string toRegion)
+    {
+        var carried = mortal.Qi + mortal.Invested
+                      + Qi.Of((long)mortal.Stones * _rules.Stones.SealedQi);
+        _cultivators.Remove(mortal);
+        XferOutTotal += carried.Strands;
+        StoneXferOutTotal += mortal.Stones;
+        EmigratedTotal++;
+        _ledger.RecordEmigrate(Tick, mortal.LedgerName, toRegion, carried);
+        _events.Add(new CultivatorEmigrated(Tick, mortal.Id, mortal.LedgerName, toRegion, carried));
+        return carried;
+    }
+
+    /// <summary>新修士入册（徙入）：随身的修为与灵石即本区进项（编号仍是原区编号——
+    /// 一人一生一编号，名册只认代次）。</summary>
+    internal void ReceiveImmigrant(Cultivator mortal, string fromRegion, Qi carried)
+    {
+        _cultivators.Add(mortal);
+        XferInTotal += carried.Strands;
+        StoneXferInTotal += mortal.Stones;
+        ImmigratedTotal++;
+        _ledger.RecordImmigrate(Tick, fromRegion, mortal.LedgerName, carried);
+        _events.Add(new CultivatorImmigrated(Tick, mortal.Id, mortal.LedgerName, fromRegion, carried));
+    }
+
+    /// <summary>游方修士销名离乡（封顶上行或转世归乡）：灵石随身。出项口径同徙出；
+    /// World 负责把他交给下一区（或故乡）。</summary>
+    internal Qi DepartWanderer(string toRegion)
+    {
+        if (_wanderer == null) return Qi.Zero;
+        var carried = _wanderer.Qi + _wanderer.Invested
+                      + Qi.Of((long)_wanderer.Stones * _rules.Stones.SealedQi);
+        XferOutTotal += carried.Strands;
+        StoneXferOutTotal += _wanderer.Stones;
+        _ledger.RecordEmigrate(Tick, _wanderer.LedgerName, toRegion, carried);
+        _events.Add(new WandererMigrated(Tick, Name, toRegion, carried));
+        _wanderer = null;
+        return carried;
+    }
+
+    /// <summary>游方修士入册（他乡或故乡）：随身的修为与灵石即进项。</summary>
+    internal void ReceiveWanderer(Cultivator wanderer, string fromRegion, Qi carried)
+    {
+        _wanderer = wanderer;
+        XferInTotal += carried.Strands;
+        StoneXferInTotal += wanderer.Stones;
+        _ledger.RecordImmigrate(Tick, fromRegion, wanderer.LedgerName, carried);
+    }
+
+    /// <summary>商队收药（上级坊市下乡）：割田间熟株至多 cap 缕——只动浅采线之上
+    ///（乡下卖药不卖根，植株存续）。药以货之名跨区：纯出项，不动钱包。</summary>
+    internal Qi SellMatureHerbsToCaravan(long cap, string buyerRegion)
+    {
+        var got = 0L;
+        foreach (var herb in _herbs) // 田头到田尾（顺序即账）
+        {
+            if (got >= cap) break;
+            var avail = herb.Stored.Strands - _rules.Mortals.ShallowLeaveStrands;
+            if (avail <= 0) continue;
+            var take = Math.Min(cap - got, avail);
+            herb.Withdraw(Qi.Of(take));
+            got += take;
+        }
+        if (got <= 0) return Qi.Zero;
+        XferOutTotal += got;
+        CaravanStrandsOutTotal += got;
+        _ledger.RecordCaravan(Tick, "灵田", buyerRegion + "商队", Qi.Of(got));
+        _events.Add(new CaravanHerbsCollected(Tick, buyerRegion, Name, Qi.Of(got)));
+        return Qi.Of(got);
+    }
+
+    /// <summary>商队收石：下级坊市库存高于留底才收（给乡下留流通），至多 cap 枚。
+    /// 余石以货之名跨区：纯出项，不动钱包。</summary>
+    internal int GiveMarketStonesToCaravan(int cap, int floor, string buyerRegion)
+    {
+        var take = Math.Min(cap, _market.StoneStock - floor);
+        if (take <= 0) return 0;
+        _market.PayStones(take);
+        var qi = (long)take * _rules.Stones.SealedQi;
+        XferOutTotal += qi;
+        StoneXferOutTotal += take;
+        CaravanStonesOutTotal += take;
+        _ledger.RecordCaravan(Tick, "坊市", buyerRegion + "商队", Qi.Of(qi));
+        _events.Add(new CaravanStonesCollected(Tick, buyerRegion, Name, take));
+        return take;
+    }
+
+    /// <summary>商队到货·药（下级灵材入坊市粮仓——乡下的药气进城养城里的人）。</summary>
+    internal void ReceiveCaravanHerbs(Qi herbQi, string sellerRegion)
+    {
+        _market.ReceiveGranary(herbQi);
+        XferInTotal += herbQi.Strands;
+        CaravanStrandsInTotal += herbQi.Strands;
+        _ledger.RecordCaravan(Tick, sellerRegion + "灵材", "坊市粮仓", herbQi);
+    }
+
+    /// <summary>商队到货·石（下级余石入坊市库存——城中灵石全靠商路，市无矿）。</summary>
+    internal void ReceiveCaravanStones(int stones, string sellerRegion)
+    {
+        _market.ReceiveStones(stones);
+        var qi = (long)stones * _rules.Stones.SealedQi;
+        XferInTotal += qi;
+        StoneXferInTotal += stones;
+        CaravanStonesInTotal += stones;
+        _ledger.RecordCaravan(Tick, sellerRegion + "坊市", "坊市", Qi.Of(qi));
+    }
+
+    /// <summary>取走本息的游方转世旗（坐化转世了——World 送魂归乡回村）。</summary>
+    internal bool ConsumeWandererRebirth()
+    {
+        var reborn = _wandererReborn;
+        _wandererReborn = false;
+        return reborn;
     }
 }

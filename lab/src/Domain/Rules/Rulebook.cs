@@ -65,6 +65,7 @@ public sealed record Rulebook(
     StoneRules Stones,       // 灵石矿（阶梯四；禁用 = 无此环）
     WandererRules Wanderer,  // 游方修士·玩家代理（阶梯四；禁用 = 无人开环）
     MarketRules Market,      // 坊市（阶梯五；禁用 = 无市可赶）
+    WarRules War,            // 战争（阶梯五·五；禁用 = 无战争之局——随机流不动）
     MortalRules Mortals,
     double GrowthFloor,      // 浓度负反馈：长势下限
     double GrowthSpan)       // 长势跨度（满盘时 = floor + span）
@@ -114,6 +115,7 @@ public sealed record Rulebook(
                 TradeEvery: 50.0,        // 游方修士约 50 息赶一趟集
                 TradeJitter: 0.3,
                 SellBatchMax: 5),        // 一趟至多整株售予 5 株
+            WarRules.Disabled,
             new MortalRules(
                 PopCap: 8,
                 PopFloor: 3,
@@ -134,12 +136,54 @@ public sealed record Rulebook(
             GrowthFloor: 0.2,
             GrowthSpan: 1.3);
 
+    /// <summary>阶梯五·五标准局：战争入局（兽潮泄洪 + 内战汰弱——阵亡全额尸解归还钱包，
+    /// 循环的强制回流泵），万物、游方修士与坊市同阶梯五。兽潮压力阈值 2400 饱和兽·息
+    /// （单兽冻 200 年则潮起、双兽减半）；内战饥馑阈值 2400 人·息（荒田之下饥饿淤满则内斗）。</summary>
+    public static Rulebook StageWars(string regionName = "青禾村", long totalStrands = 100_000,
+        bool greedyHarvest = false, bool withWanderer = true)
+        => Stage5(regionName, totalStrands, greedyHarvest, withWanderer) with
+        {
+            War = new WarRules(TidePressureTicks: 2_400, FaminePressureTicks: 2_400),
+        };
+
+    /// <summary>镇标准局（阶梯六）：临江镇 100 万缕——镇容炼气直上金丹（无妖兽之林：
+    /// 妖兽栖于乡野，镇上没有会成潮的兽），矿照开、坊市照开、战争照在（饥馑内战）。
+    /// 游方修士不在此生——World 会让村中封顶者与游方者徙入。</summary>
+    public static Rulebook Town(string regionName = "临江镇", long totalStrands = 1_000_000)
+        => StageWars(regionName, totalStrands, withWanderer: false) with
+        {
+            Beasts = BeastRules.Disabled,
+            Mortals = Stage5().Mortals with
+            {
+                Realms = Codex.TownLadder,    // 镇容筑基直上金丹
+                AwakenerNames = Codex.TownNames,
+            },
+        };
+
+    /// <summary>市标准局（阶梯六）：云都 935 万缕——市即金丹之巅（至境无上级：封顶者徙入，
+    /// 坐化即归还本市钱包）、市无矿（城中灵石全靠商路自下运来）、灵田 50 株郡治规格、
+    /// 修士如云（20 人）、妖兽不入城。</summary>
+    public static Rulebook City(string regionName = "云都", long totalStrands = 9_350_000)
+        => StageWars(regionName, totalStrands, withWanderer: false) with
+        {
+            Beasts = BeastRules.Disabled,
+            Stones = StoneRules.Disabled,     // 市无矿：灵石自下而上，全靠商路
+            Flora = Stage5().Flora with { HerbSlots = 50 },
+            Mortals = Stage5().Mortals with
+            {
+                PopCap = 20,                  // 修士如云
+                Realms = Codex.TownLadder,    // 市即金丹之巅
+                AwakenerNames = Codex.CityNames,
+            },
+        };
+
     /// <summary>阶梯四标准局：万物与游方修士入局，无坊市（无市可赶——阶梯五的对照面）。</summary>
     public static Rulebook Stage4(string regionName = "青禾村", long totalStrands = 100_000,
         bool greedyHarvest = false, bool withWanderer = true)
         => Stage5(regionName, totalStrands, greedyHarvest, withWanderer) with
         {
             Market = MarketRules.Disabled,
+            War = WarRules.Disabled, // 无战争之局（随机流不动——阶梯一~五的页不改）
         };
     /// <summary>阶梯三标准局：天梯到筑基、按需采集（无妖兽无矿——纯灵田经济）。</summary>
     public static Rulebook Stage3(string regionName = "青禾村", long totalStrands = 100_000,

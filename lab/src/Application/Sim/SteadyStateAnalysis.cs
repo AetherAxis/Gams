@@ -62,6 +62,10 @@ public sealed record SteadyStateAnalysis(
     long WindowHauls,          // 窗口商队运石（钱在路上）
     long WindowReliefs,        // 窗口赈济放粮次数
     long WindowRebirths,       // 窗口游方转世
+    long WindowTides,          // 窗口兽潮爆发（无战争局恒 0）
+    long WindowWarDeaths,      // 窗口修士阵亡（兽潮 + 内战）
+    long WindowBeastsFell,     // 窗口妖兽剿灭
+    double WarReturnPerTick,   // 阵亡归还流量（缕/息——强制回流泵的脉宽）
     bool FlowBalanced,
     bool WalletStable,
     bool DynamicSaturation,
@@ -153,6 +157,10 @@ public sealed record SteadyStateAnalysis(
         var windowHauls = last.HauledStonesTotal - first.HauledStonesTotal;
         var windowReliefs = last.ReliefsTotal - first.ReliefsTotal;
         var windowRebirths = last.WandererRebirthsTotal - first.WandererRebirthsTotal;
+        var windowTides = last.BeastTidesTotal - first.BeastTidesTotal;
+        var windowWarDeaths = last.WarDeathsTotal - first.WarDeathsTotal;
+        var windowBeastsFell = last.WarBeastDeathsTotal - first.WarBeastDeathsTotal;
+        var warReturnPerTick = (last.WarReturnStrandsTotal - first.WarReturnStrandsTotal) / (double)flowTicks;
 
         var hasMortals = rules.Mortals.PopCap > 0;
         var hasRealms = rules.Mortals.Realms.Count > 0;
@@ -211,6 +219,7 @@ public sealed record SteadyStateAnalysis(
             windowDeaths, windowSprouts, windowAwakened, windowPassedAway,
             windowBreakthroughs, windowBreakthroughFailures, windowHunted, windowCrushed,
             windowSells, windowHauls, windowReliefs, windowRebirths,
+            windowTides, windowWarDeaths, windowBeastsFell, warReturnPerTick,
             flow, drift, dynamicSaturation, population, mortalsCycling, mortalPopulation, realmsClimbing, ringsOpen, marketCycling,
             flow && drift && dynamicSaturation && population && mortalsCycling && mortalPopulation
                 && realmsClimbing && ringsOpen && marketCycling,

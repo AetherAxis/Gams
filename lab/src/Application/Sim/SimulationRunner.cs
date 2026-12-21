@@ -12,6 +12,8 @@ namespace QiCycle.Application.Sim;
 /// 逐息演化、逐息核账（钱包恒等式与灵石枚数账从实体状态独立重算，整数账——误差必须为零）、
 /// 逐息采样，末段窗口做稳态判定。领域事件只留尾部若干（叙述用），
 /// 统计一律走聚合的累计数——账的口径只有一个。
+/// 世界局（阶梯六）另走 RunWorld：三区各自立账 + 全图恒等式逐息核验，
+/// 判定口径见 WorldSimulationReport（村被设计为被上行链抽薄，不套单区稳态判据）。
 /// </summary>
 public sealed class SimulationRunner
 {
@@ -35,64 +37,7 @@ public sealed class SimulationRunner
             checks++;
             if (!audit.Passed && violations.Count < 5) violations.Add(audit);
 
-            int realm0 = 0, realm1 = 0, realm2 = 0;
-            foreach (var m in region.Cultivators)
-            {
-                switch (m.RealmIndex)
-                {
-                    case 0: realm0++; break;
-                    case 1: realm1++; break;
-                    default: realm2++; break;
-                }
-            }
-            var wanderer = region.Wanderer;
-
-            samples.Add(new TickSample(
-                audit.Tick,
-                audit.WalletBalance.Strands,
-                audit.HerbHoldings.Strands,
-                audit.HerbCount,
-                audit.SaturatedHerbs,
-                audit.BeastHoldings.Strands,
-                audit.BeastCount,
-                audit.MineStones,
-                audit.MarketStones,
-                audit.MarketGranary.Strands,
-                audit.MortalHoldings.Strands,
-                audit.MortalInvested.Strands,
-                audit.MortalStones,
-                audit.CultivatorCount,
-                WandererQiStrands: wanderer?.Qi.Strands ?? 0,
-                WandererInvestedStrands: wanderer?.Invested.Strands ?? 0,
-                WandererStones: wanderer?.Stones ?? 0,
-                WandererRealmIndex: wanderer?.RealmIndex ?? 0,
-                realm0, realm1, realm2,
-                audit.DrawnTotal,
-                audit.DepositedTotal,
-                region.HarvestedStrandsTotal,
-                region.RefinedStrandsTotal,
-                region.DissipatedStrandsTotal,
-                region.MortalReturnStrandsTotal,
-                region.BeastIntakeStrandsTotal,
-                region.HuntedStrandsTotal,
-                region.HuntedBeastsTotal,
-                region.MintedStonesTotal,
-                region.CrushedStonesTotal,
-                region.DugStonesTotal,
-                region.WandererRebirthsTotal,
-                region.HauledStonesTotal,
-                region.SoldPlantsTotal,
-                region.SoldStrandsTotal,
-                region.StonesPaidTotal,
-                region.ReliefStrandsTotal,
-                region.ReliefsTotal,
-                region.SproutedTotal,
-                region.WitheredTotal,
-                region.StrippedTotal,
-                region.AwakenedTotal,
-                region.PassedAwayTotal,
-                region.BreakthroughsTotal,
-                region.BreakthroughFailuresTotal));
+            samples.Add(SampleRegion(region, audit));
 
             foreach (var e in region.DequeueEvents())
             {
@@ -149,7 +94,9 @@ public sealed class SimulationRunner
             region.AwakenedTotal, region.PassedAwayTotal,
             region.BreakthroughsTotal, region.BreakthroughFailuresTotal, region.CappedTotal,
             region.HarvestedStrandsTotal, region.RefinedStrandsTotal, region.DissipatedStrandsTotal,
-            region.WitherReturnStrandsTotal, region.MortalReturnStrandsTotal);
+            region.WitherReturnStrandsTotal, region.MortalReturnStrandsTotal,
+            region.BeastTidesTotal, region.MortalsFellInTideTotal + region.InfightingDeathsTotal,
+            region.BeastsFellInTideTotal, region.WarReturnStrandsTotal);
 
         return new SimulationReport(
             rules, seed, ticks, checks, violations, steady,
@@ -169,5 +116,227 @@ public sealed class SimulationRunner
         for (var s = 1; s <= seeds; s++)
             reports.Add(Run(rules, (ulong)s, ticks, options));
         return reports;
+    }
+
+    // ================== 世界局（阶梯六——区划/迁徙） ==================
+
+    /// <summary>
+    /// 跑一局天下：三区各自演化、各自立账，World 统辖迁徙/游方/商队。
+    /// 判定是诚实的新页：恒等式（三区含跨区项 + 全图）逐息为零；三区皆活；
+    /// 上行链在流（人徙、货运、游方轮回）；全图流量相抵（跨区不动钱包）。
+    /// 单区稳态照采只作读数（村被设计为被上行链抽薄——不套单区钱包收敛判据）。
+    /// </summary>
+    public WorldSimulationReport RunWorld(WorldRulebook rules, ulong seed, long ticks, RunOptions? options = null)
+    {
+        options ??= RunOptions.War;
+        var world = new World(rules, new SeededRng(seed));
+        var regions = new[] { world.Village, world.Town, world.City };
+
+        var sampleLists = new List<TickSample>[3];
+        var violationLists = new List<AuditResult>[3];
+        for (var i = 0; i < 3; i++)
+        {
+            sampleLists[i] = new List<TickSample>((int)Math.Min(ticks, 500_000));
+            violationLists[i] = new List<AuditResult>();
+        }
+        var eventsTail = new Queue<IDomainEvent>(TailKeep);
+        var lastAudits = new AuditResult[3];
+        var checks = 0L;
+        var globalErrorMax = 0L;
+        var globalStoneErrorMax = 0L;
+
+        for (var t = 0L; t < ticks; t++)
+        {
+            world.EvolveOneTick();
+
+            for (var i = 0; i < 3; i++)
+            {
+                var audit = regions[i].Audit();
+                lastAudits[i] = audit;
+                checks++;
+                if (!audit.Passed && violationLists[i].Count < 5) violationLists[i].Add(audit);
+                sampleLists[i].Add(SampleRegion(regions[i], audit));
+
+                foreach (var e in regions[i].DequeueEvents())
+                {
+                    if (eventsTail.Count == TailKeep) eventsTail.Dequeue();
+                    eventsTail.Enqueue(e);
+                }
+            }
+
+            var (globalError, globalStoneError) = world.GlobalAudit();
+            checks++;
+            if (Math.Abs(globalError) > globalErrorMax) globalErrorMax = globalError;
+            if (Math.Abs(globalStoneError) > globalStoneErrorMax) globalStoneErrorMax = globalStoneError;
+        }
+
+        var steadies = new SteadyStateAnalysis?[3];
+        for (var i = 0; i < 3; i++)
+            steadies[i] = SteadyStateAnalysis.Analyze(sampleLists[i], regions[i].Rules, options);
+
+        // 三区皆活（各按其册：灵药换茬、修士轮回、天梯有人攀；村另验坊市——游方在赶集）
+        var liveness = true;
+        var livenessDetail = new List<string>();
+        for (var i = 0; i < 3; i++)
+        {
+            var r = regions[i];
+            var rulesI = r.Rules;
+            var herbAlive = r.SproutedTotal >= rulesI.Flora.HerbSlots / 2
+                            && r.WitheredTotal >= 1 && r.Herbs.Count >= 1;
+            var mortalAlive = rulesI.Mortals.PopCap == 0
+                              || (r.AwakenedTotal >= 1 && r.PassedAwayTotal >= 1 && r.Cultivators.Count >= 1);
+            var realmAlive = rulesI.Mortals.Realms.Count == 0 || r.BreakthroughsTotal >= 1;
+            var marketAlive = rulesI.Market.Enabled && i == 0 && rulesI.Wanderer.Present
+                              ? r.Market.IsOpen && r.SoldPlantsTotal >= 1
+                              : true; // 镇市坊市无本地游方客：库存自商路来，冷清不是失败
+            if (!herbAlive) livenessDetail.Add($"{r.Name}灵药停滞（生发{r.SproutedTotal}·枯亡{r.WitheredTotal}·在田{r.Herbs.Count}）");
+            if (!mortalAlive) livenessDetail.Add($"{r.Name}修士停滞（觉醒{r.AwakenedTotal}·坐化{r.PassedAwayTotal}·在册{r.Cultivators.Count}）");
+            if (!realmAlive) livenessDetail.Add($"{r.Name}天梯无人攀（突破{r.BreakthroughsTotal}）");
+            if (!marketAlive) livenessDetail.Add($"{r.Name}市集冷清（开张{r.Market.IsOpen}·售药{r.SoldPlantsTotal}）");
+            liveness = liveness && herbAlive && mortalAlive && realmAlive && marketAlive;
+        }
+
+        // 上行链在流：人徙上去了、货运上来了（两跳都要有）
+        var villageSealedQi = rules.Village.Stones.SealedQi;
+        var villagePeopleCarried = world.Village.XferOutTotal - world.Village.CaravanStrandsOutTotal
+                                   - world.Village.CaravanStonesOutTotal * villageSealedQi; // 纯人走（村民+游方），不含商运药与石
+        var flows = new UpchainFlows(
+            world.Village.EmigratedTotal,
+            villagePeopleCarried,
+            world.Town.ImmigratedTotal, world.Town.EmigratedTotal, world.City.ImmigratedTotal,
+            world.Town.CaravanStrandsInTotal, world.City.CaravanStrandsInTotal,
+            world.Town.CaravanStonesInTotal, world.City.CaravanStonesInTotal,
+            world.Village.XferOutTotal, world.Village.XferInTotal,
+            world.Town.XferInTotal, world.Town.XferOutTotal,
+            world.City.XferInTotal,
+            world.WandererJourneySteps,
+            world.Village.WandererRebirthsTotal + world.Town.WandererRebirthsTotal
+            + world.City.WandererRebirthsTotal);
+        var upchainFlow = world.Village.EmigratedTotal >= 1 && world.Town.ImmigratedTotal >= 1
+                          && world.Town.EmigratedTotal >= 1 && world.City.ImmigratedTotal >= 1
+                          && world.Town.CaravanStrandsInTotal + world.Town.CaravanStonesInTotal >= 1
+                          && world.City.CaravanStrandsInTotal + world.City.CaravanStonesInTotal >= 1;
+
+        // 游方轮回：完整攀登走得通（无游方之局豁免）
+        var wandererLoop = !rules.Village.Wanderer.Present
+                           || (world.WandererJourneySteps >= 3 && flows.WandererRebirths >= 1);
+
+        // 全图流量相抵：跨区不动钱包——三区净流之和应近零（吐纳总量作分母）
+        double intakeSum = 0, returnSum = 0, netSum = 0;
+        foreach (var steady in steadies)
+        {
+            if (steady == null) continue;
+            intakeSum += steady.IntakePerTick;
+            returnSum += steady.ReturnPerTick;
+            netSum += steady.NetPerTick;
+        }
+        var flowBalanced = Math.Abs(netSum) <= Math.Max(0.5, options.FlowToleranceRatio * Math.Max(intakeSum, returnSum));
+
+        var failures = new List<string>();
+        for (var i = 0; i < 3; i++)
+            if (violationLists[i].Count > 0)
+                failures.Add($"{regions[i].Name}恒等式被破：首个违例 {violationLists[i][0]}");
+        if (globalErrorMax != 0) failures.Add($"全图恒等式误差 {globalErrorMax}");
+        if (globalStoneErrorMax != 0) failures.Add($"全图枚数账误差 {globalStoneErrorMax}");
+        if (!liveness) failures.AddRange(livenessDetail);
+        if (!upchainFlow)
+            failures.Add($"上行链断流：村徙出 {flows.VillageEmigrated} · 镇徙入/出 {flows.TownImmigrated}/{flows.TownEmigrated}"
+                         + $" · 市徙入 {flows.CityImmigrated} · 商运入镇 {flows.HerbsUpToTown + flows.StonesUpToTown}"
+                         + $" · 商运入市 {flows.HerbsUpToCity + flows.StonesUpToCity}");
+        if (!wandererLoop)
+            failures.Add($"游方轮回未走通：跨区 {flows.WandererSteps} 步 · 转世 {flows.WandererRebirths} 次");
+        if (!flowBalanced) failures.Add($"全图流量失衡：净流和 {netSum:F2} 缕/息");
+
+        // 流水尾三区合并按息排序（叙述用——账的口径只有一个）
+        var journalTail = regions.SelectMany(r => r.Ledger.Entries)
+            .OrderBy(e => e.Tick).TakeLast(TailKeep).ToArray();
+
+        RegionOutcome Outcome(int i) => new(
+            regions[i].Rules, lastAudits[i], sampleLists[i].Count,
+            violationLists[i], steadies[i]);
+
+        return new WorldSimulationReport(
+            rules, seed, ticks, checks, globalErrorMax, globalStoneErrorMax,
+            Outcome(0), Outcome(1), Outcome(2), flows,
+            eventsTail.ToArray(), journalTail,
+            netSum, intakeSum, returnSum,
+            liveness, upchainFlow, wandererLoop, flowBalanced,
+            failures.Count == 0, failures.ToArray());
+    }
+
+    /// <summary>世界局多种子扫局：一粒种子看不见的尾部事件由它暴露。</summary>
+    public IReadOnlyList<WorldSimulationReport> SweepWorld(WorldRulebook rules, int seeds, long ticks, RunOptions? options = null)
+    {
+        var reports = new List<WorldSimulationReport>(seeds);
+        for (var s = 1; s <= seeds; s++)
+            reports.Add(RunWorld(rules, (ulong)s, ticks, options));
+        return reports;
+    }
+
+    /// <summary>一息采样（单区——Run 与 RunWorld 共用，口径只有一个）。</summary>
+    private static TickSample SampleRegion(Region region, AuditResult audit)
+    {
+        int realm0 = 0, realm1 = 0, realm2 = 0;
+        foreach (var m in region.Cultivators)
+        {
+            switch (m.RealmIndex)
+            {
+                case 0: realm0++; break;
+                case 1: realm1++; break;
+                default: realm2++; break;
+            }
+        }
+        var wanderer = region.Wanderer;
+
+        return new TickSample(
+            audit.Tick,
+            audit.WalletBalance.Strands,
+            audit.HerbHoldings.Strands,
+            audit.HerbCount,
+            audit.SaturatedHerbs,
+            audit.BeastHoldings.Strands,
+            audit.BeastCount,
+            audit.MineStones,
+            audit.MarketStones,
+            audit.MarketGranary.Strands,
+            audit.MortalHoldings.Strands,
+            audit.MortalInvested.Strands,
+            audit.MortalStones,
+            audit.CultivatorCount,
+            WandererQiStrands: wanderer?.Qi.Strands ?? 0,
+            WandererInvestedStrands: wanderer?.Invested.Strands ?? 0,
+            WandererStones: wanderer?.Stones ?? 0,
+            WandererRealmIndex: wanderer?.RealmIndex ?? 0,
+            realm0, realm1, realm2,
+            audit.DrawnTotal,
+            audit.DepositedTotal,
+            region.HarvestedStrandsTotal,
+            region.RefinedStrandsTotal,
+            region.DissipatedStrandsTotal,
+            region.MortalReturnStrandsTotal,
+            region.BeastIntakeStrandsTotal,
+            region.HuntedStrandsTotal,
+            region.HuntedBeastsTotal,
+            region.MintedStonesTotal,
+            region.CrushedStonesTotal,
+            region.DugStonesTotal,
+            region.WandererRebirthsTotal,
+            region.HauledStonesTotal,
+            region.SoldPlantsTotal,
+            region.SoldStrandsTotal,
+            region.StonesPaidTotal,
+            region.ReliefStrandsTotal,
+            region.ReliefsTotal,
+            region.SproutedTotal,
+            region.WitheredTotal,
+            region.StrippedTotal,
+            region.AwakenedTotal,
+            region.PassedAwayTotal,
+            region.BreakthroughsTotal,
+            region.BreakthroughFailuresTotal,
+            region.BeastTidesTotal,
+            region.MortalsFellInTideTotal + region.InfightingDeathsTotal,
+            region.BeastsFellInTideTotal,
+            region.WarReturnStrandsTotal);
     }
 }

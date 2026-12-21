@@ -56,6 +56,10 @@ public sealed class Cultivator
     /// <summary>突破尝试倒计时（息）——空天梯局不用。</summary>
     internal double BreakTimer { get; set; }
 
+    /// <summary>束装盘桓倒计时（息；负 = 未起念）——封顶者徙出前的犹豫，
+    /// 唯 World 的迁徙步可用。</summary>
+    internal double LeaveTimer { get; set; } = -1.0;
+
     internal Cultivator(CultivatorId id, string ledgerName, SpiritRoot root, long lifespanInTicks)
     {
         Id = id;
@@ -99,6 +103,10 @@ public sealed class Cultivator
         Layer = lastLayer;
         IsCapped = true;
     }
+
+    /// <summary>解封（阶梯六：上级天地更宽——本地之巅只是上级半山。
+    /// 唯 World 在「目的地确有更高境」时才可唤；否则至境坐化）。</summary>
+    internal void UnmarkCapped() => IsCapped = false;
 
     /// <summary>坐化结算：随身灵气＋已炼修为全额归还（聚合根送回钱包并销名；
     /// 持石不在此列——实物随身传承）。</summary>

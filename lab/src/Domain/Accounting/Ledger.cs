@@ -54,6 +54,13 @@ public sealed class Ledger
         Push(new JournalEntry(tick, "溃散", who, "钱包", amount));
     }
 
+    /// <summary>钱包入账（科目「阵亡」——战争死者的尸解归还：兽与修士皆全额，无战利品）。</summary>
+    internal void RecordWarReturn(long tick, string who, Qi amount)
+    {
+        DepositedTotal += amount.Strands;
+        Push(new JournalEntry(tick, "阵亡", who, "钱包", amount));
+    }
+
     /// <summary>修士账户内转移（科目「炼化」——突破成功：灵气 → 修为，不动钱包）。</summary>
     internal void RecordRefine(long tick, string who, Qi amount)
     {
@@ -69,6 +76,19 @@ public sealed class Ledger
     /// <summary>内部转账（不动钱包，只记流水——万物/修士之间的易主）。</summary>
     internal void RecordTransfer(long tick, string from, string to, Qi amount)
         => Push(new JournalEntry(tick, "易主", from, to, amount));
+
+    /// <summary>跨区走账（科目「徙出」——封顶上行/游方离乡：修为随身，本区记出项）。
+    /// 纯流水——不动钱包（灵气不出本区），累计数在 Region 的跨区项上。</summary>
+    internal void RecordEmigrate(long tick, string who, string toRegion, Qi amount)
+        => Push(new JournalEntry(tick, "徙出", who, "→" + toRegion, amount));
+
+    /// <summary>跨区走账（科目「徙入」——新修士入册：随身的修为即本区进项）。</summary>
+    internal void RecordImmigrate(long tick, string fromRegion, string who, Qi amount)
+        => Push(new JournalEntry(tick, "徙入", "←" + fromRegion, who, amount));
+
+    /// <summary>跨区走账（科目「商运」——商队收货：药与石以货之名跨区，无对价下行）。</summary>
+    internal void RecordCaravan(long tick, string from, string to, Qi amount)
+        => Push(new JournalEntry(tick, "商运", from, to, amount));
 
     private void Push(JournalEntry entry)
     {

@@ -8,11 +8,11 @@ namespace QiCycle.ConsoleApp;
 
 /// <summary>
 /// 灵气循环 · 经济实验室入口。
-///   无参                  —— 阶梯四标准局（青禾村 · 万物入局 · 种子 7 · 20 万息）
-///   --stage carriers|mortals|realms|stones   —— 选阶梯（默认 stones）
-///   --greedy-harvest      —— 贪婪采集（见株割到死——v9 病根对照）
-///   --no-wanderer         —— 无人开环局（妖兽与矿冻结为死期存款——A/B 对照面）
-///   --ab                  —— 浅采 vs 贪婪 A/B 对照（同种子、同阶梯）
+///   无参                  —— 阶梯六标准局（云都郡 · 区划/迁徙 · 种子 7 · 20 万息）
+///   --stage world|wars|market|stones|realms|mortals|carriers   —— 选阶梯（默认 world）
+///   --greedy-harvest      —— 贪婪采集（见株割到死——v9 病根对照；单区阶梯用）
+///   --no-wanderer         —— 无人开环局（世界局即全程无游方——上行链只剩村民与商队）
+///   --ab                  —— 浅采 vs 贪婪 A/B 对照（同种子、同阶梯；单区阶梯用）
 ///   --sweep 32            —— 32 种子扫局
 ///   --seed N / --ticks N / --total N / --no-steady（贫瘠口径）
 /// 退出码：0 = 全过，1 = 有失败。
@@ -21,7 +21,7 @@ internal static class Program
 {
     private const double TicksPerYear = 12.0; // 12 息 = 1 年（DESIGN.md 3.4）
 
-    private enum Stage { Carriers, Mortals, Realms, Stones, Market }
+    private enum Stage { Carriers, Mortals, Realms, Stones, Market, Wars, World }
 
     private static int Main(string[] args)
     {
@@ -32,7 +32,7 @@ internal static class Program
         var requireSteady = true;
         var greedy = false;
         var withWanderer = true;
-        var stage = Stage.Market;
+        var stage = Stage.World;
         var ab = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -47,13 +47,16 @@ internal static class Program
                 case "--greedy-harvest": greedy = true; break;
                 case "--no-wanderer": withWanderer = false; break;
                 case "--stage":
-                    stage = ParseString(args, ref i, "market") switch
+                    stage = ParseString(args, ref i, "world") switch
                     {
                         "carriers" => Stage.Carriers,
                         "mortals" => Stage.Mortals,
                         "realms" => Stage.Realms,
                         "stones" => Stage.Stones,
-                        _ => Stage.Market,
+                        "market" => Stage.Market,
+                        "wars" => Stage.Wars,
+                        "world" => Stage.World,
+                        _ => Stage.World,
                     };
                     break;
                 case "--ab": ab = true; break;
@@ -64,16 +67,32 @@ internal static class Program
         }
 
         var runner = new SimulationRunner();
-        // 验收口径随阶梯：境界/万物局放宽至 4%（封顶世代波）、坊市局 6%（钱政充满+世代慢模式）
-        // ——慢模式收敛皆另有长局+严格口径的单测背书
+        // 验收口径随阶梯：境界/万物局 4%（封顶世代波）、坊市局 6%（钱政充满+世代慢模式）、
+        // 战争局 8%（阵亡回流的脉冲式归还+世代慢模式）——慢模式收敛皆另有长局+严格口径的单测背书
         var options = requireSteady
             ? stage switch
             {
                 Stage.Carriers or Stage.Mortals => RunOptions.Standard,
                 Stage.Realms or Stage.Stones => RunOptions.Realm,
-                _ => RunOptions.Market,
+                Stage.Market => RunOptions.Market,
+                _ => RunOptions.War,
             }
             : RunOptions.Barren;
+
+        // 世界局（阶梯六）：三盘固定 1045 万（村 10 万 ⊂ 镇 100 万 ⊂ 市 935 万），
+        // --total 不适用（换划分改 WorldRulebook，账一行不动）；A/B 对照属单区阶梯。
+        if (stage == Stage.World)
+        {
+            if (ab)
+            {
+                Console.Error.WriteLine("A/B 对照用于单区阶梯；世界局换划分走 WorldRulebook。");
+                return 2;
+            }
+            var worldRules = WorldRulebook.Stage6(withWanderer);
+            return sweep > 0
+                ? RunWorldSweep(runner, worldRules, sweep, ticks, options)
+                : RunWorldSingle(runner, worldRules, seed, ticks, options);
+        }
 
         if (ab)
             return RunAb(runner, stage, total, seed, ticks, options, withWanderer);
@@ -91,7 +110,8 @@ internal static class Program
         Stage.Mortals => Rulebook.Stage2(totalStrands: total, greedyHarvest: greedy),
         Stage.Realms => Rulebook.Stage3(totalStrands: total, greedyHarvest: greedy),
         Stage.Stones => Rulebook.Stage4(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
-        _ => Rulebook.Stage5(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
+        Stage.Market => Rulebook.Stage5(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
+        _ => Rulebook.StageWars(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
     };
 
     private static string StageName(Stage stage) => stage switch
@@ -100,7 +120,8 @@ internal static class Program
         Stage.Mortals => "二（修士）",
         Stage.Realms => "三（境界）",
         Stage.Stones => "四（万物）",
-        _ => "五（坊市）",
+        Stage.Market => "五（坊市）",
+        _ => "五·五（战争）",
     };
 
     private static int RunSingle(SimulationRunner runner, Rulebook rules, ulong seed, long ticks, RunOptions options)
@@ -112,10 +133,12 @@ internal static class Program
         var hasStones = rules.Stones.MineCap > 0;
         var hasWanderer = rules.Wanderer.Present;
         var hasMarket = rules.Market.Enabled;
+        var hasWar = rules.War.Enabled;
         var stage = !hasMortals ? "一（载体）"
             : !hasRealms ? "二（修士）"
             : !hasBeasts && !hasStones ? "三（境界）"
             : !hasMarket ? "四（万物）"
+            : hasWar ? "五·五（战争）"
             : "五（坊市）";
 
         Console.WriteLine($"════════ 灵气循环 · 阶梯{stage} ════════");
@@ -144,6 +167,10 @@ internal static class Program
         if (rules.Market.Enabled)
             Console.WriteLine($"坊市（演化开张：村中 {rules.Market.OpenThreshold} 名修士后成集市 · 商队 {rules.Market.HaulEvery} 息一枚"
                 + $" · 库存软线 {rules.Market.StockSoftLine} · 平价收药 · 赈济单次 {rules.Market.ReliefCapStrands} 缕——库房修士，只持有不吸收）");
+        if (hasWar)
+            Console.WriteLine($"战争（兽潮：饱和妖兽淤满 {rules.War.TidePressureTicks} 饱和兽·息则下山攻村"
+                + $" · 内战：荒田饥饿淤满 {rules.War.FaminePressureTicks} 人·息则资源相争"
+                + "——败者阵亡全额尸解归还，无战利品）");
         Console.WriteLine($"种子 {seed} · {ticks} 息（约 {(long)(ticks / TicksPerYear)} 年）");
         Console.WriteLine();
 
@@ -183,6 +210,10 @@ internal static class Program
                 Console.WriteLine($"  游方修士：{DescribeWandererRealm(steady.WandererRealmMean)} · 随身 {steady.WandererQiMean:F0} 缕"
                     + $" + 修为 {steady.WandererInvestedMean:F0} + 持石 {steady.WandererStonesMean:F1} 枚"
                     + $"（窗口转世 {steady.WindowRebirths} 次——转世重修，回村再攀一轮）");
+            if (hasWar)
+                Console.WriteLine($"  战争回流：窗口兽潮 {steady.WindowTides} 次 · 修士阵亡 {steady.WindowWarDeaths}"
+                    + $" · 妖兽剿灭 {steady.WindowBeastsFell} · 阵亡归还 {steady.WarReturnPerTick:F2} 缕/息"
+                    + "（强制回流泵——妖兽的死期存款与修士的锁仓由此泄洪）");
             Console.WriteLine($"  万物吐纳 {steady.IntakePerTick:F1} ⇄ 归还 {steady.ReturnPerTick:F1} 缕/息"
                 + $"（枯亡 {steady.HerbReturnPerTick:F1} · 坐化 {steady.MortalReturnPerTick:F1}"
                 + (hasRealms ? $" · 溃散 {steady.DissipatedPerTick:F1}" : "") + "）"
@@ -213,7 +244,11 @@ internal static class Program
 
         if (report.Passed)
         {
-            Console.WriteLine(hasBeasts && hasStones && rules.Market.Enabled
+            Console.WriteLine(hasWar
+                ? (hasWanderer
+                    ? "[PASS] 战争入局而账两清：阵亡者全额尸解归还——妖兽的死期存款与修士的修为大坑皆由战争泄洪，循环不息。"
+                    : "[PASS] 无人猎妖亦有回流：兽潮周期泄洪，死期存款被战争强制开环——战争是天地自己的泵。")
+                : hasBeasts && hasStones && rules.Market.Enabled
                 ? (hasWanderer
                     ? "[PASS] 万物皆环、市集在赶、账两清：坊市是只持有不吸收的库房修士——钱与药各走各的账。"
                     : "[PASS] 市无客之稳态：钱沉坊市钱箱（软线为顶）、无人售药无赈济（设计如此），两条账仍分毫不差。")
@@ -240,12 +275,13 @@ internal static class Program
         var hasRealms = rules.Mortals.Realms.Count > 0;
         var hasBeasts = rules.Beasts.BeastSlots > 0;
         var hasWanderer = rules.Wanderer.Present;
+        var hasWar = rules.War.Enabled;
         Console.WriteLine($"════════ 灵气循环 · {seeds} 种子扫局（{ticks} 息/局 · "
-            + (hasBeasts ? "万物局" : hasRealms ? "境界局" : hasMortals ? "修士局" : "载体局")
+            + (hasWar ? "战争局" : hasBeasts ? "万物局" : hasRealms ? "境界局" : hasMortals ? "修士局" : "载体局")
             + (rules.Mortals.GreedyHarvest ? " · 贪婪" : "")
             + (hasBeasts && !hasWanderer ? " · 无人开环" : "") + "） ════════");
         Console.WriteLine();
-        Console.WriteLine($"{"种子",4}  {"钱包均值",10}  {"灵田缕",9}  {"妖兽缕",8}  {"矿石",5}  {"修为缕",9}  {"人",4}  {"筑基",4}  {"吐纳/息",8}  {"猎妖/息",8}  {"碎石/息",8}  {"净流",7}  判定");
+        Console.WriteLine($"{"种子",4}  {"钱包均值",10}  {"灵田缕",9}  {"妖兽缕",8}  {"矿石",5}  {"修为缕",9}  {"人",4}  {"筑基",4}  {"吐纳/息",8}  {"猎妖/息",8}  {"碎石/息",8}  {"阵亡/息",8}  {"净流",7}  判定");
         foreach (var r in reports)
         {
             var s = r.Steady;
@@ -254,6 +290,7 @@ internal static class Program
                 + $"  {(s?.MortalInvestedMean ?? 0),9:F0}"
                 + $"  {(s?.CultivatorCountMean ?? 0),4:F1}  {(s?.Realm1CountMean ?? 0),4:F1}"
                 + $"  {(s?.IntakePerTick ?? 0),8:F1}  {(s?.HuntPerTick ?? 0),8:F1}  {(s?.CrushPerTick ?? 0),8:F1}"
+                + (hasWar ? $"  {(s?.WarReturnPerTick ?? 0),8:F2}" : "")
                 + $"  {FmtNet(s?.NetPerTick ?? 0),7}  {(r.Passed ? "PASS" : "FAIL")}");
         }
         Console.WriteLine();
@@ -263,6 +300,104 @@ internal static class Program
         {
             Console.WriteLine($"  种子 {r.Seed}：{string.Join("；", r.FailReasons)}");
         }
+        return passed == reports.Count ? 0 : 1;
+    }
+
+    // ================== 世界局（阶梯六——区划/迁徙） ==================
+
+    private static int RunWorldSingle(SimulationRunner runner, WorldRulebook rules, ulong seed, long ticks, RunOptions options)
+    {
+        var report = runner.RunWorld(rules, seed, ticks, options);
+        var h = rules.Hierarchy;
+
+        Console.WriteLine($"════════ 灵气循环 · 阶梯六（区划/迁徙） ════════");
+        Console.WriteLine($"{rules.WorldName} · 三盘 {Qi.Of(rules.Village.TotalStrands + rules.Town.TotalStrands + rules.City.TotalStrands)} 缕"
+            + $"（{rules.Village.RegionName} {rules.Village.TotalStrands:N0} ⊂ {rules.Town.RegionName} {rules.Town.TotalStrands:N0}"
+            + $" ⊂ {rules.City.RegionName} {rules.City.TotalStrands:N0}——区划是人类规则，账本只认各区各自立账）");
+        Console.WriteLine("跨区唯人货可携（灵气不出本区）：封顶者束装上行（修为随身）· 商队下乡收药收石（货物上行，无对价）"
+            + " · 游方转世回村（灵石下行——每一世都是完整攀登）");
+        Console.WriteLine($"三区各自全套（战争、坊市、天梯）：村独有妖兽林 · 镇容金丹 · 市即金丹之巅（至境坐化）· 市无矿（灵石全靠商路）");
+        Console.WriteLine($"商队 {h.CaravanEvery:0} 息/趟（≤{h.CaravanPlantQiCap} 缕熟药 · ≤{h.CaravanStonesCap} 枚余石 · 留底 {h.CaravanStoneFloor} 枚）"
+            + $" · 盘桓 {h.EmigrateAfter:0} 息（上级人满再候 {h.EmigrateRetry:0} 息）· 税则留白");
+        Console.WriteLine($"种子 {seed} · {ticks} 息（约 {(long)(ticks / TicksPerYear)} 年）");
+        Console.WriteLine();
+
+        Console.WriteLine("── 恒等式核验 ──");
+        Console.WriteLine($"  逐息核账 {report.InvariantChecks} 次（三区 + 全图）· 违例 {report.Village.InvariantViolations.Count
+            + report.Town.InvariantViolations.Count + report.City.InvariantViolations.Count}"
+            + $" · 全图误差 {report.GlobalErrorMax}/{report.GlobalStoneErrorMax}（跨区两笔互抵——整数账，误差恒为 0）");
+        Console.WriteLine();
+
+        foreach (var (outcome, up) in new[] { (report.Village, "⊂ 临江镇"), (report.Town, "⊂ 云都"), (report.City, "（郡治之巅）") })
+        {
+            var r = outcome.Rules;
+            Console.WriteLine($"── {r.RegionName}（盘 {r.TotalStrands:N0} {up}）──");
+            if (outcome.Steady is { } s)
+            {
+                Console.WriteLine($"  钱包 {s.WalletMean:F0} ± {s.WalletStd:F0} 缕（浓度 {s.WalletMean / r.TotalStrands:F2}"
+                    + $" · 灵田 {s.HerbQiMean:F0} 缕/{s.HerbCountMean:F1} 株 · 修士 {s.CultivatorCountMean:F1} 人 · 修为 {s.MortalInvestedMean:F0}）");
+                Console.WriteLine($"  坊市：灵石库存 {s.MarketStonesMean:F1} 枚 · 粮仓 {s.GranaryMean:F0} 缕"
+                    + (r.Beasts.BeastSlots > 0
+                        ? $" · 妖兽林 {s.BeastQiMean:F0} 缕/{s.BeastCountMean:F1} 头 · 窗口兽潮 {s.WindowTides} 次"
+                        : "")
+                    + (r.War.Enabled ? $" · 阵亡归还 {s.WarReturnPerTick:F2} 缕/息" : ""));
+            }
+            Console.WriteLine();
+        }
+
+        var f = report.Flows;
+        Console.WriteLine("── 上行链（阶梯六的核心叙事）──");
+        Console.WriteLine($"  人：村→镇 {f.VillageEmigrated} 人次（随身带走 {f.VillageCarriedStrands:N0} 缕）"
+            + $" · 镇→市 {f.TownEmigrated} 人次 · 市共徙入 {f.CityImmigrated} 人");
+        Console.WriteLine($"  货：药 村→镇 {f.HerbsUpToTown:N0} 缕 · 镇→市 {f.HerbsUpToCity:N0} 缕"
+            + $" · 石 村→镇 {f.StonesUpToTown:N0} 枚 · 镇→市 {f.StonesUpToCity:N0} 枚（商队 60 息一趟能背多少背多少）");
+        Console.WriteLine($"  游方：跨区 {f.WandererSteps} 步 · 转世 {f.WandererRebirths} 次"
+            + (rules.Village.Wanderer.Present ? "（村→镇→市→坐化→转世回村——每一世都是完整攀登）" : "（无游方之局——上行链只剩村民与商队）"));
+        Console.WriteLine($"  村的跨区进出：出 {f.VillageXferOut:N0} 缕（人 + 货）· 入 {f.VillageXferIn:N0} 缕（游方归乡）"
+            + $"——被抽薄是村的设计位（EconLab v12 既证），战争与游方归乡是它的回流泵");
+        Console.WriteLine($"  全图流量：吐纳 {report.IntakePerTick:F1} ⇄ 归还 {report.ReturnPerTick:F1} 缕/息（净流和 {FmtNet(report.NetPerTick)}——跨区不动钱包）");
+        Console.WriteLine();
+
+        Console.WriteLine("── 账本流水（最近 8 笔，三区合并）──");
+        foreach (var entry in report.JournalTail.TakeLast(8))
+            Console.WriteLine($"  {entry}");
+        Console.WriteLine();
+
+        Console.WriteLine("── 领域事件（最近 6 件）──");
+        foreach (var e in report.EventsTail.TakeLast(6))
+            Console.WriteLine($"  {Describe(e)}");
+        Console.WriteLine();
+
+        if (report.Passed)
+        {
+            Console.WriteLine("[PASS] 三盘各自立账而全图恒等：跨区唯人货可携——人上去、货上来、游方轮回归乡，"
+                + "账分毫不差。村被抽薄是设计位（上行链单向），战争与转世归乡是它的回流泵。");
+            return 0;
+        }
+        Console.WriteLine("[FAIL] 未过：");
+        foreach (var reason in report.FailReasons) Console.WriteLine($"  · {reason}");
+        return 1;
+    }
+
+    private static int RunWorldSweep(SimulationRunner runner, WorldRulebook rules, int seeds, long ticks, RunOptions options)
+    {
+        var reports = runner.SweepWorld(rules, seeds, ticks, options);
+        Console.WriteLine($"════════ 灵气循环 · 世界局 {seeds} 种子扫局（{ticks} 息/局 · 区划/迁徙） ════════");
+        Console.WriteLine();
+        Console.WriteLine($"{"种子",4}  {"村钱包",9}  {"村出项缕",10}  {"村徙出",6}  {"镇徙入",6}  {"镇徙出",6}  {"市徙入",6}  {"商运入镇",8}  {"商运入市",8}  {"游方步",6}  {"转世",5}  {"净流和",7}  判定");
+        foreach (var r in reports)
+        {
+            var f = r.Flows;
+            Console.WriteLine($"{r.Seed,4}  {r.Village.Steady?.WalletMean ?? 0,9:F0}  {f.VillageXferOut,10:N0}"
+                + $"  {f.VillageEmigrated,6}  {f.TownImmigrated,6}  {f.TownEmigrated,6}  {f.CityImmigrated,6}"
+                + $"  {f.HerbsUpToTown + f.StonesUpToTown,8:N0}  {f.HerbsUpToCity + f.StonesUpToCity,8:N0}"
+                + $"  {f.WandererSteps,6}  {f.WandererRebirths,5}  {FmtNet(r.NetPerTick),7}  {(r.Passed ? "PASS" : "FAIL")}");
+        }
+        Console.WriteLine();
+        var passed = reports.Count(r => r.Passed);
+        Console.WriteLine($"{passed}/{reports.Count} PASS");
+        foreach (var r in reports.Where(r => !r.Passed))
+            Console.WriteLine($"  种子 {r.Seed}：{string.Join("；", r.FailReasons)}");
         return passed == reports.Count ? 0 : 1;
     }
 
@@ -334,6 +469,14 @@ internal static class Program
         BreakthroughSucceeded brk => $"[{brk.Tick,6}] 突破 {brk.LedgerName} → {brk.RealmTitle} · 炼化 {brk.RefinedQi} 缕",
         BreakthroughFailed fail => $"[{fail.Tick,6}] 破境失败 {fail.LedgerName} · 溃散 {fail.DissipatedQi} 缕",
         CultivatorCapped cap => $"[{cap.Tick,6}] 封顶 {cap.LedgerName}（{cap.RealmTitle}——本地至境）",
+        BeastTideBroke tide => $"[{tide.Tick,6}] 兽潮爆发（林压淤满，{tide.Beasts} 头下山攻村）",
+        WarMortalFell fell => $"[{fell.Tick,6}] 阵亡 {fell.LedgerName}（{fell.Cause}）· 尸解归还 {fell.ReturnedQi} 缕",
+        WarBeastFell beast => $"[{beast.Tick,6}] 剿灭 {beast.Beast}（{beast.Slayer} 拒之村外）· 尸解归天 {beast.ReturnedQi} 缕",
+        CultivatorEmigrated emig => $"[{emig.Tick,6}] 徙出 {emig.LedgerName} → {emig.ToRegion}（束装上行 · 随身 {emig.CarriedQi} 缕）",
+        CultivatorImmigrated immig => $"[{immig.Tick,6}] 徙入 {immig.LedgerName} ← {immig.FromRegion}（随身 {immig.CarriedQi} 缕 · 上级天地更宽）",
+        WandererMigrated move => $"[{move.Tick,6}] 游方跨区 {move.FromRegion} → {move.ToRegion}（随身 {move.CarriedQi} 缕 · 灵石下行归乡）",
+        CaravanHerbsCollected herbs => $"[{herbs.Tick,6}] 商队收药：{herbs.BuyerRegion}商队自 {herbs.SellerRegion} 割熟药 {herbs.HerbQi} 缕（田里留青）",
+        CaravanStonesCollected stones => $"[{stones.Tick,6}] 商队收石：{stones.BuyerRegion}商队自 {stones.SellerRegion} 收余石 {stones.Stones} 枚（留底之上）",
         _ => e.ToString() ?? "",
     };
 

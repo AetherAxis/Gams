@@ -23,6 +23,20 @@ public static class Codex
         "郑孤鹤", "孙采薇", "柳惊鸿", "石敢当", "孟小楼", "钱多福",
     };
 
+    /// <summary>镇中名册（水陆码头气象——账本认编号，名册认人）。</summary>
+    public static readonly string[] TownNames =
+    {
+        "沈万舟", "顾潮生", "裴九龄", "崔望津", "韩沉香", "苏半城",
+        "白鹤年", "岳停云", "洛千帆", "温挽澜", "齐观澜", "聂听涛",
+    };
+
+    /// <summary>市中名册（郡治气象——金丹辈出之地）。</summary>
+    public static readonly string[] CityNames =
+    {
+        "萧执玉", "楚天阔", "谢玄机", "姜太清", "严守中", "商无涯",
+        "阮步虚", "燕归鸿", "祝长生", "桑晚照", "华衔山", "明尘子",
+    };
+
     /// <summary>炼气期（DESIGN.md 3.1：九层 · base 160 · 采速 10 · 成数 92% · 寿元基线不延）。</summary>
     public static readonly RealmCfg QiRefining = new(
         "炼气", new[] { "一层", "二层", "三层", "四层", "五层", "六层", "七层", "八层", "九层" },
@@ -40,4 +54,8 @@ public static class Codex
 
     /// <summary>全村天梯（DESIGN.md 2.9：村容炼气出筑基——金丹要更大的天地，见后续阶梯）。</summary>
     public static readonly RealmCfg[] VillageLadder = { QiRefining, Foundation };
+
+    /// <summary>镇市天梯（DESIGN.md 〇/一.5：镇容筑基直上金丹；市即金丹之巅——至境无上级）。
+    /// 与村梯同序（炼气=0、筑基=1、金丹=2），故跨区者的境位不需换算。</summary>
+    public static readonly RealmCfg[] TownLadder = { QiRefining, Foundation, GoldenCore };
 }

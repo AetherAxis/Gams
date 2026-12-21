@@ -48,4 +48,8 @@ public readonly record struct TickSample(
     long AwakenedTotal,
     long PassedAwayTotal,
     long BreakthroughsTotal,
-    long BreakthroughFailuresTotal);
+    long BreakthroughFailuresTotal,
+    long BeastTidesTotal,          // 累计兽潮次数
+    long WarDeathsTotal,           // 累计战争阵亡（修士：兽潮+内战）
+    long WarBeastDeathsTotal,      // 累计战争剿灭妖兽
+    long WarReturnStrandsTotal);   // 累计阵亡归还（缕——强制回流泵的表）

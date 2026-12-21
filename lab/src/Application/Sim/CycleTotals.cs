@@ -28,4 +28,8 @@ public sealed record CycleTotals(
     long RefinedStrands,         // 炼化累计（灵气 → 修为）
     long DissipatedStrands,      // 溃散累计（突破失败 → 钱包）
     long WitherReturnStrands,    // 枯亡归还累计（灵药 → 钱包）
-    long MortalReturnStrands);   // 坐化归还累计（修士 → 钱包）
+    long MortalReturnStrands,    // 坐化归还累计（修士 → 钱包）
+    long BeastTides,             // 兽潮爆发
+    long WarDeaths,              // 修士阵亡（兽潮 + 内战）
+    long WarBeastDeaths,         // 妖兽剿灭（兽潮战场上）
+    long WarReturnStrands);      // 阵亡归还累计（缕——强制回流泵）
