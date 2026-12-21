@@ -47,6 +47,9 @@ public sealed class SpiritHerb
     /// <summary>聚合根入账：蕴灵增加（amount 已由聚合根按上限与钱包截断）。</summary>
     internal void Grow(Qi amount) => Stored += amount;
 
+    /// <summary>聚合根易主：被修士采走（amount 已按浅采下手线/贪婪口径截断）。</summary>
+    internal void Withdraw(Qi amount) => Stored -= amount;
+
     /// <summary>
     /// 累加本息的吐纳意愿（百万分缕），返回攒够的整缕数。
     /// 返回值是「想要」，不是「拿到」——聚合根还要过钱包。

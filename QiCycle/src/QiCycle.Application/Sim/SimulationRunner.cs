@@ -7,7 +7,7 @@ using QiCycle.Domain.Rules;
 namespace QiCycle.Application.Sim;
 
 /// <summary>
-/// 用例：跑一局阶段一模拟（灵气循环 · 只载体）。
+/// 用例：跑一局模拟（灵气循环——载体局或修士局由规则册决定）。
 ///
 /// 逐息演化、逐息核账（钱包恒等式从实体状态独立重算，整数账——误差必须为零）、
 /// 逐息采样，末段窗口做稳态判定。领域事件只留尾部若干（叙述用），
@@ -41,10 +41,17 @@ public sealed class SimulationRunner
                 audit.HerbHoldings.Strands,
                 audit.HerbCount,
                 audit.SaturatedHerbs,
+                audit.MortalHoldings.Strands,
+                audit.CultivatorCount,
                 audit.DrawnTotal,
                 audit.DepositedTotal,
+                region.HarvestedStrandsTotal,
+                region.MortalReturnStrandsTotal,
                 region.SproutedTotal,
-                region.WitheredTotal));
+                region.WitheredTotal,
+                region.StrippedTotal,
+                region.AwakenedTotal,
+                region.PassedAwayTotal));
 
             foreach (var e in region.DequeueEvents())
             {
@@ -55,25 +62,37 @@ public sealed class SimulationRunner
 
         var steady = SteadyStateAnalysis.Analyze(samples, rules, options);
 
-        // 活口：循环没停（有生发、有枯亡、田里还有药）——贫瘠局的全部要求，标准局的底线
-        var liveness = region.SproutedTotal >= rules.HerbSlots / 2
-                       && region.WitheredTotal >= 1
-                       && region.Herbs.Count >= 1;
+        // 活口：循环没停（有生发、有枯亡、田里还有药）；修士局另需人丁与坐化
+        // ——贫瘠局的全部要求，标准局的底线
+        var herbLiveness = region.SproutedTotal >= rules.Flora.HerbSlots / 2
+                           && region.WitheredTotal >= 1
+                           && region.Herbs.Count >= 1;
+        var mortalLiveness = rules.Mortals.PopCap == 0
+                             || (region.AwakenedTotal >= 1
+                                 && region.PassedAwayTotal >= 1
+                                 && region.Cultivators.Count >= 1);
 
         var failures = new List<string>();
         if (violations.Count > 0)
             failures.Add($"恒等式被破：首个违例 {violations[0]}");
-        if (!liveness)
-            failures.Add($"循环停滞：生发 {region.SproutedTotal} · 枯亡 {region.WitheredTotal} · 在田 {region.Herbs.Count}");
+        if (!herbLiveness)
+            failures.Add($"灵药循环停滞：生发 {region.SproutedTotal} · 枯亡 {region.WitheredTotal} · 在田 {region.Herbs.Count}");
+        if (!mortalLiveness)
+            failures.Add($"修士循环停滞：觉醒 {region.AwakenedTotal} · 坐化 {region.PassedAwayTotal} · 在册 {region.Cultivators.Count}");
         if (options.RequireSteadyState)
         {
             if (steady == null) failures.Add("局太短，无法评稳态");
             else if (!steady.Converged) failures.AddRange(steady.Failures);
         }
 
+        var totals = new CycleTotals(
+            region.SproutedTotal, region.WitheredTotal, region.StrippedTotal,
+            region.AwakenedTotal, region.PassedAwayTotal,
+            region.HarvestedStrandsTotal, region.WitherReturnStrandsTotal, region.MortalReturnStrandsTotal);
+
         return new SimulationReport(
-            rules, seed, ticks, checks, violations, steady, liveness,
-            region.SproutedTotal, region.WitheredTotal,
+            rules, seed, ticks, checks, violations, steady, herbLiveness && mortalLiveness,
+            totals,
             eventsTail.ToArray(),
             region.Ledger.Entries.TakeLast(TailKeep).ToArray(),
             options.RequireSteadyState,

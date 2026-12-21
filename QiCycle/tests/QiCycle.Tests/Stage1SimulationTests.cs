@@ -46,7 +46,7 @@ public class Stage1SimulationTests
         Assert.True(report.Passed, string.Join("；", report.FailReasons));
         Assert.Empty(report.InvariantViolations);
         Assert.True(report.Liveness);
-        Assert.True(report.WitheredTotal >= 1, "贫瘠局里灵药照样生死");
+        Assert.True(report.Totals.Withered >= 1, "贫瘠局里灵药照样生死");
     }
 
     [Fact]

@@ -1,7 +1,7 @@
-using QiCycle.Domain.Accounting;
 using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
+using QiCycle.Domain.Accounting;
 using QiCycle.Domain.Rules;
 
 namespace QiCycle.Application.Sim;
@@ -18,8 +18,7 @@ public sealed record SimulationReport(
     IReadOnlyList<AuditResult> InvariantViolations,
     SteadyStateAnalysis? Steady,
     bool Liveness,
-    long SproutedTotal,
-    long WitheredTotal,
+    CycleTotals Totals,
     IReadOnlyList<IDomainEvent> EventsTail,
     IReadOnlyList<JournalEntry> JournalTail,
     bool RequireSteadyState,
