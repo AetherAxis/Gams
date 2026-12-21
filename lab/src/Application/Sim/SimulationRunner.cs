@@ -217,10 +217,16 @@ public sealed class SimulationRunner
             world.Town.PollTaxPaidTotal,
             world.Town.PollTaxReceivedTotal,
             world.City.PollTaxReceivedTotal);
+        var pollTaxChained = !rules.Hierarchy.Poll.Enabled
+                             || (world.Village.PollTaxPaidTotal >= 1
+                                 && world.Town.PollTaxPaidTotal >= 1
+                                 && world.Town.PollTaxReceivedTotal == world.Village.PollTaxPaidTotal
+                                 && world.City.PollTaxReceivedTotal == world.Town.PollTaxPaidTotal);
         var upchainFlow = world.Village.EmigratedTotal >= 1 && world.Town.ImmigratedTotal >= 1
                           && world.Town.EmigratedTotal >= 1 && world.City.ImmigratedTotal >= 1
                           && world.Town.CaravanStrandsInTotal + world.Town.CaravanStonesInTotal >= 1
-                          && world.City.CaravanStrandsInTotal + world.City.CaravanStonesInTotal >= 1;
+                          && world.City.CaravanStrandsInTotal + world.City.CaravanStonesInTotal >= 1
+                          && pollTaxChained;
 
         // 游方轮回：完整攀登走得通（无游方之局豁免）
         var wandererLoop = !rules.Village.Wanderer.Present
@@ -247,7 +253,9 @@ public sealed class SimulationRunner
         if (!upchainFlow)
             failures.Add($"上行链断流：村徙出 {flows.VillageEmigrated} · 镇徙入/出 {flows.TownImmigrated}/{flows.TownEmigrated}"
                          + $" · 市徙入 {flows.CityImmigrated} · 商运入镇 {flows.HerbsUpToTown + flows.StonesUpToTown}"
-                         + $" · 商运入市 {flows.HerbsUpToCity + flows.StonesUpToCity}");
+                         + $" · 商运入市 {flows.HerbsUpToCity + flows.StonesUpToCity}"
+                         + $" · 人口税 村→镇 {flows.VillagePollTaxPaid}/镇收 {flows.TownPollTaxReceived}"
+                         + $"，镇→市 {flows.TownPollTaxPaid}/市收 {flows.CityPollTaxReceived}");
         if (!wandererLoop)
             failures.Add($"游方轮回未走通：跨区 {flows.WandererSteps} 步 · 转世 {flows.WandererRebirths} 次");
         if (!flowBalanced) failures.Add($"全图流量失衡：净流和 {netSum:F2} 缕/息");

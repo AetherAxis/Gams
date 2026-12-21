@@ -4059,6 +4059,48 @@ func _run_self_test() -> void:
 	checks.append(p15_ov.poll_tax_paid == 0.0 and p15_ov.poll_tax_received == 0.0 and p15_ov.poll_tax_payers == 0 and p15_ov.poll_tax_levies == 0 and absf(p15_ov._poll_tax_timer - Region.POLL_TAX_EVERY) < 0.01)
 	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01)
 
+	# 2.12e) 多期征收比例：每期每人至多 10 缕、四期三收一空、零缕不记期、修为分毫不动、两区镜像
+	new_run()
+	var p15e_v: Region = regions[0]
+	var p15e_t: Region = regions[1]
+	p15e_v.npcs.clear()
+	p15e_v.beasts.clear()  # 无妖兽天然安全
+	var p15e_names := ["甲", "乙", "丙", "丁"]
+	var p15e_qi0 := [25.0, 15.0, 5.0, 0.0]
+	var p15e_inv0 := [10.0, 20.0, 30.0, 40.0]
+	var p15e_npcs: Array = []
+	for p15e_i in p15e_names.size():
+		var p15e_n: Dictionary = p15e_v._make_npc()
+		p15e_n["name"] = p15e_names[p15e_i]
+		p15e_n["qi"] = 0.0
+		if float(p15e_qi0[p15e_i]) > 0.0:
+			p15e_n["qi"] = p15e_v.draw(float(p15e_qi0[p15e_i]), str(p15e_names[p15e_i]))
+		p15e_n["invested"] = p15e_v.draw(float(p15e_inv0[p15e_i]), str(p15e_names[p15e_i]))
+		p15e_n["lifespan"] = 999.0
+		p15e_n["age"] = 20.0
+		p15e_n["bt_timer"] = 999.0
+		p15e_n["capped"] = true
+		p15e_v.npcs.append(p15e_n)
+		p15e_npcs.append(p15e_n)
+	var p15e_lord: Dictionary = p15e_t._lord()
+	checks.append(not p15e_lord.is_empty() and Region.POLL_TAX_PER_HEAD == 10.0 and Region.POLL_TAX_EVERY == 60.0 and Region.POLL_TAX_PROTECT_COUNT == 3)
+	var p15e_lord0 := float(p15e_lord["qi"])
+	var p15e_tr0 := p15e_t.poll_tax_received
+	var p15e_vx0 := p15e_v.xfer_out
+	var p15e_tx0 := p15e_t.xfer_in
+	var p15e_cum := [25.0, 40.0, 45.0, 45.0]
+	var p15e_payers_cum := [3, 5, 6, 6]
+	var p15e_levies_cum := [1, 2, 3, 3]
+	for p15e_k in 4:
+		p15e_v._poll_tax_timer = 60.0
+		p15e_v.poll_tax_step(60.0)
+		checks.append(absf(p15e_v.poll_tax_paid - float(p15e_cum[p15e_k])) < 0.01 and p15e_v.poll_tax_payers == int(p15e_payers_cum[p15e_k]) and p15e_v.poll_tax_levies == int(p15e_levies_cum[p15e_k]))
+	checks.append(absf(float(p15e_npcs[0]["qi"])) < 0.01 and absf(float(p15e_npcs[1]["qi"])) < 0.01 and absf(float(p15e_npcs[2]["qi"])) < 0.01 and absf(float(p15e_npcs[3]["qi"])) < 0.01)
+	checks.append(absf(float(p15e_npcs[0]["invested"]) - 10.0) < 0.01 and absf(float(p15e_npcs[1]["invested"]) - 20.0) < 0.01 and absf(float(p15e_npcs[2]["invested"]) - 30.0) < 0.01 and absf(float(p15e_npcs[3]["invested"]) - 40.0) < 0.01)  # 修为分毫未动
+	checks.append(absf((p15e_t.poll_tax_received - p15e_tr0) - 45.0) < 0.01 and absf((float(p15e_lord["qi"]) - p15e_lord0) - 45.0) < 0.01)  # 税入坐镇者腰包
+	checks.append(absf((p15e_v.xfer_out - p15e_vx0) - 45.0) < 0.01 and absf((p15e_t.xfer_in - p15e_tx0) - 45.0) < 0.01)  # 两区跨区账互为镜像
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01)
+
 	# 3) 坐化：修为归还天地（灵气走地脉取，账目诚实）
 	new_run()
 	qi += reg().draw(100.0, "玩家")
