@@ -6,5 +6,5 @@ bin/
 obj/
 *.user
 
-# Godot 引擎缓存（xiuxian/.gitignore 亦覆盖其工作区）
+# Godot 引擎缓存（游戏本体在仓库根，.godot/ 为编辑器缓存）
 .godot/

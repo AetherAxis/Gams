@@ -4,7 +4,7 @@
 > 前身 EconLab（C# 移植 + A/B 开关的验证器）已功成身退——它验证了 v12「单一余额」可行，
 > 但结构上是「文件夹 DDD」：public 可变字段、无聚合边界、无值对象、浮点账（守恒误差 ~1e-7）。
 > 本项目按用户的阶梯计划从零重起：<b>先把最核心的灵气循环搭起来，复杂度一步步加，每一步都有验收</b>。
-> 经济总览见 [../README.md](../README.md)；规格全书见 [../DESIGN.md](../DESIGN.md)。
+> 项目总览见 [../README.md](../README.md)；规格全书见 [../DESIGN.md](../DESIGN.md)；游戏本体在仓库根（[../GAME.md](../GAME.md)）。
 
 ## 阶梯路线图（每一步：搭起来 → 测试过 → 再加下一步）
 
@@ -23,16 +23,16 @@
 # 本机 dotnet 不在 PATH，用绝对路径（单工程：run 跑实验室，test 跑测试套件）：
 D=/usr/local/share/dotnet/dotnet
 
-$D test QiCycle/QiCycle.csproj                # 85 项测试（单元 + 模拟，约 3 分钟）
-$D run --project QiCycle                      # 阶梯五标准局（青禾村 · 坊市入局 · 20 万息）
-$D run --project QiCycle -- --sweep 32        # 32 种子扫局（20 万息/局）
-$D run --project QiCycle -- --no-wanderer               # 市无客局（钱沉钱箱对照）
-$D run --project QiCycle -- --stage stones --ticks 200000   # 阶梯四（万物无市）
-$D run --project QiCycle -- --stage realms --ticks 200000   # 阶梯三（纯灵田经济）
-$D run --project QiCycle -- --stage mortals --ticks 200000  # 阶梯二（无境界之局）
-$D run --project QiCycle -- --stage carriers --ticks 100000 # 阶梯一（无人之局）
-$D run --project QiCycle -- --ab              # 浅采 vs 贪婪 A/B 对照（同种子、同阶梯）
-$D run --project QiCycle -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒与活口）
+$D test lab/QiCycle.csproj                # 85 项测试（单元 + 模拟，约 3 分钟）
+$D run --project lab                      # 阶梯五标准局（青禾村 · 坊市入局 · 20 万息）
+$D run --project lab -- --sweep 32        # 32 种子扫局（20 万息/局）
+$D run --project lab -- --no-wanderer               # 市无客局（钱沉钱箱对照）
+$D run --project lab -- --stage stones --ticks 200000   # 阶梯四（万物无市）
+$D run --project lab -- --stage realms --ticks 200000   # 阶梯三（纯灵田经济）
+$D run --project lab -- --stage mortals --ticks 200000  # 阶梯二（无境界之局）
+$D run --project lab -- --stage carriers --ticks 100000 # 阶梯一（无人之局）
+$D run --project lab -- --ab              # 浅采 vs 贪婪 A/B 对照（同种子、同阶梯）
+$D run --project lab -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒与活口）
 ```
 
 退出码 0 = 全过。同种子同局完全可复现（splitmix64 + 整数账，无浮点累加漂移）。
