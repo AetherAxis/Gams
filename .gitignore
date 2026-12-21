@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# .NET
+bin/
+obj/
+*.user
+
+# 游戏本体是独立仓库（xiuxian/.git 自治，历史不并入）
+xiuxian/
+
+# Godot 引擎缓存（若未来有别的工作区）
+.godot/
