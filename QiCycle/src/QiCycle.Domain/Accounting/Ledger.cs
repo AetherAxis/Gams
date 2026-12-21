@@ -61,6 +61,11 @@ public sealed class Ledger
         Push(new JournalEntry(tick, "炼化", who + "灵气", who + "修为", amount));
     }
 
+    /// <summary>修士账户内转移（科目「碎石」——捏碎灵石引出封灵：持石 → 灵气，
+    /// 不动钱包也不动持有总数——只有枚数账在动）。</summary>
+    internal void RecordCrush(long tick, string who, Qi amount)
+        => Push(new JournalEntry(tick, "碎石", who + "灵石", who, amount));
+
     /// <summary>内部转账（不动钱包，只记流水——万物/修士之间的易主）。</summary>
     internal void RecordTransfer(long tick, string from, string to, Qi amount)
         => Push(new JournalEntry(tick, "易主", from, to, amount));

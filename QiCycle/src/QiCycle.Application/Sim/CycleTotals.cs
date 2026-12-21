@@ -7,6 +7,13 @@ public sealed record CycleTotals(
     long Sprouted,          // 灵药生发
     long Withered,          // 灵药枯亡（寿尽）
     long Stripped,          // 灵药薅死（贪婪采集，仅贪婪局非零）
+    long BeastSpawned,      // 妖兽出没
+    long HuntedBeasts,      // 妖兽被猎
+    long HuntedStrands,     // 猎妖精气累计
+    long MintedStones,      // 凝石累计（枚）
+    long DugStones,         // 挖石累计（枚）
+    long CrushedStones,     // 碎石累计（枚）
+    long WandererRebirths,  // 游方修士转世
     long Awakened,          // 修士觉醒
     long PassedAway,        // 修士坐化
     long Breakthroughs,     // 突破成功

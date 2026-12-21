@@ -52,7 +52,8 @@ public sealed record MortalRules(
 /// <summary>
 /// 规则册——一方天地的参数（不可变，按阶梯分页）。
 /// 数值与 DESIGN.md 五·数值总表对齐（灵植 12 株·12 缕/息·上限 3000；村盘 10 万缕；
-/// 村民 8 人·保底 3·炼气采速 10·寿元 60–82 岁·灵根谱 3.3；境界表 3.1）。
+/// 村民 8 人·保底 3·炼气采速 10·寿元 60–82 岁·灵根谱 3.3；境界表 3.1；
+/// 妖兽 2 头·90 息·10 缕/息·上限 3000；灵石封灵 100·凝速 20 息·矿容 40·天然 5 枚）。
 /// <b>灵药寿限</b>为阶梯一新增规则（DESIGN.md 原设定灵植不死）。
 /// 后续阶梯在此册上逐级加页，不改前面的页。
 /// </summary>
@@ -60,14 +61,18 @@ public sealed record Rulebook(
     string RegionName,
     long TotalStrands,       // 立账之盘（永不变）
     FloraRules Flora,
+    BeastRules Beasts,       // 妖兽林（阶梯四；禁用 = 无此环）
+    StoneRules Stones,       // 灵石矿（阶梯四；禁用 = 无此环）
+    WandererRules Wanderer,  // 游方修士·玩家代理（阶梯四；禁用 = 无人开环）
     MortalRules Mortals,
     double GrowthFloor,      // 浓度负反馈：长势下限
     double GrowthSpan)       // 长势跨度（满盘时 = floor + span）
 {
-    /// <summary>阶梯三标准局：青禾村（村盘 10 万缕），天梯到筑基，按需采集。
-    /// greedyHarvest = true 即 v9 病根对照（见株割到死）。</summary>
-    public static Rulebook Stage3(string regionName = "青禾村", long totalStrands = 100_000,
-        bool greedyHarvest = false)
+    /// <summary>阶梯四标准局：青禾村（村盘 10 万缕）——妖兽林、灵石矿、游方修士入局，
+    /// 天梯到筑基、按需采集。greedyHarvest = true 即 v9 病根对照（见株割到死）。
+    /// withWanderer = false 即无人开环局（妖兽与矿冻结为死期存款——A/B 对照面）。</summary>
+    public static Rulebook Stage4(string regionName = "青禾村", long totalStrands = 100_000,
+        bool greedyHarvest = false, bool withWanderer = true)
         => new(
             regionName,
             totalStrands,
@@ -79,6 +84,26 @@ public sealed record Rulebook(
                 HerbStorageCap: 3_000,
                 HerbLifespanMin: 400,
                 HerbLifespanMax: 800),
+            new BeastRules(
+                BeastSlots: 2,
+                BeastSpawnEvery: 90.0,
+                BeastSpawnJitter: 0.5,
+                BeastIntakeStrands: 10,
+                BeastStorageCap: 3_000),
+            new StoneRules(
+                SealedQi: 100,
+                MineCap: 40,
+                MineSeed: 5,
+                MineInterval: 20.0,
+                MineJitter: 0.5,
+                CirculatingSoftTarget: 600,
+                DigBatch: 5,
+                DigCooldown: 30.0),
+            new WandererRules(
+                Present: withWanderer,
+                LifespansInTicks: new[] { 960L, 2400L, 3600L }, // 80/200/300 岁（DESIGN.md 3.1 玩家列）
+                HuntEvery: 150.0,
+                HuntJitter: 0.4),
             new MortalRules(
                 PopCap: 8,
                 PopFloor: 3,
@@ -98,6 +123,16 @@ public sealed record Rulebook(
                 BreakJitter: 6.0),
             GrowthFloor: 0.2,
             GrowthSpan: 1.3);
+
+    /// <summary>阶梯三标准局：天梯到筑基、按需采集（无妖兽无矿——纯灵田经济）。</summary>
+    public static Rulebook Stage3(string regionName = "青禾村", long totalStrands = 100_000,
+        bool greedyHarvest = false)
+        => Stage4(regionName, totalStrands, greedyHarvest, withWanderer: false) with
+        {
+            Beasts = BeastRules.Disabled,
+            Stones = StoneRules.Disabled,
+            Wanderer = WandererRules.Disabled,
+        };
 
     /// <summary>阶梯二标准局：无境界之局（修士无界采集——阶梯三的对照面）。</summary>
     public static Rulebook Stage2(string regionName = "青禾村", long totalStrands = 100_000,

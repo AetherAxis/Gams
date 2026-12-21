@@ -7,9 +7,9 @@ using QiCycle.Domain.Rules;
 namespace QiCycle.Application.Sim;
 
 /// <summary>
-/// 用例：跑一局模拟（灵气循环——载体局/修士局/境界局由规则册决定）。
+/// 用例：跑一局模拟（灵气循环——载体局/修士局/境界局/万物局由规则册决定）。
 ///
-/// 逐息演化、逐息核账（钱包恒等式从实体状态独立重算，整数账——误差必须为零）、
+/// 逐息演化、逐息核账（钱包恒等式与灵石枚数账从实体状态独立重算，整数账——误差必须为零）、
 /// 逐息采样，末段窗口做稳态判定。领域事件只留尾部若干（叙述用），
 /// 统计一律走聚合的累计数——账的口径只有一个。
 /// </summary>
@@ -45,6 +45,7 @@ public sealed class SimulationRunner
                     default: realm2++; break;
                 }
             }
+            var wanderer = region.Wanderer;
 
             samples.Add(new TickSample(
                 audit.Tick,
@@ -52,9 +53,17 @@ public sealed class SimulationRunner
                 audit.HerbHoldings.Strands,
                 audit.HerbCount,
                 audit.SaturatedHerbs,
+                audit.BeastHoldings.Strands,
+                audit.BeastCount,
+                audit.MineStones,
                 audit.MortalHoldings.Strands,
                 audit.MortalInvested.Strands,
+                audit.MortalStones,
                 audit.CultivatorCount,
+                WandererQiStrands: wanderer?.Qi.Strands ?? 0,
+                WandererInvestedStrands: wanderer?.Invested.Strands ?? 0,
+                WandererStones: wanderer?.Stones ?? 0,
+                WandererRealmIndex: wanderer?.RealmIndex ?? 0,
                 realm0, realm1, realm2,
                 audit.DrawnTotal,
                 audit.DepositedTotal,
@@ -62,6 +71,13 @@ public sealed class SimulationRunner
                 region.RefinedStrandsTotal,
                 region.DissipatedStrandsTotal,
                 region.MortalReturnStrandsTotal,
+                region.BeastIntakeStrandsTotal,
+                region.HuntedStrandsTotal,
+                region.HuntedBeastsTotal,
+                region.MintedStonesTotal,
+                region.CrushedStonesTotal,
+                region.DugStonesTotal,
+                region.WandererRebirthsTotal,
                 region.SproutedTotal,
                 region.WitheredTotal,
                 region.StrippedTotal,
@@ -80,7 +96,8 @@ public sealed class SimulationRunner
         var steady = SteadyStateAnalysis.Analyze(samples, rules, options);
 
         // 活口：循环没停（有生发、有枯亡、田里还有药）；修士局另需人丁与坐化；
-        // 境界局另需突破真的发生过（天梯在爬）——贫瘠局的全部要求，标准局的底线
+        // 境界局另需突破真的发生过（天梯在爬）；万物局另需双环被开过（猎妖与碎石）
+        // ——贫瘠局的全部要求，标准局的底线
         var herbLiveness = region.SproutedTotal >= rules.Flora.HerbSlots / 2
                            && region.WitheredTotal >= 1
                            && region.Herbs.Count >= 1;
@@ -90,6 +107,8 @@ public sealed class SimulationRunner
                                  && region.Cultivators.Count >= 1);
         var realmLiveness = rules.Mortals.Realms.Count == 0
                             || region.BreakthroughsTotal >= 1;
+        var ringLiveness = !rules.Wanderer.Present
+                           || (region.HuntedBeastsTotal >= 1 && region.CrushedStonesTotal >= 1);
 
         var failures = new List<string>();
         if (violations.Count > 0)
@@ -100,6 +119,8 @@ public sealed class SimulationRunner
             failures.Add($"修士循环停滞：觉醒 {region.AwakenedTotal} · 坐化 {region.PassedAwayTotal} · 在册 {region.Cultivators.Count}");
         if (!realmLiveness)
             failures.Add($"天梯无人攀：突破 {region.BreakthroughsTotal}");
+        if (!ringLiveness)
+            failures.Add($"双环未开：猎妖 {region.HuntedBeastsTotal} · 碎石 {region.CrushedStonesTotal}");
         if (options.RequireSteadyState)
         {
             if (steady == null) failures.Add("局太短，无法评稳态");
@@ -108,6 +129,9 @@ public sealed class SimulationRunner
 
         var totals = new CycleTotals(
             region.SproutedTotal, region.WitheredTotal, region.StrippedTotal,
+            region.BeastSpawnedTotal, region.HuntedBeastsTotal, region.HuntedStrandsTotal,
+            region.MintedStonesTotal, region.DugStonesTotal, region.CrushedStonesTotal,
+            region.WandererRebirthsTotal,
             region.AwakenedTotal, region.PassedAwayTotal,
             region.BreakthroughsTotal, region.BreakthroughFailuresTotal, region.CappedTotal,
             region.HarvestedStrandsTotal, region.RefinedStrandsTotal, region.DissipatedStrandsTotal,
@@ -115,7 +139,7 @@ public sealed class SimulationRunner
 
         return new SimulationReport(
             rules, seed, ticks, checks, violations, steady,
-            herbLiveness && mortalLiveness && realmLiveness,
+            herbLiveness && mortalLiveness && realmLiveness && ringLiveness,
             totals,
             eventsTail.ToArray(),
             region.Ledger.Entries.TakeLast(TailKeep).ToArray(),

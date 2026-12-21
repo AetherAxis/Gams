@@ -8,9 +8,10 @@ namespace QiCycle.ConsoleApp;
 
 /// <summary>
 /// 灵气循环 · 经济实验室入口。
-///   无参                  —— 阶梯三标准局（青禾村 · 天梯到筑基 · 种子 7 · 20 万息）
-///   --stage carriers|mortals|realms   —— 选阶梯（默认 realms）
+///   无参                  —— 阶梯四标准局（青禾村 · 万物入局 · 种子 7 · 20 万息）
+///   --stage carriers|mortals|realms|stones   —— 选阶梯（默认 stones）
 ///   --greedy-harvest      —— 贪婪采集（见株割到死——v9 病根对照）
+///   --no-wanderer         —— 无人开环局（妖兽与矿冻结为死期存款——A/B 对照面）
 ///   --ab                  —— 浅采 vs 贪婪 A/B 对照（同种子、同阶梯）
 ///   --sweep 32            —— 32 种子扫局
 ///   --seed N / --ticks N / --total N / --no-steady（贫瘠口径）
@@ -20,7 +21,7 @@ internal static class Program
 {
     private const double TicksPerYear = 12.0; // 12 息 = 1 年（DESIGN.md 3.4）
 
-    private enum Stage { Carriers, Mortals, Realms }
+    private enum Stage { Carriers, Mortals, Realms, Stones }
 
     private static int Main(string[] args)
     {
@@ -30,7 +31,8 @@ internal static class Program
         var sweep = 0;
         var requireSteady = true;
         var greedy = false;
-        var stage = Stage.Realms;
+        var withWanderer = true;
+        var stage = Stage.Stones;
         var ab = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -43,12 +45,14 @@ internal static class Program
                 case "--total": total = ParseInt(args, ref i, 100_000); break;
                 case "--no-steady": requireSteady = false; break;
                 case "--greedy-harvest": greedy = true; break;
+                case "--no-wanderer": withWanderer = false; break;
                 case "--stage":
-                    stage = ParseString(args, ref i, "realms") switch
+                    stage = ParseString(args, ref i, "stones") switch
                     {
                         "carriers" => Stage.Carriers,
                         "mortals" => Stage.Mortals,
-                        _ => Stage.Realms,
+                        "realms" => Stage.Realms,
+                        _ => Stage.Stones,
                     };
                     break;
                 case "--ab": ab = true; break;
@@ -62,27 +66,29 @@ internal static class Program
         var options = requireSteady ? RunOptions.Standard : RunOptions.Barren;
 
         if (ab)
-            return RunAb(runner, stage, total, seed, ticks, options);
+            return RunAb(runner, stage, total, seed, ticks, options, withWanderer);
 
-        var rules = RulesFor(stage, total, greedy);
+        var rules = RulesFor(stage, total, greedy, withWanderer);
 
         return sweep > 0
             ? RunSweep(runner, rules, sweep, ticks, options)
             : RunSingle(runner, rules, seed, ticks, options);
     }
 
-    private static Rulebook RulesFor(Stage stage, long total, bool greedy) => stage switch
+    private static Rulebook RulesFor(Stage stage, long total, bool greedy, bool withWanderer) => stage switch
     {
         Stage.Carriers => Rulebook.Stage1(totalStrands: total),
         Stage.Mortals => Rulebook.Stage2(totalStrands: total, greedyHarvest: greedy),
-        _ => Rulebook.Stage3(totalStrands: total, greedyHarvest: greedy),
+        Stage.Realms => Rulebook.Stage3(totalStrands: total, greedyHarvest: greedy),
+        _ => Rulebook.Stage4(totalStrands: total, greedyHarvest: greedy, withWanderer: withWanderer),
     };
 
     private static string StageName(Stage stage) => stage switch
     {
         Stage.Carriers => "一（载体）",
         Stage.Mortals => "二（修士）",
-        _ => "三（境界）",
+        Stage.Realms => "三（境界）",
+        _ => "四（万物）",
     };
 
     private static int RunSingle(SimulationRunner runner, Rulebook rules, ulong seed, long ticks, RunOptions options)
@@ -90,12 +96,24 @@ internal static class Program
         var report = runner.Run(rules, seed, ticks, options);
         var hasMortals = rules.Mortals.PopCap > 0;
         var hasRealms = rules.Mortals.Realms.Count > 0;
-        var stage = !hasMortals ? "一（载体）" : !hasRealms ? "二（修士）" : "三（境界）";
+        var hasBeasts = rules.Beasts.BeastSlots > 0;
+        var hasStones = rules.Stones.MineCap > 0;
+        var hasWanderer = rules.Wanderer.Present;
+        var stage = !hasMortals ? "一（载体）"
+            : !hasRealms ? "二（修士）"
+            : !hasBeasts && !hasStones ? "三（境界）"
+            : "四（万物）";
 
         Console.WriteLine($"════════ 灵气循环 · 阶梯{stage} ════════");
         Console.WriteLine($"{rules.RegionName} · 盘 {Qi.Of(rules.TotalStrands)} 缕"
             + $" · 灵田 {rules.Flora.HerbSlots} 株（吐纳 {rules.Flora.HerbIntakeStrands} 缕/息 · 蕴灵上限 {rules.Flora.HerbStorageCap}"
             + $" · 寿限 {rules.Flora.HerbLifespanMin}–{rules.Flora.HerbLifespanMax} 息）");
+        if (hasBeasts)
+            Console.WriteLine($"妖兽林 {rules.Beasts.BeastSlots} 头（吸灵 {rules.Beasts.BeastIntakeStrands} 缕/息"
+                + $" · 上限 {rules.Beasts.BeastStorageCap} · 不死——无人猎则冻结成死期存款）");
+        if (hasStones)
+            Console.WriteLine($"灵石矿（封灵 {rules.Stones.SealedQi} 缕/枚 · 凝速 {rules.Stones.MineInterval} 息一枚"
+                + $" · 矿容 {rules.Stones.MineCap} · 天然 {rules.Stones.MineSeed} 枚 · 市面软目标 {rules.Stones.CirculatingSoftTarget} 枚）");
         if (hasMortals)
         {
             Console.WriteLine($"修士 {rules.Mortals.PopCap} 人（保底 {rules.Mortals.PopFloor} · 采速 "
@@ -105,16 +123,16 @@ internal static class Program
             + (rules.Mortals.GreedyHarvest ? " · 贪婪采集（割到死）" : " · 浅采留青")
             + (hasRealms ? " · 按需割" : " · 无界采"));
         }
-        else
-        {
-            Console.WriteLine("无人之局（纯载体循环）");
-        }
+        if (hasWanderer)
+            Console.WriteLine("游方修士（玩家代理：猎妖挑最弱 · 挥镐五枚 · 饥馑碎石 · 转世传承灵石 · 按需行事）");
+        else if (hasBeasts || hasStones)
+            Console.WriteLine("无人开环（妖兽与矿将冻结为死期存款——DESIGN.md 六之对照局）");
         Console.WriteLine($"种子 {seed} · {ticks} 息（约 {(long)(ticks / TicksPerYear)} 年）");
         Console.WriteLine();
 
         Console.WriteLine("── 恒等式核验 ──");
         Console.WriteLine($"  逐息核账 {report.InvariantChecks} 次 · 违例 {report.InvariantViolations.Count}"
-            + "（整数账：误差恒为 0，不是「噪声级」）");
+            + "（整数账：钱包恒等式 + 灵石枚数账，误差恒为 0）");
         Console.WriteLine();
 
         if (report.Steady is { } steady)
@@ -124,6 +142,12 @@ internal static class Program
                 + $"（浓度 {steady.WalletMean / rules.TotalStrands:F2} · 长势 ×{0.2 + 1.3 * steady.WalletMean / rules.TotalStrands:F2}）");
             Console.WriteLine($"  灵田 {steady.HerbQiMean:F0} 缕 · {steady.HerbCountMean:F1} 株"
                 + $"（熟株 {steady.SaturatedMean:F1} · 峰值 {steady.SaturatedMax}）");
+            if (hasBeasts)
+                Console.WriteLine($"  妖兽林 {steady.BeastQiMean:F0} 缕 · {steady.BeastCountMean:F1} 头"
+                    + (hasWanderer ? $"（窗口被猎 {steady.WindowHunted} 头——环开着）" : "（冻结：死期存款）"));
+            if (hasStones)
+                Console.WriteLine($"  矿藏 {steady.MineStonesMean:F1} 枚 · 修士持石 {steady.MortalStonesMean:F1} 枚"
+                    + $"（窗口碎石 {steady.WindowCrushed} 枚——凝 ⇄ 炼动态平衡）");
             if (hasMortals)
             {
                 var investedShare = steady.MortalInvestedMean / rules.TotalStrands;
@@ -135,13 +159,21 @@ internal static class Program
                     Console.WriteLine($"  金字塔：炼气 {steady.Realm0CountMean:F1} · 筑基 {steady.Realm1CountMean:F1}"
                         + $"（窗口突破 {steady.WindowBreakthroughs} 成 {steady.WindowBreakthroughFailures} 败 · 封顶累计 {report.Totals.Capped}）");
             }
-            Console.WriteLine($"  灵药吐纳 {steady.IntakePerTick:F1} ⇄ 归还 {steady.ReturnPerTick:F1} 缕/息"
+            if (hasWanderer)
+                Console.WriteLine($"  游方修士：{DescribeWandererRealm(steady.WandererRealmMean)} · 随身 {steady.WandererQiMean:F0} 缕"
+                    + $" + 修为 {steady.WandererInvestedMean:F0} + 持石 {steady.WandererStonesMean:F1} 枚"
+                    + $"（窗口转世 {steady.WindowRebirths} 次——转世重修，回村再攀一轮）");
+            Console.WriteLine($"  万物吐纳 {steady.IntakePerTick:F1} ⇄ 归还 {steady.ReturnPerTick:F1} 缕/息"
                 + $"（枯亡 {steady.HerbReturnPerTick:F1} · 坐化 {steady.MortalReturnPerTick:F1}"
                 + (hasRealms ? $" · 溃散 {steady.DissipatedPerTick:F1}" : "") + "）"
                 + $"（净流 {FmtNet(steady.NetPerTick)}）");
+            if (hasBeasts)
+                Console.WriteLine($"  妖兽吐纳 {steady.BeastIntakePerTick:F1} ⇄ 被猎 {steady.HuntPerTick:F1} 缕/息"
+                    + "——无人猎则冻、有人猎则流");
             if (hasMortals)
                 Console.WriteLine($"  修士采集 {steady.HarvestPerTick:F1} 缕/息 ⇄ 坐化归还 {steady.MortalReturnPerTick:F1}"
                     + (hasRealms ? $" + 炼化 {steady.RefinedPerTick:F1}（修为进仓）" : "")
+                    + (hasStones && hasWanderer ? $" + 碎石 {steady.CrushPerTick:F1}（灵石炼化）" : "")
                     + "——搬运工在搬，且终会回家");
             Console.WriteLine($"  换茬：灵药 生发{steady.WindowSprouts}/枯亡{steady.WindowDeaths}"
                 + (report.Totals.Stripped > 0 ? $"/薅死{report.Totals.Stripped}" : "")
@@ -161,11 +193,15 @@ internal static class Program
 
         if (report.Passed)
         {
-            Console.WriteLine(hasRealms
-                ? "[PASS] 循环闭合且天梯在攀：修为是锁仓的坑——修士持有回到境界需求曲线附近。"
-                : hasMortals
-                    ? "[PASS] 循环闭合：钱包→灵药→修士→钱包——吐纳与归还相抵，人是搬运工不是水龙头。"
-                    : "[PASS] 动态饱和稳态：田会满、茬会换、账不动——静止的不是循环，是误差。");
+            Console.WriteLine(hasBeasts && hasStones
+                ? (hasWanderer
+                    ? "[PASS] 万物皆环、账两清：钱包恒等式 + 灵石枚数账皆零——妖兽与灵石的环，唯修士可开。"
+                    : "[PASS] 无人开环之稳态：妖兽与矿冻结为死期存款（设计如此），两条账仍分毫不差。")
+                : hasRealms
+                    ? "[PASS] 循环闭合且天梯在攀：修为是锁仓的坑——修士持有回到境界需求曲线附近。"
+                    : hasMortals
+                        ? "[PASS] 循环闭合：钱包→灵药→修士→钱包——吐纳与归还相抵，人是搬运工不是水龙头。"
+                        : "[PASS] 动态饱和稳态：田会满、茬会换、账不动——静止的不是循环，是误差。");
             return 0;
         }
         Console.WriteLine("[FAIL] 未过：");
@@ -178,18 +214,22 @@ internal static class Program
         var reports = runner.Sweep(rules, seeds, ticks, options);
         var hasMortals = rules.Mortals.PopCap > 0;
         var hasRealms = rules.Mortals.Realms.Count > 0;
+        var hasBeasts = rules.Beasts.BeastSlots > 0;
+        var hasWanderer = rules.Wanderer.Present;
         Console.WriteLine($"════════ 灵气循环 · {seeds} 种子扫局（{ticks} 息/局 · "
-            + (hasRealms ? "境界局" : hasMortals ? "修士局" : "载体局")
-            + (rules.Mortals.GreedyHarvest ? " · 贪婪" : "") + "） ════════");
+            + (hasBeasts ? "万物局" : hasRealms ? "境界局" : hasMortals ? "修士局" : "载体局")
+            + (rules.Mortals.GreedyHarvest ? " · 贪婪" : "")
+            + (hasBeasts && !hasWanderer ? " · 无人开环" : "") + "） ════════");
         Console.WriteLine();
-        Console.WriteLine($"{"种子",4}  {"钱包均值",10}  {"灵田缕",9}  {"灵气缕",9}  {"修为缕",9}  {"人",4}  {"筑基",4}  {"吐纳/息",8}  {"采集/息",8}  {"炼化/息",8}  {"净流",7}  判定");
+        Console.WriteLine($"{"种子",4}  {"钱包均值",10}  {"灵田缕",9}  {"妖兽缕",8}  {"矿石",5}  {"修为缕",9}  {"人",4}  {"筑基",4}  {"吐纳/息",8}  {"猎妖/息",8}  {"碎石/息",8}  {"净流",7}  判定");
         foreach (var r in reports)
         {
             var s = r.Steady;
             Console.WriteLine($"{r.Seed,4}  {(s?.WalletMean ?? 0),10:F0}  {(s?.HerbQiMean ?? 0),9:F0}"
-                + $"  {(s?.MortalQiMean ?? 0),9:F0}  {(s?.MortalInvestedMean ?? 0),9:F0}"
+                + $"  {(s?.BeastQiMean ?? 0),8:F0}  {(s?.MineStonesMean ?? 0),5:F1}"
+                + $"  {(s?.MortalInvestedMean ?? 0),9:F0}"
                 + $"  {(s?.CultivatorCountMean ?? 0),4:F1}  {(s?.Realm1CountMean ?? 0),4:F1}"
-                + $"  {(s?.IntakePerTick ?? 0),8:F1}  {(s?.HarvestPerTick ?? 0),8:F1}  {(s?.RefinedPerTick ?? 0),8:F1}"
+                + $"  {(s?.IntakePerTick ?? 0),8:F1}  {(s?.HuntPerTick ?? 0),8:F1}  {(s?.CrushPerTick ?? 0),8:F1}"
                 + $"  {FmtNet(s?.NetPerTick ?? 0),7}  {(r.Passed ? "PASS" : "FAIL")}");
         }
         Console.WriteLine();
@@ -203,10 +243,10 @@ internal static class Program
     }
 
     /// <summary>A/B 对照：同种子浅采 vs 贪婪——框架不动，细节拔插，看链条怎么变。</summary>
-    private static int RunAb(SimulationRunner runner, Stage stage, long total, ulong seed, long ticks, RunOptions options)
+    private static int RunAb(SimulationRunner runner, Stage stage, long total, ulong seed, long ticks, RunOptions options, bool withWanderer)
     {
-        var shallow = runner.Run(RulesFor(stage, total, greedy: false), seed, ticks, options);
-        var greedy = runner.Run(RulesFor(stage, total, greedy: true), seed, ticks, options);
+        var shallow = runner.Run(RulesFor(stage, total, greedy: false, withWanderer), seed, ticks, options);
+        var greedy = runner.Run(RulesFor(stage, total, greedy: true, withWanderer), seed, ticks, options);
 
         Console.WriteLine($"════════ A/B 对照 · 浅采留青 vs 贪婪割到死（阶梯{StageName(stage)} · 种子 {seed} · {ticks} 息） ════════");
         Console.WriteLine();
@@ -216,8 +256,9 @@ internal static class Program
             Console.WriteLine($"── {label}（{(r.Passed ? "PASS" : "FAIL")}）──");
             if (s is null) { Console.WriteLine("  （局太短无稳态）"); continue; }
             Console.WriteLine($"  钱包 {s.WalletMean:F0} ± {s.WalletStd:F0} · 灵田 {s.HerbQiMean:F0} 缕（{s.HerbCountMean:F1} 株 · 熟 {s.SaturatedMean:F1}）"
+                + $" · 妖兽 {s.BeastQiMean:F0} · 矿 {s.MineStonesMean:F1} 石"
                 + $" · 修士 {s.CultivatorCountMean:F1} 人持 {s.MortalQiMean:F0} + 修为 {s.MortalInvestedMean:F0}");
-            Console.WriteLine($"  吐纳 {s.IntakePerTick:F1} · 采集 {s.HarvestPerTick:F1} · 炼化 {s.RefinedPerTick:F1} · 坐化 {s.MortalReturnPerTick:F1} 缕/息"
+            Console.WriteLine($"  吐纳 {s.IntakePerTick:F1} · 采集 {s.HarvestPerTick:F1} · 炼化 {s.RefinedPerTick:F1} · 猎妖 {s.HuntPerTick:F1} · 碎石 {s.CrushPerTick:F1} 缕/息"
                 + $" · 薅死 {r.Totals.Stripped} 株 · 净流 {FmtNet(s.NetPerTick)}");
             if (!r.Passed)
                 foreach (var reason in r.FailReasons) Console.WriteLine($"  · {reason}");
@@ -236,6 +277,13 @@ internal static class Program
         return ledgersIntact ? 0 : 1;
     }
 
+    private static string DescribeWandererRealm(double realmMean) => realmMean switch
+    {
+        < 0.5 => "炼气在攀",
+        < 1.5 => "筑基在途",
+        _ => "筑基圆满（封顶待转世）",
+    };
+
     private static string DescribeLadder(IReadOnlyList<RealmCfg> realms)
         => string.Join(" → ", realms.Select(r => $"{r.Name}{r.LayerNames.Length}层"));
 
@@ -248,6 +296,11 @@ internal static class Program
         HerbSprouted sprout => $"[{sprout.Tick,6}] 生发 {sprout.Herb}（寿限已掷）",
         HerbWithered wither => $"[{wither.Tick,6}] 枯亡 {wither.Herb} · 归还 {wither.ReturnedQi} 缕",
         HerbStripped strip => $"[{strip.Tick,6}] 薅死 {strip.Herb}（贪婪采集，整株拿走）",
+        BeastSpawned spawn => $"[{spawn.Tick,6}] 出没 {spawn.Beast}",
+        BeastHunted hunt => $"[{hunt.Tick,6}] 猎杀 {hunt.Beast} · {hunt.Hunter} 整头得 {hunt.Qi} 缕",
+        StonesDug dug => $"[{dug.Tick,6}] 挥镐 {dug.Digger} 得灵石 {dug.Count} 枚",
+        StonesCrushed crush => $"[{crush.Tick,6}] 碎石 {crush.Crusher} {crush.Count} 枚 · 引出封灵 {crush.Qi} 缕",
+        WandererReborn reborn => $"[{reborn.Tick,6}] 游方转世 · 归还 {reborn.ReturnedQi} 缕 · 传承灵石 {reborn.InheritedStonesQi} 缕 · 新灵根 {reborn.NewRoot}",
         CultivatorAwakened awake => $"[{awake.Tick,6}] 觉醒 {awake.LedgerName}（{awake.Root}）",
         CultivatorPassedAway pass => $"[{pass.Tick,6}] 坐化 {pass.LedgerName} · 归还 {pass.ReturnedQi} 缕",
         BreakthroughSucceeded brk => $"[{brk.Tick,6}] 突破 {brk.LedgerName} → {brk.RealmTitle} · 炼化 {brk.RefinedQi} 缕",

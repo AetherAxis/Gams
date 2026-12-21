@@ -5,11 +5,11 @@ namespace QiCycle.Application.Sim;
 /// <summary>
 /// 稳态分析（对模拟末段窗口的统计）。
 ///
-/// 稳态不是静止不动点，而是<b>动态平衡</b>（DESIGN.md 六）：
-/// 灵药吐纳 ⇄ 归还（枯亡＋坐化＋溃散）相抵、采集 ⇄ 坐化＋炼化相抵、钱包均值不再漂移；
-/// 田里有熟株同时有换茬，村里有人同时有生死，天梯上有人在爬也有人封顶。
-/// 判据各自独立可读，<see cref="Converged"/> 是合取。修士/境界判据在
-/// 无人之局（阶梯一）与无境界局（阶梯二）自动豁免。
+/// 稳态不是静止不动点，而是<b>动态平衡</b>（DESIGN.md 六）：灵药/妖兽/凝石的吐纳 ⇄
+/// 归还（枯亡＋坐化＋溃散）相抵、采集 ⇄ 坐化＋炼化相抵、钱包均值不再漂移；
+/// 双环皆开（妖兽被猎、灵石被炼——无人开环的局里环冻结是<b>设计</b>，不是失败）。
+/// 判据各自独立可读，<see cref="Converged"/> 是合取。修士/境界/双环判据在
+/// 更早的阶梯局自动豁免。
 /// </summary>
 public sealed record SteadyStateAnalysis(
     long WindowStartTick,
@@ -20,19 +20,30 @@ public sealed record SteadyStateAnalysis(
     double HerbCountMean,
     double SaturatedMean,
     int SaturatedMax,
+    double BeastQiMean,           // 妖兽林蕴灵（无人开环则冻在 2×3000）
+    double BeastCountMean,
+    double MineStonesMean,        // 矿藏灵石（枚）
     double MortalQiMean,          // 修士随身灵气（应小——按需割攒到本层需求即停）
-    double MortalInvestedMean,    // 修士已炼修为（修为大坑的存量——阶梯三的核心观测）
+    double MortalInvestedMean,    // 修士已炼修为（修为大坑的存量）
+    double MortalStonesMean,      // 修士持石（枚）
     double CultivatorCountMean,
+    double WandererQiMean,        // 游方修士随身灵气
+    double WandererInvestedMean,  // 游方修士修为
+    double WandererStonesMean,
+    double WandererRealmMean,     // 游方修士境界均值（0 炼气 · 1 筑基）
     double Realm0CountMean,       // 炼气层人数（金字塔底）
     double Realm1CountMean,       // 筑基层人数（村局金字塔顶）
     double Realm2CountMean,
-    double IntakePerTick,      // 灵药吐纳流量（缕/息，钱包出）
+    double IntakePerTick,      // 载体吐纳流量（缕/息，钱包出：灵药+妖兽+凝石）
     double ReturnPerTick,      // 归还流量（缕/息，钱包入：枯亡 + 坐化 + 溃散）
     double HerbReturnPerTick,  // 枯亡归还流量
     double MortalReturnPerTick,// 坐化归还流量
     double DissipatedPerTick,  // 溃散归还流量
     double HarvestPerTick,     // 采集流量（缕/息，灵药 → 修士）
     double RefinedPerTick,     // 炼化流量（缕/息，灵气 → 修为——大坑的进仓速度）
+    double BeastIntakePerTick, // 妖兽吐纳流量（钱包 → 妖兽）
+    double HuntPerTick,        // 猎妖流量（妖兽 → 游方修士）
+    double CrushPerTick,       // 碎石流量（持石 → 灵气）
     double NetPerTick,         // 吐纳 − 归还（≈ 0 即平衡）
     long WindowDeaths,         // 窗口灵药枯亡
     long WindowSprouts,
@@ -40,6 +51,9 @@ public sealed record SteadyStateAnalysis(
     long WindowPassedAway,     // 窗口修士坐化
     long WindowBreakthroughs,  // 窗口突破成功
     long WindowBreakthroughFailures,
+    long WindowHunted,         // 窗口妖兽被猎（双环之一）
+    long WindowCrushed,        // 窗口灵石被炼（双环之一）
+    long WindowRebirths,       // 窗口游方转世
     bool FlowBalanced,
     bool WalletStable,
     bool DynamicSaturation,
@@ -47,6 +61,7 @@ public sealed record SteadyStateAnalysis(
     bool MortalsCycling,
     bool MortalPopulationAlive,
     bool RealmsClimbing,       // 天梯在爬：有突破、修为有存量（空天梯局豁免）
+    bool RingsOpen,            // 双环皆开：妖兽被猎、灵石被炼（无游方修士局豁免）
     bool Converged,
     string[] Failures)
 {
@@ -61,7 +76,9 @@ public sealed record SteadyStateAnalysis(
         var last = samples[^1];
 
         double walletSum = 0, walletSqSum = 0, herbQiSum = 0, herbCountSum = 0, saturatedSum = 0;
-        double mortalQiSum = 0, mortalInvestedSum = 0, cultivatorCountSum = 0;
+        double beastQiSum = 0, beastCountSum = 0, mineStonesSum = 0;
+        double mortalQiSum = 0, mortalInvestedSum = 0, mortalStonesSum = 0, cultivatorCountSum = 0;
+        double wandererQiSum = 0, wandererInvestedSum = 0, wandererStonesSum = 0, wandererRealmSum = 0;
         double realm0Sum = 0, realm1Sum = 0, realm2Sum = 0;
         var saturatedMax = 0;
         double firstHalfWallet = 0, secondHalfWallet = 0;
@@ -74,9 +91,18 @@ public sealed record SteadyStateAnalysis(
             herbQiSum += s.HerbHoldingsStrands;
             herbCountSum += s.HerbCount;
             saturatedSum += s.SaturatedHerbs;
-            mortalQiSum += s.MortalHoldingsStrands - s.MortalInvestedStrands;
+            beastQiSum += s.BeastHoldingsStrands;
+            beastCountSum += s.BeastCount;
+            mineStonesSum += s.MineStones;
+            mortalQiSum += s.MortalHoldingsStrands - s.MortalInvestedStrands
+                           - (long)s.MortalStones * rules.Stones.SealedQi;
             mortalInvestedSum += s.MortalInvestedStrands;
+            mortalStonesSum += s.MortalStones;
             cultivatorCountSum += s.CultivatorCount;
+            wandererQiSum += s.WandererQiStrands;
+            wandererInvestedSum += s.WandererInvestedStrands;
+            wandererStonesSum += s.WandererStones;
+            wandererRealmSum += s.WandererRealmIndex;
             realm0Sum += s.Realm0Count;
             realm1Sum += s.Realm1Count;
             realm2Sum += s.Realm2Count;
@@ -96,6 +122,9 @@ public sealed record SteadyStateAnalysis(
         var herbReturnPerTick = returnPerTick - mortalReturnPerTick - dissipatedPerTick;
         var harvestPerTick = (last.HarvestedStrandsTotal - first.HarvestedStrandsTotal) / (double)flowTicks;
         var refinedPerTick = (last.RefinedStrandsTotal - first.RefinedStrandsTotal) / (double)flowTicks;
+        var beastIntakePerTick = (last.BeastIntakeStrandsTotal - first.BeastIntakeStrandsTotal) / (double)flowTicks;
+        var huntPerTick = (last.HuntedStrandsTotal - first.HuntedStrandsTotal) / (double)flowTicks;
+        var crushPerTick = (last.CrushedStonesTotal - first.CrushedStonesTotal) * (double)rules.Stones.SealedQi / flowTicks;
         var netPerTick = intakePerTick - returnPerTick;
         var windowDeaths = last.WitheredTotal - first.WitheredTotal;
         var windowSprouts = last.SproutedTotal - first.SproutedTotal;
@@ -103,23 +132,35 @@ public sealed record SteadyStateAnalysis(
         var windowPassedAway = last.PassedAwayTotal - first.PassedAwayTotal;
         var windowBreakthroughs = last.BreakthroughsTotal - first.BreakthroughsTotal;
         var windowBreakthroughFailures = last.BreakthroughFailuresTotal - first.BreakthroughFailuresTotal;
+        var windowHunted = last.HuntedBeastsTotal - first.HuntedBeastsTotal;
+        var windowCrushed = last.CrushedStonesTotal - first.CrushedStonesTotal;
+        var windowRebirths = last.WandererRebirthsTotal - first.WandererRebirthsTotal;
 
         var hasMortals = rules.Mortals.PopCap > 0;
         var hasRealms = rules.Mortals.Realms.Count > 0;
+        var hasWanderer = rules.Wanderer.Present;
+        var hasBeasts = rules.Beasts.BeastSlots > 0;
+        var hasStones = rules.Stones.MineCap > 0;
 
         var flow = Math.Abs(netPerTick) <= Math.Max(0.5, options.FlowToleranceRatio * Math.Max(intakePerTick, returnPerTick));
         var drift = Math.Abs(firstHalfWallet / half - secondHalfWallet / (n - half))
                     <= options.WalletDriftToleranceRatio * rules.TotalStrands;
-        var dynamicSaturation = saturatedMax >= 1 && windowDeaths >= 10;
+        // 动态饱和是无人之局的故事（灵药吸满冻结、枯亡换茬）；有人之局田被按需割、
+        // 常瘦常流是健康状态——茬换（枯亡 ≥ 10）即证循环。妖兽的饱和冻结另有无人开环局单测专证。
+        var dynamicSaturation = hasMortals
+            ? windowDeaths >= 10
+            : saturatedMax >= 1 && windowDeaths >= 10;
         var population = herbCountSum / n >= Math.Max(1.0, rules.Flora.HerbSlots * 0.5);
-        // 修士循环（无人之局豁免）：有采集、有觉醒、有坐化——搬运工在搬，且终会回家
         var mortalsCycling = !hasMortals
                              || (harvestPerTick >= 1.0 && windowAwakened >= 10 && windowPassedAway >= 10);
         var mortalPopulation = !hasMortals
                                || cultivatorCountSum / n >= Math.Max(1.0, rules.Mortals.PopFloor);
-        // 天梯在爬（无境界局豁免）：有突破发生、修为存量大于零——大坑真的在蓄
         var realmsClimbing = !hasRealms
                              || (windowBreakthroughs >= 10 && mortalInvestedSum / n >= 1.0);
+        // 双环（游方修士在局才要求开环：无人之局/无游方局，妖兽与矿冻结为死期存款是设计）
+        var ringsOpen = !hasWanderer
+                        || ((!hasBeasts || windowHunted >= 10)
+                            && (!hasStones || windowCrushed >= 10));
 
         var failures = new List<string>();
         if (!flow) failures.Add($"流量失衡：净流 {netPerTick:F2} 缕/息（吐纳 {intakePerTick:F2} vs 归还 {returnPerTick:F2}）");
@@ -129,20 +170,24 @@ public sealed record SteadyStateAnalysis(
         if (!mortalsCycling) failures.Add($"修士循环未现：采集 {harvestPerTick:F1} 缕/息 · 觉醒 {windowAwakened} · 坐化 {windowPassedAway}");
         if (!mortalPopulation) failures.Add($"修士人口不足：均值 {cultivatorCountSum / n:F1} 人");
         if (!realmsClimbing) failures.Add($"天梯无人攀：窗口突破 {windowBreakthroughs} · 修为存量 {mortalInvestedSum / n:F0}");
+        if (!ringsOpen) failures.Add($"双环未开：妖兽被猎 {windowHunted} · 灵石被炼 {windowCrushed}");
 
         return new SteadyStateAnalysis(
             first.Tick, windowLen,
             walletMean, walletStd,
             herbQiSum / n, herbCountSum / n, saturatedSum / n, saturatedMax,
-            mortalQiSum / n, mortalInvestedSum / n, cultivatorCountSum / n,
+            beastQiSum / n, beastCountSum / n, mineStonesSum / n,
+            mortalQiSum / n, mortalInvestedSum / n, mortalStonesSum / n, cultivatorCountSum / n,
+            wandererQiSum / n, wandererInvestedSum / n, wandererStonesSum / n, wandererRealmSum / n,
             realm0Sum / n, realm1Sum / n, realm2Sum / n,
             intakePerTick, returnPerTick, herbReturnPerTick, mortalReturnPerTick, dissipatedPerTick,
-            harvestPerTick, refinedPerTick,
+            harvestPerTick, refinedPerTick, beastIntakePerTick, huntPerTick, crushPerTick,
             netPerTick,
             windowDeaths, windowSprouts, windowAwakened, windowPassedAway,
-            windowBreakthroughs, windowBreakthroughFailures,
-            flow, drift, dynamicSaturation, population, mortalsCycling, mortalPopulation, realmsClimbing,
-            flow && drift && dynamicSaturation && population && mortalsCycling && mortalPopulation && realmsClimbing,
+            windowBreakthroughs, windowBreakthroughFailures, windowHunted, windowCrushed, windowRebirths,
+            flow, drift, dynamicSaturation, population, mortalsCycling, mortalPopulation, realmsClimbing, ringsOpen,
+            flow && drift && dynamicSaturation && population && mortalsCycling && mortalPopulation
+                && realmsClimbing && ringsOpen,
             failures.ToArray());
     }
 }

@@ -24,13 +24,17 @@ public sealed class Cultivator
     public string LedgerName { get; }
 
     /// <summary>灵根（觉醒时掷定，一生不移——转世才重掷）。</summary>
-    public SpiritRoot Root { get; }
+    public SpiritRoot Root { get; private set; }
 
     /// <summary>随身灵气（采自灵药、尚未炼化，缕）。</summary>
     public Qi Qi { get; private set; }
 
     /// <summary>已炼修为（突破炼入、锁定至坐化，缕）。</summary>
     public Qi Invested { get; private set; }
+
+    /// <summary>持有灵石（枚）——封灵恒定的实物，占灵气盘（每枚 StoneQi 缕计持有）；
+    /// 坐化时随身传承（灵石是实物，人走了钱还在——DESIGN.md 2.7 遗产存续）。</summary>
+    public int Stones { get; private set; }
 
     /// <summary>境界（天梯下标：0 炼气 · 1 筑基——空天梯局恒 0）。</summary>
     public int RealmIndex { get; private set; }
@@ -96,7 +100,8 @@ public sealed class Cultivator
         IsCapped = true;
     }
 
-    /// <summary>坐化结算：随身灵气＋已炼修为全额归还（聚合根送回钱包并销名）。</summary>
+    /// <summary>坐化结算：随身灵气＋已炼修为全额归还（聚合根送回钱包并销名；
+    /// 持石不在此列——实物随身传承）。</summary>
     internal Qi TakeAll()
     {
         var total = Qi + Invested;
@@ -104,6 +109,33 @@ public sealed class Cultivator
         Invested = Qi.Zero;
         _harvestCarryMicro = 0;
         return total;
+    }
+
+    /// <summary>挥镐入账：持石增加（枚——聚合根已从矿藏易主）。</summary>
+    internal void ReceiveStones(int count) => Stones += count;
+
+    /// <summary>碎石入账：持石减少、封灵转入随身灵气（聚合根已按枚计账）。</summary>
+    internal void CrushStones(int count, Qi sealedQi)
+    {
+        Stones -= count;
+        Qi += Qi.Of(sealedQi.Strands * count);
+    }
+
+    /// <summary>
+    /// 转世重修：修为与灵气归还后，境界归零、灵根重掷（资质是命，转世重掷——DESIGN.md 3.3）；
+    /// 灵石随身传承（遗产存续）。寿元回凡人身板。
+    /// </summary>
+    internal void Rebirth(SpiritRoot newRoot, long lifespanInTicks)
+    {
+        RealmIndex = 0;
+        Layer = 0;
+        IsCapped = false;
+        Qi = Qi.Zero;
+        Invested = Qi.Zero;
+        _harvestCarryMicro = 0;
+        Root = newRoot;
+        AgeInTicks = 0;
+        LifespanInTicks = lifespanInTicks;
     }
 
     /// <summary>

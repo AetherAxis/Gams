@@ -7,18 +7,33 @@ public readonly record struct TickSample(
     long HerbHoldingsStrands,
     int HerbCount,
     int SaturatedHerbs,
+    long BeastHoldingsStrands,
+    int BeastCount,
+    int MineStones,
     long MortalHoldingsStrands,
     long MortalInvestedStrands,
+    int MortalStones,
     int CultivatorCount,
+    long WandererQiStrands,        // 游方修士随身灵气（无则 0）
+    long WandererInvestedStrands,  // 游方修士修为
+    int WandererStones,
+    int WandererRealmIndex,        // 游方修士境界（0 炼气 · 1 筑基）
     int Realm0Count,           // 天梯第 0 境人数（炼气；空天梯局 = 全体）
     int Realm1Count,           // 天梯第 1 境人数（筑基）
     int Realm2Count,           // 天梯第 2 境人数（金丹——村局恒 0，镇局用）
-    long DrawnTotal,               // 累计钱包出（灵药吐纳——唯一出口）
+    long DrawnTotal,               // 累计钱包出（灵药+妖兽吐纳+凝石）
     long DepositedTotal,           // 累计钱包入（枯亡 + 坐化 + 溃散）
     long HarvestedStrandsTotal,    // 累计易主（灵药 → 修士）
     long RefinedStrandsTotal,      // 累计炼化（灵气 → 修为）
     long DissipatedStrandsTotal,   // 累计溃散（突破失败 → 钱包）
     long MortalReturnStrandsTotal, // 累计坐化归还（修士 → 钱包）
+    long BeastIntakeStrandsTotal,  // 累计妖兽吐纳（钱包 → 妖兽）
+    long HuntedStrandsTotal,       // 累计猎妖（妖兽 → 游方修士）
+    long HuntedBeastsTotal,
+    long MintedStonesTotal,        // 累计凝石（枚）
+    long CrushedStonesTotal,       // 累计碎石（枚）
+    long DugStonesTotal,           // 累计挖石（枚）
+    long WandererRebirthsTotal,
     long SproutedTotal,
     long WitheredTotal,
     long StrippedTotal,
