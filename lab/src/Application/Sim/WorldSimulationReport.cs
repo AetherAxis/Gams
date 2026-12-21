@@ -30,7 +30,11 @@ public sealed record UpchainFlows(
     long TownXferOut,
     long CityXferIn,
     long WandererSteps,          // 游方跨区步数（上行 + 归乡）
-    long WandererRebirths);      // 游方转世次数（哪一区坐化的合计）
+    long WandererRebirths,       // 游方转世次数（哪一区坐化的合计）
+    long VillagePollTaxPaid,     // 村人口税缴出（缕：村→镇坐镇者）
+    long TownPollTaxPaid,        // 镇人口税缴出（缕：镇→市坐镇者）
+    long TownPollTaxReceived,    // 镇收讫人口税（缕：村缴）
+    long CityPollTaxReceived);   // 市收讫人口税（缕：镇缴）
 
 /// <summary>
 /// 世界局的模拟报告（阶梯六——区划/迁徙）。判定口径与单区局不同，是<b>诚实的新页</b>：

@@ -318,7 +318,8 @@ internal static class Program
             + " · 游方转世回村（灵石下行——每一世都是完整攀登）");
         Console.WriteLine($"三区各自全套（战争、坊市、天梯）：村独有妖兽林 · 镇容金丹 · 市即金丹之巅（至境坐化）· 市无矿（灵石全靠商路）");
         Console.WriteLine($"商队 {h.CaravanEvery:0} 息/趟（≤{h.CaravanPlantQiCap} 缕熟药 · ≤{h.CaravanStonesCap} 枚余石 · 留底 {h.CaravanStoneFloor} 枚）"
-            + $" · 盘桓 {h.EmigrateAfter:0} 息（上级人满再候 {h.EmigrateRetry:0} 息）· 税则留白");
+            + $" · 盘桓 {h.EmigrateAfter:0} 息（上级人满再候 {h.EmigrateRetry:0} 息）"
+            + $" · 人口税 {h.Poll.EveryTicks} 息/期 每头 ≤{h.Poll.PerHeadStrands} 缕（受庇护者缴，入坐镇者腰包）");
         Console.WriteLine($"种子 {seed} · {ticks} 息（约 {(long)(ticks / TicksPerYear)} 年）");
         Console.WriteLine();
 
@@ -351,6 +352,8 @@ internal static class Program
             + $" · 镇→市 {f.TownEmigrated} 人次 · 市共徙入 {f.CityImmigrated} 人");
         Console.WriteLine($"  货：药 村→镇 {f.HerbsUpToTown:N0} 缕 · 镇→市 {f.HerbsUpToCity:N0} 缕"
             + $" · 石 村→镇 {f.StonesUpToTown:N0} 枚 · 镇→市 {f.StonesUpToCity:N0} 枚（商队 60 息一趟能背多少背多少）");
+        Console.WriteLine($"  税：人口税 村→镇 {f.VillagePollTaxPaid:N0} 缕（镇收讫 {f.TownPollTaxReceived:N0}）"
+            + $" · 镇→市 {f.TownPollTaxPaid:N0} 缕（市收讫 {f.CityPollTaxReceived:N0}）——受庇护者按人头缴，入上级坐镇者腰包");
         Console.WriteLine($"  游方：跨区 {f.WandererSteps} 步 · 转世 {f.WandererRebirths} 次"
             + (rules.Village.Wanderer.Present ? "（村→镇→市→坐化→转世回村——每一世都是完整攀登）" : "（无游方之局——上行链只剩村民与商队）"));
         Console.WriteLine($"  村的跨区进出：出 {f.VillageXferOut:N0} 缕（人 + 货）· 入 {f.VillageXferIn:N0} 缕（游方归乡）"
@@ -477,6 +480,8 @@ internal static class Program
         WandererMigrated move => $"[{move.Tick,6}] 游方跨区 {move.FromRegion} → {move.ToRegion}（随身 {move.CarriedQi} 缕 · 灵石下行归乡）",
         CaravanHerbsCollected herbs => $"[{herbs.Tick,6}] 商队收药：{herbs.BuyerRegion}商队自 {herbs.SellerRegion} 割熟药 {herbs.HerbQi} 缕（田里留青）",
         CaravanStonesCollected stones => $"[{stones.Tick,6}] 商队收石：{stones.BuyerRegion}商队自 {stones.SellerRegion} 收余石 {stones.Stones} 枚（留底之上）",
+        PollTaxPaid tax => $"[{tax.Tick,6}] 人口税：{tax.PayerRegion} {tax.Payers} 人缴 {tax.Amount} 缕 → {tax.CollectorRegion}坐镇者",
+        PollTaxReceived taxIn => $"[{taxIn.Tick,6}] 人口税收讫：{taxIn.CollectorRegion}坐镇者 {taxIn.LordLedgerName} 收 {taxIn.PayerRegion} 税 {taxIn.Amount} 缕",
         _ => e.ToString() ?? "",
     };
 

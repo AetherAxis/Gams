@@ -61,6 +61,12 @@ const TITHE_RATE := 0.10          # 保护钱——高阶修士的地盘上收�
 # 税是修士搞出来的东西，收税的是人（坐镇修士本人，税入其腰包），不是天地，也不是集市
 # 上级无人镇得住场子（无坐镇者）则无人来收，税断（权力真空）；蕴藏采尽涌停，税随涌停
 # （省略处诸村诸镇同理，唯不入此账——账本只录呈现的这一个村、这一个镇；市之九百三十五万，便是那省略处亿万年上贡的沉淀）
+# —— v15 人口税（实验室 PollTaxRules 同源镜像）：村社提供庇护（数人成村/合力压过妖兽），
+# 受庇护的在册居民每 60 息一期按人头至多缴 10 缕随身灵气（不碰修为，不足按实有、零缕不缴），
+# 逐级上行入上级坐镇者腰包；无人坐镇则税断。税只是一笔转移——下级记跨区出项、上级记入项。
+const POLL_TAX_PER_HEAD := 10.0   # 每人每期至多缴多少缕（取自随身灵气）
+const POLL_TAX_EVERY := 60.0      # 人口税纳期（息/期；60 息 = 5 年）
+const POLL_TAX_PROTECT_COUNT := 3 # 受庇护门槛：在册人数（＋在场玩家）达此数，与 POP_FLOOR/数人成村同源
 # ---------- 河对岸坑田（玩家产业·鱼稻共生——《修仙录·河对岸篇：泉眼坑田》） ----------
 # 数值与实验室 QiCycle·FishRiceField 同源镜像（同一套规格的两份实现，改一处须两处同改）：
 # 泉眼是环境灵气的隐藏导管（坑田总进项 20/息——约当半条村灵脉，诚实的生态成本）；
@@ -87,10 +93,11 @@ const RICE_CAPS := [800.0, 1600.0, 2400.0]       # 灵稻（坑田沿用低/中�
 const FISH_CAPS := [400.0, 800.0, 1200.0]        # 灵鱼
 const GRADE_HUNT_DEATH := [10.0, 25.0, 50.0]     # 狩猎/捕兽陨落风险（%）
 # 进山：一趟占脚力（冷却），去了才知道遇到什么——空手25/灵药35/灵兽25/山险15
-const WILD_HERB_SLOTS := 4
-const WILD_BEAST_SLOTS := 2
-const WILD_HERB_RATE := 12.0
-const WILD_BEAST_RATE := 10.0
+# v14 技艺与分工：个人野采降权，只作补充（实验室 WildernessRules.Standard 同源镜像）
+const WILD_HERB_SLOTS := 2
+const WILD_BEAST_SLOTS := 1
+const WILD_HERB_RATE := 8.0
+const WILD_BEAST_RATE := 6.0
 const WILD_RESPAWN_EVERY := 30.0
 const WILD_CD := 10.0
 const WILD_EMPTY_WEIGHT := 25
@@ -101,6 +108,19 @@ const WILD_MISHAP_LETHAL := 30.0                 # 山险三成陨落，否则�
 # 药圃：一片九株，整片收割（野采一株一颗，种植一片一片）
 const GARDEN_PLOTS := 9
 const GARDEN_RATE := 12.0
+# v14 技艺与分工：玩家技艺档位（实验室 SkillRules 同源镜像）；技艺经验是知识，不入灵气账
+const SKILL_FARM_BONUS := [0.0, 25.0, 50.0, 75.0]   # 灵农 L0–L3：药圃吸灵提速百分比
+const RECIPE_SKILL_OUTPUT := [[400.0, 600.0, 800.0, 1000.0], [900.0, 1200.0, 1600.0, 2000.0]]
+const RECIPE_SKILL_MIN_INPUT := [[500.0, 700.0, 900.0, 1100.0], [1000.0, 1300.0, 1700.0, 2200.0]]
+const RECIPE_SKILL_PRICE := [[8, 12, 16, 20], [18, 24, 32, 40]]
+# 群体低阶修士分工：村民职业 灵农/矿工/猎户 各 +8%/人、封顶 +40%；只提速不增量
+const PROFESSIONS := ["灵农", "矿工", "猎户"]
+const LABOR_BONUS_PER_NPC := 8
+const LABOR_BONUS_CAP := 40
+# 底层雇工岗位：矿工（占矿采石）/ 灵农（照料药圃）；灵农雇工按品阶提速药圃 8/12/16%，封顶 64%
+const WORKER_JOBS := ["矿工", "灵农"]
+const WORKER_FIELD_BONUS := [8, 12, 16]
+const WORKER_FIELD_BONUS_CAP := 64
 # 兽栏：灵兽自环境吸灵、转灵肥（转移不是产出）；种田好手给农事加成
 const PEN_INTAKE := 6.0
 const PEN_FERT_RATE := 2.0
@@ -270,6 +290,12 @@ var tithed := 0.0            # 统计：累计解上级贡赋灵气（村税于�
 var tithed_in := 0.0         # 统计：累计自下级收讫贡赋灵气
 var _tithe_acc := 0.0        # 本解运期已积贡赋（流水按趟批结）
 var _tribute_timer := 45.0   # 解运报数计时
+# v15 人口税（受庇护居民按人头缴，逐级上行入坐镇者腰包——纯转移，不添一缕灵气）
+var poll_tax_paid := 0.0     # 统计：本区居民累计缴出人口税（计入跨区出项）
+var poll_tax_received := 0.0 # 统计：本区坐镇者累计收讫人口税（计入跨区入项）
+var poll_tax_payers := 0     # 统计：本区累计纳税人数（人次）
+var poll_tax_levies := 0     # 统计：本区累计实收期数
+var _poll_tax_timer := 60.0  # 人口税纳期计时
 var _caravan_timer := 30.0   # 商队下乡计时
 var mine_stock := 0        # 矿内待挖灵石（挖矿与采药同模型：世界养载体，修士来取）
 var granary_qi := 0.0      # 坊市粮仓：收购的药材灵气（田荒时放粮赈济村民）
@@ -355,10 +381,11 @@ func _record(op: String, from: String, to: String, amount: float) -> void:
 
 ## 账本摘要（链上浏览器风格）
 func audit_line() -> String:
-	return "涌出 %s · 转账 %s · 归还 %s · 环境 %s · 蕴藏 %s · 灵石 %d枚（凝%d·炼%d·入%d·出%d）· 粮仓 %s · 徙出%d·迁入%d · 贡出%s·贡入%s" % [
+	return "涌出 %s · 转账 %s · 归还 %s · 环境 %s · 蕴藏 %s · 灵石 %d枚（凝%d·炼%d·入%d·出%d）· 粮仓 %s · 徙出%d·迁入%d · 贡出%s·贡入%s · 人口税 出%s·入%s" % [
 		fmt(produced), fmt(drawn_total), fmt(deposited_total), fmt(env), fmt(reserve),
 		stones_market, stones_minted, stones_burned, stones_in, stones_out, fmt(granary_qi),
 		emigrated, immigrants, fmt(tithed), fmt(tithed_in),
+		fmt(poll_tax_paid), fmt(poll_tax_received),
 	]
 
 
@@ -478,6 +505,11 @@ func reset(p_env: float, p_e_max: float, p_vein: float, p_pop: int, p_reserve: f
 	tithed_in = 0.0
 	_tithe_acc = 0.0
 	_tribute_timer = 45.0
+	poll_tax_paid = 0.0
+	poll_tax_received = 0.0
+	poll_tax_payers = 0
+	poll_tax_levies = 0
+	_poll_tax_timer = POLL_TAX_EVERY
 	_caravan_timer = 30.0
 	plants.clear()
 	beasts.clear()
@@ -995,17 +1027,19 @@ func dig_stones(n: int) -> int:
 # ================== v13 山野与产业（野采进山 · 药圃 · 兽栏 · 野钓 · 丹符 · 矿脉 · 雇工） ==================
 
 ## 进山一息演化：散生灵药/灵兽/野鱼自本区环境 draw 吸灵（受品阶上限钳制），空位节律补生
+## v14：猎户群体加成只提速山野载体吸灵（仍受品阶上限与环境余额钳制）
 func wild_step(delta: float) -> void:
 	wild_cd = maxf(wild_cd - delta, 0.0)
+	var hunter_mult := 1.0 + float(labor_bonus_percent("猎户")) / 100.0
 	for h in wild_herbs:
 		var cap := _carrier_cap(int(h.get("grade", 0)))
 		if float(h["qi"]) < cap:
-			var want := minf(WILD_HERB_RATE * delta, cap - float(h["qi"]))
+			var want := minf(WILD_HERB_RATE * hunter_mult * delta, cap - float(h["qi"]))
 			h["qi"] = float(h["qi"]) + draw(want, "山野灵药")
 	for b in wild_beasts:
 		var cap := _carrier_cap(int(b.get("grade", 0)))
 		if float(b["qi"]) < cap:
-			var want := minf(WILD_BEAST_RATE * delta, cap - float(b["qi"]))
+			var want := minf(WILD_BEAST_RATE * hunter_mult * delta, cap - float(b["qi"]))
 			b["qi"] = float(b["qi"]) + draw(want, "山野灵兽")
 	_wild_respawn -= delta
 	if _wild_respawn <= 0.0:
@@ -1110,11 +1144,31 @@ func helper_bonus_percent() -> int:
 	return pct
 
 
-func garden_step(delta: float) -> void:
+## 群体低阶修士职业加成（v14）：本区村民中从事该营生者 ×8%/人，封顶 40%——只提速不增量
+func labor_bonus_percent(profession: String) -> int:
+	var count := 0
+	for n in npcs:
+		if str(n.get("profession", "")) == profession:
+			count += 1
+	return mini(count * LABOR_BONUS_PER_NPC, LABOR_BONUS_CAP)
+
+
+## 灵农雇工（job=灵农）对药圃的提速加成：按品阶 8/12/16%，总计封顶 64%；只出劳力不增量
+func worker_field_bonus_percent() -> int:
+	var total := 0
+	for w in workers:
+		if str(w.get("job", "矿工")) == "灵农":
+			total += int(WORKER_FIELD_BONUS[clampi(int(w.get("grade", 0)), 0, 2)])
+	return mini(total, WORKER_FIELD_BONUS_CAP)
+
+
+func garden_step(delta: float, farm_level := 0) -> void:
 	if garden.is_empty():
 		return
 	var cap := _carrier_cap(garden_grade)
-	var rate := GARDEN_RATE * (1.0 + float(helper_bonus_percent()) / 100.0)
+	var bonus := float(SKILL_FARM_BONUS[clampi(farm_level, 0, 3)]) \
+		+ float(helper_bonus_percent()) + float(worker_field_bonus_percent())
+	var rate := GARDEN_RATE * (1.0 + bonus / 100.0)
 	for i in garden.size():
 		if float(garden[i]) < cap:
 			var want := minf(rate * delta, cap - float(garden[i]))
@@ -1216,31 +1270,35 @@ func wild_cast() -> Dictionary:
 	return {"outcome": "caught", "grade": grade, "qi": got}
 
 
-## 炼丹/画符加工（守恒）：须已得配方知识、原料 ≥ 最低投入；
-## 成品 = min(成品上限, 原料)，余料 = 原料 − 成品，两者之和恰为原料——不 draw/deposit 一缕。
-## 游戏侧从玩家灵气扣 input、把 residue 退回玩家；product 暂存 crafted（载体持有）。
-func craft(recipe_idx: int, input_qi: float) -> Dictionary:
+## 炼丹/画符加工（守恒·技艺档位）：须已得配方知识、原料 ≥ 当前技艺档位最低投入；
+## 成品 = min(档位成品上限, 原料)，余料 = 原料 − 成品，两者之和恰为原料——不 draw/deposit 一缕。
+## 成品记录制作时的售价/档位；游戏侧从玩家灵气扣 input、把 residue 退回玩家；product 暂存 crafted（载体持有）。
+func craft(recipe_idx: int, input_qi: float, skill_level := 0) -> Dictionary:
 	if recipe_idx < 0 or recipe_idx >= RECIPE_NAMES.size():
 		return {"ok": false, "reason": "recipe"}
-	if input_qi < float(RECIPE_MIN_INPUT[recipe_idx]):
+	var lvl := clampi(skill_level, 0, 3)
+	var min_in: float = float(RECIPE_SKILL_MIN_INPUT[recipe_idx][lvl])
+	if input_qi < min_in:
 		return {"ok": false, "reason": "input"}
-	var product := minf(float(RECIPE_OUTPUT[recipe_idx]), input_qi)
+	var product := minf(float(RECIPE_SKILL_OUTPUT[recipe_idx][lvl]), input_qi)
 	var residue := input_qi - product
-	crafted.append({"recipe": recipe_idx, "qi": product})
+	var price: int = int(RECIPE_SKILL_PRICE[recipe_idx][lvl])
+	crafted.append({"recipe": recipe_idx, "qi": product, "price": price, "tier": lvl})
 	note_transfer("原料", str(RECIPE_NAMES[recipe_idx]), product)
 	if residue > 0.0:
 		note_transfer("原料", "边角余料", residue)
-	return {"ok": true, "product": product, "residue": residue, "recipe": recipe_idx}
+	return {"ok": true, "product": product, "residue": residue, "recipe": recipe_idx, "price": price, "tier": lvl}
 
 
 ## 售成品予坊市：坊市库存支付灵石（不足拒收——不凭空生石）；成品蕴灵全额入坊市粮仓。
+## 按成品记录的制作档位价成交（旧档无 price 字段按 L0 基准价）。
 ## 返回 {ok, price, recipe}；price 枚灵石由游戏侧加进玩家 stone_count。
 func sell_crafted() -> Dictionary:
 	if crafted.is_empty():
 		return {"ok": false, "reason": "empty"}
 	var good: Dictionary = crafted[0]
 	var r := int(good.get("recipe", 0))
-	var price := int(RECIPE_PRICE[r])
+	var price := int(good.get("price", RECIPE_PRICE[r]))
 	if stones_market < price:
 		return {"ok": false, "reason": "stones"}
 	var product_qi := float(good["qi"])
@@ -1352,15 +1410,18 @@ func vein_raid(p_power: float, rival := -1.0) -> Dictionary:
 
 
 ## 雇一名底层散修（入栏即列；只出劳力，不做高附加值工作）；lifespan<=0 时随机 240–480 息（20–40 岁）
-func worker_hire(grade: int, lifespan := -1.0) -> Dictionary:
+## v14：job = 矿工（占矿采石）/ 灵农（照看药圃，按品阶提速药圃 8/12/16%）；旧档默认矿工
+func worker_hire(grade: int, lifespan := -1.0, job := "矿工") -> Dictionary:
 	if workers.size() >= WORKER_MAX:
 		return {}
 	var g := clampi(grade, 0, 2)
+	var j := job if job in WORKER_JOBS else "矿工"
 	_worker_name_cursor += 1
 	var life := lifespan if lifespan > 0.0 else rng.randf_range(240.0, 480.0)
 	var w := {
 		"name": "散修·工%d" % _worker_name_cursor,
 		"grade": g,
+		"job": j,
 		"layer": 0,
 		"qi": 0.0,
 		"invested": 0.0,
@@ -1434,8 +1495,9 @@ func workers_step(delta: float, p_qi: float) -> Dictionary:
 	for i in range(workers.size() - 1, -1, -1):
 		var w: Dictionary = workers[i]
 		var g := clampi(int(w.get("grade", 0)), 0, 2)
-		# 工钱
-		if claimed:
+		var field_worker: bool = str(w.get("job", "矿工")) == "灵农"
+		# 工钱（矿工须有已占矿脉才开工；灵农雇工照看药圃即计工）
+		if claimed or field_worker:
 			var due := float(WORKER_WAGE[g]) * delta
 			var budget := maxf(p_qi - wages_paid, 0.0)
 			var pay := minf(due, budget)
@@ -1443,8 +1505,8 @@ func workers_step(delta: float, p_qi: float) -> Dictionary:
 				wages_paid += pay
 				w["qi"] = float(w["qi"]) + pay
 				note_transfer("玩家", str(w["name"]), pay)
-		# 采矿：矿脉灵石 → 玩家库房
-		if claimed:
+		# 采矿：矿脉灵石 → 玩家库房（仅矿工；灵农雇工只照料药圃，不采矿）
+		if claimed and not field_worker:
 			w["work_carry"] = float(w.get("work_carry", 0.0)) + delta
 			var guard := 0
 			while float(w["work_carry"]) >= 1.0 and claimed and int(mine_vein.get("stones", 0)) > 0 and guard < 16:
@@ -1545,14 +1607,73 @@ func _settlement_check(player_power: float, log_cb: Callable) -> void:
 	settlement_cd = 90.0
 
 
+## 受庇护判定（v15 人口税税基）：无妖兽之林天然安全；否则村民（＋在场玩家）人数过线
+## 或合力（灵气＋修为）压过最强妖兽即兽不敢犯——与 _settlement_check 同一把尺。
+func is_sheltered(player_power: float = -1.0) -> bool:
+	if beasts.is_empty():
+		return true
+	var strongest := 0.0
+	for b in beasts:
+		strongest = maxf(strongest, float(b.get("qi", 0.0)))
+	var member_count: int = npcs.size() + (1 if player_power >= 0.0 else 0)
+	if member_count >= POLL_TAX_PROTECT_COUNT:
+		return true
+	var group_power := maxf(player_power, 0.0)
+	for n in npcs:
+		group_power += float(n.get("qi", 0.0)) + float(n.get("invested", 0.0))
+	return group_power >= strongest
+
+
+## 人口税（v15 · 实验室 PollTaxRules 同源镜像）：
+## 村社因众人聚拢挡住妖兽，受庇护（is_sheltered）的在册居民按人头缴税——取自随身灵气，
+## 不动已炼修为；不足按实有缴、零缕不缴。每 POLL_TAX_EVERY 息一期，每头至多 POLL_TAX_PER_HEAD 缕：
+## 税银逐级上行入上级坐镇者（_lord()，封顶最强修士）腰包；无人坐镇则无人来收，税断。
+## 账：下级记跨区出项、上级记入项，两笔同额；逐人记流水「人口税」——只是一笔转移，不添一缕灵气。
+func poll_tax_step(delta: float, player_power: float = -1.0, log_cb: Callable = Callable()) -> void:
+	if parent == null or delta <= 0.0:
+		return
+	_poll_tax_timer -= delta
+	if _poll_tax_timer > 0.0:
+		return
+	_poll_tax_timer = POLL_TAX_EVERY
+	if not is_sheltered(player_power):
+		return
+	var lord: Dictionary = parent._lord()
+	if lord.is_empty():
+		return  # 权力真空：上级无人坐镇，无人来收，税断
+	var total := 0.0
+	var payers := 0
+	for n in npcs:
+		var take := minf(POLL_TAX_PER_HEAD, maxf(float(n.get("qi", 0.0)), 0.0))
+		if take <= 0.0:
+			continue
+		n["qi"] = float(n["qi"]) - take
+		total += take
+		payers += 1
+		_record("人口税", str(n["name"]), "→" + parent.area_name, take)
+	if total <= 0.0:
+		return
+	lord["qi"] = float(lord["qi"]) + total
+	xfer_out += total
+	poll_tax_paid += total
+	poll_tax_payers += payers
+	poll_tax_levies += 1
+	parent.xfer_in += total
+	parent.poll_tax_received += total
+	parent._record("人口税", "←" + area_name, str(lord["name"]), total)
+	_log_cb(log_cb, "【人口税】%s %d 名受庇护的修士按人头缴税，共 %s 缕，上行入%s坐镇者 %s 囊中。" % [
+		area_name, payers, fmt(total), parent.area_name, str(lord["name"]),
+	])
+
+
 # ================== 世界演化 ==================
 
-func step(delta: float, log_cb: Callable = Callable(), player_stones := 0, player_power := -1.0) -> void:
+func step(delta: float, log_cb: Callable = Callable(), player_stones := 0, player_power := -1.0, farm_level := 0) -> void:
 	settlement_cd = maxf(settlement_cd - delta, 0.0)
 	vein_step(delta)
 	mine_vein_step(delta, player_power)
 	wild_step(delta)
-	garden_step(delta)
+	garden_step(delta, farm_level)
 	pen_step(delta)
 	fish_step(delta)
 	if not depleted and reserve <= 0.0:
@@ -1561,7 +1682,9 @@ func step(delta: float, log_cb: Callable = Callable(), player_stones := 0, playe
 	# 灵石矿脉：矿内有空位、流通未满、环境灵气足够凝一枚时凝入新石（产出端；市无矿）
 	_mine_timer -= delta
 	if _mine_timer <= 0.0:
-		_mine_timer = MINE_INTERVAL * rng.randf_range(0.5, 1.5)
+		# 矿工群体缩短凝结节拍（只提速；仍受环境余额、矿容与流通软线钳制）
+		var miner_pace := 1.0 - float(labor_bonus_percent("矿工")) / 100.0
+		_mine_timer = MINE_INTERVAL * miner_pace * rng.randf_range(0.5, 1.5)
 		var circulating := float(stones_market + player_stones)
 		if has_mine and mine_stock < MINE_CAP and circulating < STONE_TARGET and env >= STONE_QI:
 			var got := draw(STONE_QI, "灵石矿")
@@ -1583,10 +1706,12 @@ func step(delta: float, log_cb: Callable = Callable(), player_stones := 0, playe
 		if plants.size() < plant_max:
 			plants.append({"qi": 0.0, "age": 0.0, "grade": _roll_grade()})
 	var wild_mult := intake_mult()
+	# 灵农职业村民照料村郊灵田：只提速吸灵，仍受品阶上限与环境余额钳制
+	var plant_mult := wild_mult * (1.0 + float(labor_bonus_percent("灵农")) / 100.0)
 	for p in plants:
 		var pcap := _carrier_cap(int(p.get("grade", 0)))
 		if float(p["qi"]) < pcap:
-			p["qi"] = float(p["qi"]) + draw(PLANT_RATE * wild_mult * delta, "灵植")
+			p["qi"] = float(p["qi"]) + draw(PLANT_RATE * plant_mult * delta, "灵植")
 			p["age"] = float(p["age"]) + delta / YEAR_SECONDS
 	# 妖兽出没（妖兽栖于乡野——市镇无林，唯村有妖兽林）——三品：各自按品阶上限长
 	_beast_timer -= delta
@@ -1649,6 +1774,8 @@ func step(delta: float, log_cb: Callable = Callable(), player_stones := 0, playe
 	# 妖兽饱食后有 90 息消化期（settlement_cd）：不在数息内把落单幸存者连吃至绝户，给人聚拢成村的窗口
 	if settlement_cd <= 0.0:
 		_settlement_check(player_power, log_cb)
+	# 人口税（v15）：受庇护居民按人头缴税，逐级上行入上级坐镇者腰包
+	poll_tax_step(delta, player_power, log_cb)
 	# 坊市开张（演化节点）：修士渐多、互通有无——集市是修士攒出来的，不是天地设的
 	if not market_open and npcs.size() >= MARKET_OPEN_NPC:
 		market_open = true
@@ -1802,6 +1929,7 @@ func _make_npc() -> Dictionary:
 	return {
 		"name": npc_name,
 		"persona": pid,
+		"profession": PROFESSIONS[pid % PROFESSIONS.size()],
 		"realm": 0,
 		"stage": rng.randi_range(0, 3),
 		"qi": 0.0,
@@ -1892,6 +2020,9 @@ func to_dict() -> Dictionary:
 		"stones_out": stones_out, "stones_in": stones_in,
 		"emigrated": emigrated, "immigrants": immigrants,
 		"tithed": tithed, "tithed_in": tithed_in,
+		"poll_tax_paid": poll_tax_paid, "poll_tax_received": poll_tax_received,
+		"poll_tax_payers": poll_tax_payers, "poll_tax_levies": poll_tax_levies,
+		"poll_tax_timer": _poll_tax_timer,
 		"caravan": _caravan_timer,
 		"paddy": paddy.duplicate(),
 		# v13 山野与产业（旧档无此字段 → from_dict 以零蕴灵空载体重建，不凭空添一缕）
@@ -1952,6 +2083,12 @@ func from_dict(d: Dictionary) -> void:
 	immigrants = maxi(int(d.get("immigrants", 0)), 0)
 	tithed = maxf(float(d.get("tithed", 0.0)), 0.0)
 	tithed_in = maxf(float(d.get("tithed_in", 0.0)), 0.0)
+	# v15 人口税（旧档无字段按零起算、纳期从满期计——旧世界自加载之日起开征）
+	poll_tax_paid = maxf(float(d.get("poll_tax_paid", 0.0)), 0.0)
+	poll_tax_received = maxf(float(d.get("poll_tax_received", 0.0)), 0.0)
+	poll_tax_payers = maxi(int(d.get("poll_tax_payers", 0)), 0)
+	poll_tax_levies = maxi(int(d.get("poll_tax_levies", 0)), 0)
+	_poll_tax_timer = maxf(float(d.get("poll_tax_timer", POLL_TAX_EVERY)), 0.0)
 	_caravan_timer = maxf(float(d.get("caravan", 30.0)), 0.0)
 	# v10 河对岸坑田（旧档无此字段 = 荒地未开垦）
 	paddy = d.get("paddy", {}) if typeof(d.get("paddy", {})) == TYPE_DICTIONARY else {}
@@ -1992,9 +2129,14 @@ func from_dict(d: Dictionary) -> void:
 		var pid := int(n.get("persona", -1))
 		if pid < 0 or pid >= PERSONAS.size():
 			pid = _persona_by_name(npc_name)
+		# v14 职业（旧档无字段按人设补授；非法值回退）
+		var npc_prof := str(n.get("profession", PROFESSIONS[pid % PROFESSIONS.size()]))
+		if not (npc_prof in PROFESSIONS):
+			npc_prof = PROFESSIONS[pid % PROFESSIONS.size()]
 		npcs.append({
 			"name": npc_name,
 			"persona": pid,
+			"profession": npc_prof,
 			"realm": clampi(int(n.get("realm", 0)), 0, realms.size() - 1),
 			"stage": int(n.get("stage", 0)),
 			"qi": maxf(float(n.get("qi", 0.0)), 0.0),
@@ -2087,9 +2229,16 @@ func _restore_industry(d: Dictionary) -> void:
 	if typeof(d.get("crafted", null)) == TYPE_ARRAY:
 		for x in d["crafted"]:
 			if typeof(x) == TYPE_DICTIONARY:
+				var cr := clampi(int(x.get("recipe", 0)), 0, RECIPE_NAMES.size() - 1)
+				var ctier := clampi(int(x.get("tier", 0)), 0, 3)
+				var cprice := int(x.get("price", RECIPE_SKILL_PRICE[cr][ctier]))
+				if cprice <= 0:
+					cprice = int(RECIPE_SKILL_PRICE[cr][ctier])
 				crafted.append({
-					"recipe": clampi(int(x.get("recipe", 0)), 0, RECIPE_NAMES.size() - 1),
+					"recipe": cr,
 					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
+					"price": cprice,
+					"tier": ctier,
 				})
 	# 矿脉
 	mine_vein = {}
@@ -2112,9 +2261,13 @@ func _restore_industry(d: Dictionary) -> void:
 	if typeof(d.get("workers", null)) == TYPE_ARRAY:
 		for x in d["workers"]:
 			if typeof(x) == TYPE_DICTIONARY:
+				var wjob := str(x.get("job", "矿工"))
+				if not (wjob in WORKER_JOBS):
+					wjob = "矿工"
 				workers.append({
 					"name": str(x.get("name", "散修·工")),
 					"grade": clampi(int(x.get("grade", 0)), 0, 2),
+					"job": wjob,
 					"layer": clampi(int(x.get("layer", 0)), 0, 9),
 					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
 					"invested": maxf(float(x.get("invested", 0.0)), 0.0),

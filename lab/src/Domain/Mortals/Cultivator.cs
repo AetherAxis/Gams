@@ -125,6 +125,9 @@ public sealed class Cultivator
     /// <summary>付石入账：持石减少（枚——知识交易等，灵石易主给卖方/坊市，不走灵气账）。</summary>
     internal void SpendStones(int count) => Stones -= count;
 
+    /// <summary>缴纳人口税：只扣随身灵气，不动已炼修为（聚合根已保证 Qi ≥ amount）。</summary>
+    internal void PayTax(Qi amount) => Qi -= amount;
+
     /// <summary>碎石入账：持石减少、封灵转入随身灵气（聚合根已按枚计账）。</summary>
     internal void CrushStones(int count, Qi sealedQi)
     {

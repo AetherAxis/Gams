@@ -70,14 +70,20 @@ public sealed class HerbGarden
         return true;
     }
 
-    /// <summary>演化一息：每一株自环境吸灵，受品阶上限与钱包余额双钳。</summary>
-    public void EvolveOneTick()
+    /// <summary>
+    /// 演化一息：每一株自环境吸灵，受品阶上限与钱包余额双钳。
+    /// v14：farmLevel 为玩家灵农技艺等级（0–3，每级 +25%），laborBonusPercent 为灵农雇工/群体加成
+    /// （只提速不增量，与品阶上限、环境余额双钳共同生效；默认 0 保持旧行为）。
+    /// </summary>
+    public void EvolveOneTick(int farmLevel = 0, int laborBonusPercent = 0)
     {
         Tick++;
         var cap = GradeRules.CarrierCap(Grade);
+        var bonusPercent = SkillRules.FarmBonusPercent(farmLevel) + Math.Max(0, laborBonusPercent);
+        var intakeMicro = _rules.IntakePerPlotPerTick * Qi.MicroPerStrand * (100 + bonusPercent) / 100;
         for (var i = 0; i < _plotStored.Length; i++)
         {
-            _carryMicro[i] += _rules.IntakePerPlotPerTick * Qi.MicroPerStrand;
+            _carryMicro[i] += intakeMicro;
             var want = _carryMicro[i] / Qi.MicroPerStrand;
             _carryMicro[i] %= Qi.MicroPerStrand;
             if (want <= 0) continue;

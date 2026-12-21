@@ -3,6 +3,7 @@ using QiCycle.Domain.Commerce;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Knowledge;
 using QiCycle.Domain.Mortals;
+using QiCycle.Domain.Rules;
 
 namespace QiCycle.Domain.Industry;
 
@@ -54,17 +55,40 @@ public sealed class Workshop
     private readonly Ledger _ledger = new();
     public Ledger Ledger => _ledger;
 
-    /// <summary>加工：须习得配方知识；原料不足或成品超过限值则拒绝。</summary>
+    /// <summary>加工（L0 基准档位，保持旧行为）：须习得配方知识；原料不足或成品超过限值则拒绝。</summary>
     public CraftedGood? Process(Recipe recipe, HeritageTradition tradition, Qi inputQi, long tick = 0)
+        => ProcessWithSkill(recipe, tradition, inputQi, skillLevel: 0, tick);
+
+    /// <summary>
+    /// 按技艺档位加工（DESIGN.md 2.12）：等级只改配方档位（成品上限/最低投入/标价），
+    /// 守恒律不变——成品 = min(档位上限, 原料)，余料 = 原料 − 成品，两者之和恰为原料。
+    /// 返回的 CraftedGood 携带套用档位后的配方，故 Sell 按其售价成交。
+    /// </summary>
+    public CraftedGood? ProcessWithSkill(
+        Recipe recipe, HeritageTradition tradition, Qi inputQi, int skillLevel, long tick = 0)
     {
         if (!tradition.Owns(recipe.Knowledge)) return null;
-        if (inputQi.Strands < recipe.MinInputQi) return null;
-        var product = Qi.Of(Math.Min(recipe.OutputQi, inputQi.Strands));
+        var effective = SkillRules.EffectiveRecipe(recipe, skillLevel);
+        if (inputQi.Strands < effective.MinInputQi) return null;
+        var product = Qi.Of(Math.Min(effective.OutputQi, inputQi.Strands));
         var residue = inputQi - product;
-        _ledger.RecordTransfer(tick, "原料", recipe.Name, product);
+        _ledger.RecordTransfer(tick, "原料", effective.Name, product);
         if (residue.IsPositive)
             _ledger.RecordTransfer(tick, "原料", "边角余料", residue);
-        return new CraftedGood(recipe, product, residue);
+        return new CraftedGood(effective, product, residue);
+    }
+
+    /// <summary>
+    /// 修士以自身技艺实践一次加工：按对应技艺当前等级取档位，成功后获得与成品蕴灵等量的技艺经验
+    /// （经验是知识，不碰灵气账；失败/原料不足不加经验）。
+    /// </summary>
+    public CraftedGood? Practice(
+        Recipe recipe, HeritageTradition tradition, Qi inputQi, SkillSet skills, long tick = 0)
+    {
+        var kind = recipe.Kind == CraftKind.Alchemy ? SkillKind.Alchemy : SkillKind.Talisman;
+        var good = ProcessWithSkill(recipe, tradition, inputQi, skills.Level(kind), tick);
+        if (good != null) skills.AddXp(kind, good.ProductQi.Strands);
+        return good;
     }
 
     /// <summary>

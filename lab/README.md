@@ -24,7 +24,7 @@
 # 本机 dotnet 不在 PATH，用绝对路径（单工程：run 跑实验室，test 跑测试套件）：
 D=/usr/local/share/dotnet/dotnet
 
-$D test lab/QiCycle.csproj                # 126 项测试（单元 + 模拟 + 坑田 + v13 灵气争夺，约 4 分钟）
+$D test lab/QiCycle.csproj                # 134 项测试（单元 + 模拟 + 坑田 + v13 灵气争夺 + v14 技艺与分工 + v15 人口税，约 3 分半）
 $D run --project lab                      # 阶梯六标准局（云都郡 · 区划/迁徙 · 20 万息）
 $D run --project lab -- --sweep 32        # 32 种子世界局扫局（默认 20 万息/局）
 $D run --project lab -- --no-wanderer     # 无游方世界局（上行链只剩村民与商队）
@@ -163,7 +163,7 @@ $D run --project lab -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒�
 | 恒等式靠外部模拟器事后核 | 不变式在聚合内由构造保证 + `Audit()` 独立重算自证 |
 | 浮点账，守恒误差 ~2.8e-7 | **整数缕账 + 定点余数累加器**（吐纳/采集/突破攒够一缕才入账），误差恒为 0 |
 | 无领域事件 | 生发/枯亡/薅死/出没/猎杀/挥镐/碎石/觉醒/坐化/突破成/败/封顶/转世/兽潮/阵亡——领域陈述事实，应用决定播报 |
-| 无单元测试，只有端到端 PASS | xUnit 126 项：剧本骰逐息断言时序 + 性质断言 + 多种子稳态 + 贫瘠局 + A/B + 战争局 + 世界局（三区+全图恒等）+ 坑田（玩家产业·鱼稻共生/繁殖/入市）+ v13 灵气争夺 A–E（Wildland/HerbGarden/Settlement/BeastPen/WildFishery/Workshop/WorkerCultivator/MineVein） |
+| 无单元测试，只有端到端 PASS | xUnit 134 项：剧本骰逐息断言时序 + 性质断言 + 多种子稳态 + 贫瘠局 + A/B + 战争局 + 世界局（三区+全图恒等）+ 坑田（玩家产业·鱼稻共生/繁殖/入市）+ v13 灵气争夺 A–E（Wildland/HerbGarden/Settlement/BeastPen/WildFishery/Workshop/WorkerCultivator/MineVein）+ v14 技艺与分工（SkillRules/SkillSet/LaborCrew/HerbGarden 技艺档/Wilderness 猎户档/Workshop 技艺档与经验）+ v15 人口税（PollTaxRules/PollTax/Region.IsSheltered·SeatedLord·PayPollTax·ReceivePollTax/World.PollTax/StagePollTaxTests） |
 | 单项目三层文件夹 | 仍是单工程（EconLab 式布局），但分层是文件夹与命名空间纪律 + internal 封装 + 测试守护；整数账与聚合不变式才是真骨架 |
 
 统一语言即代码：`Qi`（灵气·缕）、`GenesisWallet`（创世钱包）、`SpiritHerb`（灵药）、
@@ -199,6 +199,9 @@ $D run --project lab -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒�
     转世之魂归乡回村（灵石下行）
 ④ 商队下行收货——镇收村货、市收镇货：买方坊市未开张则不来；60±30% 息一趟，
     只割熟药（≤300 缕、留青）只收余石（库存 > 30、≤2 枚），无对价下行
+⑤ 人口税上行（v15）——村→镇、镇→市各按 60 息纳期：下级受庇护则按人头取
+    每名在册居民至多 10 缕随身灵气（不动修为、不足按实有缴），上级坐镇者
+    （封顶且修为最高者）收讫；上级无坐镇者只断该跳；两区跨区账互为镜像
 ```
 
 恒等式（DESIGN.md 〇/2.4）：`立账之盘 == 钱包余额 + Σ灵药 + Σ妖兽 + 矿藏封灵
@@ -209,7 +212,8 @@ $D run --project lab -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒�
 **阵亡**（战争死者入：兽与修士皆全额尸解——阶梯五·五的回流泵）、
 **炼化**（修士账户内：灵气→修为）、**碎石**（修士账户内：持石→灵气——只有枚数账在动）、
 易主（灵田/妖兽/矿藏→修士）、**徙出/徙入**（跨区人走：修为随身，两区各记一笔）、
-**商运**（跨区货走：药与石，无对价下行）。
+**商运**（跨区货走：药与石，无对价下行）、**人口税**（跨区税走：受庇护居民随身灵气
+上行入上级坐镇者，两区各记一笔，v15）。
 
 ## 阶梯新规则（待 DESIGN.md 定稿采纳）
 
@@ -240,7 +244,8 @@ $D run --project lab -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒�
   区账恒等式两侧各加跨区入/出项（单区为零即原式）；**跨区唯人、货可携，无钱包走账**
   ——封顶者盘桓 90±30% 息束装上行（修为与灵石随身，两区各记一笔数额同一；上级天地
   更宽则解封续攀，市即金丹之巅不徙；上级人满再候 60 息）；上级坊市商队 60±30% 息
-  下乡收货（只割熟药 ≤300 缕留青、只收余石库存 > 30、≤2 枚，无对价下行——税则留白）；
+  下乡收货（只割熟药 ≤300 缕留青、只收余石库存 > 30、≤2 枚，无对价下行；
+  v15 人口税另立一格，见下）；
   游方修士完整攀登（村→镇→市）市中坐化、转世归乡回村（灵石随身下行）；
   三区与天下共用一条随机流（同息内调用次序固定，确定性不受影响）。
 - **河对岸坑田**（玩家产业·支线，非阶梯）：玩家代理的私产账——泉源盘 + 万物
@@ -264,3 +269,5 @@ $D run --project lab -- --total 6000 --no-steady  # 贫瘠小盘（只求守恒�
   `Industry/MineVein`（矿脉品阶矿容 20/40/60、守护兽尸解归环境、凝石自环境 Draw、雇工采矿/发工钱/坐化、守业失矿）。
   验收：`StageIndustryTests` 2、`StageMountainTests` 3、`StageBeastPenTests` 2、`StageIndustry2Tests` 3，
   全库 `dotnet test lab/QiCycle.csproj` 126 项全过；游戏本体 `--test-save` 265 项、`--test-economy` 三组全过。
+- **技艺与分工 v14**（2026-12-22，实验室验收并镜像游戏本体）：`Domain/Rules/SkillRules.cs`（`SkillKind` 灵农/炼丹/画符、`SkillSet` 经验阈值 0/5000/20000/60000 封顶、灵农 `+25%/级`、丹符四档表 `OutputQi/MinInputQi/StonePrice`、`EffectiveRecipe`）；`Domain/Labor/LaborCrew.cs`（职业加成 `+8%/人` 封顶 `+40%`、灵农雇工按品阶 `8/12/16%` 封顶 `64%`）；`Farming/HerbGarden.EvolveOneTick(farmLevel, laborBonusPercent)`（技艺+职业/雇工相加只提速，仍受品阶上限与环境钳制）；`Mountains/Wilderness`（`WildernessRules.Standard` 降权为灵药 2 槽×8/息、灵兽 1 槽×6/息，`EvolveOneTick(hunterBonusPercent)`）；`Industry/Workshop.ProcessWithSkill/Practice`（按技艺档位加工守恒 `成品+余料==原料`，成功加工得等量经验，经验不入账）；`StageSkillTests` 4 项全过。全库 **130 项全过**（约 4 分 11 秒）；游戏本体 `--test-save` **344 项全过**、`--test-economy` 三组全过（账本最大误差 ≤1.6e-7）、`tests/steady_sim.gd` 三组 4000 年稳态无违例。
+- **人口税 v15**（2026-12-22，实验室验收并镜像游戏本体）：`Domain/Rules/PollTaxRules.cs`（`PollTaxRules.Standard`＝启用/每头 10 缕/60 息一期/庇护门槛 3 人，`Disabled`；`PollTax.IsSheltered` 无妖兽安全，否则人数≥门槛或合力（灵气＋修为）≥最强妖兽；`PollTax.Levy` 按人头取 `min(每头税额, 随身灵气)`、不足按实有、零缕不缴、不碰 `Invested`）；`Cultivator.PayTax`；`Region.IsSheltered/SeatedLord/PayPollTax/ReceivePollTax`（累计 `PollTaxPaidTotal/PollTaxReceivedTotal/PollTaxPayersTotal/PollTaxLeviesTotal`、流水科目「人口税」两笔、事件 `PollTaxPaid/PollTaxReceived`）；`World.PollTax` 两跳计时器并在每息末执行；`Ledger.RecordPollTax`；`WorldSimulationReport.UpchainFlows` 增四项税流；`Program.cs` 打印人口税规则与两跳税流。`StagePollTaxTests` 4 项全过：规则/受庇护矩阵/征收不动修为与守恒、世界局两跳镜像且逐息三区+全图守恒、权力真空只断那一跳、关闭开关一缕不征。验收：全库 **134 项全过**（约 3 分 35 秒）；标准世界局（20 万息·种子 7）**80 万次逐区审计 + 20 万次全图审计零违例**（全图误差 0/0），人口税 **村→镇 808 缕（镇收 808）、镇→市 42,365 缕（市收 42,365）**，两头镜像相等；游戏本体 `--test-save` **373 项全过**、`--test-economy` 三组全过（人口税链通：普通局 427/2285、混沌局 628/2707、末法局 110/599）、`tests/steady_sim.gd` 三组 4000 年稳态无违例；存档 v12 旧档按零/满期迁移。

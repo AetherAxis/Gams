@@ -23,3 +23,11 @@ public sealed record CaravanHerbsCollected(
 /// <summary>商队收石（阶梯六：下级坊市库存高于留底才收，至多 2 枚——余石上行）。</summary>
 public sealed record CaravanStonesCollected(
     long Tick, string BuyerRegion, string SellerRegion, int Stones) : IDomainEvent;
+
+/// <summary>人口税缴出（v15：受庇护的在册居民按人头缴税，自随身灵气扣取，逐级上行）。</summary>
+public sealed record PollTaxPaid(
+    long Tick, string PayerRegion, string CollectorRegion, Qi Amount, int Payers) : IDomainEvent;
+
+/// <summary>人口税收讫（v15：上级坐镇者收讫下级缴来的人口税，入其腰包）。</summary>
+public sealed record PollTaxReceived(
+    long Tick, string PayerRegion, string CollectorRegion, string LordLedgerName, Qi Amount) : IDomainEvent;

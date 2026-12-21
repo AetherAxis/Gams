@@ -90,6 +90,11 @@ public sealed class Ledger
     internal void RecordCaravan(long tick, string from, string to, Qi amount)
         => Push(new JournalEntry(tick, "商运", from, to, amount));
 
+    /// <summary>跨区走账（科目「人口税」——受庇护居民按人头缴税，逐级上行入坐镇者腰包；
+    /// 纯转移，不添一缕灵气）。</summary>
+    internal void RecordPollTax(long tick, string from, string to, Qi amount)
+        => Push(new JournalEntry(tick, "人口税", from, to, amount));
+
     private void Push(JournalEntry entry)
     {
         _entries.Add(entry);

@@ -97,9 +97,10 @@ const ROOTS: Array = [
 	{"name": "混沌灵根", "mult": 3.5, "weight": 3},
 ]
 
-# ---------- 历练奇遇事件 ----------
+# ---------- 历练奇遇事件（23 个：13 旧 + 10 v14 修仙百艺/村社/市井） ----------
 # qi_pct: 灵气增减（当前需求百分比，实际从地脉抽取/归还）；life: 寿元（年）
 # pills: 回气丹（服下时才从地脉牵引灵气）；buff: [倍率, 持续秒, 名称]；cd_add: 额外冷却
+# skill_xp: [技艺索引, 经验]——技艺经验是知识，不入灵气账；不出现正灵石 outcome（灵石守恒）
 const EVENTS: Array = [
 	{
 		"title": "古战场遗宝",
@@ -273,6 +274,145 @@ const EVENTS: Array = [
 			]},
 		],
 	},
+	{
+		"title": "村中大户招工",
+		"text": "村里几户先富起来的修士合开了灵田与丹房，正招长工——不看出身，只要肯出力气：灵田、丹房、符堂，样样都要人手。",
+		"options": [
+			{"label": "入灵田做长工，跟着老灵农学种药", "outcomes": [
+				{"weight": 100, "text": "你在灵田里侍弄了半年灵植，老灵农把压箱底的催灵诀教了你", "skill_xp": [0, 600]},
+			]},
+			{"label": "自荐去丹房或符堂打下手", "outcomes": [
+				{"weight": 55, "text": "丹房丹师见你手脚麻利，指点了你几日控火法门", "skill_xp": [1, 600]},
+				{"weight": 45, "text": "符堂画师让你研墨裁纸，你在一旁偷学了几笔符文", "skill_xp": [2, 600]},
+			]},
+		],
+	},
+	{
+		"title": "坊市拍卖会",
+		"text": "坊市一年一度的拍卖会开锣，台上摆出一册《丹方残卷》与几张灵符，各家修士低声竞价。",
+		"cond": "market",
+		"options": [
+			{"label": "出 6 枚灵石竞拍《丹方残卷》", "outcomes": [
+				{"weight": 100, "text": "你咬牙举牌，最终将残卷收入囊中，回洞府细读，火候之道豁然开朗", "stones": -6, "skill_xp": [1, 800]},
+			]},
+			{"label": "只在一旁观拍，记下各家路数", "outcomes": [
+				{"weight": 100, "text": "你听了一整场叫价与品评，对丹药成色多了几分眼力", "skill_xp": [1, 250]},
+			]},
+		],
+	},
+	{
+		"title": "散修夜市",
+		"text": "坊市后街的散修夜市灯火通明，摊上尽是符纸朱砂、灵种药苗与来路不明的丹方残页——摆摊的散修什么都卖，只要能换一口灵气。",
+		"cond": "market",
+		"options": [
+			{"label": "花 2 枚灵石换一叠符纸朱砂，回去试手", "outcomes": [
+				{"weight": 100, "text": "你买下符纸朱砂，摊主顺口指点了几句运笔的诀窍", "stones": -2, "skill_xp": [2, 400]},
+			]},
+			{"label": "花 2 枚灵石换一包灵种药苗", "outcomes": [
+				{"weight": 100, "text": "你捧着灵种回去试种，又向摊主讨教了育苗的法子", "stones": -2, "skill_xp": [0, 400]},
+			]},
+			{"label": "空手闲逛，听听行情", "outcomes": [
+				{"weight": 100, "text": "你听摊主们聊起丹符行情，记下不少关窍", "skill_xp": [1, 200]},
+			]},
+		],
+	},
+	{
+		"title": "灵田虫害",
+		"text": "灵田里忽然起了虫害，细小的噬灵虫伏在叶背，灵植的蕴灵肉眼可见地黯淡下去。",
+		"cond": "plant",
+		"options": [
+			{"label": "连夜点灯捉虫，以自身灵气护住灵田", "outcomes": [
+				{"weight": 70, "text": "虫群退去，灵田保住了，你也在守夜中悟得些护苗法门", "qi_pct": -0.05, "skill_xp": [0, 300]},
+				{"weight": 30, "text": "虫群太大，你只得抢收了几株灵草炼化", "harvest": true, "skill_xp": [0, 150]},
+			]},
+			{"label": "翻开农书，配些驱虫草木灰", "outcomes": [
+				{"weight": 100, "text": "虫害被压了下去，你对灵农之道又多了几分体会", "skill_xp": [0, 400]},
+			]},
+		],
+	},
+	{
+		"title": "丹炉炸炉",
+		"text": "丹炉火候忽地失控，炉盖格格作响，一股焦苦药气自炉缝里喷出。",
+		"cond": "alchemy",
+		"options": [
+			{"label": "强行开炉，以灵气镇压火毒", "outcomes": [
+				{"weight": 60, "text": "炉火渐稳，丹成大半，你悟得控火诀窍", "qi_pct": -0.08, "skill_xp": [1, 500]},
+				{"weight": 40, "text": "丹炉炸裂！你被气浪掀翻，灵气散了些", "qi_pct": -0.12, "buff": [0.85, 60.0, "炉火灼伤"]},
+			]},
+			{"label": "熄火开炉，收拾残渣（稳妥）", "outcomes": [
+				{"weight": 100, "text": "残渣中捡得几粒碎丹，控火经验却是实打实的", "qi_pct": -0.02, "skill_xp": [1, 250]},
+			]},
+		],
+	},
+	{
+		"title": "符箓反噬",
+		"text": "你笔下灵符忽然灵光乱窜，符胆未稳，一股反噬之力顺着笔锋倒卷而回。",
+		"cond": "talisman",
+		"options": [
+			{"label": "以心血重画一笔，稳住符胆", "outcomes": [
+				{"weight": 60, "text": "灵光一闪，符成，你却元气大伤", "qi_pct": -0.1, "skill_xp": [2, 600]},
+				{"weight": 40, "text": "符箓反噬，朱砂倒飞入眼，你狼狈退开", "qi_pct": -0.08, "buff": [0.8, 60.0, "符火反噬"], "skill_xp": [2, 300]},
+			]},
+			{"label": "弃了这张废符，静心临帖", "outcomes": [
+				{"weight": 100, "text": "你一笔一画临摹百遍，画符手感更稳", "skill_xp": [2, 350]},
+			]},
+		],
+	},
+	{
+		"title": "兽王下山",
+		"text": "深山传来一声震谷虎啸，一头兽王携群兽下山觅食，沿途妖兽纷纷避让。",
+		"cond": "beast",
+		"options": [
+			{"label": "远远避开，等兽王过去", "outcomes": [
+				{"weight": 100, "text": "兽王咆哮而过，你藏身石后，感悟了几分兽威", "qi_pct": 0.03},
+			]},
+			{"label": "趁兽王与群兽争斗，猎些弱兽", "outcomes": [
+				{"weight": 55, "text": "你捡了两头被兽王所伤的妖兽，取其精气", "hunt": true},
+				{"weight": 45, "text": "兽王回首一吼，你气血翻涌", "qi_pct": -0.1, "buff": [0.75, 60.0, "兽威震慑"]},
+			]},
+		],
+	},
+	{
+		"title": "古修洞府",
+		"text": "山壁上藤蔓垂落处露出一座古修洞府，石门半掩，门上刻着灵农与丹师两行题字。",
+		"cond": "secret",
+		"options": [
+			{"label": "推开石门，探洞府遗藏", "outcomes": [
+				{"weight": 70, "text": "洞府主人是一介灵农，壁上刻满耕作心法，你细细誊录", "skill_xp": [0, 1200]},
+				{"weight": 30, "text": "洞府主人是一介散修丹师，遗有一卷手记，你悟出不少火候", "skill_xp": [1, 1200]},
+			]},
+			{"label": "在洞府外结庐静修三日", "outcomes": [
+				{"weight": 100, "text": "山势清幽，你静坐三日，心有所得", "qi_pct": 0.08},
+			]},
+		],
+	},
+	{
+		"title": "劫修拦路",
+		"text": "几名断了生路的低阶散修横剑拦在山道上，为首者面色阴鸷：「留下三枚灵石买路——兄弟们只求一口灵气活命。」",
+		"options": [
+			{"label": "破财消灾，丢下 3 枚灵石", "outcomes": [
+				{"weight": 100, "text": "你丢出灵石，劫修掂了掂，冷笑一声让开路", "stones": -3},
+			]},
+			{"label": "拔剑迎战（凶险）", "outcomes": [
+				{"weight": 55, "text": "劫修不敌，丢下兵器遁走，你夺了他一袋灵草丹丸炼化", "qi_pct": 0.18},
+				{"weight": 45, "text": "劫修凶狠，你负伤弃了些灵气逃命", "qi_pct": -0.12, "buff": [0.7, 60.0, "劫修刀伤"]},
+			]},
+		],
+	},
+	{
+		"title": "坊市比艺",
+		"text": "坊市广场搭起擂台，几家先富起来的商号合办了一场技艺比试——说是比试，也是各家挑选苗子、分配劳力的场子，丹符灵农各有专场。",
+		"cond": "market",
+		"options": [
+			{"label": "报名上台，与人切磋", "outcomes": [
+				{"weight": 50, "text": "你以一手炼丹火候夺了头筹，得赏一炉灵材", "qi_pct": 0.15, "skill_xp": [1, 800]},
+				{"weight": 50, "text": "你惜败一场，却见对手画符手法精妙，学到不少", "qi_pct": 0.05, "skill_xp": [2, 400]},
+			]},
+			{"label": "只在台下观摩", "outcomes": [
+				{"weight": 100, "text": "你连看数场，记下各家手法，对技艺之道多了几分见识", "qi_pct": 0.04, "skill_xp": [0, 300]},
+			]},
+		],
+	},
 ]
 
 # ---------- 闲笔（每年小概率触发） ----------
@@ -313,7 +453,11 @@ const SHOP_ROOT_COST := 60     # 洗髓丹：重掷灵根
 const OFFLINE_CAP := 7200.0     # 离线收益上限（2 小时）
 const OFFLINE_RATIO := 0.5      # 离线效率
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 10  # v10：功法三品入档（知识只记习得、不入灵气账；v9- 旧档按境界补授）
+const SAVE_VERSION := 12  # v12：v15 人口税统计与纳期入档（旧档按零/满期迁移）
+# v14 技艺与分工：技艺经验是知识（不入灵气账、转世保留）；与实验室 SkillRules 同源镜像
+const SKILL_NAMES := ["灵农", "炼丹", "画符"]
+const SKILL_RANKS := ["未入门", "入门", "熟练", "宗师"]
+const SKILL_XP := [0.0, 5000.0, 20000.0, 60000.0]
 
 var rng := RandomNumberGenerator.new()
 
@@ -358,6 +502,8 @@ var dig_cd := 0.0           # （旧制）挖矿冷却——存档兼容保留�
 var gongfa_owned: Array = [true, false, false]
 # v13 配方知识（丹方/符谱）：同属传承知识、不入灵气账；回气丹方入门即有，聚灵符谱自秘境得之
 var recipes_owned: Array = [true, false]
+# v14 技艺熟练度（灵农/炼丹/画符）：经验是知识、不入灵气账；转世保留、新档清零
+var skills_prof: Array = [0.0, 0.0, 0.0]
 var _pending_wild_beast: Dictionary = {}  # 进山遇兽待玩家抉择（猎杀/捕获/退走）
 
 # v3.0 大境界窗口（索引=目标境界；1=筑基…2=金丹；金丹之上无境——圆满即人间至境）
@@ -376,6 +522,7 @@ var river_timer := 0.0   # 开荒耗时（第二回：整了小半年方见泉�
 @onready var age_label: Label = %AgeLabel
 @onready var root_label: Label = %RootLabel
 @onready var gongfa_label: Label = %GongfaLabel
+@onready var skill_label: Label = %SkillLabel
 @onready var rate_label: Label = %RateLabel
 @onready var buff_label: Label = %BuffLabel
 @onready var vein_label: Label = %VeinLabel
@@ -430,6 +577,7 @@ var river_timer := 0.0   # 开荒耗时（第二回：整了小半年方见泉�
 @onready var fertilize_btn: Button = %FertilizeButton
 @onready var vein_btn: Button = %VeinButton
 @onready var hire_btn: Button = %HireWorkerButton
+@onready var hire_farmer_btn: Button = %HireFarmerButton
 @onready var craft_pill_btn: Button = %CraftPillButton
 @onready var craft_talisman_btn: Button = %CraftTalismanButton
 @onready var industry_label: Label = %IndustryLabel
@@ -489,6 +637,7 @@ func _ready() -> void:
 	fertilize_btn.pressed.connect(_on_fertilize)
 	vein_btn.pressed.connect(_on_vein)
 	hire_btn.pressed.connect(_on_hire_worker)
+	hire_farmer_btn.pressed.connect(_on_hire_farmer)
 	craft_pill_btn.pressed.connect(_on_craft_pill)
 	craft_talisman_btn.pressed.connect(_on_craft_talisman)
 	sell_crafted_btn.pressed.connect(_do_sell_crafted)
@@ -548,7 +697,7 @@ func _process(delta: float) -> void:
 	# 只有脚下这片地的动静入日志（他乡之事，闭关不闻）
 	var p_power: float = qi + invested + float(stone_count) * Region.STONE_QI
 	for i in regions.size():
-		regions[i].step(delta, Callable(self, "_village_log") if i == area_idx else Callable(), stone_count if i == area_idx else 0, p_power if i == area_idx else -1.0)
+		regions[i].step(delta, Callable(self, "_village_log") if i == area_idx else Callable(), stone_count if i == area_idx else 0, p_power if i == area_idx else -1.0, skill_level(0) if i == area_idx else 0)
 	# 底层雇工劳作（当前区域）：发工钱（玩家灵气→雇工）、采矿（矿脉→玩家库房）、坐化归环境
 	var wr: Dictionary = reg().workers_step(delta, qi)
 	var wr_wages := float(wr.get("wages", 0.0))
@@ -637,6 +786,44 @@ func _next_gongfa_tier() -> int:
 		if not bool(gongfa_owned[i]):
 			return i
 	return -1
+
+
+# ================== v14 技艺（灵农 / 炼丹 / 画符） ==================
+
+## 技艺等级 0–3：按累计经验阈值判定（经验是知识，不入灵气账）
+func skill_level(idx: int) -> int:
+	idx = clampi(idx, 0, skills_prof.size() - 1)
+	var xp := float(skills_prof[idx])
+	var lvl := 0
+	for i in SKILL_XP.size():
+		if xp >= float(SKILL_XP[i]):
+			lvl = i
+	return lvl
+
+
+## 增加技艺经验；若晋阶返回提示文案，否则返回空串（经验封顶 60000）
+func _skill_add_xp(idx: int, amount: float) -> String:
+	if amount <= 0.0:
+		return ""
+	idx = clampi(idx, 0, skills_prof.size() - 1)
+	var before := skill_level(idx)
+	skills_prof[idx] = minf(float(skills_prof[idx]) + amount, float(SKILL_XP[SKILL_XP.size() - 1]))
+	var after := skill_level(idx)
+	if after > before:
+		return "【技艺】%s心得渐深，晋入「%s」。" % [SKILL_NAMES[idx], SKILL_RANKS[after]]
+	return ""
+
+
+func _craft_min_input(idx: int) -> float:
+	return float(Region.RECIPE_SKILL_MIN_INPUT[idx][skill_level(1 + idx)])
+
+
+func _craft_output_cap(idx: int) -> float:
+	return float(Region.RECIPE_SKILL_OUTPUT[idx][skill_level(1 + idx)])
+
+
+func _craft_price(idx: int) -> int:
+	return int(Region.RECIPE_SKILL_PRICE[idx][skill_level(1 + idx)])
 
 
 ## 采集效率 = 境界 × 功法 × 灵根 × 状态（v3.1：不再直接引地脉，
@@ -881,6 +1068,10 @@ func _event_pool() -> Array:
 			continue
 		if cond == "secret" and not _has_secret_knowledge():
 			continue
+		if cond == "alchemy" and not bool(recipes_owned[0]):
+			continue
+		if cond == "talisman" and not bool(recipes_owned[1]):
+			continue
 		pool.append(ev)
 	return pool
 
@@ -986,6 +1177,15 @@ func _resolve_event(option: Dictionary, quiet := false) -> void:
 		parts.append("回气丹 ×%d" % absi(int(chosen["pills"])))
 	if chosen.has("gain_knowledge"):
 		parts.append(_grant_knowledge())
+	if chosen.has("skill_xp"):
+		var sx: Array = chosen["skill_xp"]
+		if sx.size() >= 2:
+			var si := clampi(int(sx[0]), 0, SKILL_NAMES.size() - 1)
+			var sxp := float(sx[1])
+			parts.append("%s技艺经验 +%d" % [SKILL_NAMES[si], int(sxp)])
+			var sk_up := _skill_add_xp(si, sxp)
+			if sk_up != "":
+				parts.append(sk_up)
 	if chosen.has("buff"):
 		var b: Array = chosen["buff"]
 		buff_mult = float(b[0])
@@ -1418,7 +1618,7 @@ func _finish_wild_beast(index: int, capture: bool, enc: Dictionary) -> void:
 		_log("【进山·猎兽】你斩杀这头%s灵兽，炼其一身精气（+%s）。" % [GRADE_NAMES[grade], fmt(qi_got)], GOLD)
 
 
-## 药圃整片收割：九株蕴灵一并易主入体
+## 药圃整片收割：九株蕴灵一并易主入体；收获即长灵农经验（经验是知识，不入灵气账）
 func _on_garden() -> void:
 	if not alive or ascended or event_active or market_active:
 		return
@@ -1427,9 +1627,12 @@ func _on_garden() -> void:
 		_log("药圃九株尚未蕴灵，再待些时候。", DIM)
 	else:
 		qi += got
+		var xp_msg := _skill_add_xp(0, got)
 		_log("【药圃】你一手收了一片九株（%s灵植）：灵植 %s 尽数炼化入体。" % [
 			GRADE_NAMES[clampi(reg().garden_grade, 0, 2)], fmt(got),
 		], GOLD)
+		if xp_msg != "":
+			_log(xp_msg, TEAL)
 	_refresh_all()
 	_save_game()
 
@@ -1531,8 +1734,9 @@ func _on_vein() -> void:
 	_save_game()
 
 
-## 雇佣底层散修（村落成安全之地方有稳定散修可雇：村民＋你 ≥3；或坊市已开张）
-func _on_hire_worker() -> void:
+## 雇佣底层散修（矿工 / 灵农）：村落成安全之地方有稳定散修可雇（村民＋你 ≥3；或坊市已开张）
+## 只出劳力：矿工采石、灵农照看药圃（按品阶提速 8/12/16%，上限 64%），不夺高附加值技艺
+func _do_hire_worker(job: String) -> void:
 	if not alive or ascended or event_active or market_active:
 		return
 	if not reg().market_open and reg().npcs.size() + 1 < 3:
@@ -1540,16 +1744,18 @@ func _on_hire_worker() -> void:
 		_refresh_all()
 		return
 	if reg().workers.size() >= Region.WORKER_MAX:
-		_log("【雇工】矿上已有 %d 人，够用了。" % Region.WORKER_MAX, DIM)
+		_log("【雇工】手下已有 %d 人，够用了。" % Region.WORKER_MAX, DIM)
 		_refresh_all()
 		return
 	var roll := rng.randf()
 	var grade := 0 if roll < 0.70 else (1 if roll < 0.95 else 2)
-	var w: Dictionary = reg().worker_hire(grade)
+	var w: Dictionary = reg().worker_hire(grade, -1.0, job)
 	if w.is_empty():
 		return
-	_log("【雇工】你雇来一名%s散修 %s——终身止步炼气%s层，工钱 %s 缕/息；寿元约 %d 年，会自己坐化，也可能被妖兽吃掉。" % [
-		GRADE_NAMES[grade], str(w["name"]),
+	var job_name := str(w.get("job", job))
+	var effect := "采矿（须有已占矿脉）" if job_name == "矿工" else "照料药圃（吸灵 +%d%%）" % int(Region.WORKER_FIELD_BONUS[grade])
+	_log("【雇工】你雇来一名%s散修 %s（%s）——%s · 终身止步炼气%s层，工钱 %s 缕/息；寿元约 %d 年，会自己坐化，也可能被妖兽吃掉。" % [
+		GRADE_NAMES[grade], str(w["name"]), job_name, effect,
 		["三", "六", "九"][grade], str(Region.WORKER_WAGE[grade]),
 		roundi(float(w["lifespan"]) / Region.YEAR_SECONDS),
 	], TEAL)
@@ -1557,20 +1763,31 @@ func _on_hire_worker() -> void:
 	_save_game()
 
 
+func _on_hire_worker() -> void:
+	_do_hire_worker("矿工")
+
+
+func _on_hire_farmer() -> void:
+	_do_hire_worker("灵农")
+
+
 ## 炼丹/画符（无界面副作用，经济模拟亦可调用）：
-## 原料自玩家灵气扣 input（成品≤原料；余料退回玩家），成品暂存作坊（载体持有）；
-## 须已得配方知识、且原料 ≥ 最低投入（500/1000）。
+## 原料自玩家灵气扣当前技艺档位最低投入（成品≤档位上限；余料退回玩家），成品暂存作坊（载体持有）；
+## 须已得配方知识；成功加工获得与成品蕴灵等量的技艺经验（知识不入灵气账）。
 func _craft_recipe(idx: int) -> bool:
 	if idx < 0 or idx >= recipes_owned.size() or not bool(recipes_owned[idx]):
 		return false
-	var input_qi := float(Region.RECIPE_MIN_INPUT[idx])
+	var skill_idx := 1 + idx
+	var lvl := skill_level(skill_idx)
+	var input_qi := float(Region.RECIPE_SKILL_MIN_INPUT[idx][lvl])
 	if qi < input_qi:
 		return false
-	var r: Dictionary = reg().craft(idx, input_qi)
+	var r: Dictionary = reg().craft(idx, input_qi, lvl)
 	if not bool(r.get("ok", false)):
 		return false
 	qi -= input_qi
 	qi += float(r.get("residue", 0.0))
+	_skill_add_xp(skill_idx, float(r.get("product", 0.0)))
 	return true
 
 
@@ -1581,11 +1798,17 @@ func _on_craft_pill() -> void:
 		_log("你尚未得《回气丹方》——秘境传承或可求之。", DIM)
 		_refresh_all()
 		return
+	var lvl := skill_level(1)
+	var min_in := int(Region.RECIPE_SKILL_MIN_INPUT[0][lvl])
+	var out_cap := int(Region.RECIPE_SKILL_OUTPUT[0][lvl])
+	var price := int(Region.RECIPE_SKILL_PRICE[0][lvl])
 	if not _craft_recipe(0):
-		_log("炼丹须以 500 缕灵气为原料（现仅 %s）。" % fmt(qi), DIM)
+		_log("炼丹须以 %d 缕灵气为原料（现仅 %s）。" % [min_in, fmt(qi)], DIM)
 		_refresh_all()
 		return
-	_log("【炼丹】你以 500 缕灵草为原料，炼成回气丹一枚（成品 400 缕，余料 100 缕归体）——可售予坊市换 8 灵石。" , GOLD)
+	_log("【炼丹·%s】你以 %d 缕灵草为原料，炼成回气丹一枚（成品 %d 缕，余料 %d 缕归体）——可售予坊市换 %d 灵石。" % [
+		SKILL_RANKS[lvl], min_in, out_cap, min_in - out_cap, price,
+	], GOLD)
 	_refresh_all()
 	_save_game()
 
@@ -1597,11 +1820,17 @@ func _on_craft_talisman() -> void:
 		_log("你尚未得《聚灵符谱》——须自秘境传承求之。", DIM)
 		_refresh_all()
 		return
+	var lvl := skill_level(2)
+	var min_in := int(Region.RECIPE_SKILL_MIN_INPUT[1][lvl])
+	var out_cap := int(Region.RECIPE_SKILL_OUTPUT[1][lvl])
+	var price := int(Region.RECIPE_SKILL_PRICE[1][lvl])
 	if not _craft_recipe(1):
-		_log("画符须以 1000 缕灵气为原料（现仅 %s）。" % fmt(qi), DIM)
+		_log("画符须以 %d 缕灵气为原料（现仅 %s）。" % [min_in, fmt(qi)], DIM)
 		_refresh_all()
 		return
-	_log("【画符】你以 1000 缕灵材为原料，画成聚灵符一张（成品 900 缕，余料 100 缕归体）——可售予坊市换 18 灵石。", GOLD)
+	_log("【画符·%s】你以 %d 缕灵材为原料，画成聚灵符一张（成品 %d 缕，余料 %d 缕归体）——可售予坊市换 %d 灵石。" % [
+		SKILL_RANKS[lvl], min_in, out_cap, min_in - out_cap, price,
+	], GOLD)
 	_refresh_all()
 	_save_game()
 
@@ -1707,6 +1936,7 @@ func new_run(fresh_world := true) -> void:
 		stone_count = 0  # 全新开局，身无分文
 		gongfa_owned = [true, false, false]  # 新档只识吐纳诀；转世则保留已习功法（知识传得下去）
 		recipes_owned = [true, false]  # 新档只识回气丹方；聚灵符谱待秘境/传承（转世保留）
+		skills_prof = [0.0, 0.0, 0.0]  # v14 新档技艺未入门；转世保留（经验是知识，传得下去）
 		river_stage = 0  # 河对岸荒地未开垦（转世则保留产业——田是身外之物，却传得下去）
 		river_timer = 0.0
 	_reset_player()
@@ -1860,6 +2090,7 @@ func _save_game() -> void:
 		"stones": stone_count,
 		"gongfa": gongfa_owned.duplicate(),
 		"recipes": recipes_owned.duplicate(),
+		"skills": skills_prof.duplicate(),
 		"life_bought": market_life_bought,
 		"realm_tries": realm_tries,
 		"realm_lock": realm_lock_age,
@@ -1904,6 +2135,12 @@ func _load_game() -> bool:
 		for i in mini(recipes_owned.size(), rc.size()):
 			recipes_owned[i] = bool(rc[i])
 	recipes_owned[0] = true
+	# v14 技艺经验（灵农/炼丹/画符）：知识不入灵气账；旧档无字段则按零经验迁移
+	skills_prof = [0.0, 0.0, 0.0]
+	var sk = data.get("skills", null)
+	if sk is Array:
+		for i in mini(skills_prof.size(), sk.size()):
+			skills_prof[i] = clampf(float(sk[i]), 0.0, float(SKILL_XP[SKILL_XP.size() - 1]))
 	stage = clampi(int(data.get("stage", 0)), 0, REALMS[realm_idx]["stages"].size() - 1)
 	qi = float(data.get("qi", 0.0))
 	invested = float(data.get("invested", 0.0))
@@ -1960,7 +2197,7 @@ func _load_game() -> bool:
 			var step_dt := minf(60.0, away - t)
 			var off_power: float = qi + invested + float(stone_count) * Region.STONE_QI
 			for r in regions:
-				r.step(step_dt, Callable(), stone_count if r == reg() else 0, off_power if r == reg() else -1.0)
+				r.step(step_dt, Callable(), stone_count if r == reg() else 0, off_power if r == reg() else -1.0, skill_level(0) if r == reg() else 0)
 			var off_wr: Dictionary = reg().workers_step(step_dt, qi)
 			qi = maxf(qi - float(off_wr.get("wages", 0.0)), 0.0)
 			stone_count += int(off_wr.get("stones", 0))
@@ -2015,6 +2252,13 @@ func _refresh_all() -> void:
 			gf_txt += " · 待修《%s》" % REALMS[gi]["gongfa"]
 			break
 	gongfa_label.text = gf_txt
+	var sk_txt := "技艺"
+	for si in SKILL_NAMES.size():
+		var slv := skill_level(si)
+		var sxp := int(float(skills_prof[si]))
+		var s_next := int(SKILL_XP[mini(slv + 1, SKILL_XP.size() - 1)])
+		sk_txt += " · %s·%s %d/%d" % [SKILL_NAMES[si], SKILL_RANKS[slv], sxp, s_next]
+	skill_label.text = sk_txt
 	rate_label.text = "采集  %s 灵气 / 息（炼化灵植）" % fmt(qi_rate())
 	if buff_seconds > 0.0:
 		buff_label.text = "状态  %s（吐纳 ×%s，%d 息）" % [
@@ -2157,15 +2401,22 @@ func _refresh_industry() -> void:
 	else:
 		vein_btn.text = "矿脉 %d/%d石" % [int(r.mine_vein.get("stones", 0)), int(r.mine_vein.get("cap", 0))]
 		vein_btn.disabled = false
-	# 雇工
-	hire_btn.text = "雇矿工 %d/%d" % [r.workers.size(), Region.WORKER_MAX]
+	# 雇工（矿工 / 灵农；v14 灵农雇工照看药圃）
 	var village_safe: bool = r.market_open or r.npcs.size() + 1 >= 3
-	hire_btn.disabled = busy or not village_safe or r.workers.size() >= Region.WORKER_MAX
-	# 丹符
-	craft_pill_btn.text = "炼丹(500灵)" if bool(recipes_owned[0]) else "炼丹(未得丹方)"
-	craft_pill_btn.disabled = busy or not bool(recipes_owned[0]) or qi < 500.0
-	craft_talisman_btn.text = "画符(1000灵)" if bool(recipes_owned[1]) else "画符(未得符谱)"
-	craft_talisman_btn.disabled = busy or not bool(recipes_owned[1]) or qi < 1000.0
+	var worker_full: bool = r.workers.size() >= Region.WORKER_MAX
+	hire_btn.text = "雇矿工 %d/%d" % [r.workers.size(), Region.WORKER_MAX]
+	hire_btn.disabled = busy or not village_safe or worker_full
+	hire_farmer_btn.text = "雇灵农 %d/%d" % [r.workers.size(), Region.WORKER_MAX]
+	hire_farmer_btn.disabled = busy or not village_safe or worker_full
+	# 丹符（v14 按当前技艺档位显示最低投入与品阶）
+	var pill_lvl := skill_level(1)
+	var talis_lvl := skill_level(2)
+	var pill_min := int(Region.RECIPE_SKILL_MIN_INPUT[0][pill_lvl])
+	var talis_min := int(Region.RECIPE_SKILL_MIN_INPUT[1][talis_lvl])
+	craft_pill_btn.text = "炼丹(%d灵·%s)" % [pill_min, SKILL_RANKS[pill_lvl]] if bool(recipes_owned[0]) else "炼丹(未得丹方)"
+	craft_pill_btn.disabled = busy or not bool(recipes_owned[0]) or qi < float(pill_min)
+	craft_talisman_btn.text = "画符(%d灵·%s)" % [talis_min, SKILL_RANKS[talis_lvl]] if bool(recipes_owned[1]) else "画符(未得符谱)"
+	craft_talisman_btn.disabled = busy or not bool(recipes_owned[1]) or qi < float(talis_min)
 	# 状态行
 	var vein_txt := "无"
 	if not r.mine_vein.is_empty():
@@ -2179,9 +2430,25 @@ func _refresh_industry() -> void:
 	var wh := r.wild_herbs.size()
 	var wb := r.wild_beasts.size()
 	var wf := r.wild_fish.size()
-	industry_label.text = "产业  山野(药%d兽%d鱼%d)·药圃%s/%d[%s]·灵肥%s·兽栏%d·矿脉%s·雇工%d · 成品%d" % [
+	var prof_txt := ""
+	var prof_seen := {"灵农": 0, "矿工": 0, "猎户": 0}
+	for n in r.npcs:
+		var p_name := str(n.get("profession", ""))
+		if prof_seen.has(p_name):
+			prof_seen[p_name] = int(prof_seen[p_name]) + 1
+	for p_name in prof_seen:
+		if int(prof_seen[p_name]) > 0:
+			if prof_txt != "":
+				prof_txt += " "
+			prof_txt += "%s%d" % [p_name, int(prof_seen[p_name])]
+	var field_n := 0
+	for w in r.workers:
+		if str(w.get("job", "矿工")) == "灵农":
+			field_n += 1
+	industry_label.text = "产业  山野(药%d兽%d鱼%d)·药圃%s/%d[%s]·灵肥%s·兽栏%d·矿脉%s·雇工%d(灵农%d)·村民职业[%s]·成品%d" % [
 		wh, wb, wf, fmt(g_total), Region.GARDEN_PLOTS, GRADE_NAMES[clampi(r.garden_grade, 0, 2)],
-		fmt(r.pen_fert), r.pen.size(), vein_txt, r.workers.size(), r.crafted.size(),
+		fmt(r.pen_fert), r.pen.size(), vein_txt, r.workers.size(), field_n,
+		prof_txt if prof_txt != "" else "无", r.crafted.size(),
 	]
 
 
@@ -2247,6 +2514,7 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 	stone_count = 0  # 模拟新开局：新世界新钱包（上一局的灵石不跨世界带）
 	gongfa_owned = [true, false, false]  # 模拟新开局：只识吐纳诀
 	recipes_owned = [true, false]
+	skills_prof = [0.0, 0.0, 0.0]  # 模拟新开局：技艺未入门（经验是知识，不入灵气账）
 	if chaos:
 		root_idx = 4  # 混沌灵根：最强抽水机，压力测试
 	var err_max := 0.0
@@ -2263,7 +2531,7 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 		var delta := 0.2
 		var p_power_sim: float = qi + invested + float(stone_count) * Region.STONE_QI
 		for r in regions:
-			r.step(delta, Callable(), stone_count if r == reg() else 0, p_power_sim if r == reg() else -1.0)
+			r.step(delta, Callable(), stone_count if r == reg() else 0, p_power_sim if r == reg() else -1.0, skill_level(0) if r == reg() else 0)
 		# 底层雇工劳作（当前区域）：发工钱、采矿入玩家库房
 		var sim_wr: Dictionary = reg().workers_step(delta, qi)
 		qi = maxf(qi - float(sim_wr.get("wages", 0.0)), 0.0)
@@ -2315,6 +2583,7 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 			var gh: float = reg().garden_harvest()
 			if gh > 0.0:
 				qi += gh
+				_skill_add_xp(0, gh)
 		if alive and qi < qi_needed() and rng.randf() < 0.01:
 			var fr: Dictionary = reg().wild_cast()
 			if str(fr.get("outcome", "")) == "caught":
@@ -2327,9 +2596,9 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 				reg().pen_feed_all()
 			if reg().pen_fert >= 1.0 and rng.randf() < 0.01:
 				reg().pen_apply_fertilizer()
-		if alive and bool(recipes_owned[0]) and qi >= 500.0 and rng.randf() < 0.005:
+		if alive and bool(recipes_owned[0]) and qi >= _craft_min_input(0) and rng.randf() < 0.005:
 			_craft_recipe(0)
-		if alive and bool(recipes_owned[1]) and qi >= 1000.0 and rng.randf() < 0.003:
+		if alive and bool(recipes_owned[1]) and qi >= _craft_min_input(1) and rng.randf() < 0.003:
 			_craft_recipe(1)
 		if alive and not reg().crafted.is_empty() and reg().market_open and rng.randf() < 0.01:
 			var sr: Dictionary = reg().sell_crafted()
@@ -2345,6 +2614,11 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 					and (reg().market_open or reg().npcs.size() + 1 >= 3) and rng.randf() < 0.005:
 				var wroll := rng.randf()
 				reg().worker_hire(0 if wroll < 0.70 else (1 if wroll < 0.95 else 2))
+			# v14：灵农雇工照看药圃（只出劳力；工钱照付，只提速不增量）
+			if alive and qi >= 200.0 and reg().workers.size() < Region.WORKER_MAX \
+					and (reg().market_open or reg().npcs.size() + 1 >= 3) and rng.randf() < 0.0015:
+				var froll := rng.randf()
+				reg().worker_hire(0 if froll < 0.70 else (1 if froll < 0.95 else 2), -1.0, "灵农")
 
 		# 坊市交易（随机）：卖药材换灵石 / 炼化灵石 / 买回气丹 / 求取功法
 		if rng.randf() < 0.03:
@@ -2420,10 +2694,11 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 	print("  浓度峰值(三区): 村=%.3f 镇=%.3f 市=%.3f" % [float(conc_max_by[0]), float(conc_max_by[1]), float(conc_max_by[2])])
 	for i in regions.size():
 		var r = regions[i]
-		print("  [%s] 环境=%s/%s 蕴藏余=%s（%s）· 修士%d人（坐化%d·觉醒%d·突破%d·徙出%d·迁入%d）· 贡赋：出%s·入%s · 灵石：坊市%d·矿%d（凝%d·炼%d·入%d·出%d）· 粮仓%s" % [
+		print("  [%s] 环境=%s/%s 蕴藏余=%s（%s）· 修士%d人（坐化%d·觉醒%d·突破%d·徙出%d·迁入%d）· 贡赋：出%s·入%s · 人口税：出%s·入%s · 灵石：坊市%d·矿%d（凝%d·炼%d·入%d·出%d）· 粮仓%s" % [
 			AREAS[i]["name"], fmt(r.env), fmt(r.e_max), fmt(r.reserve),
 			"枯竭" if r.depleted else "在采", r.npcs.size(), r.deaths, r.spawns, r.npc_breaks,
 			r.emigrated, r.immigrants, fmt(r.tithed), fmt(r.tithed_in),
+			fmt(r.poll_tax_paid), fmt(r.poll_tax_received),
 			r.stones_market, r.mine_stock, r.stones_minted, r.stones_burned, r.stones_in, r.stones_out,
 			fmt(r.granary_qi),
 		])
@@ -2473,6 +2748,12 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 			ok = false
 		if absf(regions[1].tithed_in - regions[0].tithed) > 1.0 or absf(regions[2].tithed_in - regions[1].tithed) > 1.0:
 			print("  FAIL: 贡赋两头不平（税账错位）")
+			ok = false
+		if regions[0].poll_tax_paid < 1.0 or regions[1].poll_tax_paid < 1.0:
+			print("  FAIL: 人口税断流（受庇护居民不纳税）")
+			ok = false
+		if absf(regions[1].poll_tax_received - regions[0].poll_tax_paid) > 1.0 or absf(regions[2].poll_tax_received - regions[1].poll_tax_paid) > 1.0:
+			print("  FAIL: 人口税两头不平（税账错位）")
 			ok = false
 	if regions[2].stones_minted != 0:
 		print("  FAIL: 市中自行凝石（市无矿铁律被破）")
@@ -2703,12 +2984,12 @@ func _run_self_test() -> void:
 	checks.append(mine_btn.disabled and mine_btn.text == "矿工采运")
 
 	# 2.5c) 演化守门：坊市未开张时，坊市类事件不入历练池；开张后解锁
-	#（13 事件 − 妖兽现踪（无妖兽）= 12；关张时再挡掉 3 个坊市类 → 9）
+	#（23 事件 − 妖兽类 2（无妖兽）− 符箓反噬（未得符谱）= 20；关张时再挡掉 6 个坊市类 → 14）
 	new_run()
 	var pool_closed: int = _event_pool().size()
 	reg().market_open = true
 	var pool_open: int = _event_pool().size()
-	checks.append(pool_closed == 9 and pool_open == 12)
+	checks.append(pool_closed == 14 and pool_open == 20)
 
 	# 2.5d) 坊市开张入口：未开张时不进坊市界面
 	new_run()
@@ -3288,7 +3569,7 @@ func _run_self_test() -> void:
 	for x13_evy in x13_sk_done:
 		if str(x13_evy["title"]) == "秘境传承":
 			x13_still = true
-	checks.append(not x13_still and x13_sk_done.size() == x13_sk_pool.size() - 1)
+	checks.append(not x13_still and x13_sk_done.size() == x13_sk_pool.size() - 1)  # 知识得尽：秘境传承/古修洞府 −2，同时得符谱「符箓反噬」入池 +1，净 −1
 	checks.append(absf(qi - x13_sk_qi0) < 0.01 and stone_count == x13_sk_st0 and absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
 	new_run()
 	var x13_secret_ev: Dictionary = {}
@@ -3357,11 +3638,13 @@ func _run_self_test() -> void:
 		for x13_key in ["wild_herbs", "wild_beasts", "wild_fish", "wild_cd", "wild_respawn", "fish_cd", "fish_respawn", "garden", "garden_grade", "pen", "pen_fert", "pen_feed", "pen_applied", "crafted", "mine_vein", "workers", "vein_search_cd", "worker_cursor", "v13_stats"]:
 			x13_rd.erase(x13_key)
 	x13_od.erase("recipes")
+	x13_od.erase("skills")
 	x13_of = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	x13_of.store_string(JSON.stringify(x13_od))
 	x13_of.close()
 	checks.append(_load_game())
 	checks.append(recipes_owned == [true, false])
+	checks.append(skills_prof == [0.0, 0.0, 0.0])
 	var x13_lv0: Region = regions[0]
 	checks.append(x13_lv0.wild_herbs.size() == Region.WILD_HERB_SLOTS and x13_lv0.garden.size() == Region.GARDEN_PLOTS and x13_lv0.pen.is_empty() and x13_lv0.mine_vein.is_empty() and x13_lv0.workers.is_empty())
 	var x13_lv0_zero := true
@@ -3378,6 +3661,402 @@ func _run_self_test() -> void:
 		if float(x13_g) != 0.0:
 			x13_lv0_zero = false
 	checks.append(x13_lv0_zero)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01)
+
+	# 2.11) v14 技艺与分工：灵农/炼丹/画符经验（知识不入账）、群体低阶修士分工、工艺档位、新事件、存档迁移
+
+	# 2.11a) 技艺经验阈值/封顶/三技独立；经验是知识，不动灵气与灵石账
+	new_run()
+	checks.append(skills_prof == [0.0, 0.0, 0.0] and skill_level(0) == 0 and skill_level(1) == 0 and skill_level(2) == 0)
+	_skill_add_xp(0, 5000.0)
+	checks.append(skill_level(0) == 1 and skill_level(1) == 0 and skill_level(2) == 0)
+	_skill_add_xp(1, 20000.0)
+	checks.append(skill_level(1) == 2)
+	_skill_add_xp(2, 60000.0)
+	var x14_up_msg: String = _skill_add_xp(2, 50000.0)
+	checks.append(skill_level(2) == 3 and absf(float(skills_prof[2]) - 60000.0) < 0.01 and x14_up_msg == "")
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+
+	# 2.11b) 灵农技艺 + 灵农雇工 + 种田好手：只提速药圃吸灵、不越品阶上限、环境钳制守恒
+	new_run()
+	var x14_g: Region = regions[0]
+	var x14_genv0: float = x14_g.env
+	for i in 40:
+		x14_g.garden_step(1.0, 0)
+	var x14_gsum0 := 0.0
+	for x in x14_g.garden:
+		x14_gsum0 += float(x)
+	checks.append(x14_g.garden.size() == Region.GARDEN_PLOTS and absf(x14_gsum0 - 4320.0) < 0.01)
+	checks.append(absf((x14_genv0 - x14_g.env) - 4320.0) < 0.01)
+	new_run()
+	var x14_g3: Region = regions[0]
+	for i in 40:
+		x14_g3.garden_step(1.0, 3)
+	var x14_gsum3 := 0.0
+	for x in x14_g3.garden:
+		x14_gsum3 += float(x)
+	checks.append(absf(x14_gsum3 - 7560.0) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+	new_run()
+	var x14_gc: Region = regions[0]
+	var x14_gc_env0: float = x14_gc.env
+	var x14_gw0: Dictionary = x14_gc.worker_hire(2, 300.0, "灵农")
+	checks.append(str(x14_gw0.get("job", "")) == "灵农" and x14_gc.worker_field_bonus_percent() == 16)
+	x14_gc.garden_step(1.0, 1)  # 灵农入门 +25% 与灵农雇工 +16% 相加 = 41%
+	var x14_gsumc := 0.0
+	for x in x14_gc.garden:
+		x14_gsumc += float(x)
+	checks.append(absf(x14_gsumc - 9.0 * Region.GARDEN_RATE * 1.41) < 0.01)
+	checks.append(absf((x14_gc_env0 - x14_gc.env) - x14_gsumc) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+	# 上限钳制：上品药圃每株 3000 封顶，加成再高也不越上限、不添一缕
+	x14_gc.garden_set_grade(2)
+	for i in 3:
+		x14_gc.worker_hire(2, 300.0, "灵农")
+	checks.append(x14_gc.worker_field_bonus_percent() == 64)  # 4×16 封顶 64%
+	for i in 1000:
+		x14_gc.garden_step(1.0, 3)
+	var x14_gsum_cap := 0.0
+	for x in x14_gc.garden:
+		x14_gsum_cap += float(x)
+	checks.append(absf(float(x14_gc.garden[0]) - 3000.0) < 0.01 and absf(x14_gsum_cap - 27000.0) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+
+	# 2.11c) 群体低阶修士：村民职业三分、加成 +8%/人封顶 +40%；猎户提速山野；灵农雇工付工钱不采矿
+	new_run()
+	var x14_mk: Dictionary = regions[0]._make_npc()
+	checks.append(str(x14_mk.get("profession", "")) in Region.PROFESSIONS)
+	regions[0].npcs.clear()
+	for i in 3:
+		regions[0].npcs.append({"profession": "灵农", "qi": 0.0, "invested": 0.0})
+	checks.append(regions[0].labor_bonus_percent("灵农") == 24 and regions[0].labor_bonus_percent("矿工") == 0)
+	for i in 2:
+		regions[0].npcs.append({"profession": "灵农", "qi": 0.0, "invested": 0.0})
+	checks.append(regions[0].labor_bonus_percent("灵农") == 40 and regions[0].labor_bonus_percent("猎户") == 0)
+	new_run()
+	var x14_wv: Region = regions[0]
+	checks.append(Region.WILD_HERB_SLOTS == 2 and Region.WILD_BEAST_SLOTS == 1 and absf(Region.WILD_HERB_RATE - 8.0) < 0.01 and absf(Region.WILD_BEAST_RATE - 6.0) < 0.01)
+	x14_wv.npcs.clear()
+	for i in 3:
+		x14_wv.npcs.append({"profession": "猎户", "qi": 0.0, "invested": 0.0})
+	x14_wv.wild_herbs.clear()
+	x14_wv.wild_beasts.clear()
+	x14_wv.wild_herbs.append({"grade": 0, "qi": 0.0})
+	x14_wv.wild_beasts.append({"grade": 0, "qi": 0.0})
+	var x14_wenv0: float = x14_wv.env
+	x14_wv.wild_step(1.0)
+	var x14_whq: float = float(x14_wv.wild_herbs[0]["qi"])
+	var x14_wbq: float = float(x14_wv.wild_beasts[0]["qi"])
+	checks.append(absf(x14_whq - 8.0 * 1.24) < 0.01 and absf(x14_wbq - 6.0 * 1.24) < 0.01)
+	checks.append(absf((x14_wenv0 - x14_wv.env) - (x14_whq + x14_wbq)) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+	new_run()
+	var x14_ew: Region = regions[0]
+	var x14_efw: Dictionary = x14_ew.worker_hire(0, 300.0, "灵农")
+	qi += x14_ew.draw(200.0, "测试")
+	var x14_ewr0: Dictionary = x14_ew.workers_step(1.0, qi)
+	qi -= float(x14_ewr0.get("wages", 0.0))
+	checks.append(absf(float(x14_ewr0.get("wages", 0.0)) - 0.5) < 0.01 and int(x14_ewr0.get("stones", 0)) == 0)
+	checks.append(absf(float(x14_efw["qi"]) - 0.5) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+	x14_ew.vein_discover(true)
+	x14_ew.vein_attack(float(x14_ew.mine_vein.get("guardian_qi", 0.0)) + 1.0)
+	x14_ew.mine_vein_step(20.0, -1.0)
+	x14_ew.mine_vein_step(20.0, -1.0)
+	checks.append(int(x14_ew.mine_vein.get("stones", 0)) == 2)
+	var x14_ewr1: Dictionary = x14_ew.workers_step(3.0, qi)
+	qi -= float(x14_ewr1.get("wages", 0.0))
+	checks.append(int(x14_ewr1.get("stones", 0)) == 0 and int(x14_ew.mine_vein.get("stones", 0)) == 2)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+	x14_ew.worker_hire(0, 300.0, "矿工")
+	var x14_ewr2: Dictionary = x14_ew.workers_step(2.0, qi)
+	qi -= float(x14_ewr2.get("wages", 0.0))
+	var x14_estones := int(x14_ewr2.get("stones", 0))
+	stone_count += x14_estones
+	checks.append(x14_estones >= 1 and int(x14_ew.mine_vein.get("stones", 0)) == 2 - x14_estones)
+	checks.append(stones_error_all(stone_count) == 0 and absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+
+	# 2.11d) 丹符技艺档位：最低投入/成品上限/标价随等级变；守恒不变；售货按制作时记录价；实践得经验封顶
+	new_run()
+	var x14_cv: Region = regions[0]
+	recipes_owned = [true, true]
+	qi += x14_cv.draw(500.0, "测试原料")
+	checks.append(_craft_recipe(0) and absf(qi - 100.0) < 0.01)
+	checks.append(x14_cv.crafted.size() == 1 and absf(float(x14_cv.crafted[0]["qi"]) - 400.0) < 0.01 and int(x14_cv.crafted[0]["price"]) == 8 and int(x14_cv.crafted[0]["tier"]) == 0)
+	checks.append(absf(float(skills_prof[1]) - 400.0) < 0.01 and skill_level(1) == 0)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+	skills_prof[1] = 5000.0  # 知识晋阶（不入灵气账）
+	qi += x14_cv.draw(700.0, "测试原料")
+	checks.append(_craft_recipe(0) and absf(qi - 200.0) < 0.01)
+	checks.append(absf(float(x14_cv.crafted[1]["qi"]) - 600.0) < 0.01 and int(x14_cv.crafted[1]["price"]) == 12 and int(x14_cv.crafted[1]["tier"]) == 1)
+	checks.append(absf(float(skills_prof[1]) - 5600.0) < 0.01 and skill_level(1) == 1)
+	var x14_c_n: int = x14_cv.crafted.size()
+	var x14_c_xp := float(skills_prof[1])
+	checks.append(not _craft_recipe(0) and x14_cv.crafted.size() == x14_c_n and absf(float(skills_prof[1]) - x14_c_xp) < 0.01)  # 原料不足（L1 需 700，现仅 200）不加经验
+	qi += x14_cv.draw(1000.0, "测试原料")
+	checks.append(_craft_recipe(1) and absf(qi - 300.0) < 0.01)
+	checks.append(x14_cv.crafted.size() == 3 and absf(float(x14_cv.crafted[2]["qi"]) - 900.0) < 0.01 and int(x14_cv.crafted[2]["price"]) == 18 and int(x14_cv.crafted[2]["tier"]) == 0)
+	checks.append(absf(float(skills_prof[2]) - 900.0) < 0.01 and skill_level(2) == 0)
+	skills_prof[1] = 60000.0  # 炼丹宗师
+	qi += x14_cv.draw(1100.0, "测试原料")
+	checks.append(_craft_recipe(0) and absf(qi - 400.0) < 0.01)
+	checks.append(x14_cv.crafted.size() == 4 and absf(float(x14_cv.crafted[3]["qi"]) - 1000.0) < 0.01 and int(x14_cv.crafted[3]["price"]) == 20 and int(x14_cv.crafted[3]["tier"]) == 3)
+	checks.append(absf(float(skills_prof[1]) - 60000.0) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+	x14_cv.market_open = true
+	x14_cv.draw(5800.0, "测试灵石")
+	x14_cv.stones_minted += 58
+	x14_cv.stones_market += 58
+	var x14_sale_prices: Array = []
+	for i in 4:
+		var x14_sr: Dictionary = x14_cv.sell_crafted()
+		if bool(x14_sr.get("ok", false)):
+			x14_sale_prices.append(int(x14_sr.get("price", 0)))
+			stone_count += int(x14_sr.get("price", 0))
+	checks.append(x14_sale_prices == [8, 12, 18, 20])  # 售货按各自制作档位价：筑基后旧丹仍卖 8 石
+	checks.append(stone_count == 58 and x14_cv.crafted.is_empty() and absf(float(x14_cv.granary_qi) - 2900.0) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+
+	# 2.11e) v14 新事件：10 个入表共 23 个；skill_xp 只长知识不动灵气/灵石；劫修纳石流回坊市守恒；池条件
+	new_run()
+	checks.append(EVENTS.size() == 23)
+	var x14_by_title := {}
+	for x14_ev in EVENTS:
+		x14_by_title[str(x14_ev["title"])] = x14_ev
+	var x14_new_titles := ["村中大户招工", "坊市拍卖会", "散修夜市", "灵田虫害", "丹炉炸炉", "符箓反噬", "兽王下山", "古修洞府", "劫修拦路", "坊市比艺"]
+	var x14_all_present := true
+	for x14_nt in x14_new_titles:
+		if not x14_by_title.has(x14_nt):
+			x14_all_present = false
+	checks.append(x14_all_present)
+	var x14_pool_closed: int = _event_pool().size()
+	reg().market_open = true
+	var x14_pool_open: int = _event_pool().size()
+	checks.append(x14_pool_closed == 14 and x14_pool_open == 20)
+	recipes_owned[1] = true
+	checks.append(_event_pool().size() == 21)  # 得符谱后「符箓反噬」入池
+	new_run()
+	qi = 0.0  # (already 0; new_run reset)
+	var x14_ev_qi0 := qi
+	var x14_ev_inv0 := invested
+	var x14_ev_st0 := stone_count
+	current_event = x14_by_title["村中大户招工"]
+	_resolve_event(x14_by_title["村中大户招工"]["options"][0], true)
+	checks.append(absf(float(skills_prof[0]) - 600.0) < 0.01)
+	checks.append(absf(qi - x14_ev_qi0) < 0.01 and absf(invested - x14_ev_inv0) < 0.01 and stone_count == x14_ev_st0)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+	new_run()
+	var x14_jie_ev: Dictionary = x14_by_title["劫修拦路"]
+	var x14_mkt0: int = regions[0].stones_market
+	_resolve_event(x14_jie_ev["options"][0], true)  # 囊中 0 石：付不起整笔不成
+	checks.append(stone_count == 0 and regions[0].stones_market == x14_mkt0)
+	regions[0].draw(300.0, "测试灵石")
+	regions[0].stones_minted += 3
+	regions[0].stones_market += 3
+	regions[0].stones_market -= 3
+	stone_count = 3
+	checks.append(stones_error_all(stone_count) == 0 and absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+	_resolve_event(x14_jie_ev["options"][0], true)  # 丢 3 石：纳石流回坊市库存
+	checks.append(stone_count == 0 and regions[0].stones_market == x14_mkt0 + 3)
+	checks.append(stones_error_all(stone_count) == 0 and absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+	new_run()
+	var x14_crack_ev: Dictionary = x14_by_title["丹炉炸炉"]
+	qi += regions[0].draw(100.0, "测试")
+	var x14_need0 := qi_needed()
+	var x14_env_cr0: float = regions[0].env
+	_resolve_event(x14_crack_ev["options"][1], true)  # 熄火稳妥：qi_pct -0.02，skill_xp 炼丹 +250
+	checks.append(absf(qi - (100.0 - x14_need0 * 0.02)) < 0.01 and absf((regions[0].env - x14_env_cr0) - x14_need0 * 0.02) < 0.01)
+	checks.append(absf(float(skills_prof[1]) - 250.0) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01)
+
+	# 2.11f) 存档：技艺经验往返（经验不碰账）；旧档缺 skills/成品价档/雇工岗位/村民职业的迁移兜底；转世保留技艺
+	new_run()
+	skills_prof = [1234.0, 25000.0, 59999.0]
+	_save_game()
+	new_run()
+	checks.append(_load_game())
+	checks.append(absf(float(skills_prof[0]) - 1234.0) < 0.01 and absf(float(skills_prof[1]) - 25000.0) < 0.01 and absf(float(skills_prof[2]) - 59999.0) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+	new_run()
+	recipes_owned = [true, true]
+	qi += regions[0].draw(500.0, "测试原料")
+	_craft_recipe(0)
+	regions[0].worker_hire(0, 300.0, "灵农")
+	regions[0].npcs.append(regions[0]._make_npc())
+	_save_game()
+	var x14_sf := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var x14_sd = JSON.parse_string(x14_sf.get_as_text())
+	x14_sf.close()
+	x14_sd.erase("skills")
+	x14_sd["regions"][0]["crafted"][0].erase("price")
+	x14_sd["regions"][0]["crafted"][0].erase("tier")
+	x14_sd["regions"][0]["workers"][0].erase("job")
+	if not x14_sd["regions"][0]["npcs"].is_empty():
+		x14_sd["regions"][0]["npcs"][0].erase("profession")
+	x14_sf = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	x14_sf.store_string(JSON.stringify(x14_sd))
+	x14_sf.close()
+	checks.append(_load_game())
+	checks.append(skills_prof == [0.0, 0.0, 0.0])
+	var x14_lr: Region = regions[0]
+	checks.append(x14_lr.crafted.size() == 1 and int(x14_lr.crafted[0].get("price", 0)) == 8 and int(x14_lr.crafted[0].get("tier", -1)) == 0)
+	checks.append(x14_lr.workers.size() == 1 and str(x14_lr.workers[0].get("job", "")) == "矿工")
+	checks.append(not x14_lr.npcs.is_empty() and str(x14_lr.npcs[0].get("profession", "")) in Region.PROFESSIONS)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and stones_error_all(stone_count) == 0)
+	new_run()
+	skills_prof = [5000.0, 20000.0, 60000.0]
+	new_run(false)  # 转世：经验是知识，随身传承
+	checks.append(skills_prof == [5000.0, 20000.0, 60000.0] and skill_level(0) == 1 and skill_level(1) == 2 and skill_level(2) == 3)
+
+	# 2.11g) 界面刷新：技艺行、雇灵农按钮、丹符按钮按当前档位动态显示
+	new_run()
+	skills_prof = [0.0, 0.0, 0.0]
+	_refresh_all()
+	checks.append(skill_label.text.find("灵农") >= 0 and skill_label.text.find("未入门") >= 0)
+	checks.append(craft_pill_btn.text.find("500") >= 0 and hire_farmer_btn.text.find("雇灵农") >= 0)
+	checks.append(hire_farmer_btn.disabled == hire_btn.disabled)
+	skills_prof[1] = 5000.0
+	recipes_owned = [true, true]
+	_refresh_all()
+	checks.append(craft_pill_btn.text.find("700") >= 0 and skill_label.text.find("入门") >= 0)
+	checks.append(industry_label.text.find("灵农") >= 0)
+
+	# 2.12) v15 人口税：村社提供庇护（数人成村/合力压兽），受庇护的在册居民按人头缴税
+	#       （取自随身灵气、不碰修为；不足按实有、零缕不缴），逐级上行入上级坐镇者；无人坐镇税断
+	# 2.12a) 受庇护与按人头征税规则：三人成村 → 每头每期至多 10 缕（60 息一期），修为不动
+	new_run()
+	var p15_v: Region = regions[0]
+	var p15_t: Region = regions[1]
+	var p15_c: Region = regions[2]
+	p15_v.npcs.clear()
+	p15_v.beasts.clear()
+	p15_v.beasts.append({"grade": 0, "qi": p15_v.draw(300.0, "测试妖兽"), "age": 0.0})
+	var p15_a: Dictionary = p15_v._make_npc()
+	p15_a["name"] = "甲"
+	p15_a["qi"] = p15_v.draw(25.0, "甲")
+	p15_a["invested"] = p15_v.draw(10.0, "甲")
+	var p15_b: Dictionary = p15_v._make_npc()
+	p15_b["name"] = "乙"
+	p15_b["qi"] = p15_v.draw(3.0, "乙")
+	p15_b["invested"] = 0.0
+	var p15_d: Dictionary = p15_v._make_npc()
+	p15_d["name"] = "丙"
+	p15_d["qi"] = 0.0
+	p15_d["invested"] = 0.0
+	for p15_n in [p15_a, p15_b, p15_d]:
+		p15_n["lifespan"] = 999.0
+		p15_n["age"] = 20.0
+		p15_n["bt_timer"] = 999.0
+		p15_n["capped"] = true
+		p15_v.npcs.append(p15_n)
+	checks.append(p15_v.is_sheltered(-1.0) and Region.POLL_TAX_PER_HEAD == 10.0 and Region.POLL_TAX_EVERY == 60.0)  # 三人成村（合力 38 < 妖兽 300，人数过线）
+	var p15_lord: Dictionary = p15_t._lord()
+	checks.append(not p15_lord.is_empty() and int(p15_lord["realm"]) >= 2)  # 上级有坐镇者（镇上金丹）
+	var p15_lq0 := float(p15_lord["qi"])
+	var p15_vx0 := p15_v.xfer_out
+	var p15_tx0 := p15_t.xfer_in
+	p15_v._poll_tax_timer = 60.0
+	p15_v.poll_tax_step(59.0)  # 未到纳期：一缕不征
+	checks.append(p15_v.poll_tax_paid == 0.0 and p15_v.poll_tax_levies == 0)
+	p15_v.poll_tax_step(1.0)   # 到纳期：甲 25→15（修为 10 不动）、乙 3→0、丙 0 不缴，共 13 缕
+	checks.append(absf(float(p15_a["qi"]) - 15.0) < 0.01 and absf(float(p15_a["invested"]) - 10.0) < 0.01)
+	checks.append(absf(float(p15_b["qi"])) < 0.01 and absf(float(p15_d["qi"])) < 0.01)
+	checks.append(absf(p15_v.poll_tax_paid - 13.0) < 0.01 and p15_v.poll_tax_payers == 2 and p15_v.poll_tax_levies == 1)
+	checks.append(absf(p15_t.poll_tax_received - 13.0) < 0.01 and absf(float(p15_lord["qi"]) - (p15_lq0 + 13.0)) < 0.01)  # 税入坐镇者腰包
+	checks.append(absf((p15_v.xfer_out - p15_vx0) - 13.0) < 0.01 and absf((p15_t.xfer_in - p15_tx0) - 13.0) < 0.01)  # 两区跨区账互为镜像
+	checks.append(p15_v.journal.any(func(j): return str(j.get("op", "")) == "人口税") and p15_t.journal.any(func(j): return str(j.get("op", "")) == "人口税"))
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01)
+	# 2.12b) 受庇护才开征：人少力弱不受庇护 → 无税基；孤修实力压过妖兽 → 照征；不足 10 按实有缴、修为不动
+	for p15_old in p15_v.npcs:
+		p15_v.deposit(float(p15_old["qi"]) + float(p15_old["invested"]), str(p15_old["name"]))  # 撤走测试村民：持有归还环境（账目不留缺口）
+	p15_v.npcs.clear()
+	var p15_lone: Dictionary = p15_v._make_npc()
+	p15_lone["name"] = "孤修"
+	p15_lone["qi"] = p15_v.draw(5.0, "孤修")
+	p15_lone["invested"] = 0.0
+	p15_lone["lifespan"] = 999.0
+	p15_lone["age"] = 20.0
+	p15_lone["bt_timer"] = 999.0
+	p15_lone["capped"] = true
+	p15_v.npcs.append(p15_lone)
+	checks.append(not p15_v.is_sheltered(-1.0))
+	var p15_paid0 := p15_v.poll_tax_paid
+	p15_v._poll_tax_timer = 60.0
+	p15_v.poll_tax_step(60.0)
+	checks.append(absf(p15_v.poll_tax_paid - p15_paid0) < 0.01 and absf(float(p15_lone["qi"]) - 5.0) < 0.01)  # 不受庇护：一缕不征
+	p15_lone["invested"] = p15_v.draw(300.0, "孤修")
+	checks.append(p15_v.is_sheltered(-1.0))  # 实力 305 ≥ 妖兽 300：兽不敢犯
+	p15_v._poll_tax_timer = 60.0
+	p15_v.poll_tax_step(60.0)
+	checks.append(absf(p15_v.poll_tax_paid - (p15_paid0 + 5.0)) < 0.01 and absf(float(p15_lone["qi"])) < 0.01)  # 不足 10 按实有 5 缴
+	checks.append(absf(float(p15_lone["invested"]) - 300.0) < 0.01)  # 修为仍分毫未动
+	# 2.12c) 权力真空：上级无坐镇者 → 税断（坐镇者归来税续）；市无上级，不缴
+	for p15_old in p15_v.npcs:
+		p15_v.deposit(float(p15_old["qi"]) + float(p15_old["invested"]), str(p15_old["name"]))  # 撤走测试孤修：持有归还环境
+	p15_v.npcs.clear()
+	var p15_rich: Dictionary = p15_v._make_npc()
+	p15_rich["name"] = "有产者"
+	p15_rich["qi"] = p15_v.draw(25.0, "有产者")
+	p15_rich["invested"] = 0.0
+	p15_rich["lifespan"] = 999.0
+	p15_rich["age"] = 20.0
+	p15_rich["bt_timer"] = 999.0
+	p15_rich["capped"] = true
+	p15_v.npcs.append(p15_rich)
+	for p15_old_b in p15_v.beasts:
+		p15_v.deposit(float(p15_old_b["qi"]), "测试妖兽")  # 撤走测试妖兽：蕴灵归还环境（安全不产不耗一缕）
+	p15_v.beasts.clear()  # 无妖兽天然安全
+	var p15_tcap0: int = p15_t.cap_realm
+	p15_t.cap_realm = 3  # 镇上无人够格坐镇
+	checks.append(p15_t._lord().is_empty())
+	var p15_paid1 := p15_v.poll_tax_paid
+	p15_v._poll_tax_timer = 60.0
+	p15_v.poll_tax_step(60.0)
+	checks.append(absf(p15_v.poll_tax_paid - p15_paid1) < 0.01 and absf(float(p15_rich["qi"]) - 25.0) < 0.01)  # 无人坐镇：税断
+	p15_t.cap_realm = p15_tcap0
+	p15_v._poll_tax_timer = 60.0
+	p15_v.poll_tax_step(60.0)
+	checks.append(absf(p15_v.poll_tax_paid - (p15_paid1 + 10.0)) < 0.01)  # 坐镇者归来：税续
+	var p15_cpaid0 := p15_c.poll_tax_paid
+	p15_c._poll_tax_timer = 0.0
+	p15_c.poll_tax_step(60.0)
+	checks.append(p15_c.poll_tax_paid == p15_cpaid0)  # 市无上级，不缴
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01)
+	# 2.12d) 第二跳（镇→市）：镇上受庇护居民缴入云都坐镇者；存档往返 + 旧档（v14 缺字段）迁移兜底
+	var p15_tlord: Dictionary = p15_c._lord()
+	checks.append(not p15_tlord.is_empty())
+	p15_t.npcs[0]["qi"] = float(p15_t.npcs[0]["qi"]) + p15_t.draw(12.0, "镇民")
+	var p15_tlq0 := float(p15_tlord["qi"])
+	var p15_tp0 := p15_t.poll_tax_paid
+	var p15_cr0 := p15_c.poll_tax_received
+	p15_t._poll_tax_timer = 60.0
+	p15_t.poll_tax_step(60.0)
+	checks.append(p15_t.poll_tax_paid > p15_tp0 and absf((p15_c.poll_tax_received - p15_cr0) - (p15_t.poll_tax_paid - p15_tp0)) < 0.01)
+	checks.append(absf(float(p15_tlord["qi"]) - (p15_tlq0 + (p15_t.poll_tax_paid - p15_tp0))) < 0.01)
+	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01)
+	_save_game()
+	var p15_snap := [p15_v.poll_tax_paid, p15_t.poll_tax_paid, p15_c.poll_tax_received, p15_v.poll_tax_payers, p15_v.poll_tax_levies]
+	new_run()
+	checks.append(_load_game())
+	var p15_lv: Region = regions[0]
+	var p15_lt: Region = regions[1]
+	var p15_lc: Region = regions[2]
+	checks.append(absf(p15_lv.poll_tax_paid - float(p15_snap[0])) < 0.01 and absf(p15_lt.poll_tax_paid - float(p15_snap[1])) < 0.01 and absf(p15_lc.poll_tax_received - float(p15_snap[2])) < 0.01 and p15_lv.poll_tax_payers == int(p15_snap[3]) and p15_lv.poll_tax_levies == int(p15_snap[4]))
+	new_run()
+	_save_game()
+	var p15_f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var p15_sd = JSON.parse_string(p15_f.get_as_text())
+	p15_f.close()
+	for p15_r in p15_sd["regions"]:
+		for p15_k in ["poll_tax_paid", "poll_tax_received", "poll_tax_payers", "poll_tax_levies", "poll_tax_timer"]:
+			p15_r.erase(p15_k)
+	p15_sd["version"] = 11  # 旧档（v14 存档无人口税字段）
+	p15_f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	p15_f.store_string(JSON.stringify(p15_sd))
+	p15_f.close()
+	checks.append(_load_game())
+	var p15_ov: Region = regions[0]
+	checks.append(p15_ov.poll_tax_paid == 0.0 and p15_ov.poll_tax_received == 0.0 and p15_ov.poll_tax_payers == 0 and p15_ov.poll_tax_levies == 0 and absf(p15_ov._poll_tax_timer - Region.POLL_TAX_EVERY) < 0.01)
 	checks.append(absf(fixed_supply_error_all(qi, invested, stone_count)) < 0.01 and absf(ledger_error_all(qi, invested, stone_count)) < 0.01)
 
 	# 3) 坐化：修为归还天地（灵气走地脉取，账目诚实）

@@ -27,9 +27,11 @@ public sealed record ExpeditionResult(
     long Tick);
 
 /// <summary>
-/// 进山规则（DESIGN.md 2.11 第 0、2 条）：
+/// 进山规则（DESIGN.md 2.11 第 0、2 条，v14 2.12 降权）：
 /// 进山占一程脚力（冷却），去了才知道遇到什么——空手 25% / 灵药 35% / 灵兽 25% / 山险 15%；
 /// 狩猎灵兽按品阶有陨落风险 10% / 25% / 50%；山险 30% 重则陨落，否则负伤。
+/// v14「技艺与分工」：个人野采只是补充，散生槽位与吸灵速率下调（灵药 2 槽 8/息、灵兽 1 槽 6/息），
+/// 让位给药圃（灵农）、矿脉（雇工）与丹符（技艺）。
 /// </summary>
 public sealed record WildernessRules(
     int EncounterCooldownTicks = 10,
@@ -37,10 +39,10 @@ public sealed record WildernessRules(
     int HerbWeight = 35,
     int BeastWeight = 25,
     int MishapWeight = 15,
-    int HerbSlots = 4,
-    int BeastSlots = 2,
-    long HerbIntakePerTick = 12,
-    long BeastIntakePerTick = 10,
+    int HerbSlots = 2,
+    int BeastSlots = 1,
+    long HerbIntakePerTick = 8,
+    long BeastIntakePerTick = 6,
     int RespawnEveryTicks = 30,
     int MishapLethalPercent = 30)
 {
@@ -140,16 +142,22 @@ public sealed class Wildland
         return roll <= 70 ? 0 : roll <= 95 ? 1 : 2;
     }
 
-    /// <summary>山野演化一息：野外载体自山野钱包吸灵（上限按三品总表），空位节律补生，冷却递减。</summary>
-    public void EvolveOneTick()
+    /// <summary>
+    /// 山野演化一息：野外载体自山野钱包吸灵（上限按三品总表），空位节律补生，冷却递减。
+    /// v14：hunterBonusPercent 为猎户群体加成（只提速，受品阶上限与环境余额钳制；默认 0 保持旧行为）。
+    /// </summary>
+    public void EvolveOneTick(int hunterBonusPercent = 0)
     {
         Tick++;
         if (_cooldown > 0) _cooldown--;
 
+        var bonusPercent = Math.Max(0, hunterBonusPercent);
+        var herbMicroPerTick = _rules.HerbIntakePerTick * Qi.MicroPerStrand * (100 + bonusPercent) / 100;
+        var beastMicroPerTick = _rules.BeastIntakePerTick * Qi.MicroPerStrand * (100 + bonusPercent) / 100;
         foreach (var herb in _herbs)
-            Intake(herb, _rules.HerbIntakePerTick);
+            Intake(herb, herbMicroPerTick);
         foreach (var beast in _beasts)
-            Intake(beast, _rules.BeastIntakePerTick);
+            Intake(beast, beastMicroPerTick);
 
         if (Tick % _rules.RespawnEveryTicks == 0)
         {
@@ -160,9 +168,9 @@ public sealed class Wildland
         }
     }
 
-    private void Intake(WildCarrier carrier, long strandsPerTick)
+    private void Intake(WildCarrier carrier, long microPerTick)
     {
-        var want = carrier.AccumulateIntake(strandsPerTick * Qi.MicroPerStrand);
+        var want = carrier.AccumulateIntake(microPerTick);
         if (want <= 0) return;
         var room = carrier.Cap.Strands - carrier.Stored.Strands;
         if (room <= 0) return;

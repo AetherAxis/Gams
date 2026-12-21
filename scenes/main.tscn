@@ -263,6 +263,14 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.839, 0.867, 0.894, 1)
 text = "功法  《吐纳诀》（×1.0）"
 
+[node name="SkillLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.733, 0.608, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+text = "技艺  灵农 未入门 · 炼丹 未入门 · 画符 未入门"
+
 [node name="RateLabel" type="Label" parent="Margin/RootVBox/ContentRow/StatsPanel/StatsMargin/StatsVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -590,7 +598,11 @@ theme_override_styles/pressed = SubResource("btn_pressed")
 theme_override_styles/disabled = SubResource("btn_disabled")
 text = "探矿脉"
 
-[node name="HireWorkerButton" type="Button" parent="Margin/RootVBox/QiSection/IndustryRow"]
+[node name="IndustryRow2" type="HBoxContainer" parent="Margin/RootVBox/QiSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HireWorkerButton" type="Button" parent="Margin/RootVBox/QiSection/IndustryRow2"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(126, 40)
@@ -604,6 +616,21 @@ theme_override_styles/hover = SubResource("btn_hover")
 theme_override_styles/pressed = SubResource("btn_pressed")
 theme_override_styles/disabled = SubResource("btn_disabled")
 text = "雇矿工"
+
+[node name="HireFarmerButton" type="Button" parent="Margin/RootVBox/QiSection/IndustryRow2"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(126, 40)
+theme_override_colors/font_color = Color(0.541, 0.796, 0.604, 1)
+theme_override_colors/font_hover_color = Color(0.639, 0.875, 0.651, 1)
+theme_override_colors/font_pressed_color = Color(0.42, 0.659, 0.475, 1)
+theme_override_colors/font_disabled_color = Color(0.439, 0.463, 0.51, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+theme_override_styles/disabled = SubResource("btn_disabled")
+text = "雇灵农"
 
 [node name="CraftPillButton" type="Button" parent="Margin/RootVBox/QiSection/IndustryRow"]
 unique_name_in_owner = true

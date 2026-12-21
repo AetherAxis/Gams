@@ -164,6 +164,19 @@ public sealed class Region
     /// <summary>商队到货（枚）。</summary>
     public long CaravanStonesInTotal { get; private set; }
 
+    // ---- 人口税（v15：受庇护居民按人头缴税，逐级上行入上级坐镇者腰包） ----
+    /// <summary>本区居民累计缴出的人口税（缕——计入跨区出项）。</summary>
+    public long PollTaxPaidTotal { get; private set; }
+
+    /// <summary>本区坐镇者累计收讫的人口税（缕——计入跨区入项）。</summary>
+    public long PollTaxReceivedTotal { get; private set; }
+
+    /// <summary>本区累计纳税人数（人次）。</summary>
+    public long PollTaxPayersTotal { get; private set; }
+
+    /// <summary>本区累计缴税期数（有实收的期）。</summary>
+    public long PollTaxLeviesTotal { get; private set; }
+
     public Region(Rulebook rules, IRng rng)
     {
         _rules = rules;
@@ -1079,5 +1092,65 @@ public sealed class Region
         var reborn = _wandererReborn;
         _wandererReborn = false;
         return reborn;
+    }
+
+    // ================== 人口税（v15——唯 World 聚合根可唤） ==================
+    // 村社因众人聚拢挡住妖兽，受庇护的在册居民按人头缴税（取自随身灵气、
+    // 不动修为），税银逐级上行入上级坐镇者腰包。两区各记一笔、数额同一：
+    // 本区记出项、上级记入项——全图恒等式分毫不动。
+
+    /// <summary>受庇护判定（数人成村）：无妖兽之林天然安全；否则在册人数过线，
+    /// 或合力（灵气＋修为）压过最强妖兽即兽不敢犯——税基只在庇护之下存在。</summary>
+    public bool IsSheltered(int protectedCultivatorCount)
+    {
+        var strongest = 0L;
+        foreach (var beast in _beasts)
+            if (beast.Stored.Strands > strongest) strongest = beast.Stored.Strands;
+        var groupPower = 0L;
+        foreach (var mortal in _cultivators)
+            groupPower += mortal.Qi.Strands + mortal.Invested.Strands;
+        return PollTax.IsSheltered(_beasts.Count > 0, _cultivators.Count, groupPower, strongest,
+            protectedCultivatorCount);
+    }
+
+    /// <summary>本地坐镇者：封顶在册修士中修为最厚者（无封顶者则权力真空，无人收税）。</summary>
+    public Cultivator? SeatedLord()
+    {
+        Cultivator? best = null;
+        foreach (var mortal in _cultivators)
+        {
+            if (!mortal.IsCapped) continue;
+            if (best is null || mortal.Invested.Strands > best.Invested.Strands)
+                best = mortal;
+        }
+        return best;
+    }
+
+    /// <summary>征收本区人口税：受庇护才开征；每人缴 min(每人税额, 随身灵气)。
+    /// 逐人记流水「人口税」，整笔入本区跨区出项，返回实收总额。</summary>
+    internal Qi PayPollTax(long perHeadStrands, int protectedCultivatorCount, string toRegion)
+    {
+        if (perHeadStrands <= 0 || !IsSheltered(protectedCultivatorCount)) return Qi.Zero;
+        var outcome = PollTax.Levy(_cultivators, perHeadStrands,
+            (mortal, paid) => _ledger.RecordPollTax(Tick, mortal.LedgerName, "→" + toRegion, paid));
+        if (outcome.Amount.IsZero) return Qi.Zero;
+        XferOutTotal += outcome.Amount.Strands;
+        PollTaxPaidTotal += outcome.Amount.Strands;
+        PollTaxPayersTotal += outcome.Payers;
+        PollTaxLeviesTotal++;
+        _events.Add(new PollTaxPaid(Tick, Name, toRegion, outcome.Amount, outcome.Payers));
+        return outcome.Amount;
+    }
+
+    /// <summary>收讫下级缴来的人口税：入本地坐镇者随身灵气（税银是转移，不增一缕），
+    /// 整笔记本区跨区入项并落流水。</summary>
+    internal void ReceivePollTax(Cultivator lord, Qi amount, string fromRegion)
+    {
+        if (amount.IsZero) return;
+        lord.Receive(amount);
+        XferInTotal += amount.Strands;
+        PollTaxReceivedTotal += amount.Strands;
+        _ledger.RecordPollTax(Tick, "←" + fromRegion, lord.LedgerName, amount);
+        _events.Add(new PollTaxReceived(Tick, fromRegion, Name, lord.LedgerName, amount));
     }
 }

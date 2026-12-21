@@ -199,7 +199,8 @@ public sealed class SimulationRunner
         // 上行链在流：人徙上去了、货运上来了（两跳都要有）
         var villageSealedQi = rules.Village.Stones.SealedQi;
         var villagePeopleCarried = world.Village.XferOutTotal - world.Village.CaravanStrandsOutTotal
-                                   - world.Village.CaravanStonesOutTotal * villageSealedQi; // 纯人走（村民+游方），不含商运药与石
+                                   - world.Village.CaravanStonesOutTotal * villageSealedQi
+                                   - world.Village.PollTaxPaidTotal; // 纯人走（村民+游方），不含商运药与石、人口税
         var flows = new UpchainFlows(
             world.Village.EmigratedTotal,
             villagePeopleCarried,
@@ -211,7 +212,11 @@ public sealed class SimulationRunner
             world.City.XferInTotal,
             world.WandererJourneySteps,
             world.Village.WandererRebirthsTotal + world.Town.WandererRebirthsTotal
-            + world.City.WandererRebirthsTotal);
+            + world.City.WandererRebirthsTotal,
+            world.Village.PollTaxPaidTotal,
+            world.Town.PollTaxPaidTotal,
+            world.Town.PollTaxReceivedTotal,
+            world.City.PollTaxReceivedTotal);
         var upchainFlow = world.Village.EmigratedTotal >= 1 && world.Town.ImmigratedTotal >= 1
                           && world.Town.EmigratedTotal >= 1 && world.City.ImmigratedTotal >= 1
                           && world.Town.CaravanStrandsInTotal + world.Town.CaravanStonesInTotal >= 1
