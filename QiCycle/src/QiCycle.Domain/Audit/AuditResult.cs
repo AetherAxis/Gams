@@ -19,12 +19,13 @@ public sealed record AuditResult(
     int HerbCount,         // 在田株数
     int SaturatedHerbs,    // 熟株数（蕴灵已到上限）
     Qi MaxHerbStored,      // 单株蕴灵之最（不得超上限）
-    Qi MortalHoldings,     // ③ 修士持有（体内灵气合计）
+    Qi MortalHoldings,     // ③ 修士持有（随身灵气 + 已炼修为）
+    Qi MortalInvested,     // 其中的已炼修为（锁仓部分）
     int CultivatorCount,   // 在册修士数
     long Error,            // 恒等式误差——必须为 0
     bool WithinCaps,       // 株数≤名额、单株≤上限、修士≤人口上限
     long DrawnTotal,       // 累计转账（钱包出）
-    long DepositedTotal)   // 累计归还（钱包入）
+    long DepositedTotal)   // 累计归还（钱包入：枯亡 + 坐化 + 溃散）
 {
     public bool Passed => Error == 0 && WithinCaps;
 
@@ -35,5 +36,5 @@ public sealed record AuditResult(
 
     public override string ToString()
         => $"[{Tick,6}] 盘{Total} = 钱包{WalletBalance} + 灵田{HerbHoldings}（{HerbCount}株·熟{SaturatedHerbs}）"
-           + $" + 修士{MortalHoldings}（{CultivatorCount}人）  误差 {Error}";
+           + $" + 修士{MortalHoldings}（{CultivatorCount}人·修为{MortalInvested}）  误差 {Error}";
 }

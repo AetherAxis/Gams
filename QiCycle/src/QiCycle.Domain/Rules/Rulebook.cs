@@ -13,10 +13,10 @@ public sealed record FloraRules(
     long HerbLifespanMax);   // 寿限上限（息，含）
 
 /// <summary>
-/// 修士规则（阶梯二——DESIGN.md 2.2 账户体系/3.1 境界表·炼气采速/3.4 寿元对齐）。
-/// 阶段二无境界无突破：修士只采集与坐化，体内灵气即全部持有
-/// （DESIGN.md 的 invested 已炼修为在后续阶梯引入——修为这个「坑」是修士持有
-/// 不至于吞掉大半个盘的关键，阶段二的实测会证明这一点）。
+/// 修士规则（阶梯二·三——DESIGN.md 2.2 账户体系/3.1 境界表对齐）。
+/// 阶梯二：Appetite 采集（无界）+ 空天梯（无境界无突破）。
+/// 阶梯三：ByNeed 采集（按需割）+ 本地天梯（村＝炼气出筑基）——
+/// 修为（invested）成为修士持有的锁仓形式，突破失败溃散四成归还钱包。
 /// </summary>
 public sealed record MortalRules(
     int PopCap,                // 人口上限（村 8）
@@ -25,22 +25,34 @@ public sealed record MortalRules(
     double AwakenChance,       // 觉醒机缘（常态掷骰）
     long MortalLifespanMin,    // 寿元下限（息，60 岁 × 12 息/年）
     long MortalLifespanMax,    // 寿元上限（息，82 岁）
-    long HarvestBaseStrands,   // 采集基数（缕/息，炼气采速 × 灵根倍率）
+    long HarvestBaseStrands,   // 采集基数（缕/息——空天梯时用；有天梯用境界采速×功法）
     long ShallowLeaveStrands,  // 浅采下手线（留青：每株至少留存，植株存续）
     bool GreedyHarvest,        // 贪婪采集（见株割到死——对照病根，非默认）
     IReadOnlyList<SpiritRoot> Roots,          // 灵根谱
-    IReadOnlyList<string> AwakenerNames)      // 名册（叙事落款）
+    IReadOnlyList<string> AwakenerNames,      // 名册（叙事落款）
+    HarvestPolicy HarvestPolicy,              // 采集策略（阶梯二 Appetite / 阶梯三 ByNeed）
+    IReadOnlyList<RealmCfg> Realms,           // 本地天梯（空 = 无境界之局）
+    double BreakChanceMult,    // NPC 突破成数系数（× 境界表）
+    double BreakEvery,         // 突破尝试节律（息，期望）
+    double BreakJitter)        // 突破尝试抖动（±息）
 {
     /// <summary>无人之局（阶梯一：无修士，纯载体循环）。</summary>
     public static MortalRules Disabled =>
         new(0, 0, 60.0, 0.5, 720, 984, 10, 100, false,
-            Array.Empty<SpiritRoot>(), Array.Empty<string>());
+            Array.Empty<SpiritRoot>(), Array.Empty<string>(),
+            HarvestPolicy.Appetite, Array.Empty<RealmCfg>(), 0.9, 18.0, 6.0);
+
+    /// <summary>无境界之局（阶梯二：修士只采集与坐化，采集无界）。</summary>
+    public static MortalRules Realmless(bool greedy) =>
+        new(8, 3, 60.0, 0.5, 720, 984, 10, 100, greedy,
+            Codex.StandardRoots, Codex.VillageNames,
+            HarvestPolicy.Appetite, Array.Empty<RealmCfg>(), 0.9, 18.0, 6.0);
 }
 
 /// <summary>
 /// 规则册——一方天地的参数（不可变，按阶梯分页）。
 /// 数值与 DESIGN.md 五·数值总表对齐（灵植 12 株·12 缕/息·上限 3000；村盘 10 万缕；
-/// 村民 8 人·保底 3·炼气采速 10·寿元 60–82 岁·灵根谱 3.3）。
+/// 村民 8 人·保底 3·炼气采速 10·寿元 60–82 岁·灵根谱 3.3；境界表 3.1）。
 /// <b>灵药寿限</b>为阶梯一新增规则（DESIGN.md 原设定灵植不死）。
 /// 后续阶梯在此册上逐级加页，不改前面的页。
 /// </summary>
@@ -52,11 +64,9 @@ public sealed record Rulebook(
     double GrowthFloor,      // 浓度负反馈：长势下限
     double GrowthSpan)       // 长势跨度（满盘时 = floor + span）
 {
-    /// <summary>
-    /// 阶梯二标准局：青禾村（村盘 10 万缕），修士入局。
-    /// greedyHarvest = true 即 v9 病根对照（见株割到死）。
-    /// </summary>
-    public static Rulebook Stage2(string regionName = "青禾村", long totalStrands = 100_000,
+    /// <summary>阶梯三标准局：青禾村（村盘 10 万缕），天梯到筑基，按需采集。
+    /// greedyHarvest = true 即 v9 病根对照（见株割到死）。</summary>
+    public static Rulebook Stage3(string regionName = "青禾村", long totalStrands = 100_000,
         bool greedyHarvest = false)
         => new(
             regionName,
@@ -76,15 +86,28 @@ public sealed record Rulebook(
                 AwakenChance: 0.5,
                 MortalLifespanMin: 720,   // 60 岁 × 12 息/年
                 MortalLifespanMax: 984,   // 82 岁
-                HarvestBaseStrands: 10,   // 炼气采速，× 灵根倍率
+                HarvestBaseStrands: 10,
                 ShallowLeaveStrands: 100, // 下手线：留青
                 GreedyHarvest: greedyHarvest,
                 Roots: Codex.StandardRoots,
-                AwakenerNames: Codex.VillageNames),
+                AwakenerNames: Codex.VillageNames,
+                HarvestPolicy: Rules.HarvestPolicy.ByNeed,
+                Realms: Codex.VillageLadder, // 村容炼气出筑基（金丹要更大的天地）
+                BreakChanceMult: 0.9,
+                BreakEvery: 18.0,           // 12–24 息一掷（EconLab 口径）
+                BreakJitter: 6.0),
             GrowthFloor: 0.2,
             GrowthSpan: 1.3);
 
-    /// <summary>阶梯一标准局：无人之局（修士规则禁用——纯载体循环）。</summary>
+    /// <summary>阶梯二标准局：无境界之局（修士无界采集——阶梯三的对照面）。</summary>
+    public static Rulebook Stage2(string regionName = "青禾村", long totalStrands = 100_000,
+        bool greedyHarvest = false)
+        => Stage3(regionName, totalStrands, greedyHarvest) with
+        {
+            Mortals = MortalRules.Realmless(greedyHarvest)
+        };
+
+    /// <summary>阶梯一标准局：无人之局（修士规则彻底禁用——纯载体循环）。</summary>
     public static Rulebook Stage1(string regionName = "青禾村", long totalStrands = 100_000)
-        => Stage2(regionName, totalStrands) with { Mortals = MortalRules.Disabled };
+        => Stage3(regionName, totalStrands) with { Mortals = MortalRules.Disabled };
 }

@@ -25,8 +25,11 @@ public sealed class Ledger
     /// <summary>累计转账（钱包 → 万物/修士，Draw 双入口之出）。</summary>
     public long DrawnTotal { get; private set; }
 
-    /// <summary>累计归还（万物/修士 → 钱包，Deposit 双入口之入）。</summary>
+    /// <summary>累计归还（万物/修士 → 钱包，Deposit 双入口之入：枯亡＋坐化＋溃散）。</summary>
     public long DepositedTotal { get; private set; }
+
+    /// <summary>累计炼化（修士账户内：灵气 → 修为；不动钱包）。</summary>
+    public long RefinedTotal { get; private set; }
 
     public IReadOnlyList<JournalEntry> Entries => _entries;
 
@@ -37,11 +40,25 @@ public sealed class Ledger
         Push(new JournalEntry(tick, "转账", "钱包", who, amount));
     }
 
-    /// <summary>钱包入账（科目「归还」）。</summary>
+    /// <summary>钱包入账（科目「归还」——枯亡/坐化）。</summary>
     internal void RecordDeposit(long tick, string who, Qi amount)
     {
         DepositedTotal += amount.Strands;
         Push(new JournalEntry(tick, "归还", who, "钱包", amount));
+    }
+
+    /// <summary>钱包入账（科目「溃散」——突破失败四成归还）。</summary>
+    internal void RecordDissipate(long tick, string who, Qi amount)
+    {
+        DepositedTotal += amount.Strands;
+        Push(new JournalEntry(tick, "溃散", who, "钱包", amount));
+    }
+
+    /// <summary>修士账户内转移（科目「炼化」——突破成功：灵气 → 修为，不动钱包）。</summary>
+    internal void RecordRefine(long tick, string who, Qi amount)
+    {
+        RefinedTotal += amount.Strands;
+        Push(new JournalEntry(tick, "炼化", who + "灵气", who + "修为", amount));
     }
 
     /// <summary>内部转账（不动钱包，只记流水——万物/修士之间的易主）。</summary>
@@ -59,5 +76,6 @@ public sealed class Ledger
         _entries.Clear();
         DrawnTotal = 0;
         DepositedTotal = 0;
+        RefinedTotal = 0;
     }
 }

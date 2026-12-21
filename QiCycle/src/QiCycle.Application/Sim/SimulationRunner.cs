@@ -7,7 +7,7 @@ using QiCycle.Domain.Rules;
 namespace QiCycle.Application.Sim;
 
 /// <summary>
-/// 用例：跑一局模拟（灵气循环——载体局或修士局由规则册决定）。
+/// 用例：跑一局模拟（灵气循环——载体局/修士局/境界局由规则册决定）。
 ///
 /// 逐息演化、逐息核账（钱包恒等式从实体状态独立重算，整数账——误差必须为零）、
 /// 逐息采样，末段窗口做稳态判定。领域事件只留尾部若干（叙述用），
@@ -35,6 +35,17 @@ public sealed class SimulationRunner
             checks++;
             if (!audit.Passed && violations.Count < 5) violations.Add(audit);
 
+            int realm0 = 0, realm1 = 0, realm2 = 0;
+            foreach (var m in region.Cultivators)
+            {
+                switch (m.RealmIndex)
+                {
+                    case 0: realm0++; break;
+                    case 1: realm1++; break;
+                    default: realm2++; break;
+                }
+            }
+
             samples.Add(new TickSample(
                 audit.Tick,
                 audit.WalletBalance.Strands,
@@ -42,16 +53,22 @@ public sealed class SimulationRunner
                 audit.HerbCount,
                 audit.SaturatedHerbs,
                 audit.MortalHoldings.Strands,
+                audit.MortalInvested.Strands,
                 audit.CultivatorCount,
+                realm0, realm1, realm2,
                 audit.DrawnTotal,
                 audit.DepositedTotal,
                 region.HarvestedStrandsTotal,
+                region.RefinedStrandsTotal,
+                region.DissipatedStrandsTotal,
                 region.MortalReturnStrandsTotal,
                 region.SproutedTotal,
                 region.WitheredTotal,
                 region.StrippedTotal,
                 region.AwakenedTotal,
-                region.PassedAwayTotal));
+                region.PassedAwayTotal,
+                region.BreakthroughsTotal,
+                region.BreakthroughFailuresTotal));
 
             foreach (var e in region.DequeueEvents())
             {
@@ -62,8 +79,8 @@ public sealed class SimulationRunner
 
         var steady = SteadyStateAnalysis.Analyze(samples, rules, options);
 
-        // 活口：循环没停（有生发、有枯亡、田里还有药）；修士局另需人丁与坐化
-        // ——贫瘠局的全部要求，标准局的底线
+        // 活口：循环没停（有生发、有枯亡、田里还有药）；修士局另需人丁与坐化；
+        // 境界局另需突破真的发生过（天梯在爬）——贫瘠局的全部要求，标准局的底线
         var herbLiveness = region.SproutedTotal >= rules.Flora.HerbSlots / 2
                            && region.WitheredTotal >= 1
                            && region.Herbs.Count >= 1;
@@ -71,6 +88,8 @@ public sealed class SimulationRunner
                              || (region.AwakenedTotal >= 1
                                  && region.PassedAwayTotal >= 1
                                  && region.Cultivators.Count >= 1);
+        var realmLiveness = rules.Mortals.Realms.Count == 0
+                            || region.BreakthroughsTotal >= 1;
 
         var failures = new List<string>();
         if (violations.Count > 0)
@@ -79,6 +98,8 @@ public sealed class SimulationRunner
             failures.Add($"灵药循环停滞：生发 {region.SproutedTotal} · 枯亡 {region.WitheredTotal} · 在田 {region.Herbs.Count}");
         if (!mortalLiveness)
             failures.Add($"修士循环停滞：觉醒 {region.AwakenedTotal} · 坐化 {region.PassedAwayTotal} · 在册 {region.Cultivators.Count}");
+        if (!realmLiveness)
+            failures.Add($"天梯无人攀：突破 {region.BreakthroughsTotal}");
         if (options.RequireSteadyState)
         {
             if (steady == null) failures.Add("局太短，无法评稳态");
@@ -88,10 +109,13 @@ public sealed class SimulationRunner
         var totals = new CycleTotals(
             region.SproutedTotal, region.WitheredTotal, region.StrippedTotal,
             region.AwakenedTotal, region.PassedAwayTotal,
-            region.HarvestedStrandsTotal, region.WitherReturnStrandsTotal, region.MortalReturnStrandsTotal);
+            region.BreakthroughsTotal, region.BreakthroughFailuresTotal, region.CappedTotal,
+            region.HarvestedStrandsTotal, region.RefinedStrandsTotal, region.DissipatedStrandsTotal,
+            region.WitherReturnStrandsTotal, region.MortalReturnStrandsTotal);
 
         return new SimulationReport(
-            rules, seed, ticks, checks, violations, steady, herbLiveness && mortalLiveness,
+            rules, seed, ticks, checks, violations, steady,
+            herbLiveness && mortalLiveness && realmLiveness,
             totals,
             eventsTail.ToArray(),
             region.Ledger.Entries.TakeLast(TailKeep).ToArray(),

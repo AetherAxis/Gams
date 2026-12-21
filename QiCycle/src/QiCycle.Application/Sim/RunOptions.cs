@@ -17,4 +17,10 @@ public sealed record RunOptions
 
     public static RunOptions Standard => new();
     public static RunOptions Barren => new() { RequireSteadyState = false };
+
+    /// <summary>
+    /// 境界局口径（阶梯三）：封顶筑基寿至 100 岁（1200 息），钱包叠着世代波——
+    /// 20 万息窗口的两半均值漂移容差放宽至 4%（慢模式收敛验证另以长局+严格口径为准）。
+    /// </summary>
+    public static RunOptions Realm => new() { WalletDriftToleranceRatio = 0.04 };
 }

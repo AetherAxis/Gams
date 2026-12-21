@@ -9,6 +9,11 @@ public sealed record CycleTotals(
     long Stripped,          // 灵药薅死（贪婪采集，仅贪婪局非零）
     long Awakened,          // 修士觉醒
     long PassedAway,        // 修士坐化
+    long Breakthroughs,     // 突破成功
+    long BreakthroughFailures, // 突破失败
+    long Capped,            // 封顶（本地天梯之巅）
     long HarvestedStrands,       // 易主累计（灵药 → 修士）
+    long RefinedStrands,         // 炼化累计（灵气 → 修为）
+    long DissipatedStrands,      // 溃散累计（突破失败 → 钱包）
     long WitherReturnStrands,    // 枯亡归还累计（灵药 → 钱包）
     long MortalReturnStrands);   // 坐化归还累计（修士 → 钱包）

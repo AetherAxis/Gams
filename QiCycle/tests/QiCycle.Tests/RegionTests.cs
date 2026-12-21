@@ -9,16 +9,20 @@ using Xunit;
 namespace QiCycle.Tests;
 
 /// <summary>
-/// 剧本骰：可设定的确定性随机源——生发无抖动（节律恒 12 息）、寿限恒掷下限。
-/// 时序由此可被逐息断言——「账的次序就是规格」的测试化。
+/// 剧本骰：可设定的确定性随机源——生发无抖动（节律恒 12 息）、寿限恒掷下限、
+/// 突破节律恒 1 息（每息可尝试）。NextDouble 可用队列编排前若干掷
+/// （觉醒机缘 → 灵根 → 其后按 DoubleValue），时序由此逐息可断言。
 /// </summary>
 internal sealed class ScriptedRng : IRng
 {
-    /// <summary>所有 NextDouble / NextRange 的返回值（默认 0.5）。</summary>
+    /// <summary>默认的 NextDouble 返回值（队列耗尽后用它）。</summary>
     public double DoubleValue { get; set; } = 0.5;
 
-    public double NextDouble() => DoubleValue;
-    public double NextRange(double min, double max) => 1.0; // 生发无抖动
+    /// <summary>前若干次 NextDouble 的剧本（觉醒机缘、灵根……用完回落 DoubleValue）。</summary>
+    public Queue<double>? DoubleQueue { get; set; }
+
+    public double NextDouble() => DoubleQueue is { Count: > 0 } q ? q.Dequeue() : DoubleValue;
+    public double NextRange(double min, double max) => 1.0; // 无抖动（生发与突破节律恒 1）
     public long NextLong(long min, long max) => min;         // 寿限恒为下限
 }
 
