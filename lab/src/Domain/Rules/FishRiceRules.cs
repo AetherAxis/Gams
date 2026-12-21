@@ -22,17 +22,22 @@ public sealed record FishRiceRules(
     long FishBiteNumerator,       // 季末吃穗份额分子（三成 = 3/10）
     long FishBiteDenominator,     // 季末吃穗份额分母
     long FishSeedKeep,            // 留种鱼苗（缕——季末鱼群留此续田，可持续收成）
-    long OxIntakeMicroPerTick)    // 灵牛吐纳（百万分缕/息——经牛转灵粪入旱地改土）
+    long OxIntakeMicroPerTick,    // 灵牛吐纳（百万分缕/息——经牛转灵粪入旱地改土）
+    long FishPopCap,              // 潭中宝鱼繁殖上限（条）
+    long FishBreedMin,            // 季末鱼群蕴灵达此值方繁殖（带籽成群；新鱼苗不带灵）
+    long StoneSealedQi)           // 灵石封灵（缕/枚）——坑田出产入市平价
 {
     /// <summary>标准共生局（河对岸·泉眼坑田）：泉眼 20 缕/息，稻 16 / 鱼 4 分食。</summary>
     public static FishRiceRules Standard => new(
         20 * Qi.MicroPerStrand, 16 * Qi.MicroPerStrand,
         800, 1600, 1200, 100,
-        3, 10, 40, 2 * Qi.MicroPerStrand);
+        3, 10, 40, 2 * Qi.MicroPerStrand,
+        16, 200, 100);
 
     /// <summary>雨养对照局（同一块荒地不开鱼稻系统）：天雨渗透 10 缕/息全给稻，恒低品上限。</summary>
     public static FishRiceRules RainFed => new(
         10 * Qi.MicroPerStrand, 10 * Qi.MicroPerStrand,
         800, 1600, 1200, 100,
-        0, 10, 40, 0);
+        0, 10, 40, 0,
+        16, 200, 100);
 }

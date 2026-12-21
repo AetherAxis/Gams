@@ -31,7 +31,8 @@ public sealed record StoneRules(
     double MineJitter,           // 凝石节律抖动（×[1−j, 1+j]）
     int CirculatingSoftTarget,   // 市面灵石软目标（枚：矿+持石——坊市时代的主稳压器）
     int DigBatch,                // 一镐至多（枚）
-    double DigCooldown)          // 挥镐冷却（息）
+    double DigCooldown,          // 挥镐冷却（息）
+    bool NpcMinersOnly = false)  // v13：矿藏只由 NPC 矿工/商队采运入坊市——游方（玩家）不得挥镐
 {
     public static StoneRules Disabled => new(100, 0, 0, 20.0, 0.5, 600, 5, 30.0);
 }

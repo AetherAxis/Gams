@@ -676,10 +676,13 @@ public sealed class Region
         _events.Add(new BeastHunted(Tick, weakest.Id, _wanderer.LedgerName, qi));
     }
 
-    /// <summary>⑩ 游方挖矿：冷却一挥镐至多五枚（饥馑时才动手——按需求封顶，矿是储备）。</summary>
+    /// <summary>⑩ 游方挖矿：冷却一挥镐至多五枚（饥馑时才动手——按需求封顶，矿是储备）。
+    /// v13「NpcMinersOnly」局：灵石矿只由 NPC 矿工/商队采运入坊市（HaulStones），游方不得挥镐——
+    /// 玩家灵石只从卖灵物/知识来（DESIGN.md 2.11 第 5、7、9 条）。</summary>
     private void WandererDig()
     {
         if (_wanderer == null || _rules.Stones.MineCap <= 0 || _ladder.Count == 0) return;
+        if (_rules.Stones.NpcMinersOnly) return; // 玩家不挥镐：矿由 NPC 矿工与商队采运
         if (_wanderer.IsCapped || _wanderer.Qi.Strands >= _ladder.NeedOf(_wanderer.RealmIndex, _wanderer.Layer))
             return; // 不饿不挖
 

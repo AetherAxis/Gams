@@ -1,4 +1,5 @@
 using QiCycle.Domain.Common;
+using QiCycle.Domain.Commerce;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Farming;
 using QiCycle.Domain.Rules;
@@ -142,6 +143,62 @@ public class FishRiceFieldTests
         var events = field.DequeueEvents();
         Assert.Contains(events, e => e is OxArrived);
         // 旱地产物留白（设计待定项）：改土沉淀只进不出，账上仍平——灵粪是灵气的载体，不灭
+        Assert.Equal(0, field.Audit().IdentityError);
+    }
+
+    [Fact]
+    public void 带籽宝鱼_季末繁殖_条数翻倍至潭容上限_一缕不增()
+    {
+        var field = new FishRiceField(FishRiceRules.Standard, Qi.Of(50_000));
+        var expectedCounts = new[] { 2, 4, 8, 16, 16, 16, 16, 16, 16, 16 }; // 1 尾带籽宝鱼：每季翻倍至潭容 16 尾封顶
+        foreach (var expected in expectedCounts)
+        {
+            RunTicks(field, 100);
+            Assert.Equal(expected, field.FishCount);
+        }
+        // 繁殖只添零蕴灵的鱼口，不添灵气：收成与不繁殖时同锚（十季 19960 仍成立）
+        Assert.Equal(16, field.FishCount);
+        Assert.Equal(19_960, field.OwnerHarvested.Strands);
+        var events = field.DequeueEvents();
+        Assert.Equal(4, events.OfType<FishBred>().Count()); // 1→2→4→8→16 四次繁殖，到顶后不再报
+        Assert.Equal(0, field.Audit().IdentityError);
+    }
+
+    [Fact]
+    public void 坑田出产入市_灵稻与宝鱼皆可卖_平价兑石且账平()
+    {
+        var field = new FishRiceField(FishRiceRules.Standard, Qi.Of(50_000));
+        RunTicks(field, 100); // 一季：灵稻 1120 缕、宝鱼 840 缕分入两仓
+        Assert.Equal(1_120, field.RiceHarvested.Strands);
+        Assert.Equal(840, field.FishHarvested.Strands);
+
+        var market = new Market();
+        market.Open();
+        market.ReceiveStones(100); // 商队运石入库存
+
+        // 灵稻：1120 缕 → 11 枚（1100 缕），余 20 缕留仓
+        var riceStones = field.SellRiceToMarket(market);
+        Assert.Equal(11, riceStones);
+        Assert.Equal(20, field.RiceHarvested.Strands);
+        Assert.Equal(89, market.StoneStock);
+        Assert.Equal(1_100, market.Granary.Strands);
+        Assert.Equal(0, field.Audit().IdentityError);
+
+        // 宝鱼：840 缕 → 8 枚（800 缕），余 40 缕留仓
+        var fishStones = field.SellFishToMarket(market);
+        Assert.Equal(8, fishStones);
+        Assert.Equal(40, field.FishHarvested.Strands);
+        Assert.Equal(81, market.StoneStock);
+        Assert.Equal(1_900, market.Granary.Strands);
+        Assert.Equal(19, field.OwnerStones);
+        Assert.Equal(0, field.Audit().IdentityError);
+
+        // 坊市库存不足：整笔拒收——粮仓分文不动，账仍平
+        market.PayStones(81); // 清空库存
+        var beforeRice = field.RiceHarvested.Strands;
+        Assert.Equal(0, field.SellRiceToMarket(market));
+        Assert.Equal(0, field.SellFishToMarket(market));
+        Assert.Equal(beforeRice, field.RiceHarvested.Strands);
         Assert.Equal(0, field.Audit().IdentityError);
     }
 }

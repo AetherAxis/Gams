@@ -56,7 +56,7 @@ const EMIGRATE_RETRY := 60.0      # 上级人满时再候几年（老家窝着�
 const CARAVAN_EVERY := 60.0       # 镇/市坊市商队平均多少息下乡一趟（收原料上行）
 const CARAVAN_PLANT_QI := 300.0   # 单趟收购药材灵气上限（只割熟药，田里留青）
 const CARAVAN_STONES := 2         # 单趟收购灵石上限
-const CARAVAN_STONE_FLOOR := 30   # 下级坊市库存低于此数不收——不给乡下留空货架
+const CARAVAN_STONE_FLOOR := 10   # 下级坊市库存低于此数不收——不给乡下留空货架
 const TITHE_RATE := 0.10          # 保护钱——高阶修士的地盘上收的租：上级坐镇者向下级抽十税其一
 # 税是修士搞出来的东西，收税的是人（坐镇修士本人，税入其腰包），不是天地，也不是集市
 # 上级无人镇得住场子（无坐镇者）则无人来收，税断（权力真空）；蕴藏采尽涌停，税随涌停
@@ -77,7 +77,57 @@ const PADDY_FISH_CAP := 1200.0    # 鱼群蕴灵上限（饱和不食）
 const PADDY_SEASON := 100.0       # 一季之长（息；季满吃穗·秋收·留种）
 const PADDY_FISH_BITE := 0.3      # 季末吃穗份额（三成）
 const PADDY_FISH_SEED := 40.0     # 留种鱼苗（缕——季末鱼群留此续田，可持续收成）
+const PADDY_FISH_POP_CAP := 16    # 潭中宝鱼繁殖上限（条）
+const PADDY_FISH_BREED_MIN := 200.0  # 季末鱼群蕴灵达此数方繁殖（带籽成群——新鱼苗不带灵，一缕不增）
 const PADDY_COW_RATE := 2.0       # 灵牛吐纳（灵气/息——经牛转灵粪，改土山上旱地）
+# ---------- v13 灵气争夺（DESIGN.md 2.11 · 与实验室 QiCycle 同源镜像） ----------
+# 三品总表：品阶的账上实义＝吸灵上限（下/中/上 ×1/×2/×3），不是价格魔法
+const CARRIER_CAPS := [1000.0, 2000.0, 3000.0]   # 灵植 / 灵兽 / 妖兽 / 药圃每株
+const RICE_CAPS := [800.0, 1600.0, 2400.0]       # 灵稻（坑田沿用低/中品）
+const FISH_CAPS := [400.0, 800.0, 1200.0]        # 灵鱼
+const GRADE_HUNT_DEATH := [10.0, 25.0, 50.0]     # 狩猎/捕兽陨落风险（%）
+# 进山：一趟占脚力（冷却），去了才知道遇到什么——空手25/灵药35/灵兽25/山险15
+const WILD_HERB_SLOTS := 4
+const WILD_BEAST_SLOTS := 2
+const WILD_HERB_RATE := 12.0
+const WILD_BEAST_RATE := 10.0
+const WILD_RESPAWN_EVERY := 30.0
+const WILD_CD := 10.0
+const WILD_EMPTY_WEIGHT := 25
+const WILD_HERB_WEIGHT := 35
+const WILD_BEAST_WEIGHT := 25
+const WILD_MISHAP_WEIGHT := 15
+const WILD_MISHAP_LETHAL := 30.0                 # 山险三成陨落，否则负伤
+# 药圃：一片九株，整片收割（野采一株一颗，种植一片一片）
+const GARDEN_PLOTS := 9
+const GARDEN_RATE := 12.0
+# 兽栏：灵兽自环境吸灵、转灵肥（转移不是产出）；种田好手给农事加成
+const PEN_INTAKE := 6.0
+const PEN_FERT_RATE := 2.0
+const PEN_HELPER_CHANCE := 0.35
+const SOIL_GRADE_COST := [0.0, 300.0, 900.0]     # 改土沉淀累计达此数，药圃升中/上品（只改上限）
+# 野钓：一竿一次、冷却20息、15%上钩——零散外快，不是主粮
+const FISH_SLOTS := 3
+const FISH_RATE := 8.0
+const FISH_RESPAWN := 40.0
+const FISH_CD := 20.0
+const FISH_SUCCESS := 15.0
+# 丹符：加工守恒（成品≤原料、余料归原料），配方知识不入灵气账
+const RECIPE_NAMES := ["回气丹", "聚灵符"]
+const RECIPE_OUTPUT := [400.0, 900.0]
+const RECIPE_MIN_INPUT := [500.0, 1000.0]
+const RECIPE_PRICE := [8, 18]                    # 成品坊市价（灵石）——溢价来自买家/坊市已有灵石
+const RECIPE_KNOWLEDGE := ["回气丹方", "聚灵符谱"]
+# 野矿脉：品阶定矿容 ×1/×2/×3；斩守护兽方可占据；矿主不挥镐、雇底层散修开采；外来修士会来抢
+const VEIN_BASE_CAP := 20
+const VEIN_CONDENSE_EVERY := 20.0
+const VEIN_SEARCH_CD := 60.0
+const VEIN_RAID_EVERY := 90.0
+# 底层雇工：止步炼气三/六/九层，短寿，工钱微薄（灵气/息），被妖兽吃掉转入兽腹溢出归环境
+const WORKER_MAX := 4
+const WORKER_WAGE := [0.5, 0.75, 1.0]
+const WORKER_MAX_LAYER := [3, 6, 9]
+const WORKER_BREAK_CHANCE := 0.8
 # ---------- 村民性情（12 人各一套台词：join入村/harvest采药/advance精进/realmup破境/cap封顶/die坐化） ----------
 const PERSONAS: Array = [
 	{
@@ -233,6 +283,44 @@ var _plant_timer := 8.0
 var _beast_timer := 60.0
 # 河对岸坑田（玩家产业活账户；{} = 未开垦）：{active, fish, rice_qi, fish_qi, time, seasons, cow, dry_qi, store, harvest_total}
 var paddy := {}
+# —— v13 山野与产业（本区玩家产业；全部计入 holdings——守恒账自动涵盖）——
+var wild_herbs: Array = []    # 山野散生灵药（一株一颗）：{grade, qi}
+var wild_beasts: Array = []   # 山野灵兽：{grade, qi}
+var wild_fish: Array = []     # 水泽野鱼：{grade, qi}
+var wild_cd := 0.0            # 进山脚力冷却（息）
+var _wild_respawn := 0.0
+var fish_cd := 0.0            # 野钓冷却（息）
+var _fish_respawn := 0.0
+var garden: Array = []        # 药圃九株各株蕴灵（一片一畦，整片收割）
+var garden_grade := 0         # 药圃地力品阶（0下/1中/2上——灵肥改土提升吸灵上限）
+var pen: Array = []           # 兽栏灵兽：{grade, helper, qi}
+var pen_fert := 0.0           # 灵肥池（从灵兽蕴灵转出——转移不是产出）
+var pen_feed := 0.0           # 兽栏饲料（玩家灵气转入）
+var pen_applied := 0.0        # 已施入药圃的灵肥（改土沉淀，仍是持有）
+var crafted: Array = []       # 作坊成品：{recipe, qi}（回气丹/聚灵符）
+var mine_vein: Dictionary = {}  # 野矿脉：{} 无；{grade, cap, stones, has_guardian, guardian_grade, guardian_qi, claimed, condense_t, raid_t}
+var workers: Array = []       # 底层雇工：{name, grade, layer, qi, invested, age, lifespan, work_carry, wage_carry}
+var vein_search_cd := 0.0
+var settlement_cd := 0.0
+var settlement_safe := true   # 妖兽数人：本区修士是否过线（人口≥3或总实力压过最强妖兽）
+var _worker_name_cursor := 0
+# v13 统计（观测，不参与账目）
+var wild_expeditions := 0
+var wild_deaths := 0
+var wild_herbs_gathered := 0
+var wild_beasts_hunted := 0
+var fish_casts := 0
+var fish_caught := 0
+var workers_dead := 0
+var workers_eaten := 0
+var vein_extracted := 0
+var guardian_slain := 0
+var raids_defended := 0
+var raids_lost := 0
+var crafted_sold := 0
+var beast_attacks := 0
+var npcs_eaten := 0
+var beasts_slain_by_village := 0
 
 # 统计（不参与账目，仅观测）
 var deaths := 0
@@ -289,6 +377,74 @@ func fold_mine() -> void:
 		mine_stock = 0
 
 
+## 野外品阶：下品为主、中品渐少、上品偶见（70% / 25% / 5%）
+func _roll_grade() -> int:
+	var roll := rng.randi_range(1, 100)
+	return 0 if roll <= 70 else (1 if roll <= 95 else 2)
+
+
+## 野鱼品阶：下品为主、中品偶见、上品稀少（75% / 20% / 5%）
+func _roll_fish_grade() -> int:
+	var roll := rng.randi_range(1, 100)
+	return 0 if roll <= 75 else (1 if roll <= 95 else 2)
+
+
+func _carrier_cap(grade: int) -> float:
+	return float(CARRIER_CAPS[clampi(grade, 0, 2)])
+
+
+func _fish_cap(grade: int) -> float:
+	return float(FISH_CAPS[clampi(grade, 0, 2)])
+
+
+## v13 山野与产业初始化（全为零蕴灵载体：此后逐息自环境 draw 吸灵——开局不多吸一缕）
+func _init_industry() -> void:
+	wild_herbs.clear()
+	for i in WILD_HERB_SLOTS:
+		wild_herbs.append({"grade": _roll_grade(), "qi": 0.0})
+	wild_beasts.clear()
+	for i in WILD_BEAST_SLOTS:
+		wild_beasts.append({"grade": _roll_grade(), "qi": 0.0})
+	wild_fish.clear()
+	for i in FISH_SLOTS:
+		wild_fish.append({"grade": _roll_fish_grade(), "qi": 0.0})
+	wild_cd = 0.0
+	_wild_respawn = WILD_RESPAWN_EVERY
+	fish_cd = 0.0
+	_fish_respawn = FISH_RESPAWN
+	garden.clear()
+	for i in GARDEN_PLOTS:
+		garden.append(0.0)
+	garden_grade = 0
+	pen.clear()
+	pen_fert = 0.0
+	pen_feed = 0.0
+	pen_applied = 0.0
+	crafted.clear()
+	mine_vein = {}
+	workers.clear()
+	vein_search_cd = 0.0
+	settlement_cd = 0.0
+	settlement_safe = true
+	_worker_name_cursor = 0
+	wild_expeditions = 0
+	wild_deaths = 0
+	wild_herbs_gathered = 0
+	wild_beasts_hunted = 0
+	fish_casts = 0
+	fish_caught = 0
+	workers_dead = 0
+	workers_eaten = 0
+	vein_extracted = 0
+	guardian_slain = 0
+	raids_defended = 0
+	raids_lost = 0
+	crafted_sold = 0
+	beast_attacks = 0
+	npcs_eaten = 0
+	beasts_slain_by_village = 0
+
+
 func reset(p_env: float, p_e_max: float, p_vein: float, p_pop: int, p_reserve: float = DEFAULT_RESERVE) -> void:
 	# 演化开局：坊市是修士文明的中间产物，天地不发开业库存——
 	# 开张要等修士渐多，货要从零攒（商队运矿而来）。坊市无直接引天地灵气之权。
@@ -328,6 +484,7 @@ func reset(p_env: float, p_e_max: float, p_vein: float, p_pop: int, p_reserve: f
 	_plant_timer = 8.0
 	_beast_timer = 60.0
 	paddy = {}  # 河对岸荒地未开垦（玩家推进「河对岸」六回后方可激活）
+	_init_industry()
 	# 天地初开：矿中已有露头的天然灵石（环境→矿藏，走账；此后矿脉按 MINE_INTERVAL 再凝）
 	# （市无矿——郡治之地矿脉早绝，城里灵石全靠商路自下运来）
 	if has_mine:
@@ -335,11 +492,12 @@ func reset(p_env: float, p_e_max: float, p_vein: float, p_pop: int, p_reserve: f
 			if draw(STONE_QI, "灵石矿") >= STONE_QI:
 				mine_stock += 1
 				stones_minted += 1
-	# 开局灵田：自环境划转灵气入田（走账）
+	# 开局灵田：自环境划转灵气入田（走账）——品阶开局自下品为主
 	for i in 4:
 		plants.append({
 			"qi": draw(rng.randf_range(120.0, 240.0), "灵植"),
 			"age": float(rng.randi_range(1, 5)),
+			"grade": _roll_grade(),
 		})
 	journal.clear()
 	drawn_total = 0.0
@@ -429,7 +587,40 @@ func holdings() -> float:
 	for n in npcs:
 		s += float(n["qi"]) + float(n["invested"])
 	s += paddy_holdings()  # 河对岸坑田（玩家产业——守恒账自动涵盖）
+	s += industry_holdings()  # v13 山野/药圃/兽栏/野钓/丹符/矿脉/雇工（全部载体持有）
 	return s
+
+
+## v13 产业持有（缕）：山野载体 + 药圃九株 + 兽栏灵兽/灵肥/饲料/改土 + 作坊成品
+## + 矿脉守护兽与矿中未采灵石 + 雇工随身灵气与修为
+func industry_holdings() -> float:
+	var s := 0.0
+	for h in wild_herbs:
+		s += float(h["qi"])
+	for b in wild_beasts:
+		s += float(b["qi"])
+	for f in wild_fish:
+		s += float(f["qi"])
+	for g in garden:
+		s += float(g)
+	for b in pen:
+		s += float(b["qi"])
+	s += pen_fert + pen_feed + pen_applied
+	for c in crafted:
+		s += float(c["qi"])
+	if not mine_vein.is_empty():
+		s += float(mine_vein.get("guardian_qi", 0.0))
+		s += float(int(mine_vein.get("stones", 0))) * STONE_QI
+	for w in workers:
+		s += float(w["qi"]) + float(w["invested"])
+	return s
+
+
+## 矿脉中未采出的灵石枚数（灵石枚数守恒全图核账用）
+func vein_stones() -> int:
+	if mine_vein.is_empty():
+		return 0
+	return int(mine_vein.get("stones", 0))
 
 
 ## 守恒核验：传入玩家灵气、已炼修为与持有的灵石（灵石按封灵量计）
@@ -466,11 +657,11 @@ func _npc_harvest(n: Dictionary, log_cb: Callable) -> void:
 			if rng.randf() < 0.25:
 				_log_cb(log_cb, _persona_line(n, "harvest") + "（+%s）" % fmt(take))
 			return
-	# 熟株放电：冻结在 PLANT_CAP 的存量（灵田电池的收成）
+	# 熟株放电：冻结在品阶吸灵上限的存量（灵田电池的收成）
 	for idx in plants.size():
 		var p: Dictionary = plants[idx]
 		var avail := float(p["qi"])
-		if avail >= PLANT_CAP:
+		if avail >= _carrier_cap(int(p.get("grade", 0))):
 			var take := minf(avail, room)
 			p["qi"] = avail - take
 			if float(p["qi"]) < 1.0:
@@ -589,9 +780,11 @@ func total_plant_qi() -> float:
 ##   ① 灵稻吐纳（泉眼经水系入稻；鱼粪在田 → 中品上限）；
 ##   ② 宝鱼吐纳（泉眼分流直入鱼身——带籽宝鱼开局为零，全凭潭中自吸长大）；
 ##   ③ 灵牛吐纳（牛是过手管道：吸多少先改土多少——灵粪即旱地改土的沉淀）；
-##   ④ 季满结算：鱼吃三成穗（稻→鱼易主）→ 秋收（稻全割、鱼捞大留小，入坑田粮仓）→
+##   ④ 季满结算：鱼吃三成穗（稻→鱼易主）→ 宝鱼繁殖（带籽成群，条数翻倍至潭容上限；
+##       新鱼苗不带灵，一缕不增）→ 秋收（稻全割入灵稻仓、鱼捞大留小入宝鱼仓）→
 ##       留种鱼苗在潭续季，稻籽无蕴灵、来春从零再吸。
-## 收割所得入坑田粮仓（计入本区持有），玩家回村取粮（paddy_take_store）——灵气不出本区。
+## 收割所得入坑田粮仓（灵稻仓/宝鱼仓分开记账，计入本区持有）——可售予村中坊市
+## （paddy_sell）或由玩家取回炼化（paddy_take_store）；灵气不出本区。
 func paddy_step(delta: float) -> float:
 	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
 		return 0.0
@@ -616,7 +809,7 @@ func paddy_step(delta: float) -> float:
 			draw(give_cow, "泉眼·灵牛")
 			paddy["dry_qi"] = float(paddy.get("dry_qi", 0.0)) + give_cow
 			note_transfer("灵牛", "旱地改土", give_cow)
-	# ④ 季满结算：吃穗 → 秋收 → 留种 → 来春重播
+	# ④ 季满结算：吃穗 → 繁殖 → 秋收分仓 → 留种 → 来春重播
 	paddy["time"] = float(paddy.get("time", 0.0)) + delta
 	if float(paddy["time"]) >= PADDY_SEASON:
 		paddy["time"] = float(paddy["time"]) - PADDY_SEASON
@@ -628,37 +821,91 @@ func paddy_step(delta: float) -> float:
 				paddy["rice_qi"] = float(paddy["rice_qi"]) - bite
 				paddy["fish_qi"] = float(paddy["fish_qi"]) + bite
 				note_transfer("灵稻", "宝鱼", bite)
-		# 秋收：稻全割、鱼捞大留小——两笔易主入坑田粮仓（玩家回村自取）
-		var gained: float = float(paddy["rice_qi"])
+			# 宝鱼繁殖（带籽成群）：鱼群蕴灵足够则季末翻倍，至多潭容 16 尾——
+			# 新鱼苗是零蕴灵的载体（多几张嘴分食泉眼鱼份，不凭空添一缕灵气）
+			var fish_n: int = maxi(int(paddy.get("fish_n", 1)), 1)
+			if float(paddy["fish_qi"]) >= PADDY_FISH_BREED_MIN and fish_n < PADDY_FISH_POP_CAP:
+				paddy["fish_n"] = mini(fish_n * 2, PADDY_FISH_POP_CAP)
+			else:
+				paddy["fish_n"] = fish_n
+		# 秋收：稻全割入灵稻仓、鱼捞大留小入宝鱼仓（分仓记账——灵稻与宝鱼皆可售予坊市）
+		var rice_gained: float = float(paddy["rice_qi"])
 		paddy["rice_qi"] = 0.0
+		var fish_gained := 0.0
 		if has_fish and float(paddy["fish_qi"]) > PADDY_FISH_SEED:
-			gained += float(paddy["fish_qi"]) - PADDY_FISH_SEED
+			fish_gained = float(paddy["fish_qi"]) - PADDY_FISH_SEED
 			paddy["fish_qi"] = PADDY_FISH_SEED
+		if rice_gained > 0.0:
+			paddy["store_rice"] = float(paddy.get("store_rice", 0.0)) + rice_gained
+			note_transfer("坑田灵稻", "坑田灵稻仓", rice_gained)
+		if fish_gained > 0.0:
+			paddy["store_fish"] = float(paddy.get("store_fish", 0.0)) + fish_gained
+			note_transfer("坑田宝鱼", "坑田宝鱼仓", fish_gained)
+		var gained: float = rice_gained + fish_gained
 		if gained > 0.0:
-			paddy["store"] = float(paddy.get("store", 0.0)) + gained
 			paddy["harvest_total"] = float(paddy.get("harvest_total", 0.0)) + gained
-			note_transfer("坑田秋收", "坑田粮仓", gained)
 			return gained
 	return 0.0
 
 
-## 玩家回村取粮：坑田粮仓 → 玩家（村账内易主——灵气不出本区，人回来背）
+## 坑田粮仓（灵稻仓 + 宝鱼仓合计，缕）
+func paddy_granary_total() -> float:
+	if not (paddy is Dictionary):
+		return 0.0
+	return float(paddy.get("store_rice", 0.0)) + float(paddy.get("store_fish", 0.0))
+
+
+## 坑田出产报价：灵稻仓/宝鱼仓可兑多少灵石（整枚成交，余缕留仓——不动账户）
+func paddy_quote_sell(kind: String) -> int:
+	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
+		return 0
+	var key := "store_rice" if kind == "rice" else "store_fish"
+	return int(float(paddy.get(key, 0.0)) / STONE_QI)
+
+
+## 坑田出产售予坊市：灵稻/宝鱼按封灵量平价兑灵石（整枚成交，余缕留仓；
+## 坊市库存不足时按现有库存量成交，售罄则拒收）。与 market_sell_plants 同一套平价账：
+## 出产灵气入坊市粮仓、灵石自坊市库存付出——两边账户都在村账内，恒等式不动分毫。
+func paddy_sell(kind: String) -> int:
+	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
+		return 0
+	var key := "store_rice" if kind == "rice" else "store_fish"
+	var total_qi := float(paddy.get(key, 0.0))
+	if total_qi < STONE_QI:
+		return 0
+	var want_stones := int(total_qi / STONE_QI)
+	var stones := mini(want_stones, stones_market)
+	if stones < 1:
+		return 0
+	var sold_qi := float(stones) * STONE_QI
+	paddy[key] = total_qi - sold_qi
+	stones_market -= stones
+	granary_qi += sold_qi
+	var label := "坑田灵稻" if kind == "rice" else "坑田宝鱼"
+	note_transfer(label, "坊市", sold_qi)
+	note_transfer("坊市", "玩家", sold_qi)
+	return stones
+
+
+## 玩家取回粮仓：坑田粮仓（灵稻仓 + 宝鱼仓）→ 玩家（村账内易主——灵气不出本区，人回来背）
 func paddy_take_store() -> float:
 	if paddy is Dictionary:
-		var s: float = float(paddy.get("store", 0.0))
+		var s: float = paddy_granary_total()
 		if s > 0.0:
-			paddy["store"] = 0.0
+			paddy["store_rice"] = 0.0
+			paddy["store_fish"] = 0.0
 			note_transfer("坑田粮仓", "玩家", s)
 		return s
 	return 0.0
 
 
-## 坑田持有（灵稻 + 宝鱼 + 旱地改土沉淀 + 待取粮仓——恒等式自动涵盖）
+## 坑田持有（灵稻 + 宝鱼 + 旱地改土沉淀 + 灵稻仓 + 宝鱼仓——恒等式自动涵盖）
 func paddy_holdings() -> float:
 	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
 		return 0.0
 	return float(paddy.get("rice_qi", 0.0)) + float(paddy.get("fish_qi", 0.0)) \
-		+ float(paddy.get("dry_qi", 0.0)) + float(paddy.get("store", 0.0))
+		+ float(paddy.get("dry_qi", 0.0)) + float(paddy.get("store_rice", 0.0)) \
+		+ float(paddy.get("store_fish", 0.0))
 
 
 # ================== 坊市（实物货币 · 平价易货） ==================
@@ -735,7 +982,7 @@ func stones_to_market(n: int) -> void:
 		stones_market += n
 
 
-## 修士挖矿：从矿藏取走至多 n 枚（挖矿与采药同模型——世界养载体，修士来取）
+## （旧制）修士挖矿：从矿藏取走至多 n 枚——v13 起玩家界面不再调用（矿只由 NPC 矿工/商队采运入市）
 func dig_stones(n: int) -> int:
 	if n <= 0 or mine_stock <= 0:
 		return 0
@@ -745,10 +992,569 @@ func dig_stones(n: int) -> int:
 	return got
 
 
+# ================== v13 山野与产业（野采进山 · 药圃 · 兽栏 · 野钓 · 丹符 · 矿脉 · 雇工） ==================
+
+## 进山一息演化：散生灵药/灵兽/野鱼自本区环境 draw 吸灵（受品阶上限钳制），空位节律补生
+func wild_step(delta: float) -> void:
+	wild_cd = maxf(wild_cd - delta, 0.0)
+	for h in wild_herbs:
+		var cap := _carrier_cap(int(h.get("grade", 0)))
+		if float(h["qi"]) < cap:
+			var want := minf(WILD_HERB_RATE * delta, cap - float(h["qi"]))
+			h["qi"] = float(h["qi"]) + draw(want, "山野灵药")
+	for b in wild_beasts:
+		var cap := _carrier_cap(int(b.get("grade", 0)))
+		if float(b["qi"]) < cap:
+			var want := minf(WILD_BEAST_RATE * delta, cap - float(b["qi"]))
+			b["qi"] = float(b["qi"]) + draw(want, "山野灵兽")
+	_wild_respawn -= delta
+	if _wild_respawn <= 0.0:
+		_wild_respawn = WILD_RESPAWN_EVERY
+		if wild_herbs.size() < WILD_HERB_SLOTS:
+			wild_herbs.append({"grade": _roll_grade(), "qi": 0.0})
+		if wild_beasts.size() < WILD_BEAST_SLOTS:
+			wild_beasts.append({"grade": _roll_grade(), "qi": 0.0})
+
+
+func fish_step(delta: float) -> void:
+	fish_cd = maxf(fish_cd - delta, 0.0)
+	for f in wild_fish:
+		var cap := _fish_cap(int(f.get("grade", 0)))
+		if float(f["qi"]) < cap:
+			var want := minf(FISH_RATE * delta, cap - float(f["qi"]))
+			f["qi"] = float(f["qi"]) + draw(want, "野鱼")
+	_fish_respawn -= delta
+	if _fish_respawn <= 0.0:
+		_fish_respawn = FISH_RESPAWN
+		if wild_fish.size() < FISH_SLOTS:
+			wild_fish.append({"grade": _roll_fish_grade(), "qi": 0.0})
+
+
+func _pick_nonzero_idx(arr: Array) -> int:
+	if arr.is_empty():
+		return -1
+	var start := rng.randi_range(0, arr.size() - 1)
+	for k in arr.size():
+		var idx: int = (start + k) % arr.size()
+		if float(arr[idx]["qi"]) > 0.0:
+			return idx
+	return -1
+
+
+## 进山一趟（遭遇表）：空手25 / 灵药35 / 灵兽25 / 山险15。
+## 灵药当场整株易主（返回 qi 由玩家收取）；灵兽先不结算，交游戏侧让玩家选猎杀/捕获；
+## 山险三成陨落（由游戏侧走坐化同账 deposit）、否则负伤。进山不产一缕无源灵气。
+func wild_enter() -> Dictionary:
+	if wild_cd > 0.0:
+		return {"outcome": "cooldown", "cd": wild_cd}
+	wild_cd = WILD_CD
+	wild_expeditions += 1
+	var total := WILD_EMPTY_WEIGHT + WILD_HERB_WEIGHT + WILD_BEAST_WEIGHT + WILD_MISHAP_WEIGHT
+	var roll := rng.randi_range(1, total)
+	if roll <= WILD_EMPTY_WEIGHT:
+		return {"outcome": "empty"}
+	roll -= WILD_EMPTY_WEIGHT
+	if roll <= WILD_HERB_WEIGHT:
+		var idx := _pick_nonzero_idx(wild_herbs)
+		if idx < 0:
+			return {"outcome": "empty"}
+		var grade := int(wild_herbs[idx].get("grade", 0))
+		var got := float(wild_herbs[idx]["qi"])
+		wild_herbs.remove_at(idx)
+		wild_herbs_gathered += 1
+		note_transfer("山野灵药", "玩家", got)
+		return {"outcome": "herb", "grade": grade, "qi": got}
+	roll -= WILD_HERB_WEIGHT
+	if roll <= WILD_BEAST_WEIGHT:
+		var idx := _pick_nonzero_idx(wild_beasts)
+		if idx < 0:
+			return {"outcome": "empty"}
+		var grade := int(wild_beasts[idx].get("grade", 0))
+		var got := float(wild_beasts[idx]["qi"])
+		return {"outcome": "beast", "grade": grade, "qi": got, "index": idx}
+	# 山险：不产灵气，重则陨落、轻则负伤
+	var lethal := rng.randf() * 100.0 <= WILD_MISHAP_LETHAL
+	return {"outcome": "mishap", "lethal": lethal}
+
+
+## 结算进山遇到的灵兽：猎杀（hunt=true 得整头蕴灵）或捕获（入兽栏）——
+## 两者皆先掷陨落风险（按品阶 10/25/50%）；陨落时灵兽仍在山野，玩家随身修为由游戏侧全额 deposit 归还。
+## roll_override >= 0 时用于自检确定性（0 = 必陨落，100 = 必平安）。
+func wild_resolve_beast(index: int, capture: bool, roll_override := -1.0) -> Dictionary:
+	if index < 0 or index >= wild_beasts.size():
+		return {"outcome": "invalid"}
+	var b: Dictionary = wild_beasts[index]
+	var grade := int(b.get("grade", 0))
+	var qi := float(b["qi"])
+	var roll := roll_override if roll_override >= 0.0 else rng.randf() * 100.0
+	if roll <= float(GRADE_HUNT_DEATH[clampi(grade, 0, 2)]):
+		wild_deaths += 1
+		return {"outcome": "died", "died": true, "grade": grade, "capture": capture}
+	wild_beasts.remove_at(index)
+	if capture:
+		var helper := rng.randf() < PEN_HELPER_CHANCE
+		pen.append({"grade": grade, "helper": helper, "qi": qi})
+		note_transfer("山野灵兽", "兽栏", qi)
+		return {"outcome": "captured", "died": false, "grade": grade, "qi": qi, "helper": helper}
+	wild_beasts_hunted += 1
+	note_transfer("山野灵兽", "玩家", qi)
+	return {"outcome": "hunted", "died": false, "grade": grade, "qi": qi}
+
+
+## 药圃九株：每株自环境 draw 吸灵至品阶上限；种田好手（兽栏 helper）给农事提速加成（只改速度不增总量）
+func helper_bonus_percent() -> int:
+	var pct := 0
+	for b in pen:
+		if bool(b.get("helper", false)):
+			pct += 10 * (clampi(int(b.get("grade", 0)), 0, 2) + 1)
+	return pct
+
+
+func garden_step(delta: float) -> void:
+	if garden.is_empty():
+		return
+	var cap := _carrier_cap(garden_grade)
+	var rate := GARDEN_RATE * (1.0 + float(helper_bonus_percent()) / 100.0)
+	for i in garden.size():
+		if float(garden[i]) < cap:
+			var want := minf(rate * delta, cap - float(garden[i]))
+			garden[i] = float(garden[i]) + draw(want, "药圃灵植")
+
+
+## 整片收割：九株蕴灵一并易主到玩家（返回缕数，游戏侧加进玩家灵气）
+func garden_harvest() -> float:
+	var total := 0.0
+	for i in garden.size():
+		total += float(garden[i])
+		garden[i] = 0.0
+	if total > 0.0:
+		note_transfer("药圃灵植", "玩家", total)
+	return total
+
+
+## 改土升品阶：只改吸灵上限（下 1000 → 中 2000 → 上 3000），不添一缕灵气
+func garden_set_grade(g: int) -> bool:
+	var c := clampi(g, 0, 2)
+	if c <= garden_grade:
+		return false
+	garden_grade = c
+	return true
+
+
+## 兽栏演化一息：灵兽自环境 draw 吸灵至品阶上限，同时把等量蕴灵转成灵肥（transfer，不是产出）
+func pen_step(delta: float) -> void:
+	for b in pen:
+		var cap := _carrier_cap(int(b.get("grade", 0)))
+		if float(b["qi"]) < cap:
+			var want := minf(PEN_INTAKE * delta, cap - float(b["qi"]))
+			b["qi"] = float(b["qi"]) + draw(want, "栏中灵兽")
+		var fert := minf(PEN_FERT_RATE * delta, float(b["qi"]))
+		if fert > 0.0:
+			b["qi"] = float(b["qi"]) - fert
+			pen_fert += fert
+			note_transfer("栏中灵兽", "灵肥池", fert)
+
+
+## 喂食：饲料仓 → 灵兽（载体易主，受品阶上限钳制；喂不进的留在饲料仓）
+func pen_feed_all() -> float:
+	var fed := 0.0
+	for b in pen:
+		if pen_feed <= 0.0:
+			break
+		var cap := _carrier_cap(int(b.get("grade", 0)))
+		var room := cap - float(b["qi"])
+		if room <= 0.0:
+			continue
+		var give := minf(pen_feed, room)
+		pen_feed -= give
+		b["qi"] = float(b["qi"]) + give
+		fed += give
+		note_transfer("灵兽饲料", "灵兽", give)
+	return fed
+
+
+## 灵肥改土：肥池 → 土壤沉淀（载体持有，仍是转移）；累计沉淀每跨过一档药圃升一品
+func pen_apply_fertilizer() -> float:
+	var give := pen_fert
+	if give <= 0.0:
+		return 0.0
+	pen_fert = 0.0
+	pen_applied += give
+	note_transfer("灵肥池", "药圃改土", give)
+	var new_grade := 0
+	if pen_applied >= float(SOIL_GRADE_COST[2]):
+		new_grade = 2
+	elif pen_applied >= float(SOIL_GRADE_COST[1]):
+		new_grade = 1
+	if new_grade > garden_grade:
+		garden_grade = new_grade
+	return give
+
+
+## 野钓一竿：冷却一程、15% 上钩、整尾易主（返回 qi 由玩家收取）；空竿不产一丝灵气
+func wild_cast() -> Dictionary:
+	if fish_cd > 0.0:
+		return {"outcome": "cooldown", "cd": fish_cd}
+	fish_cd = FISH_CD
+	fish_casts += 1
+	if rng.randf() * 100.0 > FISH_SUCCESS:
+		return {"outcome": "empty"}
+	var pick := -1
+	var best := 1e18
+	for i in wild_fish.size():
+		var q := float(wild_fish[i]["qi"])
+		if q > 0.0 and q < best:
+			best = q
+			pick = i
+	if pick < 0:
+		return {"outcome": "empty"}
+	var grade := int(wild_fish[pick].get("grade", 0))
+	var got := float(wild_fish[pick]["qi"])
+	wild_fish.remove_at(pick)
+	fish_caught += 1
+	note_transfer("野鱼", "玩家", got)
+	return {"outcome": "caught", "grade": grade, "qi": got}
+
+
+## 炼丹/画符加工（守恒）：须已得配方知识、原料 ≥ 最低投入；
+## 成品 = min(成品上限, 原料)，余料 = 原料 − 成品，两者之和恰为原料——不 draw/deposit 一缕。
+## 游戏侧从玩家灵气扣 input、把 residue 退回玩家；product 暂存 crafted（载体持有）。
+func craft(recipe_idx: int, input_qi: float) -> Dictionary:
+	if recipe_idx < 0 or recipe_idx >= RECIPE_NAMES.size():
+		return {"ok": false, "reason": "recipe"}
+	if input_qi < float(RECIPE_MIN_INPUT[recipe_idx]):
+		return {"ok": false, "reason": "input"}
+	var product := minf(float(RECIPE_OUTPUT[recipe_idx]), input_qi)
+	var residue := input_qi - product
+	crafted.append({"recipe": recipe_idx, "qi": product})
+	note_transfer("原料", str(RECIPE_NAMES[recipe_idx]), product)
+	if residue > 0.0:
+		note_transfer("原料", "边角余料", residue)
+	return {"ok": true, "product": product, "residue": residue, "recipe": recipe_idx}
+
+
+## 售成品予坊市：坊市库存支付灵石（不足拒收——不凭空生石）；成品蕴灵全额入坊市粮仓。
+## 返回 {ok, price, recipe}；price 枚灵石由游戏侧加进玩家 stone_count。
+func sell_crafted() -> Dictionary:
+	if crafted.is_empty():
+		return {"ok": false, "reason": "empty"}
+	var good: Dictionary = crafted[0]
+	var r := int(good.get("recipe", 0))
+	var price := int(RECIPE_PRICE[r])
+	if stones_market < price:
+		return {"ok": false, "reason": "stones"}
+	var product_qi := float(good["qi"])
+	stones_market -= price
+	granary_qi += product_qi
+	crafted.remove_at(0)
+	crafted_sold += 1
+	note_transfer("坊市灵石库存", "玩家（售货）", float(price) * STONE_QI)
+	note_transfer(str(RECIPE_NAMES[r]), "坊市粮仓", product_qi)
+	return {"ok": true, "price": price, "recipe": r}
+
+
+## 发现野矿脉：引出一头守护灵兽（蕴灵自环境 draw）；矿容 = 20 × 品阶倍数（20/40/60）
+## force=true 跳过发现概率（自检用）；返回 {ok, grade, guardian_grade, guardian_qi}
+func vein_discover(force := false) -> Dictionary:
+	if not has_mine:
+		return {"ok": false, "reason": "no_mine"}  # 市无矿：郡治无野矿脉可寻
+	if not mine_vein.is_empty() or vein_search_cd > 0.0:
+		return {"ok": false, "reason": "busy"}
+	vein_search_cd = VEIN_SEARCH_CD
+	if not force and rng.randf() > 0.6:
+		return {"ok": false, "reason": "none"}
+	var grade := _roll_grade()
+	var ggrade := mini(2, grade + (1 if rng.randf() < 0.35 else 0))
+	var want := _carrier_cap(ggrade)
+	var got := draw(want, "守护兽")
+	mine_vein = {
+		"grade": grade,
+		"cap": VEIN_BASE_CAP * (grade + 1),
+		"stones": 0,
+		"has_guardian": true,
+		"guardian_grade": ggrade,
+		"guardian_qi": got,
+		"claimed": false,
+		"condense_t": 0.0,
+		"raid_t": VEIN_RAID_EVERY,
+	}
+	return {"ok": true, "grade": grade, "guardian_grade": ggrade, "guardian_qi": got}
+
+
+## 斩守护兽：实力（灵气＋修为）须压过守护兽；胜则兽亡尸解归还环境并占据矿脉（守护兽不入胜者之体）
+func vein_attack(p_power: float) -> Dictionary:
+	if mine_vein.is_empty() or not bool(mine_vein.get("has_guardian", false)):
+		return {"ok": false, "reason": "none"}
+	var gq := float(mine_vein.get("guardian_qi", 0.0))
+	if p_power <= gq:
+		return {"ok": false, "reason": "weak", "guardian_qi": gq}
+	if gq > 0.0:
+		deposit(gq, "守护兽")
+	mine_vein["guardian_qi"] = 0.0
+	mine_vein["has_guardian"] = false
+	mine_vein["claimed"] = true
+	mine_vein["condense_t"] = 0.0
+	mine_vein["raid_t"] = VEIN_RAID_EVERY
+	guardian_slain += 1
+	return {"ok": true, "grade": int(mine_vein.get("grade", 0))}
+
+
+## 矿脉演化一息：占据后每 20 息自环境封一枚石入矿脉（受矿容/环境钳制，计入凝石数）；
+## 矿主在场（player_power ≥ 0）时到点会有外来修士来抢——守得住继续，守不住失矿、余石归公矿。
+func mine_vein_step(delta: float, player_power := -1.0) -> void:
+	vein_search_cd = maxf(vein_search_cd - delta, 0.0)
+	if mine_vein.is_empty():
+		return
+	if not bool(mine_vein.get("claimed", false)):
+		return
+	var cap := int(mine_vein.get("cap", 0))
+	if int(mine_vein.get("stones", 0)) < cap:
+		mine_vein["condense_t"] = float(mine_vein.get("condense_t", 0.0)) + delta
+		var guard := 0
+		while float(mine_vein["condense_t"]) >= VEIN_CONDENSE_EVERY and int(mine_vein["stones"]) < cap and guard < 8:
+			guard += 1
+			if env < STONE_QI:
+				mine_vein["condense_t"] = 0.0
+				break
+			mine_vein["condense_t"] = float(mine_vein["condense_t"]) - VEIN_CONDENSE_EVERY
+			var got := draw(STONE_QI, "矿脉")
+			if got >= STONE_QI:
+				mine_vein["stones"] = int(mine_vein["stones"]) + 1
+				stones_minted += 1
+			else:
+				if got > 0.0:
+					deposit(got, "矿脉")
+				break
+	if player_power >= 0.0:
+		mine_vein["raid_t"] = float(mine_vein.get("raid_t", VEIN_RAID_EVERY)) - delta
+		if float(mine_vein["raid_t"]) <= 0.0:
+			vein_raid(player_power)
+
+
+## 守业：外来修士/势力来抢矿——矿主实力压过则守住，否则失矿：
+## 未采余石转入公矿（仍在本区账上，一枚不减），矿脉清空；矿主随身之物仍归本人（账不吞任何灵气）。
+func vein_raid(p_power: float, rival := -1.0) -> Dictionary:
+	if mine_vein.is_empty() or not bool(mine_vein.get("claimed", false)):
+		return {"raid": false}
+	var grade := int(mine_vein.get("grade", 0))
+	var rival_power := rival if rival >= 0.0 else rng.randf_range(320.0, 900.0) * float(grade + 1)
+	mine_vein["raid_t"] = VEIN_RAID_EVERY
+	if p_power >= rival_power:
+		raids_defended += 1
+		return {"raid": true, "defended": true, "rival": rival_power}
+	var kept := int(mine_vein.get("stones", 0))
+	if kept > 0:
+		mine_stock += kept
+		note_transfer("矿脉", "公矿", float(kept) * STONE_QI)
+	mine_vein = {}
+	raids_lost += 1
+	return {"raid": true, "defended": false, "rival": rival_power, "lost_stones": kept}
+
+
+## 雇一名底层散修（入栏即列；只出劳力，不做高附加值工作）；lifespan<=0 时随机 240–480 息（20–40 岁）
+func worker_hire(grade: int, lifespan := -1.0) -> Dictionary:
+	if workers.size() >= WORKER_MAX:
+		return {}
+	var g := clampi(grade, 0, 2)
+	_worker_name_cursor += 1
+	var life := lifespan if lifespan > 0.0 else rng.randf_range(240.0, 480.0)
+	var w := {
+		"name": "散修·工%d" % _worker_name_cursor,
+		"grade": g,
+		"layer": 0,
+		"qi": 0.0,
+		"invested": 0.0,
+		"age": 0.0,
+		"lifespan": life,
+		"work_carry": 0.0,
+		"wage_carry": 0.0,
+	}
+	workers.append(w)
+	return w
+
+
+## 底层雇工突破（自检/自然尝试共用）：止步炼气三/六/九层（下/中/上品），永不筑基；
+## 成功炼入修为；失败四成溃散 deposit 归还环境。roll_override < 0 时随机。
+func worker_try_breakthrough(idx: int, roll_override := -1.0) -> bool:
+	if idx < 0 or idx >= workers.size():
+		return false
+	var w: Dictionary = workers[idx]
+	var g := clampi(int(w.get("grade", 0)), 0, 2)
+	if int(w["layer"]) >= int(WORKER_MAX_LAYER[g]):
+		return false
+	var need := 50.0 * float(int(w["layer"]) + 1)
+	if float(w["qi"]) < need:
+		return false
+	var roll := roll_override if roll_override >= 0.0 else rng.randf()
+	if roll < WORKER_BREAK_CHANCE:
+		w["qi"] = float(w["qi"]) - need
+		w["invested"] = float(w["invested"]) + need
+		w["layer"] = int(w["layer"]) + 1
+		return true
+	var lost := minf(need * 0.4, float(w["qi"]))
+	w["qi"] = float(w["qi"]) - lost
+	if lost > 0.0:
+		deposit(lost, str(w["name"]))
+	return false
+
+
+## 雇工被妖兽吃掉：随身灵气＋修为转入妖兽（受品阶上限），装不下的溢出 deposit 归还环境
+func worker_eaten_by_beast(w_idx: int, b_idx: int) -> Dictionary:
+	if w_idx < 0 or w_idx >= workers.size() or b_idx < 0 or b_idx >= beasts.size():
+		return {}
+	var w: Dictionary = workers[w_idx]
+	var beast: Dictionary = beasts[b_idx]
+	var total := float(w["qi"]) + float(w["invested"])
+	var cap := _carrier_cap(int(beast.get("grade", 0)))
+	var room := maxf(cap - float(beast["qi"]), 0.0)
+	var absorbed := minf(total, room)
+	if absorbed > 0.0:
+		beast["qi"] = float(beast["qi"]) + absorbed
+		note_transfer(str(w["name"]), "妖兽", absorbed)
+	var overflow := total - absorbed
+	if overflow > 0.0:
+		deposit(overflow, str(w["name"]) + "（兽腹溢出）")
+	workers.remove_at(w_idx)
+	workers_eaten += 1
+	return {"eaten": absorbed, "overflow": overflow, "name": str(w["name"])}
+
+
+## 雇工干活一息（矿主所在区域由游戏侧每帧调用）：
+##   • 工钱：玩家灵气 → 雇工（0.5/0.75/1 缕每息，随品阶；欠薪则不发）；
+##   • 采矿：矿脉灵石载体 → 玩家库房（每息一石，矿主不亲自挥镐）；
+##   • 长岁/坐化（全额 deposit 归环境）、自动突破（失败四成 deposit）、偶被妖兽吃掉。
+## 返回 {wages, stones, log}：wages 由游戏侧从玩家灵气扣除；stones 由游戏侧加进灵石数。
+func workers_step(delta: float, p_qi: float) -> Dictionary:
+	var wages_paid := 0.0
+	var stones_out := 0
+	var logs: Array = []
+	if delta <= 0.0:
+		return {"wages": 0.0, "stones": 0, "log": ""}
+	var claimed: bool = not mine_vein.is_empty() and bool(mine_vein.get("claimed", false))
+	for i in range(workers.size() - 1, -1, -1):
+		var w: Dictionary = workers[i]
+		var g := clampi(int(w.get("grade", 0)), 0, 2)
+		# 工钱
+		if claimed:
+			var due := float(WORKER_WAGE[g]) * delta
+			var budget := maxf(p_qi - wages_paid, 0.0)
+			var pay := minf(due, budget)
+			if pay > 0.0:
+				wages_paid += pay
+				w["qi"] = float(w["qi"]) + pay
+				note_transfer("玩家", str(w["name"]), pay)
+		# 采矿：矿脉灵石 → 玩家库房
+		if claimed:
+			w["work_carry"] = float(w.get("work_carry", 0.0)) + delta
+			var guard := 0
+			while float(w["work_carry"]) >= 1.0 and claimed and int(mine_vein.get("stones", 0)) > 0 and guard < 16:
+				guard += 1
+				w["work_carry"] = float(w["work_carry"]) - 1.0
+				mine_vein["stones"] = int(mine_vein["stones"]) - 1
+				stones_out += 1
+				vein_extracted += 1
+				note_transfer("矿脉", str(w["name"]) + "→玩家库房", STONE_QI)
+			if float(w["work_carry"]) > 4.0:
+				w["work_carry"] = 4.0
+		# 自动突破：攒够本层需求即试（成功炼入修为；失败四成 deposit 归环境）
+		var need := 50.0 * float(int(w["layer"]) + 1)
+		if int(w["layer"]) < int(WORKER_MAX_LAYER[g]) and float(w["qi"]) >= need:
+			var ok_bt := worker_try_breakthrough(i)
+			if ok_bt and rng.randf() < 0.3:
+				logs.append("【雇工】%s 炼气精进，至第 %d 层。" % [str(w["name"]), int(w["layer"])])
+		# 长岁与坐化
+		w["age"] = float(w.get("age", 0.0)) + delta
+		if float(w["age"]) >= float(w.get("lifespan", 1.0)):
+			var ret := float(w["qi"]) + float(w["invested"])
+			if ret > 0.0:
+				deposit(ret, str(w["name"]))
+			logs.append("【雇工】%s 寿尽坐化，随身 %s 灵气归还天地。" % [str(w["name"]), fmt(ret)])
+			workers.remove_at(i)
+			workers_dead += 1
+	# 野外劳作的雇工偶遭妖兽袭杀（人少时被吃；兽腹装不下溢出归环境）
+	if not workers.is_empty() and not beasts.is_empty() and rng.randf() < delta / 300.0:
+		var b_idx := 0
+		var strongest := -1.0
+		for bi in beasts.size():
+			if float(beasts[bi]["qi"]) > strongest:
+				strongest = float(beasts[bi]["qi"])
+				b_idx = bi
+		var w_idx := rng.randi_range(0, workers.size() - 1)
+		var eaten := worker_eaten_by_beast(w_idx, b_idx)
+		if not eaten.is_empty():
+			logs.append("【凶险】妖兽扑杀了 %s（入兽腹 %s，溢出归环境 %s）。" % [
+				str(eaten["name"]), fmt(float(eaten["eaten"])), fmt(float(eaten["overflow"])),
+			])
+	return {"wages": wages_paid, "stones": stones_out, "log": " ".join(logs)}
+
+
+## 妖兽「数人」：本区修士人数（村民＋在场玩家）达 3 或总实力压过最强妖兽 → 安全退避；
+## 否则最强妖兽袭最弱村民——兽胜吃人（灵气修为转入兽腹，装不下溢出归环境），人胜兽亡（尸解归环境）。
+## 账：安全本身不产不耗一缕灵气，只改变妖兽行为与死亡归属。
+func _settlement_check(player_power: float, log_cb: Callable) -> void:
+	if beasts.is_empty():
+		settlement_safe = true
+		return
+	var alpha_idx := 0
+	var strongest := -1.0
+	for i in beasts.size():
+		var q := float(beasts[i]["qi"])
+		if q > strongest:
+			strongest = q
+			alpha_idx = i
+	var member_count := npcs.size() + (1 if player_power >= 0.0 else 0)
+	var group_power := maxf(player_power, 0.0)
+	for n in npcs:
+		group_power += float(n["qi"]) + float(n["invested"])
+	settlement_safe = member_count >= 3 or group_power >= strongest
+	if settlement_safe or npcs.is_empty():
+		return
+	var weak_idx := 0
+	var weak_power := 1e18
+	for i in npcs.size():
+		var p := float(npcs[i]["qi"]) + float(npcs[i]["invested"])
+		if p < weak_power:
+			weak_power = p
+			weak_idx = i
+	var beast: Dictionary = beasts[alpha_idx]
+	beast_attacks += 1
+	if float(beast["qi"]) > weak_power:
+		var victim: Dictionary = npcs[weak_idx]
+		var total := float(victim["qi"]) + float(victim["invested"])
+		var cap := _carrier_cap(int(beast.get("grade", 0)))
+		var room := maxf(cap - float(beast["qi"]), 0.0)
+		var absorbed := minf(total, room)
+		beast["qi"] = float(beast["qi"]) + absorbed
+		if absorbed > 0.0:
+			note_transfer(str(victim["name"]), "妖兽", absorbed)
+		if total - absorbed > 0.0:
+			deposit(total - absorbed, str(victim["name"]) + "（兽腹溢出）")
+		npcs.remove_at(weak_idx)
+		npcs_eaten += 1
+		deaths += 1
+		_log_cb(log_cb, "【凶险】%s 落单，被妖兽扑杀吞食（%s 灵气入兽腹，溢出归环境）——聚落人少，妖兽便敢来犯。" % [
+			str(victim["name"]), fmt(absorbed),
+		])
+	else:
+		var returned := float(beast["qi"])
+		if returned > 0.0:
+			deposit(returned, "妖兽")
+		beasts.remove_at(alpha_idx)
+		beasts_slain_by_village += 1
+		_log_cb(log_cb, "【妖兽】村民合力斩杀一头入村妖兽——妖兽尸解，%s 灵气归还天地。" % fmt(returned))
+	settlement_cd = 90.0
+
+
 # ================== 世界演化 ==================
 
-func step(delta: float, log_cb: Callable = Callable(), player_stones := 0) -> void:
+func step(delta: float, log_cb: Callable = Callable(), player_stones := 0, player_power := -1.0) -> void:
+	settlement_cd = maxf(settlement_cd - delta, 0.0)
 	vein_step(delta)
+	mine_vein_step(delta, player_power)
+	wild_step(delta)
+	garden_step(delta)
+	pen_step(delta)
+	fish_step(delta)
 	if not depleted and reserve <= 0.0:
 		depleted = true
 		_log_cb(log_cb, "【天地异象】灵脉枯竭！此界自今再无一分新生灵气，此后唯零和相争——末法之始。")
@@ -762,7 +1568,7 @@ func step(delta: float, log_cb: Callable = Callable(), player_stones := 0) -> vo
 			if got >= STONE_QI:
 				mine_stock += 1
 				stones_minted += 1
-	# 坊市商队来矿上运货（跟挖矿的修士抢矿；坊市未开张则无市可运，矿里存着）
+	# NPC 矿工/坊市商队来矿上采运灵石入市（v13：修士不亲自挥镐；坊市未开张则无市可运，矿里存着）
 	_haul_timer -= delta
 	if _haul_timer <= 0.0:
 		_haul_timer = MARKET_HAUL_EVERY * rng.randf_range(0.7, 1.3)
@@ -770,26 +1576,28 @@ func step(delta: float, log_cb: Callable = Callable(), player_stones := 0) -> vo
 			mine_stock -= 1
 			stones_market += 1
 			note_transfer("灵石矿", "坊市", STONE_QI)
-	# 灵滋生发与生长（灵气先入草木，方有采集之道）
+	# 灵滋生发与生长（灵气先入草木，方有采集之道）——三品：各自按品阶上限长
 	_plant_timer -= delta
 	if _plant_timer <= 0.0:
 		_plant_timer = PLANT_SPAWN_EVERY * rng.randf_range(0.6, 1.4)
 		if plants.size() < plant_max:
-			plants.append({"qi": 0.0, "age": 0.0})
+			plants.append({"qi": 0.0, "age": 0.0, "grade": _roll_grade()})
 	var wild_mult := intake_mult()
 	for p in plants:
-		if float(p["qi"]) < PLANT_CAP:
+		var pcap := _carrier_cap(int(p.get("grade", 0)))
+		if float(p["qi"]) < pcap:
 			p["qi"] = float(p["qi"]) + draw(PLANT_RATE * wild_mult * delta, "灵植")
 			p["age"] = float(p["age"]) + delta / YEAR_SECONDS
-	# 妖兽出没（妖兽栖于乡野——市镇无林，唯村有妖兽林）
+	# 妖兽出没（妖兽栖于乡野——市镇无林，唯村有妖兽林）——三品：各自按品阶上限长
 	_beast_timer -= delta
 	if _beast_timer <= 0.0:
 		_beast_timer = BEAST_SPAWN_EVERY * rng.randf_range(0.5, 1.5)
 		if beasts.size() < beast_max:
-			beasts.append({"qi": 0.0, "age": 0.0})
+			beasts.append({"qi": 0.0, "age": 0.0, "grade": _roll_grade()})
 			_log_cb(log_cb, "一头妖兽闯入此地，吞吐灵气而壮大。")
 	for b in beasts:
-		if float(b["qi"]) < BEAST_CAP:
+		var bcap := _carrier_cap(int(b.get("grade", 0)))
+		if float(b["qi"]) < bcap:
 			b["qi"] = float(b["qi"]) + draw(BEAST_RATE * wild_mult * delta, "妖兽")
 			b["age"] = float(b["age"]) + delta / YEAR_SECONDS
 	var i := 0
@@ -823,10 +1631,24 @@ func step(delta: float, log_cb: Callable = Callable(), player_stones := 0) -> vo
 	if _spawn_timer <= 0.0:
 		_spawn_timer = SPAWN_INTERVAL
 		if npcs.size() < pop_max and (npcs.size() < POP_FLOOR or rng.randf() < SPAWN_CHANCE):
-			var fresh := _make_npc()
-			npcs.append(fresh)
-			spawns += 1
-			_log_cb(log_cb, _persona_line(fresh, "join"))
+			# 幸存者聚拢成村：低于安全阈值（POP_FLOOR）时一次聚足三人——人聚过线，妖兽退避
+			var batch := 1
+			if npcs.size() < POP_FLOOR:
+				batch = POP_FLOOR - npcs.size()
+			for k in batch:
+				if npcs.size() >= pop_max:
+					break
+				var fresh := _make_npc()
+				npcs.append(fresh)
+				spawns += 1
+				_log_cb(log_cb, _persona_line(fresh, "join"))
+	# 人散兽回后，幸存者很快重新聚拢：村落成形过、人口又跌破安全线时，觉醒聚拢提前到来
+	if spawns > 0 and npcs.size() < POP_FLOOR and _spawn_timer > 2.0:
+		_spawn_timer = 2.0
+	# 妖兽「数人」（v13）：落单/人少被袭，人聚过线或实力压过妖兽则退避（村落自然成形）
+	# 妖兽饱食后有 90 息消化期（settlement_cd）：不在数息内把落单幸存者连吃至绝户，给人聚拢成村的窗口
+	if settlement_cd <= 0.0:
+		_settlement_check(player_power, log_cb)
 	# 坊市开张（演化节点）：修士渐多、互通有无——集市是修士攒出来的，不是天地设的
 	if not market_open and npcs.size() >= MARKET_OPEN_NPC:
 		market_open = true
@@ -1072,6 +1894,19 @@ func to_dict() -> Dictionary:
 		"tithed": tithed, "tithed_in": tithed_in,
 		"caravan": _caravan_timer,
 		"paddy": paddy.duplicate(),
+		# v13 山野与产业（旧档无此字段 → from_dict 以零蕴灵空载体重建，不凭空添一缕）
+		"settlement_cd": settlement_cd,
+		"wild_herbs": wild_herbs.duplicate(true), "wild_beasts": wild_beasts.duplicate(true),
+		"wild_fish": wild_fish.duplicate(true), "wild_cd": wild_cd, "wild_respawn": _wild_respawn,
+		"fish_cd": fish_cd, "fish_respawn": _fish_respawn,
+		"garden": garden.duplicate(), "garden_grade": garden_grade,
+		"pen": pen.duplicate(true), "pen_fert": pen_fert, "pen_feed": pen_feed, "pen_applied": pen_applied,
+		"crafted": crafted.duplicate(true), "mine_vein": mine_vein.duplicate(true),
+		"workers": workers.duplicate(true), "vein_search_cd": vein_search_cd,
+		"worker_cursor": _worker_name_cursor,
+		"v13_stats": [wild_expeditions, wild_deaths, wild_herbs_gathered, wild_beasts_hunted,
+			fish_casts, fish_caught, workers_dead, workers_eaten, vein_extracted, guardian_slain,
+			raids_defended, raids_lost, crafted_sold, beast_attacks, npcs_eaten, beasts_slain_by_village],
 	}
 
 
@@ -1120,6 +1955,15 @@ func from_dict(d: Dictionary) -> void:
 	_caravan_timer = maxf(float(d.get("caravan", 30.0)), 0.0)
 	# v10 河对岸坑田（旧档无此字段 = 荒地未开垦）
 	paddy = d.get("paddy", {}) if typeof(d.get("paddy", {})) == TYPE_DICTIONARY else {}
+	if not paddy.is_empty():
+		# 旧档迁移：粮仓原为单一 store → 归入灵稻仓（宝鱼仓为零）；宝鱼条数补默认（带鱼之田 1 尾）
+		if not paddy.has("store_rice"):
+			paddy["store_rice"] = float(paddy.get("store", 0.0))
+		if not paddy.has("store_fish"):
+			paddy["store_fish"] = 0.0
+		paddy.erase("store")
+		if not paddy.has("fish_n"):
+			paddy["fish_n"] = 1 if bool(paddy.get("fish", false)) else 0
 	# 旧档无蕴藏字段：按默认蕴藏扣除已涌部分补齐
 	reserve = maxf(float(d.get("reserve", maxf(DEFAULT_RESERVE - produced, 0.0))), 0.0)
 	depleted = bool(d.get("depleted", false)) or reserve <= 0.0
@@ -1132,12 +1976,14 @@ func from_dict(d: Dictionary) -> void:
 			plants.append({
 				"qi": maxf(float(p.get("qi", 0.0)), 0.0),
 				"age": maxf(float(p.get("age", 0.0)), 0.0),
+				"grade": clampi(int(p.get("grade", 0)), 0, 2),
 			})
 	for b in d.get("beasts", []):
 		if typeof(b) == TYPE_DICTIONARY:
 			beasts.append({
 				"qi": maxf(float(b.get("qi", 0.0)), 0.0),
 				"age": maxf(float(b.get("age", 0.0)), 0.0),
+				"grade": clampi(int(b.get("grade", 0)), 0, 2),
 			})
 	for n in d.get("npcs", []):
 		if typeof(n) != TYPE_DICTIONARY:
@@ -1160,3 +2006,142 @@ func from_dict(d: Dictionary) -> void:
 			"capped": bool(n.get("capped", false)),
 			"leave": float(n.get("leave", -1.0)),
 		})
+	_restore_industry(d)
+
+
+## v13 山野与产业还原（旧档无字段 → 零蕴灵空载体重建；不凭空添一缕灵气，恒等式不破）
+func _restore_industry(d: Dictionary) -> void:
+	wild_cd = maxf(float(d.get("wild_cd", 0.0)), 0.0)
+	_wild_respawn = maxf(float(d.get("wild_respawn", WILD_RESPAWN_EVERY)), 0.0)
+	fish_cd = maxf(float(d.get("fish_cd", 0.0)), 0.0)
+	_fish_respawn = maxf(float(d.get("fish_respawn", FISH_RESPAWN)), 0.0)
+	vein_search_cd = maxf(float(d.get("vein_search_cd", 0.0)), 0.0)
+	settlement_cd = maxf(float(d.get("settlement_cd", 0.0)), 0.0)
+	_worker_name_cursor = maxi(int(d.get("worker_cursor", 0)), 0)
+	# 山野载体：存档有则如实还原；旧档无则开全新零蕴灵槽
+	if typeof(d.get("wild_herbs", null)) == TYPE_ARRAY and not d["wild_herbs"].is_empty():
+		wild_herbs.clear()
+		for x in d["wild_herbs"]:
+			if typeof(x) == TYPE_DICTIONARY:
+				wild_herbs.append({
+					"grade": clampi(int(x.get("grade", 0)), 0, 2),
+					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
+				})
+	else:
+		wild_herbs.clear()
+		for i in WILD_HERB_SLOTS:
+			wild_herbs.append({"grade": _roll_grade(), "qi": 0.0})
+	if typeof(d.get("wild_beasts", null)) == TYPE_ARRAY and not d["wild_beasts"].is_empty():
+		wild_beasts.clear()
+		for x in d["wild_beasts"]:
+			if typeof(x) == TYPE_DICTIONARY:
+				wild_beasts.append({
+					"grade": clampi(int(x.get("grade", 0)), 0, 2),
+					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
+				})
+	else:
+		wild_beasts.clear()
+		for i in WILD_BEAST_SLOTS:
+			wild_beasts.append({"grade": _roll_grade(), "qi": 0.0})
+	if typeof(d.get("wild_fish", null)) == TYPE_ARRAY and not d["wild_fish"].is_empty():
+		wild_fish.clear()
+		for x in d["wild_fish"]:
+			if typeof(x) == TYPE_DICTIONARY:
+				wild_fish.append({
+					"grade": clampi(int(x.get("grade", 0)), 0, 2),
+					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
+				})
+	else:
+		wild_fish.clear()
+		for i in FISH_SLOTS:
+			wild_fish.append({"grade": _roll_fish_grade(), "qi": 0.0})
+	# 药圃
+	garden.clear()
+	if typeof(d.get("garden", null)) == TYPE_ARRAY and not d["garden"].is_empty():
+		for x in d["garden"]:
+			garden.append(maxf(float(x), 0.0))
+	else:
+		for i in GARDEN_PLOTS:
+			garden.append(0.0)
+	if garden.size() != GARDEN_PLOTS:
+		while garden.size() < GARDEN_PLOTS:
+			garden.append(0.0)
+		if garden.size() > GARDEN_PLOTS:
+			garden.resize(GARDEN_PLOTS)
+	garden_grade = clampi(int(d.get("garden_grade", 0)), 0, 2)
+	# 兽栏
+	pen.clear()
+	if typeof(d.get("pen", null)) == TYPE_ARRAY:
+		for x in d["pen"]:
+			if typeof(x) == TYPE_DICTIONARY:
+				pen.append({
+					"grade": clampi(int(x.get("grade", 0)), 0, 2),
+					"helper": bool(x.get("helper", false)),
+					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
+				})
+	pen_fert = maxf(float(d.get("pen_fert", 0.0)), 0.0)
+	pen_feed = maxf(float(d.get("pen_feed", 0.0)), 0.0)
+	pen_applied = maxf(float(d.get("pen_applied", 0.0)), 0.0)
+	# 作坊成品
+	crafted.clear()
+	if typeof(d.get("crafted", null)) == TYPE_ARRAY:
+		for x in d["crafted"]:
+			if typeof(x) == TYPE_DICTIONARY:
+				crafted.append({
+					"recipe": clampi(int(x.get("recipe", 0)), 0, RECIPE_NAMES.size() - 1),
+					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
+				})
+	# 矿脉
+	mine_vein = {}
+	if typeof(d.get("mine_vein", null)) == TYPE_DICTIONARY and not d["mine_vein"].is_empty():
+		var mv: Dictionary = d["mine_vein"]
+		var g := clampi(int(mv.get("grade", 0)), 0, 2)
+		mine_vein = {
+			"grade": g,
+			"cap": int(mv.get("cap", VEIN_BASE_CAP * (g + 1))),
+			"stones": maxi(int(mv.get("stones", 0)), 0),
+			"has_guardian": bool(mv.get("has_guardian", false)),
+			"guardian_grade": clampi(int(mv.get("guardian_grade", 0)), 0, 2),
+			"guardian_qi": maxf(float(mv.get("guardian_qi", 0.0)), 0.0),
+			"claimed": bool(mv.get("claimed", false)),
+			"condense_t": maxf(float(mv.get("condense_t", 0.0)), 0.0),
+			"raid_t": maxf(float(mv.get("raid_t", VEIN_RAID_EVERY)), 0.0),
+		}
+	# 底层雇工
+	workers.clear()
+	if typeof(d.get("workers", null)) == TYPE_ARRAY:
+		for x in d["workers"]:
+			if typeof(x) == TYPE_DICTIONARY:
+				workers.append({
+					"name": str(x.get("name", "散修·工")),
+					"grade": clampi(int(x.get("grade", 0)), 0, 2),
+					"layer": clampi(int(x.get("layer", 0)), 0, 9),
+					"qi": maxf(float(x.get("qi", 0.0)), 0.0),
+					"invested": maxf(float(x.get("invested", 0.0)), 0.0),
+					"age": maxf(float(x.get("age", 0.0)), 0.0),
+					"lifespan": maxf(float(x.get("lifespan", 240.0)), 1.0),
+					"work_carry": maxf(float(x.get("work_carry", 0.0)), 0.0),
+					"wage_carry": maxf(float(x.get("wage_carry", 0.0)), 0.0),
+				})
+	# 统计
+	var st: Array = d.get("v13_stats", []) if typeof(d.get("v13_stats", [])) == TYPE_ARRAY else []
+	var stv: Array = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	for i in mini(stv.size(), st.size()):
+		stv[i] = int(st[i])
+	wild_expeditions = stv[0]
+	wild_deaths = stv[1]
+	wild_herbs_gathered = stv[2]
+	wild_beasts_hunted = stv[3]
+	fish_casts = stv[4]
+	fish_caught = stv[5]
+	workers_dead = stv[6]
+	workers_eaten = stv[7]
+	vein_extracted = stv[8]
+	guardian_slain = stv[9]
+	raids_defended = stv[10]
+	raids_lost = stv[11]
+	crafted_sold = stv[12]
+	beast_attacks = stv[13]
+	npcs_eaten = stv[14]
+	beasts_slain_by_village = stv[15]
+	settlement_safe = true
