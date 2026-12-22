@@ -131,7 +131,9 @@ public sealed class SimulationRunner
     {
         options ??= RunOptions.War;
         var world = new World(rules, new SeededRng(seed));
-        var regions = new[] { world.Village, world.Town, world.City };
+        var regions = new[] { world.Village, world.Town, world.City }; // 代表口径：全采样
+        // 非代表区（多村多镇）：轻核账（无分配流量式）+ 事件弃置——叙述只走代表区
+        var extras = world.AllRegions.Except(regions).ToArray();
 
         var sampleLists = new List<TickSample>[3];
         var violationLists = new List<AuditResult>[3];
@@ -145,6 +147,7 @@ public sealed class SimulationRunner
         var checks = 0L;
         var globalErrorMax = 0L;
         var globalStoneErrorMax = 0L;
+        var extraViolations = new List<(Region Region, long Tick, long Error, long StoneError)>();
 
         for (var t = 0L; t < ticks; t++)
         {
@@ -165,11 +168,33 @@ public sealed class SimulationRunner
                 }
             }
 
+            foreach (var region in extras)
+            {
+                var (error, stoneError) = region.CheckInvariant();
+                checks++;
+                if (error != 0 || stoneError != 0)
+                {
+                    if (extraViolations.Count < 5)
+                        extraViolations.Add((region, world.Tick, error, stoneError));
+                }
+                region.DiscardEvents();
+            }
+
             var (globalError, globalStoneError) = world.GlobalAudit();
             checks++;
             if (Math.Abs(globalError) > globalErrorMax) globalErrorMax = globalError;
             if (Math.Abs(globalStoneError) > globalStoneErrorMax) globalStoneErrorMax = globalStoneError;
         }
+
+        // 非代表区违例并入村区违例册（报告口径：代表区的 violations + 非代表区摘要）
+        foreach (var v in extraViolations)
+            violationLists[0].Add(new AuditResult(v.Tick, v.Region.Name,
+                v.Region.Total, v.Region.WalletBalance,
+                Qi.Zero, 0, 0, Qi.Zero, Qi.Zero, 0,
+                0, 0, 0,
+                Qi.Zero, Qi.Zero, Qi.Zero, 0,
+                v.Error, v.StoneError, false, 0, 0));
+
 
         var steadies = new SteadyStateAnalysis?[3];
         for (var i = 0; i < 3; i++)
@@ -197,35 +222,58 @@ public sealed class SimulationRunner
             liveness = liveness && herbAlive && mortalAlive && realmAlive && marketAlive;
         }
 
-        // 上行链在流：人徙上去了、货运上来了（两跳都要有）
+        // 上行链在流：人徙上去了、货运上来了（两跳都要有）。
+        // v17 多村多镇：村侧一律全郡聚合（诸村加总，非代表村独算——现实口径 81 村）
         var villageSealedQi = rules.Village.Stones.SealedQi;
-        var villagePeopleCarried = world.Village.XferOutTotal - world.Village.CaravanStrandsOutTotal
-                                   - world.Village.CaravanStonesOutTotal * villageSealedQi
-                                   - world.Village.PollTaxPaidTotal; // 纯人走（村民+游方），不含商运药与石、人口税
+        long vEmigrated = 0, vXferOut = 0, vXferIn = 0, vCaravanOut = 0, vCaravanStonesOut = 0, vPollPaid = 0;
+        foreach (var v in world.Villages)
+        {
+            vEmigrated += v.EmigratedTotal;
+            vXferOut += v.XferOutTotal;
+            vXferIn += v.XferInTotal;
+            vCaravanOut += v.CaravanStrandsOutTotal;
+            vCaravanStonesOut += v.CaravanStonesOutTotal;
+            vPollPaid += v.PollTaxPaidTotal;
+        }
+        long tImmigrated = 0, tEmigrated = 0, tCaravanIn = 0, tCaravanStonesIn = 0, tXferIn = 0, tXferOut = 0,
+             tPollPaid = 0, tPollReceived = 0, tWandererRebirths = 0;
+        foreach (var t in world.Towns)
+        {
+            tImmigrated += t.ImmigratedTotal;
+            tEmigrated += t.EmigratedTotal;
+            tCaravanIn += t.CaravanStrandsInTotal;
+            tCaravanStonesIn += t.CaravanStonesInTotal;
+            tXferIn += t.XferInTotal;
+            tXferOut += t.XferOutTotal;
+            tPollPaid += t.PollTaxPaidTotal;
+            tPollReceived += t.PollTaxReceivedTotal;
+            tWandererRebirths += t.WandererRebirthsTotal;
+        }
+        var villagePeopleCarried = vXferOut - vCaravanOut - vCaravanStonesOut * villageSealedQi - vPollPaid;
         var flows = new UpchainFlows(
-            world.Village.EmigratedTotal,
+            vEmigrated,
             villagePeopleCarried,
-            world.Town.ImmigratedTotal, world.Town.EmigratedTotal, world.City.ImmigratedTotal,
-            world.Town.CaravanStrandsInTotal, world.City.CaravanStrandsInTotal,
-            world.Town.CaravanStonesInTotal, world.City.CaravanStonesInTotal,
-            world.Village.XferOutTotal, world.Village.XferInTotal,
-            world.Town.XferInTotal, world.Town.XferOutTotal,
+            tImmigrated, tEmigrated, world.City.ImmigratedTotal,
+            tCaravanIn, world.City.CaravanStrandsInTotal,
+            tCaravanStonesIn, world.City.CaravanStonesInTotal,
+            vXferOut, vXferIn,
+            tXferIn, tXferOut,
             world.City.XferInTotal,
             world.WandererJourneySteps,
-            world.Village.WandererRebirthsTotal + world.Town.WandererRebirthsTotal
+            world.Village.WandererRebirthsTotal + tWandererRebirths
             + world.City.WandererRebirthsTotal,
-            world.Village.PollTaxPaidTotal,
-            world.Town.PollTaxPaidTotal,
-            world.Town.PollTaxReceivedTotal,
+            vPollPaid,
+            tPollPaid,
+            tPollReceived,
             world.City.PollTaxReceivedTotal);
         var pollTaxChained = !rules.Hierarchy.Poll.Enabled
-                             || (world.Village.PollTaxPaidTotal >= 1
-                                 && world.Town.PollTaxPaidTotal >= 1
-                                 && world.Town.PollTaxReceivedTotal == world.Village.PollTaxPaidTotal
-                                 && world.City.PollTaxReceivedTotal == world.Town.PollTaxPaidTotal);
-        var upchainFlow = world.Village.EmigratedTotal >= 1 && world.Town.ImmigratedTotal >= 1
-                          && world.Town.EmigratedTotal >= 1 && world.City.ImmigratedTotal >= 1
-                          && world.Town.CaravanStrandsInTotal + world.Town.CaravanStonesInTotal >= 1
+                             || (vPollPaid >= 1
+                                 && tPollPaid >= 1
+                                 && tPollReceived == vPollPaid
+                                 && world.City.PollTaxReceivedTotal == tPollPaid);
+        var upchainFlow = vEmigrated >= 1 && tImmigrated >= 1
+                          && tEmigrated >= 1 && world.City.ImmigratedTotal >= 1
+                          && tCaravanIn + tCaravanStonesIn >= 1
                           && world.City.CaravanStrandsInTotal + world.City.CaravanStonesInTotal >= 1
                           && pollTaxChained;
 
@@ -233,15 +281,23 @@ public sealed class SimulationRunner
         var wandererLoop = !rules.Village.Wanderer.Present
                            || (world.WandererJourneySteps >= 3 && flows.WandererRebirths >= 1);
 
-        // 全图流量相抵：跨区不动钱包——三区净流之和应近零（吐纳总量作分母）
-        double intakeSum = 0, returnSum = 0, netSum = 0;
-        foreach (var steady in steadies)
+        // 全图流量相抵：跨区不动钱包——全郡净流应近零（吐纳总量作分母）。
+        // v17 全量局修病：旧口径加代表区三家，但「抽」散在 81 村（修士吸灵攀升）、「还」聚于
+        // 郡治（攀顶者坐化）——只采 1/81 个村，归还却全额入账，账平而三家之和不平（实测 −659
+        // 缕/息）。改全郡口径：Σ全部地盘的账本计数增量（基线＝开局播种后——播种是开局存量，
+        // 不计入运行期流量）；1+1+1 代表局两种口径恒等，行为不变。
+        long drawnAll = 0, depositedAll = 0, openingDrawn = 0, openingDeposited = 0;
+        foreach (var region in world.AllRegions)
         {
-            if (steady == null) continue;
-            intakeSum += steady.IntakePerTick;
-            returnSum += steady.ReturnPerTick;
-            netSum += steady.NetPerTick;
+            drawnAll += region.Ledger.DrawnTotal;
+            depositedAll += region.Ledger.DepositedTotal;
+            var (d0, p0) = region.OpeningLedger;
+            openingDrawn += d0;
+            openingDeposited += p0;
         }
+        double intakeSum = (drawnAll - openingDrawn) / (double)ticks;
+        double returnSum = (depositedAll - openingDeposited) / (double)ticks;
+        double netSum = intakeSum - returnSum;
         var flowBalanced = Math.Abs(netSum) <= Math.Max(0.5, options.FlowToleranceRatio * Math.Max(intakeSum, returnSum));
 
         var failures = new List<string>();
@@ -270,9 +326,27 @@ public sealed class SimulationRunner
             violationLists[i], steadies[i],
             regions[i].AwakenedTotal, regions[i].FoundationEntriesTotal, regions[i].GoldenCoreEntriesTotal);
 
+        RegionCensus? Census(bool multi, IEnumerable<Region> list) => !multi ? null : new RegionCensus(
+            list.Count(),
+            list.Sum(r => r.AwakenedTotal),
+            list.Sum(r => r.FoundationEntriesTotal),
+            list.Sum(r => r.GoldenCoreEntriesTotal),
+            list.Sum(r => (long)r.Cultivators.Count),
+            list.Sum(r => r.Audit().MortalHoldings.Strands),
+            list.Sum(r => r.Audit().MortalInvested.Strands),
+            list.Sum(r => r.Audit().HerbHoldings.Strands),
+            list.Sum(r => r.Audit().BeastHoldings.Strands),
+            list.Sum(r => (long)r.Audit().MarketStones),
+            list.Sum(r => r.Audit().MarketGranary.Strands),
+            list.Sum(r => r.MortalsFellInTideTotal + r.InfightingDeathsTotal),
+            list.Sum(r => r.BeastTidesTotal));
+
         return new WorldSimulationReport(
             rules, seed, ticks, checks, globalErrorMax, globalStoneErrorMax,
-            Outcome(0), Outcome(1), Outcome(2), flows,
+            Outcome(0), Outcome(1), Outcome(2),
+            Census(world.Villages.Count > 1, world.Villages),
+            Census(world.Towns.Count > 1, world.Towns),
+            flows,
             eventsTail.ToArray(), journalTail,
             netSum, intakeSum, returnSum,
             liveness, upchainFlow, wandererLoop, flowBalanced,

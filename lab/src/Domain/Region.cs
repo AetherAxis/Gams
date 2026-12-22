@@ -196,7 +196,7 @@ public sealed class Region
     }
 
     /// <summary>共享钱包构造（v17 一郡一账——World 专用）：村⊂镇⊂市皆地盘，
-    /// 唯一钱包归全郡（1045 万），区划不分账、灵气无墙；浓度用全郡口径。</summary>
+    /// 唯一钱包归全郡（总盘随规模走——代表局 1045 万），区划不分账、灵气无墙；浓度用全郡口径。</summary>
     internal Region(Rulebook rules, IRng rng, GenesisWallet? sharedWallet, long worldTotal)
     {
         _rules = rules;
@@ -240,6 +240,9 @@ public sealed class Region
         _initialDeposited = _ledger.DepositedTotal;
     }
 
+    /// <summary>开局播种后的账本计数（v17 全图净流的基线——播种是开局存量、不计入运行期流量）。</summary>
+    internal (long Drawn, long Deposited) OpeningLedger => (_initialDrawn, _initialDeposited);
+
     /// <summary>演化一息（账的次序见类注释）。</summary>
     public void EvolveOneTick()
     {
@@ -264,6 +267,48 @@ public sealed class Region
         BeastTide();
         Infighting();
     }
+
+    /// <summary>
+    /// 无分配的恒等式检查（大世界用——逐息核账不造 AuditResult）：
+    /// 区级流量式误差与枚数账误差，零即过。口径与 <see cref="Audit"/> 完全同式。
+    /// </summary>
+    public (long Error, long StoneCountError) CheckInvariant()
+    {
+        long herbHoldings = 0, beastHoldings = 0;
+        foreach (var herb in _herbs) herbHoldings += herb.Stored.Strands;
+        foreach (var beast in _beasts) beastHoldings += beast.Stored.Strands;
+        long mortalQi = 0, mortalInvested = 0, mortalStones = 0;
+        foreach (var mortal in _cultivators)
+        {
+            mortalQi += mortal.Qi.Strands;
+            mortalInvested += mortal.Invested.Strands;
+            mortalStones += mortal.Stones;
+        }
+        if (_wanderer != null)
+        {
+            mortalQi += _wanderer.Qi.Strands;
+            mortalInvested += _wanderer.Invested.Strands;
+            mortalStones += _wanderer.Stones;
+        }
+        var sealedQi = _rules.Stones.SealedQi;
+        var holdingsNow = herbHoldings + beastHoldings
+                          + (long)_mine.Count * sealedQi
+                          + mortalQi + mortalInvested + mortalStones * sealedQi
+                          + _market.Granary.Strands + (long)_market.StoneStock * sealedQi;
+        var error = _sharedWallet
+            ? _initialHoldings + (_ledger.DrawnTotal - _initialDrawn)
+              - (_ledger.DepositedTotal - _initialDeposited)
+              + XferInTotal - XferOutTotal - holdingsNow
+            : _rules.TotalStrands + XferInTotal - XferOutTotal
+              - _wallet.Balance.Strands - holdingsNow;
+        var stoneCountError = MintedStonesTotal - CrushedStonesTotal
+                              + StoneXferInTotal - StoneXferOutTotal
+                              - _mine.Count - mortalStones - _market.StoneStock;
+        return (error, stoneCountError);
+    }
+
+    /// <summary>弃置事件（大世界非代表区——叙述只走代表区，账不走事件）。</summary>
+    public void DiscardEvents() => _events.Clear();
 
     /// <summary>取出并清空自上次取以来的领域事件（生发/枯亡/觉醒/坐化/突破/猎妖/碎石……）。</summary>
     public IReadOnlyList<IDomainEvent> DequeueEvents()
@@ -318,7 +363,7 @@ public sealed class Region
         var mineWithinCap = _mine.Count <= _rules.Stones.MineCap;
         // v17 一郡一账：共享局区级恒等式换流量式——
         // 持有 == 起点持有 + 本区累计转账（钱包净入）− 累计归还 + 跨区入 − 跨区出
-        // （总量式归 World 全局核：1045 万 == 唯一钱包 + 三区持有之和）
+        // （总量式归 World 全局核：全郡总盘 == 唯一钱包 + 三区持有之和）
         var holdingsNow = herbHoldings + beastHoldings + mineQi
                           + mortalQi + mortalInvested + mortalStoneQi + marketQi;
         var error = _sharedWallet

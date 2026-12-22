@@ -16,6 +16,23 @@ public sealed record RegionOutcome(
     long FoundationEntries,     // 累计一生摸到筑基（分子）
     long GoldenCoreEntries);    // 累计一生摸到金丹
 
+/// <summary>多村/多镇合计（v17 全量世界局：99 村 8 镇的聚合读数——
+/// 代表区给细账，合计给天下大势）。</summary>
+public sealed record RegionCensus(
+    int RegionCount,
+    long Awakened,
+    long FoundationEntries,
+    long GoldenCoreEntries,
+    long Mortals,               // 在册修士合计
+    long MortalHoldings,        // 修士持有合计（灵气+修为+持石封灵）
+    long MortalInvested,        // 其中修为锁仓
+    long HerbQi,                // 灵田蕴灵合计
+    long BeastQi,
+    long MarketStones,          // 坊市灵石库存合计（枚）
+    long MarketGranary,         // 坊市粮仓合计（缕）
+    long WarDeaths,             // 阵亡合计（兽潮+内战）
+    long BeastTides);
+
 /// <summary>门槛流量金字塔（v16）：一生摸到筑基/金丹的流量比例（站姿金字塔会被寿命压平，
 /// 流量口径才是「修仙路有多难」的诚实读数）。</summary>
 public static class PyramidFlow
@@ -70,12 +87,15 @@ public sealed record WorldSimulationReport(
     RegionOutcome Village,
     RegionOutcome Town,
     RegionOutcome City,
+    RegionCensus? VillagesAll,  // v17 全量局：诸村合计（1+1+1 局为 null；现实口径 81 村）
+    RegionCensus? TownsAll,     // v17 全量局：诸镇合计（现实口径 9 镇）
     UpchainFlows Flows,
     IReadOnlyList<IDomainEvent> EventsTail,
     IReadOnlyList<JournalEntry> JournalTail,
-    double NetPerTick,           // 三区净流之和（跨区不动钱包——应近零）
-    double IntakePerTick,        // 三区吐纳之和（读数）
-    double ReturnPerTick,        // 三区归还之和（读数）
+    double NetPerTick,           // 全郡净流（跨区不动钱包——应近零；抽散在诸村、还聚于郡治，
+                                 // 故必须全郡口径，代表区三家之和不抵未采样地的进项）
+    double IntakePerTick,        // 全郡吐纳（读数：钱包对全部地盘的出账）
+    double ReturnPerTick,        // 全郡归还（读数：全部地盘对钱包的回账）
     bool Liveness,
     bool UpchainFlow,
     bool WandererLoop,

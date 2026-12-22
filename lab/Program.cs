@@ -39,6 +39,8 @@ internal static class Program
         var popOverride = -1;
         var townPop = -1;
         var cityPop = -1;
+        var villages = -1;
+        var towns = -1;
         var stage = Stage.World;
         var ab = false;
         var emergence = false;
@@ -60,6 +62,10 @@ internal static class Program
                     popOverride = ParseInt(args, ref i, -1); break;
                 case "--townpop":
                     townPop = ParseInt(args, ref i, -1); break;
+                case "--villages":
+                    villages = ParseInt(args, ref i, 81); break;
+                case "--towns":
+                    towns = ParseInt(args, ref i, 9); break;
                 case "--citypop":
                     cityPop = ParseInt(args, ref i, -1); break;
                 case "--stage":
@@ -99,8 +105,10 @@ internal static class Program
             }
             : RunOptions.Barren;
 
-        // 世界局（阶梯六）：三盘固定 1045 万（村 10 万 ⊂ 镇 100 万 ⊂ 市 935 万），
-        // --total 不适用（换划分改 WorldRulebook，账一行不动）；A/B 对照属单区阶梯。
+        // 世界局（阶梯六）：默认全量局 81 村 · 9 镇 · 1 市（现实口径：市辖 9 镇、镇辖 9 村，
+        // 一郡一账总盘 2645 万＝81×10万＋9×100万＋935万）；--villages 99 --towns 8 为人口金字塔
+        // 口径（每镇 12–13 村）；省略或给 1/1 即代表局（1045 万）；--total 不适用（换划分改
+        // WorldRulebook，账一行不动）；A/B 对照属单区阶梯。
         if (stage == Stage.World)
         {
             if (ab)
@@ -108,7 +116,10 @@ internal static class Program
                 Console.Error.WriteLine("A/B 对照用于单区阶梯；世界局换划分走 WorldRulebook。");
                 return 2;
             }
-            var worldRules = WorldRulebook.Stage6(withWanderer, withGates, popOverride, townPop, cityPop);
+            var worldRules = villages > 0 || towns > 0
+                ? WorldRulebook.Stage6Full(villages < 0 ? 81 : villages, towns < 0 ? 9 : towns,
+                    withWanderer, withGates, popOverride, townPop, cityPop)
+                : WorldRulebook.Stage6(withWanderer, withGates, popOverride, townPop, cityPop);
             return sweep > 0
                 ? RunWorldSweep(runner, worldRules, sweep, ticks, options)
                 : RunWorldSingle(runner, worldRules, seed, ticks, options);
@@ -365,10 +376,12 @@ internal static class Program
     {
         var report = runner.RunWorld(rules, seed, ticks, options);
         var h = rules.Hierarchy;
+        var worldTotal = rules.Villages.Sum(v => v.TotalStrands) + rules.Towns.Sum(t => t.TotalStrands)
+                         + rules.City.TotalStrands;
 
         Console.WriteLine($"════════ 灵气循环 · 阶梯六（区划/迁徙） ════════");
-        Console.WriteLine($"{rules.WorldName} · 一郡一账 {Qi.Of(rules.Village.TotalStrands + rules.Town.TotalStrands + rules.City.TotalStrands)} 缕（唯一钱包）"
-            + $"——{rules.Village.RegionName} ⊂ {rules.Town.RegionName} ⊂ {rules.City.RegionName} 皆地盘（嵌套子集，没有区级灵气上限）"
+        Console.WriteLine($"{rules.WorldName} · 一郡一账 {Qi.Of(worldTotal)} 缕（唯一钱包）"
+            + $"——{rules.Villages.Count} 村 ⊂ {rules.Towns.Count} 镇 ⊂ 1 市（皆地盘，嵌套子集，没有区级灵气上限）"
             + $"：地盘大小=生态产能（灵田/矿/兽/人口），灵气无墙");
         Console.WriteLine("跨地盘唯人货税可携（账户级转移，与钱包无关）：封顶者束装上行（修为随身）· 商队下乡收药收石 · 游方转世回村"
             + " · 人口税逐级上行入坐镇者腰包");
@@ -385,7 +398,21 @@ internal static class Program
             + $" · 全图误差 {report.GlobalErrorMax}/{report.GlobalStoneErrorMax}（跨区两笔互抵——整数账，误差恒为 0）");
         Console.WriteLine();
 
-        var worldTotal = rules.Village.TotalStrands + rules.Town.TotalStrands + rules.City.TotalStrands;
+        if (report.VillagesAll is { } va)
+        {
+            Console.WriteLine($"── {va.RegionCount} 村合计（每镇下辖 {(double)va.RegionCount / Math.Max(1, rules.Towns.Count):F1} 村）──");
+            Console.WriteLine($"  门槛流量（一生摸到）：{PyramidFlow.Describe(va.Awakened, va.FoundationEntries, va.GoldenCoreEntries)}");
+            Console.WriteLine($"  在册 {va.Mortals} 修士 · 修为锁仓 {va.MortalInvested:N0} 缕 · 灵田 {va.HerbQi:N0} 缕"
+                + $" · 妖兽 {va.BeastQi:N0} · 坊市 {va.MarketStones:N0} 石 · 粮仓 {va.MarketGranary:N0} 缕"
+                + $" · 阵亡 {va.WarDeaths}（兽潮 {va.BeastTides} 次）");
+        }
+        if (report.TownsAll is { } ta)
+        {
+            Console.WriteLine($"── {ta.RegionCount} 镇合计 ──");
+            Console.WriteLine($"  门槛流量（一生摸到）：{PyramidFlow.Describe(ta.Awakened, ta.FoundationEntries, ta.GoldenCoreEntries)}");
+            Console.WriteLine($"  在册 {ta.Mortals} 修士 · 修为锁仓 {ta.MortalInvested:N0} 缕 · 灵田 {ta.HerbQi:N0} 缕"
+                + $" · 坊市 {ta.MarketStones:N0} 石 · 粮仓 {ta.MarketGranary:N0} 缕");
+        }
         foreach (var (outcome, up) in new[] { (report.Village, "⊂ 临江镇"), (report.Town, "⊂ 云都"), (report.City, "（郡治之巅）") })
         {
             var r = outcome.Rules;

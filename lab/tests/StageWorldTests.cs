@@ -127,10 +127,10 @@ public class WorldTests
         // 无市可赶：镇上无修士则坊市不开，商队一步都不走（外科口径——只关镇的人口）
         var rules = WorldRulebook.Stage6() with
         {
-            Town = Rulebook.Town() with
+            Towns = new[] { Rulebook.Town() with
             {
                 Mortals = Rulebook.Town().Mortals with { PopCap = 0, PopFloor = 0 },
-            },
+            } },
         };
         var world = new World(rules, new SeededRng(7));
 

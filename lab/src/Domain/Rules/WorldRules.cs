@@ -38,23 +38,64 @@ public sealed record WorldRules(
 public sealed record WorldRulebook(
     string WorldName,
     WorldRules Hierarchy,
-    Rulebook Village,
-    Rulebook Town,
+    IReadOnlyList<Rulebook> Villages,   // 村（第一个是青禾村——游方故乡、代表口径）
+    IReadOnlyList<Rulebook> Towns,      // 镇（第一个是临江镇）
     Rulebook City)
 {
-    /// <summary>阶梯六标准局：云都郡——村 10 万 · 镇 100 万 · 市 935 万（合计 1045 万）。
-    /// 三区各自全套（灵田、坊市、战争、天梯；村独有妖兽林，市无矿）。
-    /// withWanderer = false 即全程无游方修士的对照局。</summary>
+    /// <summary>代表村（青禾村）。</summary>
+    public Rulebook Village => Villages[0];
+
+    /// <summary>代表镇（临江镇）。</summary>
+    public Rulebook Town => Towns[0];
+
+    /// <summary>阶梯六标准局：1 村 · 1 镇 · 1 市（各为其层级之代表；三盘合计 1045 万，一郡一账）。
+    /// withWanderer = false 即无游方对照局。</summary>
     public static WorldRulebook Stage6(bool withWanderer = true, bool withGates = false,
         int villagePop = -1, int townPop = -1, int cityPop = -1)
+        => Stage6Full(1, 1, withWanderer, withGates, villagePop, townPop, cityPop);
+
+    /// <summary>
+    /// 全量世界局（v17 一郡一账后多村多镇=配置）：villages 个村 · towns 个镇 · 1 个市
+    /// （村嵌套于镇、镇嵌套于市——皆地盘，不分账）。村名从村名谱循环取用（重名加代次）。
+    /// 默认 81 村 · 9 镇 · 1 市＝现实口径（2026-12-22 拍板：市辖 9 镇、镇辖 9 村——
+    /// 每镇恰下辖 9 个村）；人口金字塔换算口径（99 村 · 8 镇，每镇 12–13 村）仍可显式配置。
+    /// 总盘随规模走：81×10万＋9×100万＋935万＝2645 万（代表局 1+1+1 为 1045 万）。
+    /// </summary>
+    public static WorldRulebook Stage6Full(int villages = 81, int towns = 9, bool withWanderer = true,
+        bool withGates = false, int villagePop = -1, int townPop = -1, int cityPop = -1)
     {
-        var village = Rulebook.StageWars(regionName: "青禾村", totalStrands: 100_000, withWanderer: withWanderer);
-        if (withGates) village = village.WithGates(villagePop);
-        return new(
-            "云都郡",
-            WorldRules.Standard,
-            village,
-            withGates ? Rulebook.Town().WithGates(townPop) : Rulebook.Town(),
-            withGates ? Rulebook.City().WithGates(cityPop) : Rulebook.City());
+        var villageRules = new Rulebook[villages];
+        for (var i = 0; i < villages; i++)
+        {
+            var v = Rulebook.StageWars(
+                regionName: i == 0 ? "青禾村" : VillageName(i),
+                totalStrands: 100_000,
+                withWanderer: withWanderer && i == 0); // 游方只在代表村
+            if (withGates) v = v.WithGates(villagePop);
+            villageRules[i] = v;
+        }
+        var townRules = new Rulebook[towns];
+        for (var j = 0; j < towns; j++)
+        {
+            var t = Rulebook.Town(regionName: j == 0 ? "临江镇" : $"临江镇·{j + 1}");
+            if (withGates) t = t.WithGates(townPop);
+            townRules[j] = t;
+        }
+        var city = Rulebook.City();
+        if (withGates) city = city.WithGates(cityPop);
+        return new("云都郡", WorldRules.Standard, villageRules, townRules, city);
+    }
+
+    private static readonly string[] VillageNamePool =
+    {
+        "柳溪村", "石桥村", "杏花村", "白鹭村", "红枫村", "清泉村", "黑山村", "黄泥村", "紫竹村", "落霞村",
+    };
+
+    private static string VillageName(int index) // index ≥ 1：谱内直取，谱尽加代次
+    {
+        var base0 = index - 1;
+        var name = VillageNamePool[base0 % VillageNamePool.Length];
+        var gen = base0 / VillageNamePool.Length;
+        return gen == 0 ? name : $"{name}·{gen + 1}";
     }
 }
