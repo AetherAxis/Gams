@@ -26,3 +26,13 @@ public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, Qi Seed) 
 
 /// <summary>垦·一：年收成（田 → 人整季易主：种苗蕴灵＋年增益——增益自钱包，翻倍收成）。</summary>
 public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, Qi Harvest) : IDomainEvent;
+
+/// <summary>政·一：自立为王（聚落自然形成，名分自带——谁都可以当，位子立刻生效）。</summary>
+public sealed record ChiefClaimed(long Tick, CultivatorId ChiefId, string Location) : IDomainEvent;
+
+/// <summary>政·一：兽波冲首领（额外一头直冲在位首领——位子是实的：领功法之权，也顶更强的兽祸）。</summary>
+public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Location, Qi Qi) : IDomainEvent;
+
+/// <summary>政·二：决斗挑战（实力高者胜——败者身亡，随身全数归胜者；位子随之易主或保住）。</summary>
+public sealed record ChiefChallengeSettled(long Tick, string Location, CultivatorId ChallengerId, CultivatorId ChiefId,
+    CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, Qi Overflow) : IDomainEvent;

@@ -19,6 +19,13 @@ namespace QiCycle.Domain.Wilds;
 /// 人胜人亡皆不添一缕。人的实力＝灵气＋修为＋凡体血气（血气只是斗殴判据，
 /// 不产不耗灵气——凡人也有几分气力，所以冷启动的饿兽上门是送头，不是死局）。
 ///
+/// 政（政·一/政·二，2026-12-23 拍板）：聚落自然形成后名分自带——人人都可自立为
+/// 村长（位子不认实力只认口气）；功法权是位子自带的（村子有村长就有功法可售——
+/// 知识不入灵气账，灵石交易是后续规则）；位子也是实的：兽波额外一头直冲在位
+/// 首领（冲的是位子不是实力），一般人与弱者当不稳这个位子；同地点决斗挑战在位者，
+/// 实力高者胜——败者身亡，随身灵气＋修为尽数归胜者（装不下的溢出归还钱包）。
+/// 首领被兽噬则位子悬空——村子回归无主，谁都可以再当。镇长/市长同构，后续规则。
+///
 /// 恒等式（逐息核验）：立账之盘 == 钱包 + 野草蕴灵 + 游兽蕴灵 + 人持有（灵气＋修为）。
 /// </summary>
 public sealed class WildsWorld
@@ -31,6 +38,8 @@ public sealed class WildsWorld
     private readonly List<WildsCarrier> _herbs = new();
     private readonly List<WildsCarrier> _beasts = new();
     private readonly List<Cultivator> _mortals = new();
+    private readonly SettlementRegistry _registry = new();
+    private readonly Dictionary<long, string> _homeOf = new(); // 人 → 所在地点（聚落自然形成后的落脚处）
     private long _nextId = 1;
 
     public Qi InitialPool { get; }
@@ -40,9 +49,11 @@ public sealed class WildsWorld
     public IReadOnlyList<WildsCarrier> Herbs => _herbs;
     public IReadOnlyList<WildsCarrier> Beasts => _beasts;
     public IReadOnlyList<Cultivator> Cultivators => _mortals;
+    public SettlementRegistry Registry => _registry;
     public long HerbGatheredTotal { get; private set; }
     public long BeastsSlainTotal { get; private set; }
     public long DevouredTotal { get; private set; }
+    public long ChiefHuntsTotal { get; private set; }
 
     public WildsWorld(WildsRules rules, Qi initialPool, IRng rng)
     {
@@ -53,16 +64,75 @@ public sealed class WildsWorld
     }
 
     /// <summary>凡人降生荒野（0 灵气——人不开局带盘，冷启动全靠野草与野怪波）。</summary>
-    public Cultivator BirthMortal(string name)
+    public Cultivator BirthMortal(string name, string? location = null)
     {
         var mortal = new Cultivator(new CultivatorId(_nextId++), name,
             new SpiritRoot("凡品灵根", 1.0, 34), 960);
         _mortals.Add(mortal);
+        if (location != null) _homeOf[mortal.Id.Serial] = location;
         return mortal;
     }
 
+    /// <summary>人的所在地（未落脚下则 null——荒野游民）。</summary>
+    public string? LocationOf(Cultivator mortal)
+        => _homeOf.TryGetValue(mortal.Id.Serial, out var loc) ? loc : null;
+
+    /// <summary>测试/编排用的灵气注入（来路要正：自钱包 Withdraw——账平才核得过）。</summary>
+    public void EndowForTest(Cultivator mortal, long strands)
+    {
+        var actual = Math.Min(strands, _wallet.Balance.Strands);
+        if (actual <= 0) return;
+        _wallet.Withdraw(Qi.Of(actual));
+        mortal.Receive(Qi.Of(actual));
+        _ledger.RecordTransfer(Tick, "编排", mortal.LedgerName, Qi.Of(actual));
+    }
+
     /// <summary>
-    /// 荒野演化一息：野草破土慢长（荒·一）→ 兽游荡而至（荒·二）→ 兽袭人（荒·二）。
+    /// 政·一：自立为王——谁都可以当村长，位子立刻生效（不认实力只认口气；
+    /// 位子的分量在后头：兽波冲首领与同村决斗，一般人与弱者当不稳）。
+    /// </summary>
+    public ChiefSeat ClaimChief(string location, Cultivator chief)
+    {
+        if (!_mortals.Contains(chief)) throw new InvalidOperationException("荒野无此人——不在册者立不了名分");
+        _homeOf[chief.Id.Serial] = location; // 立名分即落脚此村
+        var seat = _registry.Claim(location, chief.Id);
+        _events.Add(new ChiefClaimed(Tick, chief.Id, location));
+        return seat;
+    }
+
+    /// <summary>
+    /// 政·二：同地点决斗挑战在位村长——实力高者胜（＝灵气＋修为＋凡体血气），
+    /// 败者身亡，随身灵气＋修为尽数归胜者（装不下的溢出归还钱包）——一缕不生不灭。
+    /// </summary>
+    public ChiefChallengeSettled ChallengeChief(string location, Cultivator challenger, Cultivator chief)
+    {
+        if (!_registry.IsChief(location, chief.Id))
+            throw new InvalidOperationException($"此地在位者不是被挑战者");
+        if (challenger.Id == chief.Id) throw new InvalidOperationException("不可自挑自");
+
+        var challengerPower = challenger.Qi.Strands + challenger.Invested.Strands + _rules.MortalBloodPower;
+        var chiefPower = chief.Qi.Strands + chief.Invested.Strands + _rules.MortalBloodPower;
+        var winner = _registry.Challenge(location, challenger.Id, chief.Id, challengerPower, chiefPower);
+        var loser = winner == challenger.Id ? chief : challenger;
+        var victor = winner == challenger.Id ? challenger : chief;
+
+        // 败者身亡：随身灵气＋修为尽数归胜者（装不下的溢出归还钱包）——胜败皆不添一缕
+        var spoils = loser.TakeAll();
+        _mortals.Remove(loser);
+        _homeOf.Remove(loser.Id.Serial);
+        if (spoils.IsPositive) victor.Receive(spoils);
+        if (spoils.IsPositive)
+            _ledger.RecordTransfer(Tick, loser.LedgerName, victor.LedgerName, spoils);
+
+        var settled = new ChiefChallengeSettled(Tick, location, challenger.Id, chief.Id, winner, loser.Id,
+            spoils, Qi.Zero);
+        _events.Add(settled);
+        return settled;
+    }
+
+    /// <summary>
+    /// 荒野演化一息：野草破土慢长（荒·一）→ 兽游荡而至（荒·二）→ 兽袭人（荒·二）
+    /// → 兽波冲首领（政·一：额外一头直冲在位村长——位子是实的）。
     /// 人不自动做事——修炼与采集是人的决定，由世界编排／后续规则驱动。
     /// </summary>
     public void EvolveOneTick()
@@ -95,7 +165,24 @@ public sealed class WildsWorld
             BeastArrives(beast, Qi.Of(qi), openingWave: false);
         }
 
-        // 荒·二：兽主动袭人（各自冷却；到点即袭当前最弱——兽不等人进山，兽上门）
+        // 政·一：兽波冲首领——有首领的地点，本轮兽波额外多一头直冲在位首领
+        // （不占游荡上限；冲的是位子不是实力——被冲者恒为在位首领，胜负仍只看实力）。
+        if (Tick % _rules.BeastArriveEveryTicks == 0)
+        {
+            foreach (var (location, seat) in ChiefSeats())
+            {
+                var chief = _mortals.FirstOrDefault(m => m.Id == seat.Chief);
+                if (chief == null) continue;
+                var qi = _rng.NextLong(_rules.ChiefHuntQiMin, _rules.ChiefHuntQiMax);
+                var hunt = new WildsCarrier(false, RollWildGrade());
+                BeastArrives(hunt, Qi.Min(Qi.Of(qi), _wallet.Balance), openingWave: false);
+                hunt.HuntTarget = chief.Id; // 直冲首领：袭人时认人不挑最弱
+                ChiefHuntsTotal++;
+                _events.Add(new ChiefHuntArrived(Tick, chief.Id, location, hunt.Stored));
+            }
+        }
+
+        // 荒·二：兽主动袭人（各自冷却；冲首领的兽认人，普通兽袭当前最弱——兽不等人进山，兽上门）
         for (var i = _beasts.Count - 1; i >= 0; i--)
         {
             var beast = _beasts[i];
@@ -105,8 +192,21 @@ public sealed class WildsWorld
                 continue;
             }
             if (_mortals.Count == 0) break;
-            AttackWeakest(beast);
+            if (beast.HuntTarget is { } tid)
+            {
+                var prey = _mortals.FirstOrDefault(m => m.Id == tid);
+                if (prey == null) { beast.HuntTarget = null; AttackWeakest(beast); }
+                else AttackTarget(beast, prey);
+            }
+            else AttackWeakest(beast);
         }
+    }
+
+    /// <summary>在位首领座（地点 → 座）快照——兽波冲首领用。</summary>
+    private IEnumerable<KeyValuePair<string, ChiefSeat>> ChiefSeats()
+    {
+        foreach (var (location, seat) in _registry.Seats())
+            if (seat.HasChief) yield return new(location, seat);
     }
 
     /// <summary>采一株野草（整株易主——一颗一颗，采完就没有；不添一缕）。</summary>
@@ -122,6 +222,50 @@ public sealed class WildsWorld
         }
         _events.Add(new WildsHerbGathered(Tick, gatherer.Id, herb.Grade, qi));
         return qi;
+    }
+
+    /// <summary>
+    /// 兽袭指定的人（政·一：冲首领的兽不挑最弱——被冲者恒为在位首领；
+    /// 荒·二：普通游兽袭当前最弱）。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵。
+    /// </summary>
+    private void AttackTarget(WildsCarrier beast, Cultivator target)
+    {
+        var targetPower = target.Qi.Strands + target.Invested.Strands + _rules.MortalBloodPower;
+        var beastPower = beast.Stored.Strands;
+        if (targetPower >= beastPower)
+        {
+            // 人胜兽亡：兽躯蕴灵易主为人（战利品）
+            var loot = beast.TakeAll();
+            _beasts.Remove(beast);
+            BeastsSlainTotal++;
+            target.Receive(loot);
+            _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
+            _events.Add(new WildsBeastSlain(Tick, target.Id, beast.Grade, loot));
+        }
+        else
+        {
+            // 兽胜人亡：随身灵气＋修为转入兽腹（兽愈凶），装不下的溢出尸解归还钱包
+            var eaten = target.TakeAll();
+            _mortals.Remove(target);
+            DevouredTotal++;
+            if (_registry.IsChiefAt(target, out var location)) _registry.Vacate(location, target.Id); // 位子悬空
+            _homeOf.Remove(target.Id.Serial);
+            var room = Math.Max(0, beast.Cap.Strands - beast.Stored.Strands);
+            var absorbed = Math.Min(eaten.Strands, room);
+            if (absorbed > 0)
+            {
+                beast.Grow(Qi.Of(absorbed));
+                _ledger.RecordTransfer(Tick, target.LedgerName, "游兽", Qi.Of(absorbed));
+            }
+            var overflow = Qi.Of(eaten.Strands - absorbed);
+            if (overflow.IsPositive)
+            {
+                _wallet.Receive(overflow);
+                _ledger.RecordDeposit(Tick, target.LedgerName, overflow);
+            }
+            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow));
+        }
+        beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }
 
     private void BeastArrives(WildsCarrier beast, Qi qi, bool openingWave)
@@ -155,40 +299,7 @@ public sealed class WildsWorld
             }
         }
         if (weakest == null) return;
-
-        var beastPower = beast.Stored.Strands;
-        if (weakestPower >= beastPower)
-        {
-            // 人胜兽亡：兽躯蕴灵易主为人——冷启动野怪波的意义（送头即送启动资源）
-            var loot = beast.TakeAll();
-            _beasts.Remove(beast);
-            BeastsSlainTotal++;
-            weakest.Receive(loot);
-            _ledger.RecordTransfer(Tick, "游兽", weakest.LedgerName, loot);
-            _events.Add(new WildsBeastSlain(Tick, weakest.Id, beast.Grade, loot));
-        }
-        else
-        {
-            // 兽胜人亡：随身灵气＋修为转入兽腹（兽愈凶），装不下的溢出尸解归还钱包
-            var eaten = weakest.TakeAll();
-            _mortals.Remove(weakest);
-            DevouredTotal++;
-            var room = Math.Max(0, beast.Cap.Strands - beast.Stored.Strands);
-            var absorbed = Math.Min(eaten.Strands, room);
-            if (absorbed > 0)
-            {
-                beast.Grow(Qi.Of(absorbed));
-                _ledger.RecordTransfer(Tick, weakest.LedgerName, "游兽", Qi.Of(absorbed));
-            }
-            var overflow = Qi.Of(eaten.Strands - absorbed);
-            if (overflow.IsPositive)
-            {
-                _wallet.Receive(overflow);
-                _ledger.RecordDeposit(Tick, weakest.LedgerName, overflow);
-            }
-            _events.Add(new WildsCultivatorDevoured(Tick, weakest.Id, beast.Grade, Qi.Of(absorbed), overflow));
-        }
-        beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
+        AttackTarget(beast, weakest);
     }
 
     private void SlowIntake(WildsCarrier herb, long microPerTick)
