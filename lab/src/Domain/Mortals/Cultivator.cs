@@ -82,6 +82,10 @@ public sealed class Cultivator
     /// <summary>聚合根入账：采得的灵气入体。</summary>
     internal void Receive(Qi amount) => Qi += amount;
 
+    /// <summary>聚合根入账：付出随身灵气（播种等付出行为的出账口——与 Receive 对偶；
+    /// 阶梯七垦·一：种苗从人付给田，劳动有来路也有去路）。</summary>
+    internal void Spend(Qi amount) => Qi -= amount;
+
     /// <summary>突破成功：本层需求灵气炼入修为（聚合根已保证 Qi ≥ need）。</summary>
     internal void Refine(Qi need)
     {
