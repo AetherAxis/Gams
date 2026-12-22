@@ -1,0 +1,133 @@
+using QiCycle.Application.Rng;
+using QiCycle.Domain.Common;
+using QiCycle.Domain.Events;
+using QiCycle.Domain.Rules;
+using QiCycle.Domain.Wilds;
+using Xunit;
+
+namespace QiCycle.Tests;
+
+/// <summary>
+/// 阶梯七「荒野垦殖」逐条验收（DESIGN.md 2.16——从零重立，一条规则一组单元测试）：
+///   荒·一【野草自生】冷启动的活路：散生慢长、限株封顶、无人不产溢、采即整株易主；
+///   荒·二【饿兽上门 · 游兽噬人】需求引擎：冷启动第一息饿兽必至（自走棋野怪波），
+///   凡体血气毙之、蕴灵归人；强兽噬人则随身归兽、溢出归天——胜败两路账皆平。
+/// </summary>
+public class StageWildsTests
+{
+    [Fact]
+    public void 荒一_野草自生_慢而封顶_无人不产溢()
+    {
+        var rules = WildsRules.Standard;
+        var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(7));
+        // 上品草 cap 3000、一息两缕——要 1500 息才长满，跑 1600 息让三株都到顶
+        for (var t = 0; t < 1_600; t++)
+        {
+            world.EvolveOneTick();
+            Assert.True(world.Audit().Passed, $"第 {world.Tick} 息荒野账违例：{world.Audit()}");
+        }
+
+        // 限株：荒野容量封顶（1_200 息给了 50 次破土机会，只留 MaxWildHerbs 株）
+        Assert.Equal(rules.MaxWildHerbs, world.Herbs.Count);
+        // 每株长满自停：蕴灵到自己的品阶上限就不再吸
+        foreach (var herb in world.Herbs)
+            Assert.Equal(herb.Cap.Strands, herb.Stored.Strands);
+
+        // 慢：草一息两缕，三株封顶合计不过九千缕——野生的活路，不是主路
+        long herbHold = 0, beastHold = 0;
+        foreach (var h in world.Herbs) herbHold += h.Stored.Strands;
+        foreach (var b in world.Beasts) beastHold += b.Stored.Strands;
+        Assert.True(herbHold > 0, "野草一缕未生");
+        Assert.True(herbHold <= 3 * GradeRules.CarrierCap(GradeRules.High), "野草吸灵越封顶");
+        // 钱包仅有两个出口：野草与游兽（无人时人持有为零）
+        Assert.Equal(herbHold + beastHold, world.Ledger.DrawnTotal);
+
+        // 草满之后：再跑一百息一滴不多——无人劳动，荒野不白给
+        var drawn = world.Ledger.DrawnTotal;
+        for (var t = 0; t < 100; t++) world.EvolveOneTick();
+        Assert.Equal(drawn, world.Ledger.DrawnTotal);
+        Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 荒一_采草即易主_整株归人不添一缕()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(11));
+        for (var t = 0; t < 600; t++) world.EvolveOneTick();
+        var mortal = world.BirthMortal("陈守拙");
+        var herb = world.Herbs.First(h => h.Stored.IsPositive);
+        var expect = herb.Stored.Strands;
+
+        var got = world.GatherHerb(herb, mortal);
+
+        Assert.Equal(expect, got.Strands);
+        Assert.Equal(expect, mortal.Qi.Strands);           // 整株入体
+        Assert.DoesNotContain(herb, world.Herbs);          // 采完就没有
+        Assert.True(world.Audit().Passed, $"采后账违例：{world.Audit()}");
+        var last = world.Ledger.Entries[^1];
+        Assert.Equal("易主", last.Op);
+        Assert.Equal("野草", last.From);
+        Assert.Equal("陈守拙", last.To);
+        Assert.Equal(expect, last.Amount.Strands);
+    }
+
+    [Fact]
+    public void 荒二_冷启动野怪波_一息饿兽上门_凡人毙之得蕴灵()
+    {
+        var rules = WildsRules.Standard;
+        var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(23));
+        var mortal = world.BirthMortal("陈守拙");
+
+        world.EvolveOneTick(); // 第一息：野怪波——饿兽必上门
+
+        var events = world.DequeueEvents();
+        var arrivals = events.OfType<WildsBeastArrived>().ToList();
+        Assert.Single(arrivals);                                  // 冷启动波必至
+        Assert.True(arrivals[0].IsOpeningWave);
+        Assert.Equal(rules.FirstBeastAtTick, arrivals[0].Tick);
+        Assert.Equal(rules.FirstBeastQi, arrivals[0].Qi.Strands); // 饿兽只带三缕
+
+        var slain = events.OfType<WildsBeastSlain>().Single();
+        Assert.Equal(rules.FirstBeastQi, slain.Loot.Strands);     // 凡体血气毙之，蕴灵归人
+        Assert.Equal(rules.FirstBeastQi, mortal.Qi.Strands);      // 冷启动的第一笔进项
+        Assert.Empty(world.Beasts);
+        Assert.Equal(1, world.BeastsSlainTotal);
+        Assert.True(world.Audit().Passed, $"第 {world.Tick} 息荒野账违例：{world.Audit()}");
+    }
+
+    [Fact]
+    public void 荒二_强兽噬人_随身归兽_溢出归天_账平()
+    {
+        var rules = WildsRules.Standard with { WanderingBeastQiMin = 200, WanderingBeastQiMax = 200 };
+        var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(31));
+        var mortal = world.BirthMortal("孟小楼");
+
+        for (var t = 0; t < 42; t++)
+        {
+            world.EvolveOneTick();
+            Assert.True(world.Audit().Passed, $"第 {world.Tick} 息荒野账违例：{world.Audit()}");
+        }
+
+        // 时间线：第 1 息饿兽被毙（血气 5 ≥ 3），人得 3 缕；第 40 息强兽游荡而至（蕴灵 200），
+        // 到点即袭当前最弱——人 3 缕＋血气 5 不敌 200：随身全数入兽腹
+        Assert.Equal(1, world.BeastsSlainTotal);
+        Assert.Equal(1, world.DevouredTotal);
+        Assert.Empty(world.Cultivators);                      // 人亡除名
+        var beast = Assert.Single(world.Beasts);              // 行凶的兽还在游荡
+        Assert.Equal(200 + 3, beast.Stored.Strands);          // 兽愈凶：吸收随身 3 缕
+
+        var events = world.DequeueEvents();
+        var devoured = events.OfType<WildsCultivatorDevoured>().Single();
+        Assert.Equal(3, devoured.Absorbed.Strands);
+        Assert.Equal(0, devoured.Overflow.Strands);           // 兽腹装得下，无溢出
+        var wandering = events.OfType<WildsBeastArrived>().Single(e => !e.IsOpeningWave);
+        Assert.Equal(rules.BeastArriveEveryTicks, wandering.Tick); // 游荡节律：40 息一头
+        Assert.False(wandering.IsOpeningWave, "野怪波不占游荡节律");
+
+        // 兽祸不误草长：第 24 息破土的那株照长（42−24+1，破土当息即吸灵）——账各归各
+        var herb = Assert.Single(world.Herbs);
+        Assert.Equal((42 - rules.HerbSproutEveryTicks + 1) * rules.WildHerbIntakePerTick,
+            herb.Stored.Strands);
+        Assert.True(world.Audit().Passed, $"第 {world.Tick} 息荒野账违例：{world.Audit()}");
+    }
+}
