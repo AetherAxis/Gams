@@ -1,33 +1,34 @@
 namespace QiCycle.Domain.Rules;
 
 /// <summary>
-/// 人口税规则（DESIGN.md 2.13 · 总纲第 6、7 条）：
+/// 保护费规则（v18 实物化·2026-12-22 拍板；v15 人口税的演进）：
 /// 村社因众人聚拢而挡住妖兽（数人成村：人数过线或合力压过最强妖兽），
-/// 受庇护的在册低阶修士便按人头缴纳人口税——取自随身灵气（不动已炼修为，
-/// 不足按实有缴纳，零则不缴），经聚落逐级上行，最终入上级坐镇者（本地登顶者）腰包。
-/// 税只是一笔转移：不添一缕灵气、不铸一枚灵石；无人坐镇（权力真空）则无人来收，税断。
+/// 受庇护的在册居民便按人头缴实物——<b>不缴灵气</b>，缴的是灵物：
+/// 田头熟药（浅采留青）、荒年交兽（最肥整头）、以及每期一笔灵石（村里的「钱」）。
+/// 镇与市是纯消费者：自坊市粮仓缴税粮、自坊市库存缴税石——市吃镇、镇吃村，皆以货之名。
+/// 保护费只是一笔转移：不添一缕灵气、不铸一枚灵石；无人坐镇（权力真空）则无人来收，税断。
 /// </summary>
 public sealed record PollTaxRules(
     bool Enabled,
-    long PerHeadStrands,          // 每人每期至多缴多少缕（取自随身灵气，不碰修为）
+    long PerHeadStrands,          // 每头每期实物配额（缕——先药后兽；消费者层级自粮仓缴）
     int EveryTicks,               // 纳期（息/期）
-    int ProtectedCultivatorCount) // 受庇护门槛：在册修士达此数（或合力压过妖兽）即妖兽退避
+    int ProtectedCultivatorCount, // 受庇护门槛：在册修士达此数（或合力压过妖兽）即妖兽退避
+    int FlatStonesPerPeriod = 0)  // 每期每区加征灵石（枚——自坊市库存、不足按实缴；村里的钱上行）
 {
-    /// <summary>标准税则：每 60 息（5 年）一期，每名受庇护在册居民至多缴 10 缕随身灵气；
+    /// <summary>标准税则：每 60 息（5 年）一期，每名受庇护在册居民折 90 缕实物
+    ///（年折 18 缕/人——田头两成收成；九村合计 ≈90 缕/息，恰是一镇的饱食流量），
+    /// 另每村每期缴 6 枚灵石（市面流通的抽头——商路的采购金由此上行）；
     /// 人数门槛 3 与 SettlementRules.Standard.SafeCultivatorCount 同源。</summary>
-    public static PollTaxRules Standard => new(true, 10, 60, 3);
+    public static PollTaxRules Standard => new(true, 90, 60, 3, 6);
 
     /// <summary>无税之局（对照/关闭开关）。</summary>
-    public static PollTaxRules Disabled => new(false, 0, 1, 3);
+    public static PollTaxRules Disabled => new(false, 0, 1, 3, 0);
 }
 
-/// <summary>一期人口税的征收结果：实收总额与纳税人数（零缕者不列名）。</summary>
-public sealed record PollTaxOutcome(Common.Qi Amount, int Payers);
-
 /// <summary>
-/// 人口税的纯规则：
-///   • 受庇护判定（数人/合力压兽）——安全本身不产不耗一缕灵气，只决定税基是否存在；
-///   • 按人头征收——每人缴 min(每人税额, 随身灵气)，签名回调逐笔落账（由聚合根接线）。
+/// 保护费的纯规则：
+///   • 受庇护判定（数人/合力压兽）——安全本身不产不耗一缕灵气，只决定税基是否存在。
+///   征收的实物组成（药→兽→石）要动田、动林、动库存，属聚合根之事，见 Region.PayLevyInKind。
 /// </summary>
 public static class PollTax
 {
@@ -41,27 +42,4 @@ public static class PollTax
         => !hasBeasts
            || residentCount >= protectedCultivatorCount
            || groupPowerStrands >= strongestBeastStrands;
-
-    /// <summary>按人头从在册修士的随身灵气中扣税：不足额按实有缴，零缕不缴；不碰已炼修为。
-    /// onPaid 在每人扣款后回调（聚合根用它逐笔记流水，保证人名与金额对得上）。</summary>
-    public static PollTaxOutcome Levy(
-        IEnumerable<Mortals.Cultivator> residents,
-        long perHeadStrands,
-        Action<Mortals.Cultivator, Common.Qi>? onPaid = null)
-    {
-        if (perHeadStrands <= 0) return new PollTaxOutcome(Common.Qi.Zero, 0);
-        long total = 0;
-        var payers = 0;
-        foreach (var resident in residents)
-        {
-            var take = Math.Min(perHeadStrands, resident.Qi.Strands);
-            if (take <= 0) continue;
-            var paid = Common.Qi.Of(take);
-            resident.PayTax(paid);
-            total += take;
-            payers++;
-            onPaid?.Invoke(resident, paid);
-        }
-        return new PollTaxOutcome(Common.Qi.Of(total), payers);
-    }
 }

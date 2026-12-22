@@ -67,14 +67,15 @@ public class WorldTests
     }
 
     [Fact]
-    public void 商运_只割熟药只收余石_坊市粮仓收货()
+    public void 商运_平价收购_只割熟药_货上行钱下行()
     {
-        // 商队下乡：熟药（浅采线之上）与余石（库存高于留底）以货之名上行，无对价下行
+        // v18 有对价：商队按买方预算平价收购熟药（浅采线之上），整枚灵石付给村里坊市——
+        // 货上行、钱下行；村收讫货款（乡下的钱——卖货挣的），镇付讫货款（采购金花在了粮上）
         var world = new World(WorldRulebook.Stage6(), new SeededRng(7));
         var herbCut = false;
-        var stoneTook = false;
+        var paidStones = false;
 
-        for (var t = 0L; t < 10_000 && !herbCut; t++)
+        for (var t = 0L; t < 10_000 && !(herbCut && paidStones); t++)
         {
             world.EvolveOneTick();
             foreach (var region in new[] { world.Village, world.Town, world.City })
@@ -85,18 +86,25 @@ public class WorldTests
 
             foreach (var e in world.Village.DequeueEvents())
                 if (e is CaravanHerbsCollected) herbCut = true;
-                else if (e is CaravanStonesCollected) stoneTook = true;
+            foreach (var e in world.Town.DequeueEvents())
+                if (e is CaravanStonesPaid) paidStones = true;
         }
 
         Assert.True(herbCut, "商队没来割过药");
+        Assert.True(paidStones, "商队没付过账——无对价的旧通道复活了？");
         // 只割熟药：收药后田间每株仍在浅采线之上（乡下卖药不卖根，植株存续）
         foreach (var herb in world.Village.Herbs)
             Assert.True(herb.Stored.Strands >= world.Village.Rules.Mortals.ShallowLeaveStrands,
                 $"收药后株 {herb.Id} 仅存 {herb.Stored}——留青被破");
-        if (stoneTook)
-            Assert.True(world.Village.Market.StoneStock >= 30, "坊市库存破了留底——不给乡下留空货架");
-        // 镇的坊市真的收到货（药入粮仓——乡下的药气进城）
-        Assert.True(world.Town.CaravanStrandsInTotal >= 1, "商运到货为零");
+        // 货与钱两头镜像：村出的药 == 镇入的药；镇付的款 == 村收的款
+        var herbs = world.Village.CaravanStrandsOutTotal;
+        var paid = world.Village.CaravanStonesInTotal;
+        Assert.True(herbs >= 1, "商运到货为零");
+        Assert.True(paid >= 1, "村一分钱货款没收到");
+        Assert.Equal(herbs, world.Town.CaravanStrandsInTotal);
+        Assert.Equal(paid, world.Town.CaravanStonesOutTotal);
+        // 平价口径：一枚封灵 100 缕——付讫灵石折缕不得多于买走的药（每趟抹零归买方）
+        Assert.True((long)paid * 100 <= herbs, $"货款 {paid} 枚×100 > 药 {herbs} 缕——不是平价");
         Assert.Contains(world.Village.Ledger.Entries, e => e.Op == "商运");
     }
 
@@ -124,7 +132,7 @@ public class WorldTests
     [Fact]
     public void 买方坊市未开张_商队不来()
     {
-        // 无市可赶：镇上无修士则坊市不开，商队一步都不走（外科口径——只关镇的人口）
+        // 无市可赶：镇上无修士则坊市不开，商队不来村收购（外科口径——只关镇的人口）
         var rules = WorldRulebook.Stage6() with
         {
             Towns = new[] { Rulebook.Town() with
@@ -139,8 +147,11 @@ public class WorldTests
         Assert.False(world.Town.Market.IsOpen);
         Assert.Equal(0L, world.Town.CaravanStrandsInTotal);
         Assert.Equal(0L, world.Town.CaravanStonesInTotal);
-        // 市商队照来（市有修士，收的是镇货）——只关了镇这一跳
-        Assert.True(world.City.CaravanStrandsInTotal >= 1, "市商队被误关");
+        // v18 连锁（市吃镇的食链）：镇无修士 → 无坐镇者 → 无税可缴；无粮可卖 → 市无粮可买；
+        // 市无税石收入 → 无钱可付——市商队来了也是空手。断供是消费者层级自己的死活，
+        // 账不受影响（两式逐息为零）
+        Assert.Equal(0L, world.City.CaravanStrandsInTotal);
+        Assert.Equal(0L, world.City.PollTaxReceivedTotal);
     }
 
     [Fact]
@@ -183,6 +194,8 @@ public class WorldTests
 /// 阶梯六的模拟级验收——三盘各自立账而全图恒等：上行链在流（人、货、游方轮回）、
 /// 三区皆活、全图流量相抵（跨区不动钱包）。村被抽薄是设计位（上行链单向），
 /// 故不套单区「钱包收敛」判据——那是新页的诚实口径。
+/// v18 起用现实镇型局（9 村 1 镇 1 市）：消费者的存续取决于下辖生产者数量——
+/// 1+1+1 抽样局的镇只有 1/9 口粮，养不出金丹（结构性失真）。
 /// </summary>
 public class Stage6SimulationTests
 {
@@ -194,7 +207,7 @@ public class Stage6SimulationTests
     [MemberData(nameof(Seeds))]
     public void 世界局_三区与全图恒等_上行链在流_游方轮回(ulong seed)
     {
-        var report = Runner.RunWorld(WorldRulebook.Stage6(), seed, 100_000);
+        var report = Runner.RunWorld(WorldRulebook.Stage6Full(9, 1), seed, 100_000);
 
         Assert.True(report.Passed, string.Join("；", report.FailReasons));
         Assert.Equal(0L, report.GlobalErrorMax);
@@ -206,7 +219,8 @@ public class Stage6SimulationTests
         var flows = report.Flows;
         Assert.True(flows.VillageEmigrated >= 1, $"村徙出 {flows.VillageEmigrated}");
         Assert.True(flows.TownEmigrated >= 1 && flows.CityImmigrated >= 1, "镇→市断流");
-        Assert.True(flows.HerbsUpToTown >= 1 && flows.HerbsUpToCity >= 1, "商运断流");
+        Assert.True(flows.HerbsUpToTown >= 1, "商运断流（村→镇药）");
+        Assert.True(flows.GrainFedInTowns >= 1 && flows.GrainFedInCity >= 1, "v18 口粮断流（镇/市没吃到粮）");
         Assert.True(flows.WandererSteps >= 3 && flows.WandererRebirths >= 1, "游方轮回未走通");
         // 全图流量相抵（跨区不动钱包——三区净流之和为钱包形态的慢漂移，恒等式逐息为零才是硬保证）
         Assert.True(report.FlowBalanced, $"净流和 {report.NetPerTick:F2} 缕/息超容差");
@@ -216,7 +230,7 @@ public class Stage6SimulationTests
     public void 无人之世界局_村民与商队仍上行_账两清()
     {
         // 无游方之局：上行链只剩村民与商队——人照走、货照运（游方轮回豁免）
-        var report = Runner.RunWorld(WorldRulebook.Stage6(withWanderer: false), 7UL, 100_000);
+        var report = Runner.RunWorld(WorldRulebook.Stage6Full(9, 1, withWanderer: false), 7UL, 100_000);
 
         Assert.True(report.Passed, string.Join("；", report.FailReasons));
         Assert.Equal(0L, report.GlobalErrorMax);
@@ -228,7 +242,7 @@ public class Stage6SimulationTests
     [Fact]
     public void 多种子世界局扫局_八局全过()
     {
-        var reports = Runner.SweepWorld(WorldRulebook.Stage6(), 8, 100_000);
+        var reports = Runner.SweepWorld(WorldRulebook.Stage6Full(9, 1), 8, 100_000);
 
         foreach (var r in reports)
             Assert.True(r.Passed, $"种子 {r.Seed}：{string.Join("；", r.FailReasons)}");

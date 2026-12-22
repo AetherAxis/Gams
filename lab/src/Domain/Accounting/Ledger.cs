@@ -86,14 +86,14 @@ public sealed class Ledger
     internal void RecordImmigrate(long tick, string fromRegion, string who, Qi amount)
         => Push(new JournalEntry(tick, "徙入", "←" + fromRegion, who, amount));
 
-    /// <summary>跨区走账（科目「商运」——商队收货：药与石以货之名跨区，无对价下行）。</summary>
+    /// <summary>跨区走账（科目「商运」——v18 有对价：药上行、灵石货款下行，两笔皆平价对价）。</summary>
     internal void RecordCaravan(long tick, string from, string to, Qi amount)
         => Push(new JournalEntry(tick, "商运", from, to, amount));
 
-    /// <summary>跨区走账（科目「人口税」——受庇护居民按人头缴税，逐级上行入坐镇者腰包；
-    /// 纯转移，不添一缕灵气）。</summary>
-    internal void RecordPollTax(long tick, string from, string to, Qi amount)
-        => Push(new JournalEntry(tick, "人口税", from, to, amount));
+    /// <summary>跨区走账（科目「保护费」——v18 实物化：药、兽、灵石以货之名逐级上行，
+    /// 入上级坊市粮仓与库存；纯转移，不添一缕灵气）。</summary>
+    internal void RecordLevy(long tick, string from, string to, Qi amount)
+        => Push(new JournalEntry(tick, "保护费", from, to, amount));
 
     private void Push(JournalEntry entry)
     {

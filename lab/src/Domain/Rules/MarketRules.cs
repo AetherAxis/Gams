@@ -16,7 +16,8 @@ public sealed record MarketRules(
     long ReliefCapStrands,      // 存药回流单次上限（缕——田荒时村民领粮）
     double TradeEvery,          // 游方修士赶集节律（息/次期望）
     double TradeJitter,         // 赶集节律抖动（×[1−j, 1+j]）
-    int SellBatchMax)           // 一趟至多整株售予（株）
+    int SellBatchMax,           // 一趟至多整株售予（株）
+    long GrainSoftLine = 300)   // 粮仓出货软线（缕——v18 纯消费者层级：软线之上才是可上市余粮，口粮留镇）
 {
     /// <summary>坊市在局（false = 无市可赶——阶梯一~四）。</summary>
     public bool Enabled => OpenThreshold < int.MaxValue;

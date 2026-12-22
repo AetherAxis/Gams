@@ -200,62 +200,75 @@ public sealed class SimulationRunner
         for (var i = 0; i < 3; i++)
             steadies[i] = SteadyStateAnalysis.Analyze(sampleLists[i], regions[i].Rules, options);
 
-        // 三区皆活（各按其册：灵药换茬、修士轮回、天梯有人攀；村另验坊市——游方在赶集）
+        // 三区皆活（各按其册：村验灵药换茬；v18 纯消费者层级验「吃进来了」——商路与
+        // 保护费的入项 ≥1 且放粮喂过人；修士轮回、天梯有人攀；村另验坊市——游方在赶集）
         var liveness = true;
         var livenessDetail = new List<string>();
         for (var i = 0; i < 3; i++)
         {
             var r = regions[i];
             var rulesI = r.Rules;
-            var herbAlive = r.SproutedTotal >= rulesI.Flora.HerbSlots / 2
-                            && r.WitheredTotal >= 1 && r.Herbs.Count >= 1;
+            var herbAlive = rulesI.PureConsumerTier
+                            ? r.CaravanStrandsInTotal + r.PollTaxReceivedTotal >= 1
+                              && r.GrainFedStrandsTotal >= 1
+                            : r.SproutedTotal >= rulesI.Flora.HerbSlots / 2
+                              && r.WitheredTotal >= 1 && r.Herbs.Count >= 1;
             var mortalAlive = rulesI.Mortals.PopCap == 0
                               || (r.AwakenedTotal >= 1 && r.PassedAwayTotal >= 1 && r.Cultivators.Count >= 1);
             var realmAlive = rulesI.Mortals.Realms.Count == 0 || r.BreakthroughsTotal >= 1;
             var marketAlive = rulesI.Market.Enabled && i == 0 && rulesI.Wanderer.Present
                               ? r.Market.IsOpen && r.SoldPlantsTotal >= 1
                               : true; // 镇市坊市无本地游方客：库存自商路来，冷清不是失败
-            if (!herbAlive) livenessDetail.Add($"{r.Name}灵药停滞（生发{r.SproutedTotal}·枯亡{r.WitheredTotal}·在田{r.Herbs.Count}）");
+            if (!herbAlive) livenessDetail.Add(rulesI.PureConsumerTier
+                ? $"{r.Name}口粮断流（商运入 {r.CaravanStrandsInTotal} · 税粮 {r.PollTaxReceivedTotal} · 放粮 {r.GrainFedStrandsTotal}）"
+                : $"{r.Name}灵药停滞（生发{r.SproutedTotal}·枯亡{r.WitheredTotal}·在田{r.Herbs.Count}）");
             if (!mortalAlive) livenessDetail.Add($"{r.Name}修士停滞（觉醒{r.AwakenedTotal}·坐化{r.PassedAwayTotal}·在册{r.Cultivators.Count}）");
             if (!realmAlive) livenessDetail.Add($"{r.Name}天梯无人攀（突破{r.BreakthroughsTotal}）");
             if (!marketAlive) livenessDetail.Add($"{r.Name}市集冷清（开张{r.Market.IsOpen}·售药{r.SoldPlantsTotal}）");
             liveness = liveness && herbAlive && mortalAlive && realmAlive && marketAlive;
         }
 
-        // 上行链在流：人徙上去了、货运上来了（两跳都要有）。
+        // 上行链在流：人徙上去了、货运上来了、镇市吃到粮了（两跳都要有）。
         // v17 多村多镇：村侧一律全郡聚合（诸村加总，非代表村独算——现实口径 81 村）
         var villageSealedQi = rules.Village.Stones.SealedQi;
-        long vEmigrated = 0, vXferOut = 0, vXferIn = 0, vCaravanOut = 0, vCaravanStonesOut = 0, vPollPaid = 0;
+        long vEmigrated = 0, vXferOut = 0, vXferIn = 0, vCaravanOut = 0, vPollPaid = 0,
+             vPollStonesPaid = 0, vCaravanStonesIn = 0;
         foreach (var v in world.Villages)
         {
             vEmigrated += v.EmigratedTotal;
             vXferOut += v.XferOutTotal;
             vXferIn += v.XferInTotal;
             vCaravanOut += v.CaravanStrandsOutTotal;
-            vCaravanStonesOut += v.CaravanStonesOutTotal;
             vPollPaid += v.PollTaxPaidTotal;
+            vPollStonesPaid += v.PollTaxPaidStonesTotal;
+            vCaravanStonesIn += v.CaravanStonesInTotal;
         }
-        long tImmigrated = 0, tEmigrated = 0, tCaravanIn = 0, tCaravanStonesIn = 0, tXferIn = 0, tXferOut = 0,
-             tPollPaid = 0, tPollReceived = 0, tWandererRebirths = 0;
+        long tImmigrated = 0, tEmigrated = 0, tCaravanIn = 0, tXferIn = 0, tXferOut = 0,
+             tPollPaid = 0, tPollReceived = 0, tPollStonesPaid = 0, tPollStonesReceived = 0,
+             tGrainFed = 0, tWandererRebirths = 0;
         foreach (var t in world.Towns)
         {
             tImmigrated += t.ImmigratedTotal;
             tEmigrated += t.EmigratedTotal;
             tCaravanIn += t.CaravanStrandsInTotal;
-            tCaravanStonesIn += t.CaravanStonesInTotal;
             tXferIn += t.XferInTotal;
             tXferOut += t.XferOutTotal;
             tPollPaid += t.PollTaxPaidTotal;
             tPollReceived += t.PollTaxReceivedTotal;
+            tPollStonesPaid += t.PollTaxPaidStonesTotal;
+            tPollStonesReceived += t.PollTaxReceivedStonesTotal;
+            tGrainFed += t.GrainFedStrandsTotal;
             tWandererRebirths += t.WandererRebirthsTotal;
         }
-        var villagePeopleCarried = vXferOut - vCaravanOut - vCaravanStonesOut * villageSealedQi - vPollPaid;
+        // 纯人走的随身缕 = 出项 − 商运药 − 税货 − 税石封灵（货与税皆非人）
+        var villagePeopleCarried = vXferOut - vCaravanOut - vPollPaid - vPollStonesPaid * villageSealedQi;
         var flows = new UpchainFlows(
             vEmigrated,
             villagePeopleCarried,
             tImmigrated, tEmigrated, world.City.ImmigratedTotal,
             tCaravanIn, world.City.CaravanStrandsInTotal,
-            tCaravanStonesIn, world.City.CaravanStonesInTotal,
+            tGrainFed, world.City.GrainFedStrandsTotal,
+            vCaravanStonesIn,
             vXferOut, vXferIn,
             tXferIn, tXferOut,
             world.City.XferInTotal,
@@ -265,16 +278,24 @@ public sealed class SimulationRunner
             vPollPaid,
             tPollPaid,
             tPollReceived,
-            world.City.PollTaxReceivedTotal);
+            world.City.PollTaxReceivedTotal,
+            vPollStonesPaid,
+            tPollStonesPaid,
+            tPollStonesReceived,
+            world.City.PollTaxReceivedStonesTotal);
         var pollTaxChained = !rules.Hierarchy.Poll.Enabled
                              || (vPollPaid >= 1
                                  && tPollPaid >= 1
                                  && tPollReceived == vPollPaid
-                                 && world.City.PollTaxReceivedTotal == tPollPaid);
+                                 && world.City.PollTaxReceivedTotal == tPollPaid
+                                 && tPollStonesReceived == vPollStonesPaid
+                                 && world.City.PollTaxReceivedStonesTotal == tPollStonesPaid);
         var upchainFlow = vEmigrated >= 1 && tImmigrated >= 1
                           && tEmigrated >= 1 && world.City.ImmigratedTotal >= 1
-                          && tCaravanIn + tCaravanStonesIn >= 1
-                          && world.City.CaravanStrandsInTotal + world.City.CaravanStonesInTotal >= 1
+                          && tCaravanIn >= 1                       // 镇收到了货（商路收购）
+                          && tGrainFed >= 1                         // 镇真的吃到粮了（v18 强版验收）
+                          && world.City.PollTaxReceivedTotal >= 1   // 市收到了税粮（镇→市食链）
+                          && world.City.GrainFedStrandsTotal >= 1   // 市也吃到粮了
                           && pollTaxChained;
 
         // 游方轮回：完整攀登走得通（无游方之局豁免）
@@ -309,9 +330,9 @@ public sealed class SimulationRunner
         if (!liveness) failures.AddRange(livenessDetail);
         if (!upchainFlow)
             failures.Add($"上行链断流：村徙出 {flows.VillageEmigrated} · 镇徙入/出 {flows.TownImmigrated}/{flows.TownEmigrated}"
-                         + $" · 市徙入 {flows.CityImmigrated} · 商运入镇 {flows.HerbsUpToTown + flows.StonesUpToTown}"
-                         + $" · 商运入市 {flows.HerbsUpToCity + flows.StonesUpToCity}"
-                         + $" · 人口税 村→镇 {flows.VillagePollTaxPaid}/镇收 {flows.TownPollTaxReceived}"
+                         + $" · 市徙入 {flows.CityImmigrated} · 商运入镇 {flows.HerbsUpToTown}"
+                         + $" · 镇放粮 {flows.GrainFedInTowns} · 市收税粮 {flows.CityPollTaxReceived}/放粮 {flows.GrainFedInCity}"
+                         + $" · 保护费 村→镇 {flows.VillagePollTaxPaid}/镇收 {flows.TownPollTaxReceived}"
                          + $"，镇→市 {flows.TownPollTaxPaid}/市收 {flows.CityPollTaxReceived}");
         if (!wandererLoop)
             failures.Add($"游方轮回未走通：跨区 {flows.WandererSteps} 步 · 转世 {flows.WandererRebirths} 次");
@@ -338,6 +359,7 @@ public sealed class SimulationRunner
             list.Sum(r => r.Audit().BeastHoldings.Strands),
             list.Sum(r => (long)r.Audit().MarketStones),
             list.Sum(r => r.Audit().MarketGranary.Strands),
+            list.Sum(r => r.GrainFedStrandsTotal),
             list.Sum(r => r.MortalsFellInTideTotal + r.InfightingDeathsTotal),
             list.Sum(r => r.BeastTidesTotal));
 

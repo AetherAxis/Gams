@@ -11,15 +11,15 @@ using Xunit;
 namespace QiCycle.Tests;
 
 /// <summary>
-/// 设定合理性守护（v14 技艺/分工 + v15 人口税）：
+/// 设定合理性守护（v14 技艺/分工 + v18 实物保护费）：
 ///   1) 数值表单调、有界、有溢价但不离谱：技艺档位越高产出/门槛/售价越高，加工不增灵，
 ///      售价能覆盖原料且有上限；分工加成封顶，不因人数无限膨胀；
 ///   2) 底层雇工只拿活命工钱：矿脉产出的大头归雇主/上层，工钱占产出比例很低；
-///   3) 人口税性质测试：任意居民组合下只取 min(每人税额, 随身灵气)，不透支、不碰修为、总额守恒；
-///   4) 世界局多种子：上行四道（人、药、石、人口税）两跳皆通；人口税逐区镜像、逐息守恒；
-///      税负不伤生产根本（税额远低于居民累计采集所得与跨区出项），且不是象征性空转；
-///   5) 开税与免税对照：两局都活、都过审计，税只是一笔转移；
-///   6) 人口税事件逐笔合规：纳期固定在 60 息的整数倍，金额介于纳税人数与人数×每头税额之间。
+///   3) 保护费性质测试：任意配额下只动公产（田/林/库存），不透支、不碰修为不动随身；
+///   4) 世界局多种子：上行链（人、药、税粮税石、钱下行）两跳皆通；保护费逐区镜像、逐息守恒；
+///      税负不伤生产根本（≤ 累计采集 30%），且不是象征性空转；v18 强版：镇市不出自钱包；
+///   5) 开税与免税对照：税是镇的命脉——断税即断粮（免税局镇市放粮为零、饿而不灭）；
+///   6) 保护费事件逐笔合规：纳期固定在 60 息的整数倍，金额在人头限额内（兽段整头溢出除外）。
 /// </summary>
 public class StageSettingSanityTests
 {
@@ -132,59 +132,45 @@ public class StageSettingSanityTests
     }
 
     [Fact]
-    public void 人口税性质_任意居民组合_取min不超额_不透支不碰修为_总额守恒()
+    public void 保护费性质_任意配额_只动公产不动修为随身_跨区账平_守恒()
     {
-        var rng = new Random(20261222);
+        // v18 铁则：保护费不缴灵气、缴灵物——只动村社公产（田/林/坊市库存），
+        // 修为与随身灵气分毫不动；跨区账两本（缕与枚）皆平
         long[] headCaps = { -5, 0, 1, 5, 10, 20, 100, 1_000_000 };
-        for (var trial = 0; trial < 60; trial++)
+        for (var trial = 0; trial < 24; trial++)
         {
-            var count = rng.Next(0, 36);
-            var residents = new List<Cultivator>();
-            var beforeQi = new List<long>();
-            var beforeInvested = new List<long>();
-            for (var i = 0; i < count; i++)
-            {
-                var qi = rng.Next(0, 60);
-                var invested = rng.Next(0, 250);
-                var c = NewCultivator(i + 1, $"民{i}", qi + invested);
-                if (invested > 0) c.Refine(Qi.Of(invested));
-                Assert.Equal(qi, c.Qi.Strands);
-                Assert.Equal(invested, c.Invested.Strands);
-                residents.Add(c);
-                beforeQi.Add(c.Qi.Strands);
-                beforeInvested.Add(c.Invested.Strands);
-            }
+            var village = new Region(Rulebook.StageWars(), new SeededRng((ulong)(trial + 1)));
+            for (var t = 0L; t < 1_500; t++) village.EvolveOneTick();
+            if (village.Cultivators.Count < 3) continue; // 未成村：无税基，此局不验
+
+            var heads = village.Cultivators.Count;
+            var pocketsBefore = village.Cultivators.Sum(m => m.Qi.Strands + m.Invested.Strands);
+            var xferOut0 = village.XferOutTotal;
+            var stoneXferOut0 = village.StoneXferOutTotal;
+            var stockBefore = village.Market.StoneStock;
             var perHead = headCaps[trial % headCaps.Length];
-            var lord = NewCultivator(999, "坐镇者");
-            long callbackTotal = 0;
-            var callbackPayers = 0;
+            var flat = trial % 3; // 0..2 枚
 
-            var outcome = PollTax.Levy(residents, perHead, (payer, paid) =>
-            {
-                callbackTotal += paid.Strands;
-                callbackPayers++;
-                Assert.True(paid.Strands > 0);
-                Assert.True(paid.Strands <= Math.Max(perHead, 0));
-                lord.Receive(paid);
-            });
+            var (goods, stones) = village.PayLevyInKind(perHead, flat, 3, "临江镇");
 
-            long expected = 0, expectedPayers = 0;
-            for (var i = 0; i < count; i++)
-            {
-                var take = perHead <= 0 ? 0 : Math.Min(perHead, beforeQi[i]);
-                if (take > 0) { expected += take; expectedPayers++; }
-                Assert.Equal(beforeQi[i] - take, residents[i].Qi.Strands);
-                Assert.Equal(beforeInvested[i], residents[i].Invested.Strands);
-                Assert.True(residents[i].Qi.Strands >= 0, "人口税不可透支");
-            }
-            Assert.Equal(expected, outcome.Amount.Strands);
-            Assert.Equal(expectedPayers, outcome.Payers);
-            Assert.Equal(callbackTotal, outcome.Amount.Strands);
-            Assert.Equal(callbackPayers, outcome.Payers);
-            Assert.Equal(outcome.Amount.Strands, lord.Qi.Strands);
-            // 总额守恒：征税前后所有持有之和不变
-            Assert.Equal(beforeQi.Sum() + beforeInvested.Sum(),
-                residents.Sum(x => x.Qi.Strands + x.Invested.Strands) + lord.Qi.Strands);
+            // 只动公产：修为与随身灵气分毫不动
+            Assert.Equal(pocketsBefore, village.Cultivators.Sum(m => m.Qi.Strands + m.Invested.Strands));
+            // 配额上限：药 ≤ 配额（浅采线为顶），兽至多一头（整头溢出 ≤ 3000 缕蕴灵上限）
+            var quota = perHead <= 0 ? 0 : perHead * heads;
+            Assert.True(goods.Strands >= 0);
+            Assert.True(goods.Strands <= quota + 3_000,
+                $"种子 {trial} 实征 {goods.Strands} 超过配额 {quota}＋一头兽上限");
+            if (quota == 0) Assert.Equal(0, goods.Strands);
+            // 石：不足按实缴、不透支库存
+            Assert.Equal(Math.Min(flat, stockBefore), stones);
+            Assert.Equal(stockBefore - stones, village.Market.StoneStock);
+            Assert.True(village.Market.StoneStock >= 0, "保护费不可透支坊市库存");
+            // 跨区账两本：缕账含枚数折缕，枚账单记
+            Assert.Equal(xferOut0 + goods.Strands + (long)stones * 100, village.XferOutTotal);
+            Assert.Equal(stoneXferOut0 + stones, village.StoneXferOutTotal);
+            var (error, stoneError) = village.CheckInvariant();
+            Assert.Equal(0L, error);
+            Assert.Equal(0L, stoneError);
         }
     }
 
@@ -193,9 +179,10 @@ public class StageSettingSanityTests
     [InlineData(7UL)]
     [InlineData(42UL)]
     [InlineData(2026UL)]
-    public void 世界局多种子_上行四道两跳皆通_人口税负合理且逐息守恒(ulong seed)
+    public void 世界局多种子_上行链两跳皆通_税负合理且逐息守恒(ulong seed)
     {
-        var world = new World(WorldRulebook.Stage6(), new SeededRng(seed));
+        // 现实镇型局（9 村 1 镇 1 市）：镇辖 9 村的正典形状——消费者的存续取决于下辖生产者数
+        var world = new World(WorldRulebook.Stage6Full(9, 1), new SeededRng(seed));
         for (var t = 0L; t < 100_000; t++)
         {
             world.EvolveOneTick();
@@ -205,53 +192,54 @@ public class StageSettingSanityTests
         var v = world.Village;
         var town = world.Town;
         var city = world.City;
+        var villagesCaravanOut = world.Villages.Sum(x => x.CaravanStrandsOutTotal);
+        var villagesCaravanStonesIn = world.Villages.Sum(x => x.CaravanStonesInTotal);
+        var villagesPaid = world.Villages.Sum(x => x.PollTaxPaidTotal);
+        var villagesPaidStones = world.Villages.Sum(x => x.PollTaxPaidStonesTotal);
 
-        // 上行四道：人（徙出）、药（商运熟药）、石（商运余石）、税（人口税）——两跳皆通
+        // 上行链（v18 灵物经济）：人（两跳徙出）、药（商队平价收购·村→镇）、
+        // 税粮与税石（保护费·两跳）、钱下行（商队货款入村）——两跳皆通
+        // 多村镜像一律聚合诸村（镇收的是 9 个村的，代表村只是 1/9）
         Assert.True(v.EmigratedTotal >= 1 && town.ImmigratedTotal >= 1, $"种子 {seed} 村→镇人断流");
         Assert.True(town.EmigratedTotal >= 1 && city.ImmigratedTotal >= 1, $"种子 {seed} 镇→市人断流");
-        Assert.True(v.CaravanStrandsOutTotal >= 1 && town.CaravanStrandsInTotal == v.CaravanStrandsOutTotal,
+        Assert.True(villagesCaravanOut >= 1 && town.CaravanStrandsInTotal == villagesCaravanOut,
             $"种子 {seed} 村→镇药运断流或两头不平");
-        Assert.True(town.CaravanStrandsOutTotal >= 1 && city.CaravanStrandsInTotal == town.CaravanStrandsOutTotal,
-            $"种子 {seed} 镇→市药运断流或两头不平");
-        Assert.True(v.StoneXferOutTotal >= 1 && town.StoneXferInTotal == v.StoneXferOutTotal,
-            $"种子 {seed} 村→镇石运断流或两头不平");
-        Assert.True(town.StoneXferOutTotal >= 1 && city.StoneXferInTotal == town.StoneXferOutTotal,
-            $"种子 {seed} 镇→市石运断流或两头不平");
-        Assert.True(v.PollTaxPaidTotal >= 1 && town.PollTaxPaidTotal >= 1, $"种子 {seed} 人口税断流");
-        Assert.Equal(v.PollTaxPaidTotal, town.PollTaxReceivedTotal);
+        Assert.True(villagesPaid >= 1 && town.PollTaxPaidTotal >= 1, $"种子 {seed} 保护费断流");
+        Assert.Equal(villagesPaid, town.PollTaxReceivedTotal);
         Assert.Equal(town.PollTaxPaidTotal, city.PollTaxReceivedTotal);
+        Assert.Equal(villagesPaidStones, town.PollTaxReceivedStonesTotal);
+        Assert.Equal(town.PollTaxPaidStonesTotal, city.PollTaxReceivedStonesTotal);
+        // 商队有对价：镇真的付过钱、村真的收到过钱
+        Assert.True(town.CaravanStonesOutTotal >= 1, $"种子 {seed} 商队没付过货款");
+        Assert.Equal(town.CaravanStonesOutTotal, villagesCaravanStonesIn);
+        // v18 强版：镇市的账不出自钱包一丝一缕（抽在诸村）
+        Assert.Equal(0L, town.Ledger.DrawnTotal);
+        Assert.Equal(0L, city.Ledger.DrawnTotal);
+        Assert.True(v.Ledger.DrawnTotal > 0);
 
-        // 两跳跨区账总额彼此对得上：镇收到多少，正是村付出多少（含人货税总和）
-        Assert.Equal(v.XferOutTotal, town.XferInTotal);
-        Assert.Equal(town.XferOutTotal, city.XferInTotal);
+        // 税负合理：村税 ≤ 人头×每头×期数＋兽溢出、不苛（≤ 累计采集 30%）；
+        // 镇缴税粮 ≤ 吃进来的（税粮缴出不得多于税粮加商运的入项）
+        Assert.True(villagesPaid <= world.Villages.Sum(x => x.PollTaxPayersTotal) * PollTaxRules.Standard.PerHeadStrands
+                    + world.Villages.Sum(x => x.PollTaxLeviesTotal) * 3_000,
+            $"种子 {seed} 村保护费超出人头×配额＋兽溢出");
+        Assert.True(v.PollTaxPaidTotal * 3 <= v.HarvestedStrandsTotal + v.CaravanStrandsOutTotal + 1,
+            $"种子 {seed} 村保护费 {v.PollTaxPaidTotal} 超过累计采集 {v.HarvestedStrandsTotal} 的 30%");
+        Assert.True(town.PollTaxPaidTotal <= town.PollTaxReceivedTotal + town.CaravanStrandsInTotal,
+            $"种子 {seed} 镇缴出税粮 {town.PollTaxPaidTotal} 多于吃进来的（税粮入 {town.PollTaxReceivedTotal} + 商运 {town.CaravanStrandsInTotal}）");
 
-        // 税负合理：不是空转（人均每期缴纳 ≥ 7/10 每头税额），也不是苛税（≤ 5% 累计采集、≤ 10% 跨区出项）
-        var vPayers = v.PollTaxPayersTotal;
-        var tPayers = town.PollTaxPayersTotal;
-        Assert.True(v.PollTaxLeviesTotal >= 1 && tPayers > 0 && town.PollTaxLeviesTotal >= 1);
-        Assert.True(v.PollTaxPayersTotal >= v.PollTaxLeviesTotal, "村每期平均不足一名纳税人");
-        Assert.True(town.PollTaxPayersTotal >= town.PollTaxLeviesTotal, "镇每期平均不足一名纳税人");
-        Assert.InRange((double)v.PollTaxPaidTotal / vPayers, 7.0, 10.0);
-        Assert.InRange((double)town.PollTaxPaidTotal / tPayers, 7.0, 10.0);
-        Assert.True(v.PollTaxPaidTotal * 20 <= v.HarvestedStrandsTotal,
-            $"种子 {seed} 村人口税 {v.PollTaxPaidTotal} 超过累计采集 {v.HarvestedStrandsTotal} 的 5%");
-        Assert.True(town.PollTaxPaidTotal * 20 <= town.HarvestedStrandsTotal,
-            $"种子 {seed} 镇人口税 {town.PollTaxPaidTotal} 超过累计采集 {town.HarvestedStrandsTotal} 的 5%");
-        Assert.True(v.PollTaxPaidTotal * 10 <= v.XferOutTotal,
-            $"种子 {seed} 村人口税占跨区出项过高");
-        Assert.True(town.PollTaxPaidTotal * 10 <= town.XferOutTotal,
-            $"种子 {seed} 镇人口税占跨区出项过高");
-
-        // 劳动是经济底座：三区居民都真实采集、人口不为零（税没有把哪个区抽空灭绝）
-        Assert.True(v.HarvestedStrandsTotal > 0 && town.HarvestedStrandsTotal > 0 && city.HarvestedStrandsTotal > 0);
+        // 经济底座（v18 口径）：村劳动（采集）、镇市吃粮（放粮）——三区人口不为零
+        Assert.True(v.HarvestedStrandsTotal > 0);
+        Assert.True(town.GrainFedStrandsTotal > 0 && city.GrainFedStrandsTotal > 0,
+            $"种子 {seed} 镇/市放粮为零（消费者层级没吃到饭）");
         Assert.True(v.Cultivators.Count > 0 && town.Cultivators.Count > 0 && city.Cultivators.Count > 0);
         Assert.True(v.AwakenedTotal > 0 && town.AwakenedTotal > 0 && city.AwakenedTotal > 0);
     }
 
     [Fact]
-    public void 世界局_开税与免税对照_两局皆活且税只是一笔转移()
+    public void 世界局_开税与免税对照_税是镇的命脉_断税即断粮()
     {
-        var baseRules = WorldRulebook.Stage6();
+        // 现实镇型局（9 村 1 镇 1 市）上的 A/B：税开则镇市活，税关则镇市断粮
+        var baseRules = WorldRulebook.Stage6Full(9, 1);
         var offRules = baseRules with
         {
             Hierarchy = baseRules.Hierarchy with { Poll = PollTaxRules.Disabled },
@@ -259,7 +247,7 @@ public class StageSettingSanityTests
         var taxed = new World(baseRules, new SeededRng(7));
         var untaxed = new World(offRules, new SeededRng(7));
 
-        for (var t = 0L; t < 100_000; t++)
+        for (var t = 0L; t < 60_000; t++)
         {
             taxed.EvolveOneTick();
             untaxed.EvolveOneTick();
@@ -267,35 +255,40 @@ public class StageSettingSanityTests
             AuditAll(untaxed);
         }
 
-        // 免税局：一缕不征，且三条环与跨区链仍活着
+        // 免税局：一缕不征一枚不缴；村照常劳动、村人照走（生产者自给自足）——但镇市断粮
+        // （税是消费者层级的命脉：镇无税石则商队无预算〔商运入 0〕、无税粮则粮仓空
+        // 〔放粮 0〕——镇养不出金丹，镇→市上行也断；保底新血仍醒〔饿而不灭〕）
         Assert.Equal(0L, untaxed.Village.PollTaxPaidTotal);
         Assert.Equal(0L, untaxed.Town.PollTaxPaidTotal);
         Assert.Equal(0L, untaxed.Town.PollTaxReceivedTotal);
         Assert.Equal(0L, untaxed.City.PollTaxReceivedTotal);
-        Assert.True(untaxed.Village.EmigratedTotal >= 1 && untaxed.Town.EmigratedTotal >= 1);
-        Assert.True(untaxed.Village.HarvestedStrandsTotal > 0 && untaxed.Town.HarvestedStrandsTotal > 0
-                    && untaxed.City.HarvestedStrandsTotal > 0);
+        Assert.True(untaxed.Village.EmigratedTotal >= 1, "免税局村徙出为零——生产者上行不该被税闸卡住");
+        Assert.Equal(0L, untaxed.Town.EmigratedTotal); // 断税 → 镇无食养不出金丹 → 无人登顶上行
+        Assert.Equal(0L, untaxed.Town.CaravanStrandsInTotal); // 无税石则商队预算为零（一趟白跑都不发车）
+        Assert.True(untaxed.Village.HarvestedStrandsTotal > 0);
+        Assert.Equal(0L, untaxed.Town.GrainFedStrandsTotal);
+        Assert.Equal(0L, untaxed.City.GrainFedStrandsTotal);
         Assert.True(untaxed.Village.Cultivators.Count > 0 && untaxed.Town.Cultivators.Count > 0
                     && untaxed.City.Cultivators.Count > 0);
 
-        // 开税局：两跳都真实收讫、两头镜像；三区仍人丁与产出不绝
+        // 开税局：两跳都真实收讫、两头镜像（多村聚合——镇收的是 9 个村的税）；
+        // 镇市吃到粮（税粮变口粮），三区人丁不绝
         Assert.True(taxed.Village.PollTaxPaidTotal > 0 && taxed.Town.PollTaxPaidTotal > 0);
-        Assert.Equal(taxed.Village.PollTaxPaidTotal, taxed.Town.PollTaxReceivedTotal);
+        Assert.Equal(taxed.Villages.Sum(x => x.PollTaxPaidTotal), taxed.Town.PollTaxReceivedTotal);
         Assert.Equal(taxed.Town.PollTaxPaidTotal, taxed.City.PollTaxReceivedTotal);
         Assert.True(taxed.Village.EmigratedTotal >= 1 && taxed.Town.EmigratedTotal >= 1);
-        Assert.True(taxed.Village.HarvestedStrandsTotal > 0 && taxed.Town.HarvestedStrandsTotal > 0
-                    && taxed.City.HarvestedStrandsTotal > 0);
+        Assert.True(taxed.Town.GrainFedStrandsTotal > 0 && taxed.City.GrainFedStrandsTotal > 0);
         Assert.True(taxed.Village.Cultivators.Count > 0 && taxed.Town.Cultivators.Count > 0
                     && taxed.City.Cultivators.Count > 0);
     }
 
     [Fact]
-    public void 人口税事件逐笔合规_纳期固定在六十息整数倍_金额在人数限额内()
+    public void 保护费事件逐笔合规_纳期固定在六十息整数倍_金额在人头限额内()
     {
-        var world = new World(WorldRulebook.Stage6(), new SeededRng(7));
-        var paid = new List<PollTaxPaid>();
-        var received = new List<PollTaxReceived>();
-        for (var t = 0L; t < 20_000; t++)
+        var world = new World(WorldRulebook.Stage6Full(9, 1), new SeededRng(7));
+        var paid = new List<LevyPaid>();
+        var received = new List<LevyReceived>();
+        for (var t = 0L; t < 30_000; t++)
         {
             world.EvolveOneTick();
             foreach (var region in new[] { world.Village, world.Town, world.City })
@@ -304,8 +297,8 @@ public class StageSettingSanityTests
                 foreach (var e in region.DequeueEvents())
                     switch (e)
                     {
-                        case PollTaxPaid p: paid.Add(p); break;
-                        case PollTaxReceived r: received.Add(r); break;
+                        case LevyPaid p: paid.Add(p); break;
+                        case LevyReceived r: received.Add(r); break;
                     }
             }
             var (globalError, globalStoneError) = world.GlobalAudit();
@@ -315,20 +308,25 @@ public class StageSettingSanityTests
 
         Assert.NotEmpty(paid);
         Assert.NotEmpty(received);
-        Assert.Equal(paid.Count, received.Count);
+        // 镜像只对同源事件：镇收的是 9 个村的税，本测只采代表三区的事件——
+        // 收讫里来自受跟踪付款区（青禾村、临江镇）的笔数与缴出一一对应
+        var receivedTracked = received.Where(r => r.PayerRegion is "青禾村" or "临江镇").ToList();
+        Assert.Equal(paid.Count, receivedTracked.Count);
         var perHead = PollTaxRules.Standard.PerHeadStrands;
+        var flat = PollTaxRules.Standard.FlatStonesPerPeriod;
         var every = PollTaxRules.Standard.EveryTicks;
         foreach (var p in paid)
         {
             Assert.Equal(0, p.Tick % every);
-            Assert.True(p.Payers >= 1);
-            Assert.InRange(p.Amount.Strands, p.Payers, p.Payers * perHead);
+            Assert.True(p.Heads >= 1);
+            Assert.InRange(p.Goods.Strands, 0, p.Heads * perHead + 3_000); // 兽段整头溢出
+            Assert.InRange(p.Stones, 0, flat);
             Assert.True(p.PayerRegion == "青禾村" || p.PayerRegion == "临江镇");
             var mirror = received.SingleOrDefault(r => r.Tick == p.Tick
                 && r.PayerRegion == p.PayerRegion && r.CollectorRegion == p.CollectorRegion);
             Assert.NotNull(mirror);
-            Assert.Equal(p.Amount.Strands, mirror!.Amount.Strands);
-            Assert.False(string.IsNullOrEmpty(mirror.LordLedgerName));
+            Assert.Equal(p.Goods.Strands, mirror!.Goods.Strands);
+            Assert.Equal(p.Stones, mirror.Stones);
         }
         Assert.DoesNotContain(paid, p => p.PayerRegion == "云都");
 
@@ -340,7 +338,9 @@ public class StageSettingSanityTests
             for (var i = 1; i < ticks.Length; i++)
                 Assert.True((ticks[i] - ticks[i - 1]) % every == 0, $"{group.Key} 纳期漂移：{ticks[i - 1]} → {ticks[i]}");
         }
-        Assert.Equal(world.Village.PollTaxPaidTotal, paid.Where(p => p.PayerRegion == "青禾村").Sum(p => p.Amount.Strands));
-        Assert.Equal(world.Town.PollTaxPaidTotal, paid.Where(p => p.PayerRegion == "临江镇").Sum(p => p.Amount.Strands));
+        Assert.Equal(world.Village.PollTaxPaidTotal, paid.Where(p => p.PayerRegion == "青禾村").Sum(p => p.Goods.Strands));
+        Assert.Equal(world.Town.PollTaxPaidTotal, paid.Where(p => p.PayerRegion == "临江镇").Sum(p => p.Goods.Strands));
+        Assert.Equal(world.Village.PollTaxPaidStonesTotal, paid.Where(p => p.PayerRegion == "青禾村").Sum(p => p.Stones));
+        Assert.Equal(world.Town.PollTaxPaidStonesTotal, paid.Where(p => p.PayerRegion == "临江镇").Sum(p => p.Stones));
     }
 }

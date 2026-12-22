@@ -13,3 +13,7 @@ public sealed record HerbsSold(long Tick, string Seller, int Plants, Qi HerbQi, 
 
 /// <summary>粮仓存药回流：田荒时村民取粮仓存药粮（你卖的药在荒年养活全村）。</summary>
 public sealed record GranaryRelief(long Tick, string Villager, Qi Relieved) : IDomainEvent;
+
+/// <summary>坊市放粮（v18 消费者层级口粮：商路与保护费运上来的灵药入修士之口——
+/// 纯消费者层级的修士吃粮不吃田，粮仓即田）。</summary>
+public sealed record MarketGrainFed(long Tick, string Mortal, Qi Grain) : IDomainEvent;

@@ -11,7 +11,7 @@ namespace QiCycle.Domain;
 /// ——代表局 1+1+1 合计 1045 万，全量局 81+9+1 合计 2645 万，郡大了账仍是一本），
 /// 区划不分账、灵气无墙——地盘大小只体现在生态产能（灵田/矿/兽/人口）。
 /// 全图恒等式：立账全郡 == 唯一钱包 + 三区持有之和（总量式归 World；区级为流量式）。
-/// 跨地盘仍唯人、货、税可携（账户级转移，与钱包无关——人的修为随身、货入商路、税入坐镇者腰包）。
+/// 跨地盘仍唯人、货、税可携（账户级转移，与钱包无关——人的修为随身、货入商路、税入上级坊市）。
 ///
 /// 一息之账（世界的账序）：
 ///   ① 三区各自演化（村 → 镇 → 市——区内十五步见 Region，次序不变）；
@@ -19,10 +19,12 @@ namespace QiCycle.Domain;
 ///       上级天地更宽则解封续攀；市即金丹之巅——至境坐化，不徙）；
 ///   ③ 游方轮回（玩家代理的完整攀登：村→镇→市，峰后坐化转世——归乡回村，
 ///       灵石随身下行；每一世都是「村→镇→市」的完整一轮）；
-///   ④ 商队下行收货（镇收村货、市收镇货：只割熟药、只收余石——货物上行，
-///       无对价下行；买方坊市未开张则商队不来）；
-///   ⑤ 人口税（村→镇、镇→市：受庇护居民按人头缴税，取自随身灵气、不动修为；
-///       上级有坐镇者（封顶最强者）才开征——无人坐镇则税断；跨区两笔互抵）。
+///   ④ 商队下乡收购（镇买村药、市买镇货——v18 有对价：平价整枚、灵石付账，
+///       货上行、钱下行；消费者层级卖的是粮仓余粮，口粮留软线之下；
+///       买方坊市未开张或无钱则白跑一趟）；
+///   ⑤ 实物保护费（v18：村→镇、镇→市：受庇护居民按人头折实物——药、兽、灵石，
+///       不缴灵气；生产者自田林缴、消费者自粮仓缴；上级有坐镇者（封顶最强者）
+///       才开征——无人坐镇则税断；税粮入上级粮仓、税石入上级库存；跨区两笔互抵）。
 ///
 /// 三区与天下共用一条随机流（同一息内调用次序固定：村→镇→市→迁徙→游方→商队——
 /// 确定性不受影响，分区随机流不作单区复现之用）。
@@ -40,7 +42,7 @@ public sealed class World
     private readonly double[] _townPollTimers;      // 每镇一个税期（下辖村一并征收）
     private double _cityCaravanTimer; // 市商队节律（下乡收镇货——轮访诸镇）
     private int _cityCaravanCursor;
-    private double _townPollTimer;   // 镇人口税纳期（镇→市——诸镇一并征收）
+    private double _townPollTimer;   // 镇保护费纳期（镇→市——诸镇一并征收）
     private Region? _wandererHost;    // 游方修士当前所在区（null = 无游方之局）
 
     /// <summary>全郡唯一钱包（v17 一郡一账）：村⊂镇⊂市皆地盘（嵌套子集），
@@ -145,15 +147,15 @@ public sealed class World
                 _cityCaravanCursor++;
         }
 
-        for (var j = 0; j < _towns.Length; j++)              // ⑤ 各镇税期：到期下辖村一并征收（村→镇坐镇者）
+        for (var j = 0; j < _towns.Length; j++)              // ⑤ 各镇税期：到期下辖村一并征收（村→镇坊市）
         {
             if (!PollTick(ref _townPollTimers[j])) continue;  // 税期每息走一格——不随村数加倍
             foreach (var v in _townVillages[j])
-                PollTax(v, _towns[j]);
+                Levy(v, _towns[j]);
         }
-        if (PollTick(ref _townPollTimer))                     // ⑤ 镇人口税：到期诸镇一并缴市（镇→市坐镇者）
+        if (PollTick(ref _townPollTimer))                     // ⑤ 镇保护费：到期诸镇一并缴市（镇→市坊市）
             foreach (var t in _towns)
-                PollTax(t, _city);
+                Levy(t, _city);
     }
 
     /// <summary>税期走一格；到点（≤0）则重置一期并返回 true（当日开征）。
@@ -271,9 +273,10 @@ public sealed class World
         wanderer.LeaveTimer = -1;
     }
 
-    /// <summary>④ 商队下行收货：买方坊市未开张则不来（无市可赶）；节律到点，
-    /// 割下级田间熟药（≤300 缕、只动浅采线之上）入买方粮仓、收下级坊市余石
-    ///（库存 > 30 才收、至多 2 枚）入买方库存——货物上行，无对价下行。
+    /// <summary>④ 商队下乡收购（v18 有对价）：买方坊市未开张则不来（无市可赶）；
+    /// 节律到点，按买方库存折预算（平价：一枚封灵 100 缕，穷镇少买），割下级熟货
+    ///（村卖田头熟药、镇卖粮仓余粮——口粮留软线之下）入买方粮仓，整枚平价付灵石
+    /// 给下级坊市——货上行、钱下行，皆有对价。预算一枚不剩则白跑一趟（这一趟没买到东西）。
     /// 返回是否真的出发了一趟（调用方据此轮转游标——轮访随趟不随息）。</summary>
     private bool Caravan(Region buyer, Region seller, ref double timer)
     {
@@ -284,26 +287,31 @@ public sealed class World
                                     1.0 + _rules.Hierarchy.CaravanJitter);
         timer = _rules.Hierarchy.CaravanEvery * jitter;
 
-        var herbs = seller.SellMatureHerbsToCaravan(_rules.Hierarchy.CaravanPlantQiCap, buyer.Name);
-        if (herbs.IsPositive) buyer.ReceiveCaravanHerbs(herbs, seller.Name);
-        var stones = seller.GiveMarketStonesToCaravan(
-            _rules.Hierarchy.CaravanStonesCap, _rules.Hierarchy.CaravanStoneFloor, buyer.Name);
-        if (stones > 0) buyer.ReceiveCaravanStones(stones, seller.Name);
+        // 买方预算：坊市库存整枚折缕（饭可以吃到最后一枚灵石——钱是拿来换粮的）
+        var budget = (long)buyer.Market.StoneStock * buyer.Rules.Stones.SealedQi;
+        var cap = Math.Min(_rules.Hierarchy.CaravanPlantQiCap, budget);
+        var herbs = cap > 0 ? seller.SellMatureHerbsToCaravan(cap, buyer.Name) : Qi.Zero;
+        if (!herbs.IsPositive) return true;
+        buyer.ReceiveCaravanHerbs(herbs, seller.Name);
+        var paid = buyer.PayCaravanForHerbs(herbs, seller.Name); // 平价整枚（抹零归买方）
+        seller.ReceiveCaravanPayment(paid, buyer.Name);
         return true;
     }
 
-    /// <summary>⑤ 人口税征收（v15，税期归调用方 PollTick）：下级若受庇护（数人成村或合力压兽）
-    /// 且上级有坐镇者（封顶最强者），下级在册居民按人头缴纳——取自随身灵气、不动修为；
-    /// 税银两区各记一笔（本区出项、上级入项），入上级坐镇者腰包。无人坐镇或不受庇护则不开征。</summary>
-    private void PollTax(Region payer, Region collector)
+    /// <summary>⑤ 实物保护费征收（v18，税期归调用方 PollTick）：下级若受庇护（数人成村或合力压兽）
+    /// 且上级有坐镇者（封顶最强者——无人坐镇则无人来收，税断），下级缴实物：
+    /// 生产者先割熟药、荒年交兽、另缴每期 flat 枚灵石；纯消费者自粮仓缴税粮、自库存缴税石。
+    /// 税粮入上级坊市粮仓（镇民的口粮）、税石入上级坊市库存（镇的采购金）。
+    /// 两区各记一笔（本区出项、上级入项），数额同一。无人坐镇或不受庇护则不开征。</summary>
+    private void Levy(Region payer, Region collector)
     {
         var poll = _rules.Hierarchy.Poll;
         if (!poll.Enabled) return;
 
-        var lord = collector.SeatedLord();
-        if (lord is null) return; // 权力真空：无人坐镇则无人来收，税断
-        var amount = payer.PayPollTax(poll.PerHeadStrands, poll.ProtectedCultivatorCount, collector.Name);
-        if (amount.IsZero) return;
-        collector.ReceivePollTax(lord, amount, payer.Name);
+        if (collector.SeatedLord() is null) return; // 权力真空：无人坐镇则无人来收，税断
+        var (goods, stones) = payer.PayLevyInKind(
+            poll.PerHeadStrands, poll.FlatStonesPerPeriod, poll.ProtectedCultivatorCount, collector.Name);
+        if (goods.IsZero && stones == 0) return;
+        collector.ReceiveLevyInKind(goods, stones, payer.Name);
     }
 }

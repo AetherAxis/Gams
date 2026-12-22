@@ -383,12 +383,13 @@ internal static class Program
         Console.WriteLine($"{rules.WorldName} · 一郡一账 {Qi.Of(worldTotal)} 缕（唯一钱包）"
             + $"——{rules.Villages.Count} 村 ⊂ {rules.Towns.Count} 镇 ⊂ 1 市（皆地盘，嵌套子集，没有区级灵气上限）"
             + $"：地盘大小=生态产能（灵田/矿/兽/人口），灵气无墙");
-        Console.WriteLine("跨地盘唯人货税可携（账户级转移，与钱包无关）：封顶者束装上行（修为随身）· 商队下乡收药收石 · 游方转世回村"
-            + " · 人口税逐级上行入坐镇者腰包");
-        Console.WriteLine($"三区各自全套（战争、坊市、天梯）：村独有妖兽林 · 镇容金丹 · 市即金丹之巅（至境坐化）· 市无矿（灵石全靠商路）");
-        Console.WriteLine($"商队 {h.CaravanEvery:0} 息/趟（≤{h.CaravanPlantQiCap} 缕熟药 · ≤{h.CaravanStonesCap} 枚余石 · 留底 {h.CaravanStoneFloor} 枚）"
+        Console.WriteLine("跨地盘唯人货税可携（账户级转移，与钱包无关）：封顶者束装上行（修为随身）· 商队下乡平价收购（灵石付账）· 游方转世回村"
+            + " · 实物保护费逐级上行（药、兽、灵石——不缴灵气）");
+        Console.WriteLine($"v18 灵物经济：生产只在村里（田/兽/矿）· 镇市纯消费者（无田无兽无矿，修士吃坊市粮仓——强版不吃钱包）"
+            + $" · 货上行皆有对价（钱下行）");
+        Console.WriteLine($"商队 {h.CaravanEvery:0} 息/趟（≤{h.CaravanPlantQiCap} 缕熟药 · 平价一枚封灵 100 缕 · 按买方库存折预算）"
             + $" · 盘桓 {h.EmigrateAfter:0} 息（上级人满再候 {h.EmigrateRetry:0} 息）"
-            + $" · 人口税 {h.Poll.EveryTicks} 息/期 每头 ≤{h.Poll.PerHeadStrands} 缕（受庇护者缴，入坐镇者腰包）");
+            + $" · 保护费 {h.Poll.EveryTicks} 息/期 每头 {h.Poll.PerHeadStrands} 缕实物＋{h.Poll.FlatStonesPerPeriod} 枚灵石（受庇护者缴，入上级坊市）");
         Console.WriteLine($"种子 {seed} · {ticks} 息（约 {(long)(ticks / TicksPerYear)} 年）");
         Console.WriteLine();
 
@@ -410,8 +411,8 @@ internal static class Program
         {
             Console.WriteLine($"── {ta.RegionCount} 镇合计 ──");
             Console.WriteLine($"  门槛流量（一生摸到）：{PyramidFlow.Describe(ta.Awakened, ta.FoundationEntries, ta.GoldenCoreEntries)}");
-            Console.WriteLine($"  在册 {ta.Mortals} 修士 · 修为锁仓 {ta.MortalInvested:N0} 缕 · 灵田 {ta.HerbQi:N0} 缕"
-                + $" · 坊市 {ta.MarketStones:N0} 石 · 粮仓 {ta.MarketGranary:N0} 缕");
+            Console.WriteLine($"  在册 {ta.Mortals} 修士 · 修为锁仓 {ta.MortalInvested:N0} 缕（纯消费者：无田无矿无兽）"
+                + $" · 坊市 {ta.MarketStones:N0} 石 · 粮仓 {ta.MarketGranary:N0} 缕 · 放粮 {ta.GrainFed:N0} 缕");
         }
         foreach (var (outcome, up) in new[] { (report.Village, "⊂ 临江镇"), (report.Town, "⊂ 云都"), (report.City, "（郡治之巅）") })
         {
@@ -436,10 +437,13 @@ internal static class Program
         Console.WriteLine("── 上行链（阶梯六的核心叙事）──");
         Console.WriteLine($"  人：村→镇 {f.VillageEmigrated} 人次（随身带走 {f.VillageCarriedStrands:N0} 缕）"
             + $" · 镇→市 {f.TownEmigrated} 人次 · 市共徙入 {f.CityImmigrated} 人");
-        Console.WriteLine($"  货：药 村→镇 {f.HerbsUpToTown:N0} 缕 · 镇→市 {f.HerbsUpToCity:N0} 缕"
-            + $" · 石 村→镇 {f.StonesUpToTown:N0} 枚 · 镇→市 {f.StonesUpToCity:N0} 枚（商队 60 息一趟能背多少背多少）");
-        Console.WriteLine($"  税：人口税 村→镇 {f.VillagePollTaxPaid:N0} 缕（镇收讫 {f.TownPollTaxReceived:N0}）"
-            + $" · 镇→市 {f.TownPollTaxPaid:N0} 缕（市收讫 {f.CityPollTaxReceived:N0}）——受庇护者按人头缴，入上级坐镇者腰包");
+        Console.WriteLine($"  货：药 村→镇 {f.HerbsUpToTown:N0} 缕（商队平价收购）· 镇→市 {f.HerbsUpToCity:N0} 缕（余粮上市，口粮留镇）"
+            + $" · 钱下行：村收讫货款 {f.CaravanStonesDownToVillages:N0} 枚（乡下的钱——卖货挣的）");
+        Console.WriteLine($"  粮：镇坊市放粮 {f.GrainFedInTowns:N0} 缕 · 市坊市放粮 {f.GrainFedInCity:N0} 缕"
+            + "（v18 消费者层级的口粮——商路与保护费养的）");
+        Console.WriteLine($"  税：实物保护费 村→镇 {f.VillagePollTaxPaid:N0} 缕＋{f.VillagePollTaxStonesPaid:N0} 枚（镇收讫 {f.TownPollTaxReceived:N0} 缕）"
+            + $" · 镇→市 {f.TownPollTaxPaid:N0} 缕＋{f.TownPollTaxStonesPaid:N0} 枚（市收讫 {f.CityPollTaxReceived:N0} 缕）"
+            + "——税粮入粮仓（口粮）、税石入库存（采购金），坐镇者是门神不是归属人");
         Console.WriteLine($"  游方：跨区 {f.WandererSteps} 步 · 转世 {f.WandererRebirths} 次"
             + (rules.Village.Wanderer.Present ? "（村→镇→市→坐化→转世回村——每一世都是完整攀登）" : "（无游方之局——上行链只剩村民与商队）"));
         Console.WriteLine($"  村的跨区进出：出 {f.VillageXferOut:N0} 缕（人 + 货）· 入 {f.VillageXferIn:N0} 缕（游方归乡）"
@@ -473,13 +477,13 @@ internal static class Program
         var reports = runner.SweepWorld(rules, seeds, ticks, options);
         Console.WriteLine($"════════ 灵气循环 · 世界局 {seeds} 种子扫局（{ticks} 息/局 · 区划/迁徙） ════════");
         Console.WriteLine();
-        Console.WriteLine($"{"种子",4}  {"村钱包",9}  {"村出项缕",10}  {"村徙出",6}  {"镇徙入",6}  {"镇徙出",6}  {"市徙入",6}  {"商运入镇",8}  {"商运入市",8}  {"游方步",6}  {"转世",5}  {"净流和",7}  判定");
+        Console.WriteLine($"{"种子",4}  {"村钱包",9}  {"村出项缕",10}  {"村徙出",6}  {"镇徙入",6}  {"镇徙出",6}  {"市徙入",6}  {"药入镇",8}  {"镇放粮",8}  {"市放粮",8}  {"游方步",6}  {"转世",5}  {"净流和",7}  判定");
         foreach (var r in reports)
         {
             var f = r.Flows;
             Console.WriteLine($"{r.Seed,4}  {r.Village.Steady?.WalletMean ?? 0,9:F0}  {f.VillageXferOut,10:N0}"
                 + $"  {f.VillageEmigrated,6}  {f.TownImmigrated,6}  {f.TownEmigrated,6}  {f.CityImmigrated,6}"
-                + $"  {f.HerbsUpToTown + f.StonesUpToTown,8:N0}  {f.HerbsUpToCity + f.StonesUpToCity,8:N0}"
+                + $"  {f.HerbsUpToTown,8:N0}  {f.GrainFedInTowns,8:N0}  {f.GrainFedInCity,8:N0}"
                 + $"  {f.WandererSteps,6}  {f.WandererRebirths,5}  {FmtNet(r.NetPerTick),7}  {(r.Passed ? "PASS" : "FAIL")}");
         }
         Console.WriteLine();
@@ -565,9 +569,10 @@ internal static class Program
         CultivatorImmigrated immig => $"[{immig.Tick,6}] 徙入 {immig.LedgerName} ← {immig.FromRegion}（随身 {immig.CarriedQi} 缕 · 上级天地更宽）",
         WandererMigrated move => $"[{move.Tick,6}] 游方跨区 {move.FromRegion} → {move.ToRegion}（随身 {move.CarriedQi} 缕 · 灵石下行归乡）",
         CaravanHerbsCollected herbs => $"[{herbs.Tick,6}] 商队收药：{herbs.BuyerRegion}商队自 {herbs.SellerRegion} 割熟药 {herbs.HerbQi} 缕（田里留青）",
-        CaravanStonesCollected stones => $"[{stones.Tick,6}] 商队收石：{stones.BuyerRegion}商队自 {stones.SellerRegion} 收余石 {stones.Stones} 枚（留底之上）",
-        PollTaxPaid tax => $"[{tax.Tick,6}] 人口税：{tax.PayerRegion} {tax.Payers} 人缴 {tax.Amount} 缕 → {tax.CollectorRegion}坐镇者",
-        PollTaxReceived taxIn => $"[{taxIn.Tick,6}] 人口税收讫：{taxIn.CollectorRegion}坐镇者 {taxIn.LordLedgerName} 收 {taxIn.PayerRegion} 税 {taxIn.Amount} 缕",
+        CaravanStonesPaid pay => $"[{pay.Tick,6}] 商队货款：{pay.BuyerRegion}付 {pay.SellerRegion} {pay.Stones} 枚（平价整枚——货上行钱下行）",
+        MarketGrainFed grain => $"[{grain.Tick,6}] 放粮：{grain.Mortal} 领口粮 {grain.Grain} 缕（粮仓即田——消费者层级）",
+        LevyPaid levy => $"[{levy.Tick,6}] 保护费：{levy.PayerRegion} {levy.Heads} 头缴 {levy.Goods} 缕＋{levy.Stones} 枚 → {levy.CollectorRegion}坊市",
+        LevyReceived recv => $"[{recv.Tick,6}] 保护费收讫：{recv.CollectorRegion}坊市 收 {recv.PayerRegion} 税粮 {recv.Goods} 缕＋{recv.Stones} 枚（税粮入口粮、税石入采购金）",
         _ => e.ToString() ?? "",
     };
 

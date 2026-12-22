@@ -30,6 +30,7 @@ public sealed record RegionCensus(
     long BeastQi,
     long MarketStones,          // 坊市灵石库存合计（枚）
     long MarketGranary,         // 坊市粮仓合计（缕）
+    long GrainFed,              // 坊市放粮合计（缕——v18 消费者层级口粮：粮仓即田）
     long WarDeaths,             // 阵亡合计（兽潮+内战）
     long BeastTides);
 
@@ -46,28 +47,34 @@ public static class PyramidFlow
     }
 }
 
-/// <summary>上行链流量（阶梯六核心叙事的数字：人上去了多少、货运上来多少、游方走了多远）。</summary>
+/// <summary>上行链流量（阶梯六核心叙事的数字：人上去了多少、货运上来多少、游方走了多远；
+/// v18 灵物经济：药上行皆有对价（灵石货款下行），税改实物——缕与枚分记）。</summary>
 public sealed record UpchainFlows(
     long VillageEmigrated,       // 村→镇 人次
-    long VillageCarriedStrands,  // 村民+游方随身带走的缕（纯人走——不含商运的药与石）
+    long VillageCarriedStrands,  // 村民+游方随身带走的缕（纯人走——不含商运的药与税）
     long TownImmigrated,
     long TownEmigrated,          // 镇→市 人次
     long CityImmigrated,
-    long HerbsUpToTown,          // 商队收药：村 → 镇（缕）
-    long HerbsUpToCity,          // 商队收药：镇 → 市（缕）
-    long StonesUpToTown,         // 商队收石：村 → 镇（枚）
-    long StonesUpToCity,         // 商队收石：镇 → 市（枚）
-    long VillageXferOut,         // 村跨区出项合计（缕：人 + 货）
-    long VillageXferIn,          // 村跨区入项合计（缕：游方归乡随身）
+    long HerbsUpToTown,          // 商队收购：村 → 镇（缕——平价，灵石货款下行）
+    long HerbsUpToCity,          // 商队收购：镇 → 市（缕——粮仓余粮上市，口粮留镇）
+    long GrainFedInTowns,        // 镇坊市放粮合计（缕——v18 消费者层级口粮）
+    long GrainFedInCity,         // 市坊市放粮合计（缕）
+    long CaravanStonesDownToVillages, // 商队货款下行：村坊市收讫（枚——乡下的钱）
+    long VillageXferOut,         // 村跨区出项合计（缕：人 + 货 + 税）
+    long VillageXferIn,          // 村跨区入项合计（缕：游方归乡随身 + 商队货款）
     long TownXferIn,
     long TownXferOut,
     long CityXferIn,
     long WandererSteps,          // 游方跨区步数（上行 + 归乡）
     long WandererRebirths,       // 游方转世次数（哪一区坐化的合计）
-    long VillagePollTaxPaid,     // 村人口税缴出（缕：村→镇坐镇者）
-    long TownPollTaxPaid,        // 镇人口税缴出（缕：镇→市坐镇者）
-    long TownPollTaxReceived,    // 镇收讫人口税（缕：村缴）
-    long CityPollTaxReceived);   // 市收讫人口税（缕：镇缴）
+    long VillagePollTaxPaid,     // 村实物保护费缴出（缕：药+兽）
+    long TownPollTaxPaid,        // 镇实物保护费缴出（缕：税粮）
+    long TownPollTaxReceived,    // 镇收讫实物保护费（缕：村缴）
+    long CityPollTaxReceived,    // 市收讫实物保护费（缕：镇缴）
+    long VillagePollTaxStonesPaid, // 村保护费灵石缴出（枚）
+    long TownPollTaxStonesPaid,    // 镇保护费灵石缴出（枚）
+    long TownPollTaxStonesReceived,  // 镇收讫保护费灵石（枚）
+    long CityPollTaxStonesReceived); // 市收讫保护费灵石（枚）
 
 /// <summary>
 /// 世界局的模拟报告（阶梯六——区划/迁徙）。判定口径与单区局不同，是<b>诚实的新页</b>：

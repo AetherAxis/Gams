@@ -6,25 +6,26 @@ namespace QiCycle.Domain.Rules;
 /// 区划是人类规则（DESIGN.md 〇）：几张盘、怎么隶属，想怎么划就怎么划——账本只认
 /// 「各区各自立账、灵气不出本区」，跨区唯人、货可携。本规则管三件人事的节律：
 /// 封顶者束装上行（盘桓数息——地方困不住大道，人往高处走；上级人满再候）；
-/// 上级坊市商队下乡收货（熟药与余石——只割熟药、只收余粮，给乡下留活路）；
-/// 人口税（v15：受庇护的在册居民按人头缴税，逐级上行入坐镇者腰包——税只是一笔转移）。
+/// 上级坊市商队下乡<b>收购</b>（v18 有对价：平价买药、灵石付账——货上行、钱下行；
+/// 纯消费者层级卖的是粮仓余粮，口粮留软线之下）；
+/// 保护费（v18 实物化：受庇护的居民按人头缴灵物——药、兽、灵石，逐级上行入上级坊市）。
 /// </summary>
 public sealed record WorldRules(
     double CaravanEvery,      // 商队下乡节律（息/趟期望）
     double CaravanJitter,     // 商队节律抖动（×[1−j, 1+j]）
-    long CaravanPlantQiCap,   // 单趟收药上限（缕——只割熟药，田里留青）
-    int CaravanStonesCap,     // 单趟收石上限（枚）
-    int CaravanStoneFloor,    // 下级坊市库存留底（枚——不给乡下留空货架）
+    long CaravanPlantQiCap,   // 单趟收药上限（缕——只割熟药，田里留青；按买方预算折减）
     double EmigrateAfter,     // 封顶盘桓（息——束装启程前的犹豫）
     double EmigrateJitter,    // 盘桓抖动（×[1−j, 1+j]）
     double EmigrateRetry,     // 上级人满再候（息——老家窝着老修士）
-    PollTaxRules Poll)        // 人口税（v15：受庇护居民按人头缴税，上行入坐镇者）
+    PollTaxRules Poll)        // 保护费（v18 实物化：受庇护居民按人头缴灵物，上行入上级坊市）
 {
-    /// <summary>标准节律（v11 口径：商队 60 息/趟，盘桓 90 息，人满再候 60 息，
-    /// 单趟至多 300 缕熟药或 2 枚余石、坊市留底 30 枚；v15 加人口税：60 息一期每头 10 缕）。</summary>
+    /// <summary>标准节律（v18：商队 12 息一趟（一年一集——市集节律），盘桓 90 息，
+    /// 人满再候 60 息，单趟至多 1,200 缕熟药（12 枚平价货款）——按买方库存折预算；
+    /// 保护费 60 息一期，每头 90 缕实物＋每区 6 枚灵石。商路与税粮两道合计
+    /// ≈20 缕/息/村（产能两成——顶级捕食者的可持续取食率）。</summary>
     public static WorldRules Standard => new(
-        CaravanEvery: 60.0, CaravanJitter: 0.3,
-        CaravanPlantQiCap: 300, CaravanStonesCap: 2, CaravanStoneFloor: 30,
+        CaravanEvery: 12.0, CaravanJitter: 0.3,
+        CaravanPlantQiCap: 1_200,
         EmigrateAfter: 90.0, EmigrateJitter: 0.3, EmigrateRetry: 60.0,
         Poll: PollTaxRules.Standard);
 }

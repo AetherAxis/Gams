@@ -20,14 +20,16 @@ public sealed record WandererMigrated(
 public sealed record CaravanHerbsCollected(
     long Tick, string BuyerRegion, string SellerRegion, Qi HerbQi) : IDomainEvent;
 
-/// <summary>商队收石（阶梯六：下级坊市库存高于留底才收，至多 2 枚——余石上行）。</summary>
-public sealed record CaravanStonesCollected(
+/// <summary>商队货款（v18 有对价：买方坊市按平价整枚付灵石——货上行、钱下行）。</summary>
+public sealed record CaravanStonesPaid(
     long Tick, string BuyerRegion, string SellerRegion, int Stones) : IDomainEvent;
 
-/// <summary>人口税缴出（v15：受庇护的在册居民按人头缴税，自随身灵气扣取，逐级上行）。</summary>
-public sealed record PollTaxPaid(
-    long Tick, string PayerRegion, string CollectorRegion, Qi Amount, int Payers) : IDomainEvent;
+/// <summary>保护费缴出（v18 实物化：受庇护的居民按人头折实物——药、兽、灵石，
+/// 不缴灵气；生产者自田林缴、消费者自粮仓缴）。</summary>
+public sealed record LevyPaid(
+    long Tick, string PayerRegion, string CollectorRegion, Qi Goods, int Stones, int Heads) : IDomainEvent;
 
-/// <summary>人口税收讫（v15：上级坐镇者收讫下级缴来的人口税，入其腰包）。</summary>
-public sealed record PollTaxReceived(
-    long Tick, string PayerRegion, string CollectorRegion, string LordLedgerName, Qi Amount) : IDomainEvent;
+/// <summary>保护费收讫（v18 实物化：税粮入上级坊市粮仓——镇民的口粮；
+/// 税石入上级坊市库存——镇的采购金。坐镇者是收税权的门神，不是税款归属人）。</summary>
+public sealed record LevyReceived(
+    long Tick, string PayerRegion, string CollectorRegion, Qi Goods, int Stones) : IDomainEvent;

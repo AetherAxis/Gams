@@ -41,4 +41,8 @@ public sealed class Market
         Granary -= give;
         return give;
     }
+
+    /// <summary>放粮（v18 消费者层级口粮）：机制同存药回流——粮仓出 cap 缕，
+    /// 账的故事不同（「你卖的药养活全村」是荒年回流；「商路与保护费养活全镇」是日常放粮）。</summary>
+    internal Qi GiveGrain(long cap) => GiveRelief(cap);
 }

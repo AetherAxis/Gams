@@ -95,6 +95,11 @@ public sealed record Rulebook(
     double GrowthFloor,      // 浓度负反馈：长势下限
     double GrowthSpan)       // 长势跨度（满盘时 = floor + span）
 {
+    /// <summary>纯消费者层级（v18 灵物经济，2026-12-22 拍板）：无灵田、无妖兽、无矿——
+    /// 本地不产一缕、不凝一石，修士唯吃商路与保护费运上来的灵物（生产者只在村里；
+    /// 镇与市是九村聚集之地，高级消费者）。修士的「田」是坊市粮仓（强版：不吃钱包）。</summary>
+    public bool PureConsumerTier => Flora.HerbSlots == 0 && Beasts.BeastSlots == 0 && Stones.MineCap == 0;
+
     /// <summary>阶梯五标准局：青禾村（村盘 10 万缕）——坊市入局（演化开张 · 商队运石 ·
     /// 平价收药 · 粮仓存药回流），万物与游方修士同阶梯四。greedyHarvest = true 即 v9 病根对照。
     /// withWanderer = false 即无人开环局（妖兽与矿冻结为死期存款——A/B 对照面）。</summary>
@@ -171,13 +176,17 @@ public sealed record Rulebook(
             War = new WarRules(TidePressureTicks: 2_400, FaminePressureTicks: 2_400),
         };
 
-    /// <summary>镇标准局（阶梯六）：临江镇 100 万缕——镇容炼气直上金丹（无妖兽之林：
-    /// 妖兽栖于乡野，镇上没有会成潮的兽），矿照开、坊市照开、战争照在（饥馑内战）。
-    /// 游方修士不在此生——World 会让村中封顶者与游方者徙入。</summary>
+    /// <summary>镇标准局（阶梯六·v18 灵物经济）：临江镇 100 万缕——镇容炼气直上金丹。
+    /// 撤产（2026-12-22 拍板）：镇无灵田、无妖兽、无矿——镇是九村聚集之地，本地不产一缕
+    /// （妖兽亦栖乡野）；钱粮皆自乡脚运上来（保护费＋商路）。坊市照开、战争照在
+    ///（饥馑内战：粮尽则汰弱——消费者层级的死亡出口）。游方修士不在此生——
+    /// World 会让村中封顶者与游方者徙入。</summary>
     public static Rulebook Town(string regionName = "临江镇", long totalStrands = 1_000_000)
         => StageWars(regionName, totalStrands, withWanderer: false) with
         {
             Beasts = BeastRules.Disabled,
+            Stones = StoneRules.Disabled,                          // v18 撤产：镇无矿
+            Flora = Stage5().Flora with { HerbSlots = 0 },        // v18 撤产：镇无灵田（田在村里）
             Mortals = Stage5().Mortals with
             {
                 Realms = Codex.TownLadder,    // 镇容筑基直上金丹
@@ -185,15 +194,15 @@ public sealed record Rulebook(
             },
         };
 
-    /// <summary>市标准局（阶梯六）：云都 935 万缕——市即金丹之巅（至境无上级：封顶者徙入，
-    /// 坐化即归还本市钱包）、市无矿（城中灵石全靠商路自下运来）、灵田 50 株郡治规格、
-    /// 修士如云（20 人）、妖兽不入城。</summary>
+    /// <summary>市标准局（阶梯六·v18 灵物经济）：云都 935 万缕——市即金丹之巅（至境无上级：
+    /// 封顶者徙入，坐化即归还本市钱包）。撤产：市无灵田、无妖兽、无矿——市是九镇聚集之地，
+    /// 纯消费者；修士如云（20 人），全吃镇上缴来的保护费与商路灵材。</summary>
     public static Rulebook City(string regionName = "云都", long totalStrands = 9_350_000)
         => StageWars(regionName, totalStrands, withWanderer: false) with
         {
             Beasts = BeastRules.Disabled,
-            Stones = StoneRules.Disabled,     // 市无矿：灵石自下而上，全靠商路
-            Flora = Stage5().Flora with { HerbSlots = 50 },
+            Stones = StoneRules.Disabled,     // 市无矿：灵石自下而上，全靠商路与保护费
+            Flora = Stage5().Flora with { HerbSlots = 0 },        // v18 撤产：市无灵田（田在村里）
             Mortals = Stage5().Mortals with
             {
                 PopCap = 20,                  // 修士如云
