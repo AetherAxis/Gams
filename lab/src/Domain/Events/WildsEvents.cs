@@ -30,6 +30,12 @@ public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, Qi Harv
 /// <summary>政·一：自立为王（聚落自然形成，名分自带——谁都可以当，位子立刻生效）。</summary>
 public sealed record ChiefClaimed(long Tick, CultivatorId ChiefId, string Location) : IDomainEvent;
 
+/// <summary>镇·一：自立为镇长（与村长同构——位子自带，镇长的市随位开）。</summary>
+public sealed record MayorClaimed(long Tick, CultivatorId MayorId, string Location) : IDomainEvent;
+
+/// <summary>镇·二：上行交易一船（镇长的市 ↔ 村长的市：货上行、石下行，两笔对价同刻皆平）。</summary>
+public sealed record TownTradeSettled(long Tick, string TownLocation, string VillageLocation, Qi Goods, int Stones) : IDomainEvent;
+
 /// <summary>政·一：兽波冲首领（额外一头直冲在位首领——位子是实的：领功法之权，也顶更强的兽祸）。</summary>
 public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Location, Qi Qi) : IDomainEvent;
 

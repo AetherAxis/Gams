@@ -82,11 +82,12 @@ public sealed class WildsCarrier
 }
 
 /// <summary>聚落名分（政·一：名分跟随功能，跟着人走——不预设、不占账）。
-/// 村长 / 镇长 / 市长同构，先立村长；镇市是后续规则位。</summary>
+/// 村长 / 镇长 / 市长同构——镇·一立镇长（政·三「一级首领一级市」的跨级落地）。</summary>
 public enum ChiefKind
 {
     None = 0,
     VillageChief = 1,
+    TownMayor = 2,
 }
 
 /// <summary>
@@ -113,23 +114,35 @@ public sealed class SettlementRegistry
     public bool IsChief(string location, CultivatorId who)
         => _seats.TryGetValue(location, out var s) && s.HasChief && s.Chief == who;
 
-    /// <summary>自立为王：村子的名分「自带」——谁都可以当，位子立刻生效。</summary>
+    /// <summary>自立为王：村子的名分「自带」——谁都可以当，位子立刻生效。
+    /// 镇·一：镇长同构（ClaimMayor——位子自带，谁都可以当）。</summary>
     public ChiefSeat Claim(string location, CultivatorId who)
     {
-        var seat = new ChiefSeat(ChiefKind.VillageChief, who); // 先立村长，镇市长同构后续规则
+        var seat = new ChiefSeat(ChiefKind.VillageChief, who);
+        _seats[location] = seat;
+        return seat;
+    }
+
+    /// <summary>镇·一：自立为镇长——位子自带，谁都可以当（与村长同构，名分是镇型）。</summary>
+    public ChiefSeat ClaimMayor(string location, CultivatorId who)
+    {
+        var seat = new ChiefSeat(ChiefKind.TownMayor, who);
         _seats[location] = seat;
         return seat;
     }
 
     /// <summary>同地点决斗挑战（政·二）：实力高者胜——败者身亡，随身全数归胜者。
-    /// 聚合根（WildsWorld）负责走账与除名；本册只裁决位子归属。
-    /// 返回胜者编号；败者 ID 与战利品由事件带出。
-    /// </summary>
+    /// 聚合根（WildsWorld）负责走账与除名；本册只裁决位子归属（村长/镇长同席异座）。
+    /// 返回胜者编号；败者 ID 与战利品由事件带出。</summary>
     public CultivatorId Challenge(string location, CultivatorId challenger, CultivatorId chief,
         long challengerPower, long chiefPower)
     {
         var winner = challengerPower >= chiefPower ? challenger : chief;
-        if (winner == challenger) _seats[location] = new ChiefSeat(ChiefKind.VillageChief, challenger);
+        if (winner == challenger)
+        {
+            var kind = _seats.TryGetValue(location, out var s) ? s.Kind : ChiefKind.VillageChief;
+            _seats[location] = new ChiefSeat(kind, challenger); // 名分种类不变——换的是人
+        }
         return winner;
     }
 
@@ -299,6 +312,67 @@ public sealed class ChiefMarket
     /// <summary>政·五：政·三测试编排——村长的市凭空入石（枚数账体外守恒，不涉灵气账）。</summary>
     public void ReceiveStonesForTest(int count) => StoneStock += count;
 
+    /// <summary>镇·二测试造局——货白送入仓（绕开卖方对价，只造库存；灵气账仍要来路正）。</summary>
+    internal void DonateGoodsForTest(Qi goods) => Granary += goods;
+
+    /// <summary>镇·二：从粮仓出货（上行交易——镇长的市来收货；实取 = min(cap, 粮仓)）。</summary>
+    internal Qi PullGranary(Qi cap)
+    {
+        var give = Qi.Min(cap, Granary);
+        Granary -= give;
+        return give;
+    }
+
+    /// <summary>镇·二：收货付石（对价下行——库存支付，调用方已验足额）。</summary>
+    internal void PayStonesForGoods(int stones) => StoneStock -= stones;
+
+    /// <summary>镇·二：收货入仓（货上行入镇的粮仓）。</summary>
+    internal void ReceiveGranary(Qi amount) => Granary += amount;
+
     /// <summary>村长的身家（坊市库存——计入村长持有；DESIGN.md 2.2 坊市本质是修士）。</summary>
     public long Holdings => StoneStock;
+}
+
+/// <summary>
+/// 镇·二【上行交易 · 镇长的市】规则参数（2026-12-23 拍板「镇长市同理」）：
+///   • 镇长的市从村长的市**收货**（灵气缕——粮仓对粮仓），对价灵石下行（枚——库存对库存）；
+///   • 收货价 <see cref="BuyPriceStonesPerStrand"/>：镇一缕出 2 石（村长的市收村民是 1 缕 1 石
+///     ——镇加价收货，转手才有利差，上行链的运费与风险钱在这 1 石差价里）；
+///   • 每轮收货至多 <see cref="TradeCapacityStrands"/> 缕（一船之量——镇的钱袋与车马有限）；
+///   • 镇长的市的书架同政·五（功法权随位子——镇里也有功法可售）。
+/// </summary>
+public sealed record TownMarketRules(
+    int BuyPriceStonesPerStrand = 2,
+    int TradeCapacityStrands = 300)
+{
+    public static TownMarketRules Standard => new();
+}
+
+/// <summary>
+/// 镇·一/镇·二：镇长与镇长的市——与村长/村长的市同构（ChiefMarket 复用：
+/// 首领坊市不分村镇，只有名分种类与收货价不同），镇长另开上行交易口：
+/// 镇长的市向村长的市收货（货上行、石下行，两笔对价皆平——政·三跨级形态，
+/// 没有征收环节，双方自愿）。
+/// 账：收货是「村长的市粮仓 → 镇长的市粮仓」的易主（缕）＋「镇长的市库存 → 村长的市库存」
+/// 的对价（枚）——两笔同刻，账各归各；恒等式加一处：镇的粮仓计入镇持有（坊市本质是修士）。
+/// </summary>
+public static class TownTrade
+{
+    /// <summary>
+    /// 镇长的市从村长的市收一船货：货按收货价折石、受镇库存与村市粮仓双钳。
+    /// 返回（实收缕、实付石）——两笔对价同刻成立；任一为则不成交易。
+    /// </summary>
+    public static (Qi Goods, int Stones) BuyFromVillage(ChiefMarket townMarket, ChiefMarket villageMarket, TownMarketRules rules)
+    {
+        var price = rules.BuyPriceStonesPerStrand;
+        var wanted = Math.Min((long)rules.TradeCapacityStrands, villageMarket.Granary.Strands);    // 村市的货钳
+        var affordable = Math.Min(wanted, townMarket.StoneStock / (long)price);                    // 镇的石钳
+        if (affordable <= 0) return (Qi.Zero, 0);
+        var goods = villageMarket.PullGranary(Qi.Of(affordable));                                  // 货出村市
+        var stones = (int)(affordable * price);
+        townMarket.PayStonesForGoods(stones);                                                      // 石出镇市
+        villageMarket.ReceiveStonesForTest(stones);                                                // 石入村市（对价下行）
+        townMarket.ReceiveGranary(goods);                                                          // 货入镇市
+        return (goods, stones);
+    }
 }

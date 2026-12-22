@@ -109,6 +109,19 @@ public sealed class WildsWorld
         => _markets.TryGetValue(location, out var m) && _registry.ChiefOf(location) is not null ? m : null;
 
     /// <summary>
+    /// 镇·一：自立为镇长——位子自带，谁都可以当（与村长同构；镇长的市随位开）。
+    /// </summary>
+    public ChiefSeat ClaimMayor(string location, Cultivator mayor)
+    {
+        if (!_mortals.Contains(mayor)) throw new InvalidOperationException("荒野无此人——不在册者立不了名分");
+        _homeOf[mayor.Id.Serial] = location;
+        var seat = _registry.ClaimMayor(location, mayor.Id);
+        if (!_markets.ContainsKey(location)) _markets[location] = new ChiefMarket(location);
+        _events.Add(new MayorClaimed(Tick, mayor.Id, location));
+        return seat;
+    }
+
+    /// <summary>
     /// 政·二：同地点决斗挑战在位村长——实力高者胜（＝灵气＋修为＋凡体血气），
     /// 败者身亡，随身灵气＋修为尽数归胜者（装不下的溢出归还钱包）——一缕不生不灭。
     /// </summary>
@@ -146,6 +159,19 @@ public sealed class WildsWorld
             spoils, Qi.Zero, spoilsStones);
         _events.Add(settled);
         return settled;
+    }
+
+    /// <summary>
+    /// 镇·二：镇长的市向村长的市收一船货（上行交易——货上行、石下行，两笔对价同刻皆平，
+    /// 双方自愿没有征收环节；政·三的跨级形态）。双方位子都要在——位子不在市不开。
+    /// </summary>
+    public (Qi Goods, int Stones) TownBuysFromVillage(string townLocation, string villageLocation, TownMarketRules? rules = null)
+    {
+        var townMarket = MarketOf(townLocation) ?? throw new InvalidOperationException("镇长的位子空着——市不开");
+        var villageMarket = MarketOf(villageLocation) ?? throw new InvalidOperationException("村长的位子空着——市不开");
+        var (goods, stones) = TownTrade.BuyFromVillage(townMarket, villageMarket, rules ?? TownMarketRules.Standard);
+        if (goods.IsPositive) _events.Add(new TownTradeSettled(Tick, townLocation, villageLocation, goods, stones));
+        return (goods, stones);
     }
 
     /// <summary>
