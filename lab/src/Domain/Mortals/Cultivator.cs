@@ -138,6 +138,14 @@ public sealed class Cultivator
     /// <summary>挥镐入账：持石增加（枚——聚合根已从矿藏易主）。</summary>
     internal void ReceiveStones(int count) => Stones += count;
 
+    /// <summary>随身灵石尽数取出（死亡结算「物品可以拿走」——决斗归胜者，兽噬则遗落原地）。</summary>
+    internal int TakeStones()
+    {
+        var stones = Stones;
+        Stones = 0;
+        return stones;
+    }
+
     /// <summary>付石入账：持石减少（枚——知识交易等，灵石易主给卖方/坊市，不走灵气账）。</summary>
     internal void SpendStones(int count) => Stones -= count;
 

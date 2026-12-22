@@ -160,3 +160,145 @@ public sealed record ChiefSeat(ChiefKind Kind, CultivatorId? Chief)
 {
     public bool HasChief => Chief is not null;
 }
+
+/// <summary>
+/// 政·五【首领即坊市 · 供养走交易 · 田契】规则参数（2026-12-23 拍板）：
+///   • 功法价目（政·一功法权——村长自带功法可售，灵石枚数账）：灵农诀 10 石、吐纳诀 30 石
+///     （聚灵诀 120 石——筑基可修，村子里先挂着卖不出去是常态）；
+///   • 田契价（政·四地归村长——买地才有耕种权）：一块田契 20 石；
+///   • 供养走交易（政·三）：村民买功法/买田契的对价就是供养——不立税、不强制。
+/// </summary>
+public sealed record ChiefMarketRules(
+    int FarmingManualStonePrice = 10,
+    int BreathingManualStonePrice = 30,
+    int GatheringManualStonePrice = 120,
+    int LandDeedStonePrice = 20)
+{
+    public static ChiefMarketRules Standard => new();
+}
+
+/// <summary>功法书（政·一：知识不入灵气账——只有灵石枚数账在动）。</summary>
+public sealed record ChiefManual(string Name, int StonePrice)
+{
+    /// <summary>村长的默认书架（政·五价目）。</summary>
+    public static IReadOnlyList<ChiefManual> DefaultShelf(ChiefMarketRules rules) => new[]
+    {
+        new ChiefManual("灵农诀", rules.FarmingManualStonePrice),
+        new ChiefManual("吐纳诀", rules.BreathingManualStonePrice),
+        new ChiefManual("聚灵诀", rules.GatheringManualStonePrice),
+    };
+}
+
+/// <summary>
+/// 田契（政·四：耕种权——名分，不是灵气载体，不入灵气账）。
+/// 契随位走：村长易主，田契权随位子走（<see cref="ChiefMarket.ClearDeeds"/>——新村长重新分配）。
+/// </summary>
+public sealed record LandDeed(CultivatorId Holder, long IssuedTick);
+
+/// <summary>
+/// 首领坊市（政·三/政·四/政·五）——村长的市：卖功法（政·一功法权）、卖田契（政·四）、
+/// 收村民的货（供养走交易——村民卖收成，对价是村长的灵石，即供养的回流形态）。
+/// 两格库房：灵石库存（枚——村长卖功法/田契攒下的「钱」）与粮仓（缕——收来的货）。
+/// 坊市计入村长持有（DESIGN.md 2.2：坊市本质是修士——村长的库存就是村长的身家）。
+/// 账：买功法/买田契是「村民灵石 → 坊市库存」（枚数账换手，灵气账不动一缕）；
+/// 卖货是「坊市库存 → 村民」＋「货 → 粮仓」对价两笔皆平；没有征收环节——全是自愿交易。
+/// </summary>
+public sealed class ChiefMarket
+{
+    private readonly List<ChiefManual> _shelf;
+    private readonly Dictionary<long, List<LandDeed>> _deeds = new(); // 修士编号 → 名下田契
+
+    public string Location { get; }
+    public ChiefMarketRules Rules { get; private set; }
+    public int StoneStock { get; private set; }
+    public Qi Granary { get; private set; }
+    public IReadOnlyList<ChiefManual> Shelf => _shelf;
+    public long ManualsSoldTotal { get; private set; }
+    public long DeedsIssuedTotal { get; private set; }
+
+    public ChiefMarket(string location, ChiefMarketRules? rules = null)
+    {
+        Location = location;
+        Rules = rules ?? ChiefMarketRules.Standard;
+        _shelf = new List<ChiefManual>(ChiefManual.DefaultShelf(Rules));
+    }
+
+    /// <summary>市随位开：村长在位即有市（聚合根在 Claim 时调用）。</summary>
+    internal void OpenFor(ChiefMarketRules? rules = null)
+    {
+        if (rules != null && !ReferenceEquals(Rules, rules)) { Rules = rules; _shelf.Clear(); _shelf.AddRange(ChiefManual.DefaultShelf(rules)); }
+    }
+
+    /// <summary>
+    /// 政·一/政·五：村民买功法——对价灵石入坊市库存（枚数账换手；知识不入任何灵气账，
+    /// 买方「已习得」由调用方记在传承册上——本市只管收钱出货）。
+    /// 无此书或灵石不足则整笔不成。
+    /// </summary>
+    public bool BuyManual(Cultivator buyer, string manualName)
+    {
+        var book = _shelf.FirstOrDefault(b => b.Name == manualName);
+        if (book == null || buyer.Stones < book.StonePrice) return false;
+        buyer.SpendStones(book.StonePrice);
+        StoneStock += book.StonePrice;
+        ManualsSoldTotal++;
+        return true;
+    }
+
+    /// <summary>
+    /// 政·四：村民从村长那里买地——对价灵石入坊市库存，田契记在买主名下。
+    /// 无契不种（垦·一播种的前置由此核）。
+    /// </summary>
+    public LandDeed BuyLandDeed(Cultivator buyer, long tick)
+    {
+        if (buyer.Stones < Rules.LandDeedStonePrice)
+            throw new InvalidOperationException("灵石不足——地契不是白给的");
+        buyer.SpendStones(Rules.LandDeedStonePrice);
+        StoneStock += Rules.LandDeedStonePrice;
+        var deed = new LandDeed(buyer.Id, tick);
+        if (!_deeds.TryGetValue(buyer.Id.Serial, out var list)) _deeds[buyer.Id.Serial] = list = new List<LandDeed>();
+        list.Add(deed);
+        DeedsIssuedTotal++;
+        return deed;
+    }
+
+    /// <summary>某人在此地名下田契数（垦·一无契不种的前置核验口）。</summary>
+    public int DeedCount(Cultivator holder)
+        => _deeds.TryGetValue(holder.Id.Serial, out var list) ? list.Count : 0;
+
+    /// <summary>用掉一张田契（播种占田——契是耕种权，种一块占一张）。</summary>
+    public bool ConsumeDeed(Cultivator holder)
+    {
+        if (!_deeds.TryGetValue(holder.Id.Serial, out var list) || list.Count == 0) return false;
+        list.RemoveAt(list.Count - 1);
+        return true;
+    }
+
+    /// <summary>
+    /// 政·三：村民向村长的市卖货（供养走交易——卖收成，村长以灵石付对价）。
+    /// 库存不足则只收装得下的部分（现实约束：村长的钱袋有限）。
+    /// 返回实收灵气（入粮仓）与实付灵石。
+    /// </summary>
+    public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, int stonesPerStrand)
+    {
+        if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
+        var goodsStrands = goods.Strands;
+        var affordable = Math.Min(goodsStrands, (long)StoneStock / stonesPerStrand);
+        if (affordable <= 0) return (Qi.Zero, 0); // 村长的钱袋见底——货先欠着（留白：赊账是后续规则）
+        var taken = Qi.Of(affordable);
+        seller.Spend(taken);           // 货从卖家身上易主（聚合根账本记易主）
+        Granary += taken;              // 入村长的粮仓
+        var paid = (int)(affordable * stonesPerStrand);
+        StoneStock -= paid;
+        seller.ReceiveStones(paid);    // 对价灵石归卖家——供养的回流形态
+        return (taken, paid);
+    }
+
+    /// <summary>契随位走：村长易主，田契权随位子走——新村长重新分配（旧契全部作废）。</summary>
+    public void ClearDeeds() => _deeds.Clear();
+
+    /// <summary>政·五：政·三测试编排——村长的市凭空入石（枚数账体外守恒，不涉灵气账）。</summary>
+    public void ReceiveStonesForTest(int count) => StoneStock += count;
+
+    /// <summary>村长的身家（坊市库存——计入村长持有；DESIGN.md 2.2 坊市本质是修士）。</summary>
+    public long Holdings => StoneStock;
+}

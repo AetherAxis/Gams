@@ -39,6 +39,7 @@ public sealed class WildsWorld
     private readonly List<WildsCarrier> _beasts = new();
     private readonly List<Cultivator> _mortals = new();
     private readonly SettlementRegistry _registry = new();
+    private readonly Dictionary<string, ChiefMarket> _markets = new(); // 政·三：村长的市（位子在市才开）
     private readonly Dictionary<long, string> _homeOf = new(); // 人 → 所在地点（聚落自然形成后的落脚处）
     private long _nextId = 1;
 
@@ -90,15 +91,22 @@ public sealed class WildsWorld
     /// <summary>
     /// 政·一：自立为王——谁都可以当村长，位子立刻生效（不认实力只认口气；
     /// 位子的分量在后头：兽波冲首领与同村决斗，一般人与弱者当不稳）。
+    /// 政·三：市随位开——村长在位即有市（政·五功法价目、政·四田契）。
     /// </summary>
     public ChiefSeat ClaimChief(string location, Cultivator chief)
     {
         if (!_mortals.Contains(chief)) throw new InvalidOperationException("荒野无此人——不在册者立不了名分");
         _homeOf[chief.Id.Serial] = location; // 立名分即落脚此村
         var seat = _registry.Claim(location, chief.Id);
+        if (!_markets.ContainsKey(location)) _markets[location] = new ChiefMarket(location);
+        else _markets[location].ClearDeeds(); // 契随位走：新王登基，旧契作废
         _events.Add(new ChiefClaimed(Tick, chief.Id, location));
         return seat;
     }
+
+    /// <summary>政·三：某地村长的坊市（无村长之地的市不开——位子在市才开）。</summary>
+    public ChiefMarket? MarketOf(string location)
+        => _markets.TryGetValue(location, out var m) && _registry.ChiefOf(location) is not null ? m : null;
 
     /// <summary>
     /// 政·二：同地点决斗挑战在位村长——实力高者胜（＝灵气＋修为＋凡体血气），
@@ -116,16 +124,26 @@ public sealed class WildsWorld
         var loser = winner == challenger.Id ? chief : challenger;
         var victor = winner == challenger.Id ? challenger : chief;
 
-        // 败者身亡：随身灵气＋修为尽数归胜者（装不下的溢出归还钱包）——胜败皆不添一缕
+        // 败者身亡：随身灵气＋修为尽数归胜者（人无蕴灵上限，全装得下）——物品可以拿走：
+        // 灵石实物随胜者带走（2.7 遗产存续同型——死亡结算总则，DESIGN.md 政·二）
         var spoils = loser.TakeAll();
+        var spoilsStones = loser.TakeStones();
         _mortals.Remove(loser);
         _homeOf.Remove(loser.Id.Serial);
         if (spoils.IsPositive) victor.Receive(spoils);
+        if (spoilsStones > 0) victor.ReceiveStones(spoilsStones);
         if (spoils.IsPositive)
             _ledger.RecordTransfer(Tick, loser.LedgerName, victor.LedgerName, spoils);
 
+        // 位子易主则市随位走：挑战胜——旧王的市易手新王（库存即战利品的延伸——
+        // 坊市本质是修士，村长的身家随位子易主）；契随位走——旧契作废
+        if (winner == challenger.Id)
+        {
+            if (_markets.TryGetValue(location, out var m)) m.ClearDeeds();
+        }
+
         var settled = new ChiefChallengeSettled(Tick, location, challenger.Id, chief.Id, winner, loser.Id,
-            spoils, Qi.Zero);
+            spoils, Qi.Zero, spoilsStones);
         _events.Add(settled);
         return settled;
     }
@@ -330,9 +348,11 @@ public sealed class WildsWorld
         foreach (var b in _beasts) beastHold += b.Stored.Strands;
         long mortalHold = 0;
         foreach (var m in _mortals) mortalHold += m.Qi.Strands + m.Invested.Strands;
+        long granaryHold = 0; // 政·三：村长的市收的货（坊市本质是修士——粮仓计入持有）
+        foreach (var mkt in _markets.Values) granaryHold += mkt.Granary.Strands;
         var error = InitialPool.Strands
                     - _wallet.Balance.Strands
-                    - herbHold - beastHold - mortalHold;
+                    - herbHold - beastHold - mortalHold - granaryHold;
         return new FieldAudit(Tick, error);
     }
 

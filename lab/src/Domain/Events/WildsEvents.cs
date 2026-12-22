@@ -33,6 +33,6 @@ public sealed record ChiefClaimed(long Tick, CultivatorId ChiefId, string Locati
 /// <summary>政·一：兽波冲首领（额外一头直冲在位首领——位子是实的：领功法之权，也顶更强的兽祸）。</summary>
 public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Location, Qi Qi) : IDomainEvent;
 
-/// <summary>政·二：决斗挑战（实力高者胜——败者身亡，随身全数归胜者；位子随之易主或保住）。</summary>
+/// <summary>政·二：决斗挑战（实力高者胜——败者身亡，随身全数归胜者；灵石实物随胜者拿走）。</summary>
 public sealed record ChiefChallengeSettled(long Tick, string Location, CultivatorId ChallengerId, CultivatorId ChiefId,
-    CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, Qi Overflow) : IDomainEvent;
+    CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, Qi Overflow, int SpoilsStones) : IDomainEvent;
