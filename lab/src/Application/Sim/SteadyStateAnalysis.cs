@@ -24,7 +24,7 @@ public sealed record SteadyStateAnalysis(
     double BeastCountMean,
     double MineStonesMean,        // 矿藏灵石（枚）
     double MarketStonesMean,      // 坊市灵石库存（枚——乡下的钱箱）
-    double GranaryMean,           // 坊市粮仓（缕——荒年的赈济储备）
+    double GranaryMean,           // 坊市粮仓（缕——荒年的存药回流储备）
     double MortalQiMean,          // 修士随身灵气（应小——按需割攒到本层需求即停）
     double MortalInvestedMean,    // 修士已炼修为（修为大坑的存量）
     double MortalStonesMean,      // 修士持石（枚）
@@ -48,7 +48,7 @@ public sealed record SteadyStateAnalysis(
     double CrushPerTick,       // 碎石流量（持石 → 灵气）
     double HaulStonesPerTick,  // 商队运石流量（枚/息）
     double SellPerTick,        // 售药流量（缕/息：灵田 → 粮仓）
-    double ReliefPerTick,      // 赈济流量（缕/息：粮仓 → 村民）
+    double ReliefPerTick,      // 存药回流流量（缕/息：粮仓 → 村民）
     double NetPerTick,         // 吐纳 − 归还（≈ 0 即平衡）
     long WindowDeaths,         // 窗口灵药枯亡
     long WindowSprouts,
@@ -60,7 +60,7 @@ public sealed record SteadyStateAnalysis(
     long WindowCrushed,        // 窗口灵石被炼（双环之一）
     long WindowSells,          // 窗口售药趟数（市集在赶）
     long WindowHauls,          // 窗口商队运石（钱在路上）
-    long WindowReliefs,        // 窗口赈济放粮次数
+    long WindowReliefs,        // 窗口存药回流放粮次数
     long WindowRebirths,       // 窗口游方转世
     long WindowTides,          // 窗口兽潮爆发（无战争局恒 0）
     long WindowWarDeaths,      // 窗口修士阵亡（兽潮 + 内战）

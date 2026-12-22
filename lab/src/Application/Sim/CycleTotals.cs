@@ -17,7 +17,7 @@ public sealed record CycleTotals(
     long SoldPlants,        // 售药累计（株）
     long SoldStrands,       // 售药蕴灵累计（缕——入粮仓）
     long StonesPaid,        // 收药付石累计（枚）
-    long ReliefStrands,     // 赈济放粮累计（缕）
+    long ReliefStrands,     // 存药回流放粮累计（缕）
     long WandererRebirths,  // 游方修士转世
     long Awakened,          // 修士觉醒
     long PassedAway,        // 修士坐化

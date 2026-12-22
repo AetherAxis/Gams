@@ -10,7 +10,7 @@ namespace QiCycle.Tests;
 
 /// <summary>
 /// 阶梯五（坊市——只持有不吸收的库房修士）的单元验收：演化开张、商队运石、
-/// 平价收药、粮仓赈济、枚数账与恒等式全维。
+/// 平价收药、粮仓存药回流、枚数账与恒等式全维。
 /// </summary>
 public class RegionMarketTests
 {
@@ -70,7 +70,7 @@ public class RegionMarketTests
         Assert.True(region.Market.StoneStock <= 300, "钱箱越软线");
         Assert.Equal(0, region.SoldPlantsTotal);      // 无客：无售药
         Assert.Equal(0, region.Market.Granary.Strands); // 无收药即无粮
-        Assert.Equal(0, region.ReliefsTotal);         // 无粮即无赈济
+        Assert.Equal(0, region.ReliefsTotal);         // 无粮即无存药回流
     }
 
     [Fact]
@@ -85,9 +85,9 @@ public class RegionMarketTests
         }
 
         Assert.True(region.SoldPlantsTotal >= 10, $"售药 {region.SoldPlantsTotal} 株");
-        Assert.True(region.ReliefsTotal >= 1, "田荒之年应有过赈济");
+        Assert.True(region.ReliefsTotal >= 1, "田荒之年应有过存药回流");
 
-        // 粮仓账自洽：进（售药） − 出（赈济） == 存（粮仓）——唯一进出的两口
+        // 粮仓账自洽：进（售药） − 出（存药回流） == 存（粮仓）——唯一进出的两口
         Assert.Equal(region.SoldStrandsTotal - region.ReliefStrandsTotal,
             region.Market.Granary.Strands);
 

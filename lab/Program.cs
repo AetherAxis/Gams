@@ -175,7 +175,7 @@ internal static class Program
             Console.WriteLine("无人开环（妖兽与矿将冻结为死期存款——DESIGN.md 六之对照局）");
         if (rules.Market.Enabled)
             Console.WriteLine($"坊市（演化开张：村中 {rules.Market.OpenThreshold} 名修士后成集市 · 商队 {rules.Market.HaulEvery} 息一枚"
-                + $" · 库存软线 {rules.Market.StockSoftLine} · 平价收药 · 赈济单次 {rules.Market.ReliefCapStrands} 缕——库房修士，只持有不吸收）");
+                + $" · 库存软线 {rules.Market.StockSoftLine} · 平价收药 · 存药回流单次 {rules.Market.ReliefCapStrands} 缕——库房修士，只持有不吸收）");
         if (hasWar)
             Console.WriteLine($"战争（兽潮：饱和妖兽淤满 {rules.War.TidePressureTicks} 饱和兽·息则下山攻村"
                 + $" · 内战：荒田饥饿淤满 {rules.War.FaminePressureTicks} 人·息则资源相争"
@@ -203,7 +203,7 @@ internal static class Program
                     + $"（窗口碎石 {steady.WindowCrushed} 枚——凝 ⇄ 炼动态平衡）");
             if (rules.Market.Enabled)
                 Console.WriteLine($"  坊市：灵石库存 {steady.MarketStonesMean:F1} 枚 · 粮仓 {steady.GranaryMean:F0} 缕"
-                    + $"（窗口售药 {steady.WindowSells} 株 · 运石 {steady.WindowHauls} 枚 · 赈济 {steady.WindowReliefs} 次）");
+                    + $"（窗口售药 {steady.WindowSells} 株 · 运石 {steady.WindowHauls} 枚 · 存药回流 {steady.WindowReliefs} 次）");
             if (hasMortals)
             {
                 var investedShare = steady.MortalInvestedMean / rules.TotalStrands;
@@ -260,7 +260,7 @@ internal static class Program
                 : hasBeasts && hasStones && rules.Market.Enabled
                 ? (hasWanderer
                     ? "[PASS] 万物皆环、市集在赶、账两清：坊市是只持有不吸收的库房修士——钱与药各走各的账。"
-                    : "[PASS] 市无客之稳态：钱沉坊市钱箱（软线为顶）、无人售药无赈济（设计如此），两条账仍分毫不差。")
+                    : "[PASS] 市无客之稳态：钱沉坊市钱箱（软线为顶）、无人售药无存药回流（设计如此），两条账仍分毫不差。")
                 : hasBeasts && hasStones
                 ? (hasWanderer
                     ? "[PASS] 万物皆环、账两清：钱包恒等式 + 灵石枚数账皆零——妖兽与灵石的环，唯修士可开。"
@@ -506,7 +506,7 @@ internal static class Program
         MarketOpened open => $"[{open.Tick,6}] 坊市开张（村中修士渐多，互通有无——货架空空从零攒起）",
         StonesHauled hauled => $"[{hauled.Tick,6}] 商队运石 {hauled.Count} 枚入坊市",
         HerbsSold sold => $"[{sold.Tick,6}] 售药 {sold.Seller} 整株 {sold.Plants} 株（{sold.HerbQi} 缕）· 兑灵石 {sold.StonesPaid} 枚",
-        GranaryRelief relief => $"[{relief.Tick,6}] 赈济 {relief.Villager} 领赈济粮 {relief.Relieved} 缕",
+        GranaryRelief relief => $"[{relief.Tick,6}] 存药回流 {relief.Villager} 取粮仓存药粮 {relief.Relieved} 缕",
         StonesDug dug => $"[{dug.Tick,6}] 挥镐 {dug.Digger} 得灵石 {dug.Count} 枚",
         StonesCrushed crush => $"[{crush.Tick,6}] 碎石 {crush.Crusher} {crush.Count} 枚 · 引出封灵 {crush.Qi} 缕",
         WandererReborn reborn => $"[{reborn.Tick,6}] 游方转世 · 归还 {reborn.ReturnedQi} 缕 · 传承灵石 {reborn.InheritedStonesQi} 缕 · 新灵根 {reborn.NewRoot}",

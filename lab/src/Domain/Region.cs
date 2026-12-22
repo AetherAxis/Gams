@@ -534,7 +534,7 @@ public sealed class Region
     }
 
     /// <summary>单个修士的一采（按需/无界、浅采/贪婪由规则册定；
-    /// 田荒（一缕未采到）且饥饿时，坊市放赈济粮——你卖的药在荒年养活全村）。</summary>
+    /// 田荒（一缕未采到）且饥饿时，坊市放存药回流——你卖的药在荒年养活全村）。</summary>
     private void HarvestOne(SpiritHerb[] sorted, Cultivator mortal)
     {
         var wantMicro = HarvestWantMicro(mortal);
@@ -572,7 +572,7 @@ public sealed class Region
             return;
         }
 
-        // 田荒赈济：一缕未采到且饥饿（坊市开张、粮仓有粮）——单次至多 ReliefCap 缕
+        // 田荒存药回流：一缕未采到且饥饿（坊市开张、粮仓有粮）——单次至多 ReliefCap 缕
         if (need <= 0 || mortal.Qi.Strands >= need || !_market.IsOpen || !_market.Granary.IsPositive)
             return;
         var wantRelief = Math.Min(_rules.Market.ReliefCapStrands, need - mortal.Qi.Strands);
@@ -777,7 +777,7 @@ public sealed class Region
             _herbs.Remove(herb);
             herb.TakeAll(); // 蕴灵全额易主（连根——玩家卖药是整株的）
         }
-        _market.ReceiveGranary(Qi.Of(totalQi));   // 药入粮仓（荒年放赈济粮）
+        _market.ReceiveGranary(Qi.Of(totalQi));   // 药入粮仓（荒年放存药回流）
         _market.PayStones((int)stones);           // 坊市库存支付
         _wanderer.ReceiveStones((int)stones);     // 灵石是实物：钱到了人身上
 
@@ -891,7 +891,7 @@ public sealed class Region
         _events.Add(new WarMortalFell(Tick, weakest.Id, weakest.LedgerName, returned, "内战"));
     }
 
-    /// <summary>饥饿（候破之需未足——与采集/赈济/挖矿同一饥饿口径）。</summary>
+    /// <summary>饥饿（候破之需未足——与采集/存药回流/挖矿同一饥饿口径）。</summary>
     private bool IsHungry(Cultivator mortal)
     {
         if (_ladder.Count == 0 || mortal.IsCapped) return false; // 无天梯无候破；封顶无饥

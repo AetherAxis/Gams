@@ -568,6 +568,9 @@ var river_timer := 0.0   # 开荒耗时（第二回：整了小半年方见泉�
 @onready var area_btns: Array = [%AreaButton0, %AreaButton1, %AreaButton2]
 @onready var market_close_btn: Button = %MarketCloseButton
 @onready var river_btn: Button = %RiverButton
+@onready var river_map_btn: Button = %RiverMapButton
+@onready var river_map: Node = $RiverMap
+@onready var margin_box: MarginContainer = $Margin
 @onready var paddy_label: Label = %PaddyLabel
 # v13 B–E：山野与产业按钮
 @onready var enter_mountain_btn: Button = %EnterMountainButton
@@ -615,6 +618,12 @@ func _ready() -> void:
 	adventure_btn.pressed.connect(_on_adventure)
 	# v13：游方不得挥镐（MineButton 只作矿工/商队采运状态提示，不再接任何动作）
 	river_btn.pressed.connect(_on_river)
+	river_map_btn.pressed.connect(_open_river_map)
+	if river_map != null:
+		if river_map.has_method("bind_game"):
+			river_map.bind_game(self)
+		if river_map.has_signal("close_requested"):
+			river_map.close_requested.connect(_close_river_map)
 	overlay_btn.pressed.connect(_on_rebirth)
 	market_btn.pressed.connect(_open_market)
 	market_close_btn.pressed.connect(_close_market)
@@ -671,6 +680,13 @@ func _ready() -> void:
 		return
 	if "--test-save" in args:
 		_run_self_test()
+		return
+	if "--test-river-map" in args:
+		var rmap_ok: bool = await _run_river_map_test()
+		get_tree().quit(0 if rmap_ok else 1)
+		return
+	if "--river-map-shot" in args:
+		await _run_river_map_shot(args)
 		return
 	if "--shot" in args:
 		qi = qi_needed() * 0.62
@@ -1939,6 +1955,10 @@ func new_run(fresh_world := true) -> void:
 		skills_prof = [0.0, 0.0, 0.0]  # v14 新档技艺未入门；转世保留（经验是知识，传得下去）
 		river_stage = 0  # 河对岸荒地未开垦（转世则保留产业——田是身外之物，却传得下去）
 		river_timer = 0.0
+	if river_map != null and river_map.is_open():
+		river_map.close_map()
+	if margin_box != null:
+		margin_box.visible = true
 	_reset_player()
 	if fresh_world:
 		log_rich.clear()
@@ -2452,20 +2472,28 @@ func _refresh_industry() -> void:
 	]
 
 
-## 河对岸：按钮随回目换文案；坑田状态行（第三回起显示——泉眼·稻·鱼·粮仓·旱地）
-func _refresh_river() -> void:
+## 河对岸按钮文案（_refresh_river 与地图 river 热点共用同一源）
+func _river_action_text() -> String:
 	match river_stage:
-		0: river_btn.text = "河对岸·分地"
-		1: river_btn.text = "开荒中 %d 息" % ceilf(river_timer) if river_timer > 0.0 else "开荒河对岸"
-		2: river_btn.text = "引水成田"
-		3: river_btn.text = "赶集·带籽宝鱼"
-		4: river_btn.text = "上山寻灵牛"
-		5: river_btn.text = "旱地改土中"
-	river_btn.disabled = not alive or ascended or event_active or market_active \
+		0: return "河对岸·分地"
+		1: return "开荒中 %d 息" % ceilf(river_timer) if river_timer > 0.0 else "开荒河对岸"
+		2: return "引水成田"
+		3: return "赶集·带籽宝鱼"
+		4: return "上山寻灵牛"
+		5: return "旱地改土中"
+	return ""
+
+
+## 河对岸按钮当前是否不可用（地图热点同源判断）
+func _river_busy() -> bool:
+	return not alive or ascended or event_active or market_active \
 		or (river_stage == 1 and river_timer > 0.0)
+
+
+## 坑田状态行文案（第三回起；_refresh_river 与地图热点面板同源）
+func _paddy_status_text() -> String:
 	if river_stage < 3 or not (regions[0].paddy is Dictionary):
-		paddy_label.visible = false
-		return
+		return ""
 	var p: Dictionary = regions[0].paddy
 	var has_fish := bool(p.get("fish", false))
 	var grade := "中品" if has_fish else "低品"
@@ -2481,8 +2509,98 @@ func _refresh_river() -> void:
 		txt += " · 第 %d 季（鱼粪在田，稻株上限翻倍；粮仓出产可售予坊市）" % int(p.get("seasons", 0))
 	if bool(p.get("cow", false)):
 		txt += "\n山上 · 灵牛在栏 · 旱地改土 %s（种什么，且看来年）" % fmt(float(p.get("dry_qi", 0.0)))
+	return txt
+
+
+## 地图只读状态入口：地图脚本不直接读写 region.gd，一律走这里（与 _refresh_river 同源）
+func get_paddy_status() -> Dictionary:
+	var p: Dictionary = {}
+	if regions.size() > 0 and regions[0].paddy is Dictionary:
+		p = regions[0].paddy
+	var active := bool(p.get("active", false))
+	var has_fish := bool(p.get("fish", false))
+	var has_cow := bool(p.get("cow", false))
+	var fish_n := int(p.get("fish_n", 1 if has_fish else 0))
+	var fish_qi := float(p.get("fish_qi", 0.0))
+	var fish_txt := "宝鱼 %s" % fmt(fish_qi)
+	if has_fish:
+		fish_txt += "（%d 尾）" % fish_n
+	return {
+		"stage": river_stage,
+		"river_timer": river_timer,
+		"btn_text": _river_action_text(),
+		"river_disabled": _river_busy(),
+		"status_text": _paddy_status_text(),
+		"paddy_active": active,
+		"rice_qi": float(p.get("rice_qi", 0.0)),
+		"grade": "中品" if has_fish else "低品",
+		"has_fish": has_fish,
+		"fish_qi": fish_qi,
+		"fish_n": fish_n,
+		"fish_text": fish_txt,
+		"store_rice": float(p.get("store_rice", 0.0)),
+		"store_fish": float(p.get("store_fish", 0.0)),
+		"granary_total": float(p.get("store_rice", 0.0)) + float(p.get("store_fish", 0.0)),
+		"seasons": int(p.get("seasons", 0)),
+		"season_t": clampf(float(p.get("time", 0.0)) / Region.PADDY_SEASON, 0.0, 1.0),
+		"cow": has_cow,
+		"dry_qi": float(p.get("dry_qi", 0.0)),
+		"harvest_total": float(p.get("harvest_total", 0.0)),
+		"spring_rate": Region.PADDY_SPRING,
+		"fish_bite": Region.PADDY_FISH_BITE,
+		"cow_rate": Region.PADDY_COW_RATE,
+		"fish_breed_min": Region.PADDY_FISH_BREED_MIN,
+		"fish_pop_cap": Region.PADDY_FISH_POP_CAP,
+		"fish_seed": Region.PADDY_FISH_SEED,
+		"rice_cap_low": Region.PADDY_RICE_CAP_LOW,
+		"rice_cap_fertile": Region.PADDY_RICE_CAP_FERTILE,
+		"fish_cap": Region.PADDY_FISH_CAP,
+		"season_len": Region.PADDY_SEASON,
+		"year_tick": int(age),
+		"alive": alive,
+		"ascended": ascended,
+		"busy": _river_busy(),
+	}
+
+
+## 地图入口：打开/关闭河对岸地图（仅表现层，不改存档）
+func _open_river_map() -> void:
+	if not alive or ascended or event_active or market_active:
+		return
+	if river_map != null:
+		if margin_box != null:
+			margin_box.visible = false
+		river_map.open_map()
+
+
+func _close_river_map() -> void:
+	if river_map != null:
+		river_map.close_map()
+	if margin_box != null:
+		margin_box.visible = true
+	_refresh_all()
+
+
+## 地图 river 热点推进故事的薄封装（复用 _on_river 现有逻辑）
+func advance_river() -> void:
+	_on_river()
+
+
+## 河对岸：按钮随回目换文案；坑田状态行（第三回起显示——泉眼·稻·鱼·粮仓·旱地）
+func _refresh_river() -> void:
+	river_btn.text = _river_action_text()
+	river_btn.disabled = _river_busy()
+	river_map_btn.disabled = not alive or ascended or event_active or market_active
+	var txt := _paddy_status_text()
+	if txt == "":
+		paddy_label.visible = false
+		if river_map != null and river_map.has_method("refresh_from_game"):
+			river_map.refresh_from_game()
+		return
 	paddy_label.text = txt
 	paddy_label.visible = true
+	if river_map != null and river_map.has_method("refresh_from_game"):
+		river_map.refresh_from_game()
 	pill_btn.disabled = not alive or ascended or event_active or pill_cd > 0.0 or pill_count <= 0
 	if pill_count <= 0:
 		pill_btn.text = "回气丹（无）"
@@ -2763,6 +2881,249 @@ func _run_economy_test(steps: int, seed: int, chaos: bool, p_reserve := 10000000
 		ok = false
 	print("  -> ", "PASS" if ok else "FAIL")
 	return ok
+
+
+# ================== 河对岸地图自检 / 截图（地图建模方案 §8） ==================
+
+func _run_river_map_test() -> bool:
+	print("=== RIVER MAP TEST: start ===")
+	var checks: Array = []
+	var rm: Node = river_map
+	checks.append(rm != null)
+	if rm == null:
+		print("=== RIVER MAP TEST: FAIL (river_map missing) ===")
+		return false
+
+	# 1) 行为绑定表（§3.4）
+	checks.append(rm.HOTSPOT_ACTIONS.get("paddy_field") == "open_paddy_panel")
+	checks.append(rm.HOTSPOT_ACTIONS.get("fish_school") == "inspect_fish")
+	checks.append(rm.HOTSPOT_ACTIONS.get("cow_shed") == "inspect_cow")
+	checks.append(rm.HOTSPOT_ACTIONS.get("granary") == "inspect_granary")
+	checks.append(rm.HOTSPOT_ACTIONS.get("river") == "advance_river")
+
+	# 2) 图片资源管线（§3.3 / §8.4）
+	var asset_names := DirAccess.get_files_at("res://assets/river")
+	var webp_count := 0
+	var total_bytes := 0
+	for fn in asset_names:
+		if str(fn).to_lower().ends_with(".webp"):
+			webp_count += 1
+			total_bytes += FileAccess.get_file_as_bytes("res://assets/river/" + str(fn)).size()
+	checks.append(webp_count >= 9)
+	checks.append(total_bytes > 0 and total_bytes <= 5 * 1024 * 1024)
+	for i in range(1, 10):
+		checks.append(ResourceLoader.exists("res://assets/river/river_%02d_full.webp" % i))
+	checks.append(ResourceLoader.exists("res://assets/river/cow_shed_patch.webp"))
+	print("assets/river: %d webp files, %d bytes" % [webp_count, total_bytes])
+
+	# 3) 打开 / 关闭
+	new_run()
+	_open_river_map()
+	checks.append(rm.visible)
+	checks.append(not margin_box.visible)
+	checks.append(rm.camera.enabled)
+
+	# 4) stage 0–5 背景映射 + 热点激活 + 贴片开关（§4 / §5）
+	var expected_tex := {0: 1, 1: 2, 2: 3, 3: 3, 4: 6, 5: 7}
+	var expected_active := {
+		0: ["river"],
+		1: ["river", "paddy_field", "spring"],
+		2: ["river", "paddy_field", "fish_school", "spring", "granary"],
+		3: ["river", "paddy_field", "fish_school", "spring", "granary", "cow_shed"],
+		4: ["river", "paddy_field", "fish_school", "spring", "granary", "cow_shed"],
+		5: ["river", "paddy_field", "fish_school", "spring", "granary", "cow_shed", "dry_field"],
+	}
+	for s in range(6):
+		river_stage = s
+		river_timer = 30.0 if s == 1 else 0.0
+		age = 30.2
+		if s >= 3:
+			regions[0].paddy = {
+				"active": true, "fish": s >= 4, "fish_n": 4 if s >= 4 else 0,
+				"rice_qi": 720.0, "fish_qi": 260.0, "time": 35.0, "seasons": 2,
+				"cow": s >= 5, "dry_qi": 120.0, "store_rice": 420.0,
+				"store_fish": 180.0, "harvest_total": 3200.0,
+			}
+		else:
+			regions[0].paddy = {}
+		_refresh_river()
+		rm._winter_year_mark = -1
+		rm._spring_started = false
+		rm._refresh_from_game(true)
+		var want_num: int = int(expected_tex[s])
+		checks.append(rm._current_tex_num == want_num)
+		var tex: Texture2D = rm.stage_backdrop.texture
+		checks.append(tex != null and str(tex.resource_path).find("river_%02d_full.webp" % want_num) >= 0)
+		var want_ids: Array = expected_active[s]
+		for id in ["river", "paddy_field", "fish_school", "spring", "granary", "cow_shed", "dry_field"]:
+			var h = rm._hotspots[id]
+			checks.append(h.active == (id in want_ids))
+			checks.append((not h.active) or h.radius >= 48.0)
+		checks.append(rm.cow_shed.visible == (s == 3))
+		checks.append(rm.ice_overlay.visible == (s == 5))
+
+	# 5) stage 5 内部 07→09：由游戏年计 tick 进入春季驱动，不是点击
+	river_stage = 5
+	age = 100.2
+	regions[0].paddy = {
+		"active": true, "fish": true, "fish_n": 4, "rice_qi": 720.0,
+		"fish_qi": 260.0, "time": 35.0, "seasons": 2, "cow": true,
+		"dry_qi": 120.0, "store_rice": 420.0, "store_fish": 180.0,
+		"harvest_total": 3200.0,
+	}
+	rm._winter_year_mark = -1
+	rm._spring_started = false
+	rm._refresh_from_game(true)
+	checks.append(rm._current_tex_num == 7)
+	checks.append(not rm._spring_started)
+	checks.append(rm.dry_field_overlay.visible == false)
+	age = 101.0
+	rm._refresh_from_game(false)
+	checks.append(rm._spring_started)
+	checks.append(rm._current_tex_num == 9)
+	checks.append(rm.dry_field_overlay.visible)
+	checks.append(rm._hotspots["dry_field"].active)
+
+	# 6) 面板数据与 _refresh_river 状态行同源（§8.3）
+	river_stage = 4
+	age = 30.2
+	regions[0].paddy = {
+		"active": true, "fish": true, "fish_n": 3, "rice_qi": 1234.0,
+		"fish_qi": 567.0, "time": 50.0, "seasons": 2, "cow": true,
+		"dry_qi": 88.0, "store_rice": 777.0, "store_fish": 555.0,
+		"harvest_total": 9999.0,
+	}
+	_refresh_river()
+	rm._refresh_from_game(true)
+	var st: Dictionary = get_paddy_status()
+	checks.append(str(st.get("status_text", "")) == paddy_label.text)
+	checks.append(paddy_label.visible)
+	checks.append(is_equal_approx(float(st.get("rice_qi", 0.0)), 1234.0))
+	checks.append(is_equal_approx(float(st.get("store_rice", 0.0)), 777.0))
+	checks.append(is_equal_approx(float(st.get("store_fish", 0.0)), 555.0))
+	checks.append(int(st.get("fish_n", 0)) == 3)
+	checks.append(str(st.get("grade", "")) == "中品")
+	rm._open_panel_for("paddy_field", "灵稻 · 坑田")
+	checks.append(rm.info_text.text.find("1234") >= 0 and rm.info_text.text.find("777") >= 0)
+	checks.append(rm.info_text.text.find("中品") >= 0)
+	checks.append(rm.info_text.text.find(str(st.get("status_text", ""))) >= 0)
+	rm._open_panel_for("fish_school", "宝鱼潭")
+	checks.append(rm.info_text.text.find("567") >= 0 and rm.info_text.text.find("3 尾") >= 0)
+	rm._open_panel_for("cow_shed", "灵牛棚")
+	checks.append(rm.info_text.text.find("88") >= 0 and rm.info_text.text.find("2 灵气/息") >= 0)
+	rm._open_panel_for("granary", "粮仓")
+	checks.append(rm.info_text.text.find("777") >= 0 and rm.info_text.text.find("555") >= 0)
+
+	# 7) dry_field 占位：点击不产生任何账号变化（§6.1）
+	var paddy_snap := JSON.stringify(regions[0].paddy)
+	rm._on_hotspot_clicked("dry_field")
+	checks.append(rm.info_text.text.find("机制待实装") >= 0)
+	checks.append(JSON.stringify(regions[0].paddy) == paddy_snap)
+
+	# 8) river 热点等价 _on_river：stage 2 点击后进入 stage 3 并建坑田
+	new_run()
+	_open_river_map()
+	river_stage = 2
+	regions[0].paddy = {}
+	rm._refresh_from_game(true)
+	checks.append(rm._hotspots["river"].active)
+	rm._on_hotspot_clicked("river")
+	checks.append(river_stage == 3)
+	checks.append(regions[0].paddy is Dictionary and bool(regions[0].paddy.get("active", false)))
+
+	# 9) 交叉溶解（§4 过渡规则）：stage 3 → 4 换图，0.8s 后前张淡出
+	river_stage = 4
+	regions[0].paddy["fish"] = true
+	regions[0].paddy["fish_n"] = 1
+	rm._refresh_from_game(false)
+	checks.append(rm._current_tex_num == 6)
+	checks.append(rm.backdrop_prev.visible)
+	checks.append(rm._stage_tween != null and rm._stage_tween.is_valid())
+	await get_tree().create_timer(1.0).timeout
+	checks.append(not rm.backdrop_prev.visible)
+	checks.append(is_equal_approx(rm.stage_backdrop.modulate.a, 1.0))
+
+	# 10) 相机缩放范围 1.0–2.5
+	rm._zoom_at(Vector2(640, 360), 100.0)
+	checks.append(rm._zoom <= 2.5 + 0.001)
+	rm._zoom_at(Vector2(640, 360), 0.0001)
+	checks.append(rm._zoom >= 1.0 - 0.001)
+
+	# 10b) 1280×720 与 2560×1440 排版：图不出界、热点触控半径 ≥48px（按缩放换算）、字号可读
+	rm._apply_layout_for_size(Vector2(1280, 720))
+	checks.append(rm._disp_size.x <= 1280.0 + 0.01 and rm._disp_size.y <= 720.0 + 0.01)
+	checks.append(rm._hotspots["river"].radius >= 48.0)
+	rm._apply_layout_for_size(Vector2(2560, 1440))
+	checks.append(rm._disp_size.x <= 2560.0 + 0.01 and rm._disp_size.y <= 1440.0 + 0.01)
+	checks.append(rm._hotspots["river"].radius >= 96.0)
+	checks.append(rm.stage_label.get_theme_font_size("font_size") >= 50)
+	rm._apply_layout()
+
+	# 10c) 热点点击不被 _unhandled_input 拖动吞掉；提示文案不重复前缀
+	var hot_screen: Vector2 = get_viewport().get_canvas_transform() * rm._hotspots["river"].global_position
+	checks.append(rm._hotspot_at_screen(hot_screen) != null)
+	checks.append(rm._hotspot_at_screen(Vector2(-9999, -9999)) == null)
+	checks.append(rm._tooltip_for("river", {"btn_text": "河对岸·分地"}) == "河对岸·分地（点击推进回目）")
+
+	# 11) 返回主界面
+	_close_river_map()
+	checks.append(not rm.visible)
+	checks.append(margin_box.visible)
+	checks.append(not rm.camera.enabled)
+
+	var passed := 0
+	for c in checks:
+		if bool(c):
+			passed += 1
+	var ok := passed == checks.size()
+	print("=== RIVER MAP TEST: %s (%d/%d checks) ===" % ["PASS" if ok else "FAIL", passed, checks.size()])
+	return ok
+
+
+func _run_river_map_shot(args: Array) -> void:
+	var stage := 0
+	var out := str(OS.get_environment("RIVER_MAP_SHOT"))
+	if out == "":
+		out = str(OS.get_environment("TEMP")).path_join("river_map_shot.png")
+	var want_spring := false
+	var panel_id := ""
+	for a in args:
+		var sa := str(a)
+		if sa.begins_with("--river-map-stage="):
+			stage = int(sa.split("=")[1])
+		elif sa.begins_with("--river-map-out="):
+			out = sa.substr(sa.find("=") + 1)
+		elif sa == "--river-map-spring":
+			want_spring = true
+		elif sa.begins_with("--river-map-panel="):
+			panel_id = sa.substr(sa.find("=") + 1)
+	new_run()
+	river_stage = stage
+	river_timer = 30.0 if stage == 1 else 0.0
+	age = 30.2
+	if stage >= 3:
+		regions[0].paddy = {
+			"active": true, "fish": stage >= 4, "fish_n": 4 if stage >= 4 else 0,
+			"rice_qi": 720.0, "fish_qi": 260.0, "time": 35.0, "seasons": 2,
+			"cow": stage >= 5, "dry_qi": 120.0, "store_rice": 420.0,
+			"store_fish": 180.0, "harvest_total": 3200.0,
+		}
+	_refresh_all()
+	_open_river_map()
+	await get_tree().process_frame
+	if want_spring:
+		age = 31.0
+		river_map._refresh_from_game(false)
+		await get_tree().create_timer(1.0).timeout
+	if panel_id != "":
+		river_map._on_hotspot_clicked(panel_id)
+	await get_tree().create_timer(0.5).timeout
+	var img := get_viewport().get_texture().get_image()
+	var err := img.save_png(out)
+	print("river map shot: stage=%d spring=%s panel=%s -> %s (err=%d) viewport=%s" % [
+		stage, str(want_spring), panel_id, out, err, str(get_viewport().get_visible_rect().size),
+	])
+	get_tree().quit(0 if err == OK else 1)
 
 
 # ================== 开发自检（godot --headless --test-save） ==================

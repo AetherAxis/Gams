@@ -1,0 +1,202 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/river_map.gd" id="1_map"]
+[ext_resource type="Script" path="res://scripts/river_patch_draw.gd" id="2_dry"]
+
+[sub_resource type="StyleBoxFlat" id="info_panel_style"]
+bg_color = Color(0.184, 0.204, 0.259, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.627, 0.537, 0.337, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="btn_normal"]
+bg_color = Color(0.176, 0.2, 0.255, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.627, 0.537, 0.337, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="btn_hover"]
+bg_color = Color(0.231, 0.259, 0.322, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.663, 0.42, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="btn_pressed"]
+bg_color = Color(0.137, 0.157, 0.216, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.627, 0.537, 0.337, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="RiverMap" type="Node2D"]
+visible = false
+z_index = 100
+script = ExtResource("1_map")
+
+[node name="Matte" type="ColorRect" parent="."]
+offset_left = -4000.0
+offset_top = -4000.0
+offset_right = 4000.0
+offset_bottom = 4000.0
+mouse_filter = 2
+color = Color(0.055, 0.066, 0.082, 0.97)
+
+[node name="BackdropPrev" type="Sprite2D" parent="."]
+visible = false
+
+[node name="StageBackdrop" type="Sprite2D" parent="."]
+
+[node name="PatchLayer" type="Node2D" parent="."]
+
+[node name="FishGroup" type="Node2D" parent="PatchLayer"]
+
+[node name="RiceHighlight" type="ColorRect" parent="PatchLayer"]
+mouse_filter = 2
+color = Color(1, 0.82, 0.35, 0)
+
+[node name="CowShed" type="Sprite2D" parent="PatchLayer"]
+visible = false
+
+[node name="DryFieldOverlay" type="Node2D" parent="PatchLayer"]
+visible = false
+script = ExtResource("2_dry")
+
+[node name="IceOverlay" type="Polygon2D" parent="PatchLayer"]
+visible = false
+color = Color(0.78, 0.92, 0.98, 0.55)
+
+[node name="SpringParticles" type="CPUParticles2D" parent="PatchLayer"]
+emitting = false
+
+[node name="Hotspots" type="Node2D" parent="."]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+visible = false
+layer = 5
+
+[node name="StageLabel" type="Label" parent="UI"]
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 900.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.055, 0.05, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "第一回 · 分地 — 河对岸荒地"
+
+[node name="TipLabel" type="Label" parent="UI"]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -78.0
+offset_right = 520.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.05, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="BackButton" type="Button" parent="UI"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -196.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 66.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.729, 0.471, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+text = "返回主界面"
+
+[node name="InfoPanel" type="PanelContainer" parent="UI"]
+visible = false
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -430.0
+offset_top = -380.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("info_panel_style")
+
+[node name="InfoMargin" type="MarginContainer" parent="UI/InfoPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="InfoVBox" type="VBoxContainer" parent="UI/InfoPanel/InfoMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="InfoTitle" type="Label" parent="UI/InfoPanel/InfoMargin/InfoVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_font_sizes/font_size = 22
+text = "灵稻 · 坑田"
+
+[node name="InfoText" type="Label" parent="UI/InfoPanel/InfoMargin/InfoVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.851, 0.871, 0.902, 1)
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+text = "……"
+
+[node name="InfoCloseButton" type="Button" parent="UI/InfoPanel/InfoMargin/InfoVBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(160, 40)
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.925, 0.812, 0.573, 1)
+theme_override_colors/font_hover_color = Color(0.976, 0.898, 0.686, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.729, 0.471, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("btn_normal")
+theme_override_styles/hover = SubResource("btn_hover")
+theme_override_styles/pressed = SubResource("btn_pressed")
+text = "关闭"

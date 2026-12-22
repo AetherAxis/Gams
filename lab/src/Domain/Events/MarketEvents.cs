@@ -11,5 +11,5 @@ public sealed record StonesHauled(long Tick, int Count) : IDomainEvent;
 /// <summary>平价收药：游方修士整株售予 n 株（药入粮仓），坊市库存支付 stones 枚灵石。</summary>
 public sealed record HerbsSold(long Tick, string Seller, int Plants, Qi HerbQi, int StonesPaid) : IDomainEvent;
 
-/// <summary>粮仓赈济：田荒时村民领赈济粮（你卖的药在荒年养活全村）。</summary>
+/// <summary>粮仓存药回流：田荒时村民取粮仓存药粮（你卖的药在荒年养活全村）。</summary>
 public sealed record GranaryRelief(long Tick, string Villager, Qi Relieved) : IDomainEvent;

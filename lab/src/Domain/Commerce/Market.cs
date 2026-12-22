@@ -8,7 +8,7 @@ namespace QiCycle.Domain.Commerce;
 /// 两格库房：灵石库存（枚——商队从矿上运来的「钱」）与粮仓（收购的药材灵气，缕）。
 /// 皆计入③修士持有（DESIGN.md 2.2：坊市本质是修士）。演化开张：开局无坊市，
 /// 村中修士渐多（另有 2 名）集市自然成形，货架空空从零攒起。
-/// 自己一两灵气不炼——粮仓只在田荒时放赈济，库存只在收药时付款。
+/// 自己一两灵气不炼——粮仓只在田荒时放存药回流，库存只在收药时付款。
 /// 灵石库存计入市面灵石数（矿凝的第三钳——软目标由此真正起作用）。
 /// </summary>
 public sealed class Market
@@ -19,7 +19,7 @@ public sealed class Market
     /// <summary>灵石库存（枚）——商队运来、收药付出。</summary>
     public int StoneStock { get; private set; }
 
-    /// <summary>粮仓（缕）——收购的药材灵气，田荒时赈济村民。</summary>
+    /// <summary>粮仓（缕）——收购的药材灵气，田荒时存药回流村民。</summary>
     public Qi Granary { get; private set; }
 
     /// <summary>开张（聚合根在演化节点召集）。</summary>
@@ -34,7 +34,7 @@ public sealed class Market
     /// <summary>收药入仓（药材灵气，缕）。</summary>
     internal void ReceiveGranary(Qi amount) => Granary += amount;
 
-    /// <summary>田荒赈济：放粮至多 cap 缕（实取 = min(cap, 粮仓)），返回实放。</summary>
+    /// <summary>田荒存药回流：放粮至多 cap 缕（实取 = min(cap, 粮仓)），返回实放。</summary>
     internal Qi GiveRelief(long cap)
     {
         var give = Qi.Min(Qi.Of(cap), Granary);

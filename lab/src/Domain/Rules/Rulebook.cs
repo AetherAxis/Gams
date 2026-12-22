@@ -71,7 +71,7 @@ public sealed record Rulebook(
     double GrowthSpan)       // 长势跨度（满盘时 = floor + span）
 {
     /// <summary>阶梯五标准局：青禾村（村盘 10 万缕）——坊市入局（演化开张 · 商队运石 ·
-    /// 平价收药 · 粮仓赈济），万物与游方修士同阶梯四。greedyHarvest = true 即 v9 病根对照。
+    /// 平价收药 · 粮仓存药回流），万物与游方修士同阶梯四。greedyHarvest = true 即 v9 病根对照。
     /// withWanderer = false 即无人开环局（妖兽与矿冻结为死期存款——A/B 对照面）。</summary>
     public static Rulebook Stage5(string regionName = "青禾村", long totalStrands = 100_000,
         bool greedyHarvest = false, bool withWanderer = true)
@@ -111,7 +111,7 @@ public sealed record Rulebook(
                 HaulEvery: 30.0,         // 商队约 30 息一枚
                 HaulJitter: 0.3,
                 StockSoftLine: 300,      // 库存软线：低于才来抢运
-                ReliefCapStrands: 200,   // 赈济单次至多 200 缕
+                ReliefCapStrands: 200,   // 存药回流单次至多 200 缕
                 TradeEvery: 50.0,        // 游方修士约 50 息赶一趟集
                 TradeJitter: 0.3,
                 SellBatchMax: 5),        // 一趟至多整株售予 5 株

@@ -49,7 +49,7 @@ const MARKET_STOCK_SOFT := 300    # 坊市运货的库存软线（够了就不�
 const MARKET_LEGACY_INIT := 200   # 旧档迁移：无坊市字段的 v2 存档按此折算开业库存
 const MARKET_OPEN_NPC := 2        # 村中另有几名觉醒修士后坊市自然开张——集市是修士攒出来的，不是天地设的
 const MINE_SEED := 5              # 天地初开时矿中天然灵石（环境→矿藏，走账）
-const GRANARY_GULP := 200.0       # 田荒时坊市放粮的单次上限
+const GRANARY_GULP := 200.0       # 田荒时坊市粮仓回流的单次上限
 # —— 从属关系（村→镇→市）：一张总账的三个层级，人才与原料皆自下而上 ——
 const EMIGRATE_AFTER := 90.0      # 封顶修士在本地再盘桓多少息——地方困不住大道，人往高处走
 const EMIGRATE_RETRY := 60.0      # 上级人满时再候几年（老家窝着老修士）
@@ -298,7 +298,7 @@ var poll_tax_levies := 0     # 统计：本区累计实收期数
 var _poll_tax_timer := 60.0  # 人口税纳期计时
 var _caravan_timer := 30.0   # 商队下乡计时
 var mine_stock := 0        # 矿内待挖灵石（挖矿与采药同模型：世界养载体，修士来取）
-var granary_qi := 0.0      # 坊市粮仓：收购的药材灵气（田荒时放粮赈济村民）
+var granary_qi := 0.0      # 坊市库房：收购的药材灵气（田荒时作为存药回流村民）
 var stones_minted := 0     # 统计：矿脉累计凝出
 var stones_burned := 0     # 统计：修士累计炼化
 var _mine_timer := 10.0
@@ -670,7 +670,7 @@ func fixed_supply_error(player_qi: float, player_invested: float, player_stones 
 ## 村民采集：按需浅采·植株存续（真·割所需——只割长得过本层需求的株，余株续长）
 ## 吸满冻结的熟株（至 PLANT_CAP 不再生长）整株可收——田里的「熟庄稼」，挖走≠消失
 ## 乡里不杀株：田是全村的活命本钱，养肥了才有得割（灵田=生态电池由此真正充上电）
-## 田荒无熟可收时，坊市开仓放粮赈济（粮仓 = 玩家卖入的药材灵气）
+## 田荒无熟可收时，村民取坊市粮仓所存灵药炼化（粮仓来自玩家售药入仓）
 func _npc_harvest(n: Dictionary, log_cb: Callable) -> void:
 	var room: float = need_of(n) - float(n["qi"])
 	if room < 1.0:
@@ -703,15 +703,14 @@ func _npc_harvest(n: Dictionary, log_cb: Callable) -> void:
 			if rng.randf() < 0.2:
 				_log_cb(log_cb, "%s 收了一株吸饱灵气的熟药（+%s）。" % [str(n["name"]), fmt(take)])
 			return
-	# 田荒：坊市开仓放粮（赈济走账，粮仓 → 村民）
+	# 田荒：坊市粮仓存药回流（粮仓 → 村民；静默走账）
 	if granary_qi >= 1.0:
-		var relief: float = minf(minf(granary_qi, room), GRANARY_GULP)
-		if relief >= 1.0:
-			granary_qi -= relief
-			n["qi"] = float(n["qi"]) + relief
-			note_transfer("坊市粮仓", str(n["name"]), relief)
-			if rng.randf() < 0.3:
-				_log_cb(log_cb, "田荒，%s 于坊市领赈济粮炼化（+%s）。" % [n["name"], fmt(relief)])
+		var refund: float = minf(minf(granary_qi, room), GRANARY_GULP)
+		if refund >= 1.0:
+			granary_qi -= refund
+			n["qi"] = float(n["qi"]) + refund
+			note_transfer("坊市粮仓", str(n["name"]), refund)
+			rng.randf()  # 保持随机流序列稳定（原 30% 播报掷骰位）
 
 
 ## 账户间内部转账记账（不动环境，只记流水）
@@ -943,7 +942,7 @@ func paddy_holdings() -> float:
 # ================== 坊市（实物货币 · 平价易货） ==================
 # 灵石=载体：每枚封灵 STONE_QI。坊市按封灵量平价收药（无滑点，纯物物交换）。
 # 矿脉凝结：流通量（坊市库存+修士持有）低于软上限且环境有灵时凝新石（走 draw 账）。
-# 粮仓：坊市把收来的药材灵气存仓，田荒时放粮赈济村民。
+# 粮仓：坊市把收来的药材灵气存仓（来源玩家售药；田荒时回流村民）。
 
 ## 田间蕴灵最高的 count 株（跳过碎株）合计灵气——卖药报价与成交共用
 func _top_plants_qi(count: int) -> float:
