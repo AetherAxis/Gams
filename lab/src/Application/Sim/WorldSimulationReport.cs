@@ -11,7 +11,23 @@ public sealed record RegionOutcome(
     AuditResult LastAudit,
     long InvariantChecks,
     IReadOnlyList<AuditResult> InvariantViolations,
-    SteadyStateAnalysis? Steady);
+    SteadyStateAnalysis? Steady,
+    long Awakened,              // v16 门槛流量金字塔：累计觉醒（分母）
+    long FoundationEntries,     // 累计一生摸到筑基（分子）
+    long GoldenCoreEntries);    // 累计一生摸到金丹
+
+/// <summary>门槛流量金字塔（v16）：一生摸到筑基/金丹的流量比例（站姿金字塔会被寿命压平，
+/// 流量口径才是「修仙路有多难」的诚实读数）。</summary>
+public static class PyramidFlow
+{
+    public static string Describe(long awakened, long foundation, long goldenCore)
+    {
+        if (awakened <= 0) return "无觉醒";
+        var fPct = 100.0 * foundation / awakened;
+        var gPct = 100.0 * goldenCore / awakened;
+        return $"觉醒 {awakened} → 筑基 {foundation}（{fPct:F1}%）→ 金丹 {goldenCore}（{gPct:F2}%）";
+    }
+}
 
 /// <summary>上行链流量（阶梯六核心叙事的数字：人上去了多少、货运上来多少、游方走了多远）。</summary>
 public sealed record UpchainFlows(

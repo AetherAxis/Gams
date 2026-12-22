@@ -32,4 +32,6 @@ public sealed record CycleTotals(
     long BeastTides,             // 兽潮爆发
     long WarDeaths,              // 修士阵亡（兽潮 + 内战）
     long WarBeastDeaths,         // 妖兽剿灭（兽潮战场上）
-    long WarReturnStrands);      // 阵亡归还累计（缕——强制回流泵）
+    long WarReturnStrands,       // 阵亡归还累计（缕——强制回流泵）
+    long FoundationEntries = 0,  // v16 门槛流量：一生摸到筑基
+    long GoldenCoreEntries = 0); // v16 门槛流量：一生摸到金丹

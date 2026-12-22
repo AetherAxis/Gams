@@ -45,11 +45,16 @@ public sealed record WorldRulebook(
     /// <summary>阶梯六标准局：云都郡——村 10 万 · 镇 100 万 · 市 935 万（合计 1045 万）。
     /// 三区各自全套（灵田、坊市、战争、天梯；村独有妖兽林，市无矿）。
     /// withWanderer = false 即全程无游方修士的对照局。</summary>
-    public static WorldRulebook Stage6(bool withWanderer = true)
-        => new(
+    public static WorldRulebook Stage6(bool withWanderer = true, bool withGates = false,
+        int villagePop = -1, int townPop = -1, int cityPop = -1)
+    {
+        var village = Rulebook.StageWars(regionName: "青禾村", totalStrands: 100_000, withWanderer: withWanderer);
+        if (withGates) village = village.WithGates(villagePop);
+        return new(
             "云都郡",
             WorldRules.Standard,
-            Rulebook.StageWars(regionName: "青禾村", totalStrands: 100_000, withWanderer: withWanderer),
-            Rulebook.Town(),
-            Rulebook.City());
+            village,
+            withGates ? Rulebook.Town().WithGates(townPop) : Rulebook.Town(),
+            withGates ? Rulebook.City().WithGates(cityPop) : Rulebook.City());
+    }
 }

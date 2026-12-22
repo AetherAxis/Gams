@@ -56,6 +56,12 @@ public sealed class Cultivator
     /// <summary>突破尝试倒计时（息）——空天梯局不用。</summary>
     internal double BreakTimer { get; set; }
 
+    /// <summary>本境界大境界门已掷次数（v16：一生限次；晋升新境界即清零重来）。</summary>
+    public int GateAttempts { get; private set; }
+
+    /// <summary>门后冷却（息——败者疗伤；只在尝试节律到点时检查并递减）。</summary>
+    internal double GateCooldown { get; set; }
+
     /// <summary>束装盘桓倒计时（息；负 = 未起念）——封顶者徙出前的犹豫，
     /// 唯 World 的迁徙步可用。</summary>
     internal double LeaveTimer { get; set; } = -1.0;
@@ -89,13 +95,19 @@ public sealed class Cultivator
     /// <summary>层进一（聚合根随后裁决境界晋升或封顶）。</summary>
     internal void AdvanceLayer() => Layer++;
 
-    /// <summary>大境界晋升：层归零，寿元抬至新境界上限（取 max）。</summary>
+    /// <summary>大境界晋升：层归零，寿元抬至新境界上限（取 max）；
+    /// 门限清零——新境界有新的门。</summary>
     internal void AdvanceRealm(long lifespanFloorTicks)
     {
         RealmIndex++;
         Layer = 0;
+        GateAttempts = 0;
+        GateCooldown = 0;
         LifespanInTicks = Math.Max(LifespanInTicks, lifespanFloorTicks);
     }
+
+    /// <summary>门内掷过一次（v16 一生限次计数）。</summary>
+    internal void SpendGateAttempt() => GateAttempts++;
 
     /// <summary>钉在最后一层、封顶（本地天梯之巅）。</summary>
     internal void MarkCapped(int lastLayer)
@@ -150,6 +162,8 @@ public sealed class Cultivator
         Root = newRoot;
         AgeInTicks = 0;
         LifespanInTicks = lifespanInTicks;
+        GateAttempts = 0;   // 转世重修：新的命，新的门
+        GateCooldown = 0;
     }
 
     /// <summary>

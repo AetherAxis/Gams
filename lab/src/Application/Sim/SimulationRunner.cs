@@ -96,7 +96,8 @@ public sealed class SimulationRunner
             region.HarvestedStrandsTotal, region.RefinedStrandsTotal, region.DissipatedStrandsTotal,
             region.WitherReturnStrandsTotal, region.MortalReturnStrandsTotal,
             region.BeastTidesTotal, region.MortalsFellInTideTotal + region.InfightingDeathsTotal,
-            region.BeastsFellInTideTotal, region.WarReturnStrandsTotal);
+            region.BeastsFellInTideTotal, region.WarReturnStrandsTotal,
+            region.FoundationEntriesTotal, region.GoldenCoreEntriesTotal);
 
         return new SimulationReport(
             rules, seed, ticks, checks, violations, steady,
@@ -266,7 +267,8 @@ public sealed class SimulationRunner
 
         RegionOutcome Outcome(int i) => new(
             regions[i].Rules, lastAudits[i], sampleLists[i].Count,
-            violationLists[i], steadies[i]);
+            violationLists[i], steadies[i],
+            regions[i].AwakenedTotal, regions[i].FoundationEntriesTotal, regions[i].GoldenCoreEntriesTotal);
 
         return new WorldSimulationReport(
             rules, seed, ticks, checks, globalErrorMax, globalStoneErrorMax,

@@ -34,8 +34,12 @@ public sealed record MortalRules(
     IReadOnlyList<RealmCfg> Realms,           // 本地天梯（空 = 无境界之局）
     double BreakChanceMult,    // NPC 突破成数系数（× 境界表）
     double BreakEvery,         // 突破尝试节律（息，期望）
-    double BreakJitter)        // 突破尝试抖动（±息）
+    double BreakJitter,        // 突破尝试抖动（±息）
+    IReadOnlyList<RealmGate>? Gates = null)   // 大境界之门（v16；空 = 无门之局，旧局随机流不动）
 {
+    /// <summary>门之启用（空表 = 无门）。</summary>
+    public bool HasGates => Gates is { Count: > 0 };
+
     /// <summary>无人之局（阶梯一：无修士，纯载体循环）。</summary>
     public static MortalRules Disabled =>
         new(0, 0, 60.0, 0.5, 720, 984, 10, 100, false,
@@ -47,6 +51,27 @@ public sealed record MortalRules(
         new(8, 3, 60.0, 0.5, 720, 984, 10, 100, greedy,
             Codex.StandardRoots, Codex.VillageNames,
             HarvestPolicy.Appetite, Array.Empty<RealmCfg>(), 0.9, 18.0, 6.0);
+}
+
+/// <summary>v16「门槛」装配：给一方天地装上大境界之门（并可调人口密度——
+/// 守恒盘上人越多人均越薄，「修士足够多」与「筑基很难」是同一个旋钮）。</summary>
+public static class RulebookGates
+{
+    /// <summary>装门（DESIGN 3.2 升格天地之法）。pop &gt; 0 = 目标人口密度：
+    /// 同时上调人口上限与觉醒节律（人口平衡 = 寿元 ÷ 觉醒间隔——只抬上限不抬节律，
+    /// 村里照样只有七八人：天花板不生人）。</summary>
+    public static Rulebook WithGates(this Rulebook book, int pop = -1)
+        => book with
+        {
+            Mortals = book.Mortals with
+            {
+                Gates = RealmGate.Standard,
+                PopCap = pop < 0 ? book.Mortals.PopCap : pop,
+                AwakenEvery = pop < 0
+                    ? book.Mortals.AwakenEvery
+                    : Math.Max(1.5, 850.0 * book.Mortals.AwakenChance / pop),
+            },
+        };
 }
 
 /// <summary>

@@ -35,6 +35,10 @@ internal static class Program
         var requireSteady = true;
         var greedy = false;
         var withWanderer = true;
+        var withGates = false;
+        var popOverride = -1;
+        var townPop = -1;
+        var cityPop = -1;
         var stage = Stage.World;
         var ab = false;
         var emergence = false;
@@ -51,6 +55,13 @@ internal static class Program
                 case "--no-steady": requireSteady = false; break;
                 case "--greedy-harvest": greedy = true; break;
                 case "--no-wanderer": withWanderer = false; break;
+                case "--gates": withGates = true; break;
+                case "--pop":
+                    popOverride = ParseInt(args, ref i, -1); break;
+                case "--townpop":
+                    townPop = ParseInt(args, ref i, -1); break;
+                case "--citypop":
+                    cityPop = ParseInt(args, ref i, -1); break;
                 case "--stage":
                     stage = ParseString(args, ref i, "world") switch
                     {
@@ -97,7 +108,7 @@ internal static class Program
                 Console.Error.WriteLine("A/B 对照用于单区阶梯；世界局换划分走 WorldRulebook。");
                 return 2;
             }
-            var worldRules = WorldRulebook.Stage6(withWanderer);
+            var worldRules = WorldRulebook.Stage6(withWanderer, withGates, popOverride, townPop, cityPop);
             return sweep > 0
                 ? RunWorldSweep(runner, worldRules, sweep, ticks, options)
                 : RunWorldSingle(runner, worldRules, seed, ticks, options);
@@ -107,6 +118,7 @@ internal static class Program
             return RunAb(runner, stage, total, seed, ticks, options, withWanderer);
 
         var rules = RulesFor(stage, total, greedy, withWanderer);
+        if (withGates) rules = rules.WithGates(popOverride);
 
         return sweep > 0
             ? RunSweep(runner, rules, sweep, ticks, options)
@@ -212,6 +224,7 @@ internal static class Program
                         ? $" + 修为 {steady.MortalInvestedMean:F0} 缕（锁仓——{investedShare:P0} 的盘在修为大坑里）"
                         : $"（无界蓄水池——{steady.MortalQiMean / rules.TotalStrands:P0} 的盘在人身上）"));
                 if (hasRealms)
+                    Console.WriteLine($"  门槛流量（一生摸到）：{PyramidFlow.Describe(report.Totals.Awakened, report.Totals.FoundationEntries, report.Totals.GoldenCoreEntries)}");
                     Console.WriteLine($"  金字塔：炼气 {steady.Realm0CountMean:F1} · 筑基 {steady.Realm1CountMean:F1}"
                         + $"（窗口突破 {steady.WindowBreakthroughs} 成 {steady.WindowBreakthroughFailures} 败 · 封顶累计 {report.Totals.Capped}）");
             }
@@ -354,11 +367,11 @@ internal static class Program
         var h = rules.Hierarchy;
 
         Console.WriteLine($"════════ 灵气循环 · 阶梯六（区划/迁徙） ════════");
-        Console.WriteLine($"{rules.WorldName} · 三盘 {Qi.Of(rules.Village.TotalStrands + rules.Town.TotalStrands + rules.City.TotalStrands)} 缕"
-            + $"（{rules.Village.RegionName} {rules.Village.TotalStrands:N0} ⊂ {rules.Town.RegionName} {rules.Town.TotalStrands:N0}"
-            + $" ⊂ {rules.City.RegionName} {rules.City.TotalStrands:N0}——区划是人类规则，账本只认各区各自立账）");
-        Console.WriteLine("跨区唯人货可携（灵气不出本区）：封顶者束装上行（修为随身）· 商队下乡收药收石（货物上行，无对价）"
-            + " · 游方转世回村（灵石下行——每一世都是完整攀登）");
+        Console.WriteLine($"{rules.WorldName} · 一郡一账 {Qi.Of(rules.Village.TotalStrands + rules.Town.TotalStrands + rules.City.TotalStrands)} 缕（唯一钱包）"
+            + $"——{rules.Village.RegionName} ⊂ {rules.Town.RegionName} ⊂ {rules.City.RegionName} 皆地盘（嵌套子集，没有区级灵气上限）"
+            + $"：地盘大小=生态产能（灵田/矿/兽/人口），灵气无墙");
+        Console.WriteLine("跨地盘唯人货税可携（账户级转移，与钱包无关）：封顶者束装上行（修为随身）· 商队下乡收药收石 · 游方转世回村"
+            + " · 人口税逐级上行入坐镇者腰包");
         Console.WriteLine($"三区各自全套（战争、坊市、天梯）：村独有妖兽林 · 镇容金丹 · 市即金丹之巅（至境坐化）· 市无矿（灵石全靠商路）");
         Console.WriteLine($"商队 {h.CaravanEvery:0} 息/趟（≤{h.CaravanPlantQiCap} 缕熟药 · ≤{h.CaravanStonesCap} 枚余石 · 留底 {h.CaravanStoneFloor} 枚）"
             + $" · 盘桓 {h.EmigrateAfter:0} 息（上级人满再候 {h.EmigrateRetry:0} 息）"
@@ -372,13 +385,14 @@ internal static class Program
             + $" · 全图误差 {report.GlobalErrorMax}/{report.GlobalStoneErrorMax}（跨区两笔互抵——整数账，误差恒为 0）");
         Console.WriteLine();
 
+        var worldTotal = rules.Village.TotalStrands + rules.Town.TotalStrands + rules.City.TotalStrands;
         foreach (var (outcome, up) in new[] { (report.Village, "⊂ 临江镇"), (report.Town, "⊂ 云都"), (report.City, "（郡治之巅）") })
         {
             var r = outcome.Rules;
             Console.WriteLine($"── {r.RegionName}（盘 {r.TotalStrands:N0} {up}）──");
             if (outcome.Steady is { } s)
             {
-                Console.WriteLine($"  钱包 {s.WalletMean:F0} ± {s.WalletStd:F0} 缕（浓度 {s.WalletMean / r.TotalStrands:F2}"
+                Console.WriteLine($"  全郡钱包（共享）{s.WalletMean:F0} ± {s.WalletStd:F0} 缕（全郡浓度 {s.WalletMean / worldTotal:F2}"
                     + $" · 灵田 {s.HerbQiMean:F0} 缕/{s.HerbCountMean:F1} 株 · 修士 {s.CultivatorCountMean:F1} 人 · 修为 {s.MortalInvestedMean:F0}）");
                 Console.WriteLine($"  坊市：灵石库存 {s.MarketStonesMean:F1} 枚 · 粮仓 {s.GranaryMean:F0} 缕"
                     + (r.Beasts.BeastSlots > 0
@@ -386,6 +400,8 @@ internal static class Program
                         : "")
                     + (r.War.Enabled ? $" · 阵亡归还 {s.WarReturnPerTick:F2} 缕/息" : ""));
             }
+            if (r.Mortals.HasGates)
+                Console.WriteLine($"  门槛流量（一生摸到）：{PyramidFlow.Describe(outcome.Awakened, outcome.FoundationEntries, outcome.GoldenCoreEntries)}");
             Console.WriteLine();
         }
 

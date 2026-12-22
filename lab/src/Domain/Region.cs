@@ -96,6 +96,9 @@ public sealed class Region
     public StoneMine Mine => _mine;
     public Market Market => _market;
     public Qi WalletBalance => _wallet.Balance;
+
+    /// <summary>浓度分母（自有局=本盘；共享局=全郡盘——v17 一郡一账）。</summary>
+    public long ConcentrationTotalStrands => _concentrationTotal;
     public Ledger Ledger => _ledger;
     public RealmLadder Ladder => _ladder;
 
@@ -122,6 +125,8 @@ public sealed class Region
     public long BreakthroughsTotal { get; private set; }
     public long BreakthroughFailuresTotal { get; private set; }
     public long CappedTotal { get; private set; }
+    public long FoundationEntriesTotal { get; private set; }   // 一生摸到筑基的流量（v16 门槛金字塔）
+    public long GoldenCoreEntriesTotal { get; private set; }   // 一生摸到金丹的流量
     public long HarvestedStrandsTotal { get; private set; }
     public long WitherReturnStrandsTotal { get; private set; }
     public long MortalReturnStrandsTotal { get; private set; }
@@ -177,11 +182,28 @@ public sealed class Region
     /// <summary>本区累计缴税期数（有实收的期）。</summary>
     public long PollTaxLeviesTotal { get; private set; }
 
+    /// <summary>共享钱包模式（v17 一郡一账）：本区只是地盘，钱包与浓度归全郡；
+    /// 区级恒等式换为流量式（持有增量 == 本区钱包净流入 + 跨区入 − 跨区出）。</summary>
+    private readonly bool _sharedWallet;
+    private readonly long _concentrationTotal;   // 浓度分母（自有局=本盘；共享局=全郡总盘）
+    private readonly long _initialHoldings;      // 共享局流量式的起点快照（构造末尾定格——
+    private readonly long _initialDrawn;         // 含矿种子等开局走账，故账本计数一并快照，
+    private readonly long _initialDeposited;     // 流量式用增量，避免开局播种被双计）
+
     public Region(Rulebook rules, IRng rng)
+        : this(rules, rng, null, 0)
+    {
+    }
+
+    /// <summary>共享钱包构造（v17 一郡一账——World 专用）：村⊂镇⊂市皆地盘，
+    /// 唯一钱包归全郡（1045 万），区划不分账、灵气无墙；浓度用全郡口径。</summary>
+    internal Region(Rulebook rules, IRng rng, GenesisWallet? sharedWallet, long worldTotal)
     {
         _rules = rules;
         _rng = rng;
-        _wallet = new GenesisWallet(Qi.Of(rules.TotalStrands)); // 开局即全额（演化开局：田林从零生发，人从零觉醒）
+        _sharedWallet = sharedWallet != null;
+        _concentrationTotal = _sharedWallet ? worldTotal : rules.TotalStrands;
+        _wallet = sharedWallet ?? new GenesisWallet(Qi.Of(rules.TotalStrands)); // 自有局：开局即全额（演化开局）
         _spawnTimer = rules.Flora.HerbSpawnEvery;               // 首株约一个生发节律后破土
         _beastSpawnTimer = rules.Beasts.BeastSpawnEvery;
         _mineTimer = rules.Stones.MineInterval;
@@ -213,6 +235,9 @@ public sealed class Region
             _wanderer = new Cultivator(new CultivatorId(0), "游方修士", root,
                 rules.Wanderer.LifespansInTicks[0]);
         }
+        _initialHoldings = TotalHoldingsSnapshot();
+        _initialDrawn = _ledger.DrawnTotal;
+        _initialDeposited = _ledger.DepositedTotal;
     }
 
     /// <summary>演化一息（账的次序见类注释）。</summary>
@@ -291,15 +316,22 @@ public sealed class Region
         var beastsWithinCap = _beasts.Count <= _rules.Beasts.BeastSlots;
         var mortalsWithinCap = _cultivators.Count <= _rules.Mortals.PopCap;
         var mineWithinCap = _mine.Count <= _rules.Stones.MineCap;
-        var error = _rules.TotalStrands + XferInTotal - XferOutTotal
-                    - _wallet.Balance.Strands
-                    - herbHoldings - beastHoldings - mineQi
-                    - mortalQi - mortalInvested - mortalStoneQi - marketQi;
+        // v17 一郡一账：共享局区级恒等式换流量式——
+        // 持有 == 起点持有 + 本区累计转账（钱包净入）− 累计归还 + 跨区入 − 跨区出
+        // （总量式归 World 全局核：1045 万 == 唯一钱包 + 三区持有之和）
+        var holdingsNow = herbHoldings + beastHoldings + mineQi
+                          + mortalQi + mortalInvested + mortalStoneQi + marketQi;
+        var error = _sharedWallet
+            ? _initialHoldings + (_ledger.DrawnTotal - _initialDrawn)
+              - (_ledger.DepositedTotal - _initialDeposited)
+              + XferInTotal - XferOutTotal - holdingsNow
+            : _rules.TotalStrands + XferInTotal - XferOutTotal
+              - _wallet.Balance.Strands - holdingsNow;
         // 枚数账：灵石不灭，唯炼化可销（凝 − 炼 + 跨区石入 == 矿 + 持石 + 坊市库存 + 跨区石出）
         var stoneCountError = MintedStonesTotal - CrushedStonesTotal
                               + StoneXferInTotal - StoneXferOutTotal
                               - _mine.Count - mortalStones - _market.StoneStock;
-        return new AuditResult(Tick, Name, Total, _wallet.Balance,
+        return new AuditResult(Tick, Name, Qi.Of(_concentrationTotal), _wallet.Balance,
             Qi.Of(herbHoldings), _herbs.Count, saturated, Qi.Of(maxStored),
             Qi.Of(beastHoldings), _beasts.Count,
             _mine.Count, (int)mortalStones,
@@ -315,7 +347,7 @@ public sealed class Region
     /// <summary>① 浓度定格：余额占盘比 → 长势系数（百万分比定点数）。</summary>
     private long GrowthFactorMicro()
     {
-        var concentration = (double)_wallet.Balance.Strands / _rules.TotalStrands;
+        var concentration = (double)_wallet.Balance.Strands / _concentrationTotal;
         var factor = _rules.GrowthFloor + _rules.GrowthSpan * concentration; // 见底 ×0.2，满盘 ×1.5
         return Math.Clamp((long)Math.Round(factor * Qi.MicroPerStrand), 0, Qi.MicroPerStrand * 2);
     }
@@ -621,7 +653,34 @@ public sealed class Region
         var need = _ladder.NeedOf(mortal.RealmIndex, mortal.Layer);
         if (mortal.Qi.Strands < need) return; // 灵气攒满只是入场券
 
-        var chance = _ladder.Realms[mortal.RealmIndex].BreakChance * _rules.Mortals.BreakChanceMult;
+        // v16 大境界之门：跨境界的那一掷（本境最后一层且天梯未尽）走门——
+        // 窗口/限次/冷却（DESIGN 3.2 升格天地之法）。窗口外与限次用尽：命不给你掷。
+        // 无门之局（旧阶梯）此径不进，随机流不动。
+        RealmGate? gate = null;
+        if (_rules.Mortals.HasGates
+            && _ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer)
+            && !_ladder.IsCap(mortal.RealmIndex))
+        {
+            var target = mortal.RealmIndex + 1;
+            var gates = _rules.Mortals.Gates!;
+            if (target - 1 < gates.Count) gate = gates[target - 1];
+        }
+        if (gate != null)
+        {
+            if (mortal.AgeInTicks < gate.WindowMinTicks || mortal.AgeInTicks > gate.WindowMaxTicks)
+                return; // 窗口外：时机未至，或已过——此路非此刻之路
+            if (mortal.GateAttempts >= gate.MaxAttempts)
+                return; // 一生限次已尽：此生无门（攒得再满，也无处使劲）
+            if (mortal.GateCooldown > 0)
+            {
+                mortal.GateCooldown -= 1;
+                return; // 门后疗伤
+            }
+        }
+
+        var chance = gate != null
+            ? gate.Chance
+            : _ladder.Realms[mortal.RealmIndex].BreakChance * _rules.Mortals.BreakChanceMult;
         if (_rng.NextDouble() < chance)
         {
             mortal.Refine(Qi.Of(need));
@@ -643,6 +702,12 @@ public sealed class Region
                 {
                     // 境界延寿：大境界一成，命数随之而宽（不延则上层境界算术上终生不可达）
                     mortal.AdvanceRealm(nextRealmLifespanFloor(mortal.RealmIndex + 1));
+                    if (!ReferenceEquals(mortal, _wanderer))
+                    {
+                        // 门槛流量只数凡人（游方转世会膨胀分母——那不是修仙路难，是主角多命）
+                        if (mortal.RealmIndex == 1) FoundationEntriesTotal++;
+                        else if (mortal.RealmIndex == 2) GoldenCoreEntriesTotal++;
+                    }
                 }
             }
             _events.Add(new BreakthroughSucceeded(Tick, mortal.Id, mortal.LedgerName,
@@ -651,13 +716,23 @@ public sealed class Region
         }
         else
         {
-            var lost = Math.Min((long)Math.Round(need * 0.4), mortal.Qi.Strands); // 溃散四成（按需求计）
+            // 门内失败更狠（六成溃散、门后冷却、计一次一生限次）；小层仍是四成
+            var rate = gate != null ? gate.FailDissipateRate : 0.4;
+            var lost = Math.Min((long)Math.Round(need * rate), mortal.Qi.Strands);
+            if (gate != null)
+            {
+                mortal.SpendGateAttempt();
+                mortal.GateCooldown = gate.CooldownTicks;
+            }
             if (lost <= 0) return;
             mortal.Dissipate(Qi.Of(lost));
             DissipateToWallet(Qi.Of(lost), mortal.LedgerName);
             BreakthroughFailuresTotal++;
             DissipatedStrandsTotal += lost;
             _events.Add(new BreakthroughFailed(Tick, mortal.Id, mortal.LedgerName, Qi.Of(lost)));
+            if (gate != null && mortal.GateAttempts >= gate.MaxAttempts)
+                _events.Add(new GateExhausted(Tick, mortal.Id, mortal.LedgerName,
+                    _ladder.Describe(mortal.RealmIndex + 1, 0)));
         }
     }
 
@@ -934,6 +1009,23 @@ public sealed class Region
         var baseName = names[(int)((serial - 1) % names.Count)];
         var generation = (serial - 1) / names.Count + 1;
         return generation == 1 ? baseName : $"{baseName}·{generation}";
+    }
+
+    /// <summary>区级持有总量快照（共享局流量式的起点）。</summary>
+    private long TotalHoldingsSnapshot()
+    {
+        long holdings = 0;
+        foreach (var herb in _herbs) holdings += herb.Stored.Strands;
+        foreach (var beast in _beasts) holdings += beast.Stored.Strands;
+        foreach (var mortal in _cultivators)
+            holdings += mortal.Qi.Strands + mortal.Invested.Strands
+                        + (long)mortal.Stones * _rules.Stones.SealedQi;
+        if (_wanderer != null)
+            holdings += _wanderer.Qi.Strands + _wanderer.Invested.Strands
+                        + (long)_wanderer.Stones * _rules.Stones.SealedQi;
+        holdings += _market.Granary.Strands + (long)_market.StoneStock * _rules.Stones.SealedQi;
+        holdings += (long)_mine.Count * _rules.Stones.SealedQi;
+        return holdings;
     }
 
     // ================== 账本双入口（灵气转移仅此二门） ==================

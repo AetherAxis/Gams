@@ -1,13 +1,16 @@
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Rules;
 
+using QiCycle.Domain.Wallet;
+
 namespace QiCycle.Domain;
 
 /// <summary>
-/// 天下（阶梯六聚合根）——三级区划：青禾村隶属临江镇隶属云都，各区各自立账。
-/// 全图恒等式：立账三盘 == 三区（钱包 + 万物 + 修士）——跨区各记两笔、数额同一，
-/// 互抵，恒等式不动分毫。<b>灵气不出本区，跨区唯人、货、税可携</b>（区划是人类规则，
-/// 账本只认立账与恒等式）。人口税（v15）：受庇护的在册居民按人头缴税，逐级上行入坐镇者腰包。
+/// 天下（阶梯六聚合根 + v17 一郡一账）——三级区划：青禾村隶属临江镇隶属云都。
+/// <b>村⊂镇⊂市皆地盘（嵌套子集），没有区级灵气上限一说</b>：一郡一账（1045 万唯一钱包），
+/// 区划不分账、灵气无墙——地盘大小只体现在生态产能（灵田/矿/兽/人口）。
+/// 全图恒等式：立账全郡 == 唯一钱包 + 三区持有之和（总量式归 World；区级为流量式）。
+/// 跨地盘仍唯人、货、税可携（账户级转移，与钱包无关——人的修为随身、货入商路、税入坐镇者腰包）。
 ///
 /// 一息之账（世界的账序）：
 ///   ① 三区各自演化（村 → 镇 → 市——区内十五步见 Region，次序不变）；
@@ -36,13 +39,22 @@ public sealed class World
     private double _townPollTimer;     // 镇人口税纳期（镇→市）
     private Region? _wandererHost;    // 游方修士当前所在区（null = 无游方之局）
 
+    /// <summary>全郡唯一钱包（v17 一郡一账）：村⊂镇⊂市皆地盘（嵌套子集），
+    /// 区划不分账、灵气无墙——地盘大小只体现在生态产能（灵田/矿/兽/人口），
+    /// 不体现在灵气配额。跨地盘仍唯人、货、税可携（账户级转移，与钱包无关）。</summary>
+    public GenesisWallet Wallet { get; }
+
+    public long WorldTotal { get; }
+
     public World(WorldRulebook rules, IRng rng)
     {
         _rules = rules;
         _rng = rng;
-        _village = new Region(rules.Village, rng);
-        _town = new Region(rules.Town, rng);
-        _city = new Region(rules.City, rng);
+        WorldTotal = rules.Village.TotalStrands + rules.Town.TotalStrands + rules.City.TotalStrands;
+        Wallet = new GenesisWallet(Qi.Of(WorldTotal)); // 一郡一账：开局即全额（1045 万）
+        _village = new Region(rules.Village, rng, Wallet, WorldTotal);
+        _town = new Region(rules.Town, rng, Wallet, WorldTotal);
+        _city = new Region(rules.City, rng, Wallet, WorldTotal);
         _townCaravanTimer = rules.Hierarchy.CaravanEvery; // 首趟约一个节律后上路
         _cityCaravanTimer = rules.Hierarchy.CaravanEvery;
         _villagePollTimer = rules.Hierarchy.Poll.EveryTicks; // 首期约一个纳期后开征
@@ -83,12 +95,12 @@ public sealed class World
     /// 逐区执法是 Region.Audit（含跨区项）；两式皆零，账才两清。</summary>
     public (long Error, long StoneCountError) GlobalAudit()
     {
-        long total = 0, wallet = 0, holdings = 0, minted = 0, crushed = 0, stonesHeld = 0;
+        // v17 一郡一账：唯一钱包的总量式（区级为流量式，见 Region.Audit）
+        //   立账全郡（1045 万） == 唯一钱包余额 + 三区持有之和
+        long holdings = 0, minted = 0, crushed = 0, stonesHeld = 0;
         foreach (var region in new[] { _village, _town, _city })
         {
             var audit = region.Audit();
-            total += region.Rules.TotalStrands;
-            wallet += audit.WalletBalance.Strands;
             holdings += audit.HerbHoldings.Strands + audit.BeastHoldings.Strands
                         + (long)audit.MineStones * region.Rules.Stones.SealedQi
                         + audit.MortalHoldings.Strands // 灵气 + 修为 + 持石封灵（含游方）
@@ -98,7 +110,7 @@ public sealed class World
             crushed += region.CrushedStonesTotal;
             stonesHeld += audit.MineStones + audit.MortalStones + audit.MarketStones;
         }
-        return (total - wallet - holdings, minted - crushed - stonesHeld);
+        return (WorldTotal - Wallet.Balance.Strands - holdings, minted - crushed - stonesHeld);
     }
 
     // ================== 世界的账序（内部步骤） ==================

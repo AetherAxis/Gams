@@ -56,11 +56,14 @@ public class WorldTests
         Assert.Equal(world.Town.ImmigratedTotal, (long)emigrations.Count(e => e.ToRegion == "临江镇"));
         // 两笔同额（互抵有据）：每一笔徙入都能对上同一位修士的徙出
         Assert.Contains(immigrations, i => emigrations.Any(e => e.Cultivator == i.Cultivator && e.CarriedQi == i.CarriedQi));
-        // 村真的被抽薄了：钱包 + 持有 < 立账之盘（差额即跨区出项——灵气随人走了）
-        var audit = world.Village.Audit();
-        Assert.True(audit.WalletBalance.Strands + audit.HerbHoldings.Strands + audit.BeastHoldings.Strands
-                    + audit.MortalHoldings.Strands < world.Village.Rules.TotalStrands,
-            "村没被抽薄——上行链没搬走东西");
+        // v17 一郡一账：钱包无墙，村不会被「抽干到浓度 0」（那是墙造的假病）——
+        // 「抽薄」的真口径是上行链的流量：跨区出项 > 入项（修为随人走了，差额对得上）
+        var village = world.Village;
+        Assert.True(village.XferOutTotal > village.XferInTotal,
+            $"村跨区进出：出 {village.XferOutTotal} · 入 {village.XferInTotal}——上行链没搬走东西");
+        Assert.True(village.XferOutTotal - village.XferInTotal
+                    >= (village.EmigratedTotal > 0 ? 1L : 0L) * 1_000,
+            "跨区出项对不上徙出者的随身修为量级");
     }
 
     [Fact]
