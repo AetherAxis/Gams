@@ -194,8 +194,8 @@ public class WorldTests
 /// 阶梯六的模拟级验收——三盘各自立账而全图恒等：上行链在流（人、货、游方轮回）、
 /// 三区皆活、全图流量相抵（跨区不动钱包）。村被抽薄是设计位（上行链单向），
 /// 故不套单区「钱包收敛」判据——那是新页的诚实口径。
-/// v18 起用现实镇型局（9 村 1 镇 1 市）：消费者的存续取决于下辖生产者数量——
-/// 1+1+1 抽样局的镇只有 1/9 口粮，养不出金丹（结构性失真）。
+/// v18 起用现实镇型局（10 村 1 镇 1 市）：消费者的存续取决于下辖生产者数量——
+/// 1+1+1 抽样局的镇只有 1/10 口粮，养不出金丹（结构性失真）。
 /// </summary>
 public class Stage6SimulationTests
 {
@@ -207,7 +207,7 @@ public class Stage6SimulationTests
     [MemberData(nameof(Seeds))]
     public void 世界局_三区与全图恒等_上行链在流_游方轮回(ulong seed)
     {
-        var report = Runner.RunWorld(WorldRulebook.Stage6Full(9, 1), seed, 100_000);
+        var report = Runner.RunWorld(WorldRulebook.Stage6Full(10, 1), seed, 100_000);
 
         Assert.True(report.Passed, string.Join("；", report.FailReasons));
         Assert.Equal(0L, report.GlobalErrorMax);
@@ -242,7 +242,7 @@ public class Stage6SimulationTests
     [Fact]
     public void 多种子世界局扫局_八局全过()
     {
-        var reports = Runner.SweepWorld(WorldRulebook.Stage6Full(9, 1), 8, 100_000);
+        var reports = Runner.SweepWorld(WorldRulebook.Stage6Full(10, 1), 8, 100_000);
 
         foreach (var r in reports)
             Assert.True(r.Passed, $"种子 {r.Seed}：{string.Join("；", r.FailReasons)}");

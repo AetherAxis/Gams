@@ -101,9 +101,9 @@ public class StagePollTaxTests
     [Fact]
     public void 世界局_实物保护费两跳上行_税粮入坊市_两头镜像且逐息守恒()
     {
-        // 现实镇型局（9 村 1 镇 1 市——镇辖 9 村的正典形状）：消费者的存续取决于
-        // 下辖生产者数量，1+1+1 抽样局的镇只有 1/9 口粮（结构性失真，不作本测之床）
-        var world = new World(WorldRulebook.Stage6Full(9, 1), new SeededRng(7));
+        // 现实镇型局（10 村 1 镇 1 市——镇辖 10 村的正典形状）：消费者的存续取决于
+        // 下辖生产者数量，1+1+1 抽样局的镇只有 1/10 口粮（结构性失真，不作本测之床）
+        var world = new World(WorldRulebook.Stage6Full(10, 1), new SeededRng(7));
         var paidEvents = new List<LevyPaid>();
         var receivedEvents = new List<LevyReceived>();
         var sawVillageLevyOut = false;
@@ -131,7 +131,7 @@ public class StagePollTaxTests
         });
 
         // 两跳都真实开征：村→镇、镇→市（消费者层级的镇自粮仓缴税粮——市吃镇）
-        // 多村镜像一律聚合诸村（镇收的是 9 个村的税，代表村只是 1/9）
+        // 多村镜像一律聚合诸村（镇收的是 10 个村的税，代表村只是 1/10）
         var villagesPaid = world.Villages.Sum(v => v.PollTaxPaidTotal);
         var villagesPaidStones = world.Villages.Sum(v => v.PollTaxPaidStonesTotal);
         Assert.True(villagesPaid > 0, "村→镇保护费断流");

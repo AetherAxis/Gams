@@ -58,11 +58,12 @@ public sealed record WorldRulebook(
     /// <summary>
     /// 全量世界局（v17 一郡一账后多村多镇=配置）：villages 个村 · towns 个镇 · 1 个市
     /// （村嵌套于镇、镇嵌套于市——皆地盘，不分账）。村名从村名谱循环取用（重名加代次）。
-    /// 默认 81 村 · 9 镇 · 1 市＝现实口径（2026-12-22 拍板：市辖 9 镇、镇辖 9 村——
-    /// 每镇恰下辖 9 个村）；人口金字塔换算口径（99 村 · 8 镇，每镇 12–13 村）仍可显式配置。
-    /// 总盘随规模走：81×10万＋9×100万＋935万＝2645 万（代表局 1+1+1 为 1045 万）。
+    /// 默认 30 村 · 3 镇 · 1 市＝现实口径（2026-12-22 拍板，同日修订：市辖 3 镇、
+    /// 镇辖 10 村——每镇恰下辖 10 个村；早间口径 81 村 · 9 镇仍可显式配置）；
+    /// 人口金字塔换算口径（99 村 · 8 镇，每镇 12–13 村）亦可显式配置。
+    /// 总盘随规模走：30×10万＋3×100万＋935万＝1535 万（代表局 1+1+1 为 1045 万）。
     /// </summary>
-    public static WorldRulebook Stage6Full(int villages = 81, int towns = 9, bool withWanderer = true,
+    public static WorldRulebook Stage6Full(int villages = 30, int towns = 3, bool withWanderer = true,
         bool withGates = false, int villagePop = -1, int townPop = -1, int cityPop = -1)
     {
         var villageRules = new Rulebook[villages];

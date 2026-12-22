@@ -181,8 +181,8 @@ public class StageSettingSanityTests
     [InlineData(2026UL)]
     public void 世界局多种子_上行链两跳皆通_税负合理且逐息守恒(ulong seed)
     {
-        // 现实镇型局（9 村 1 镇 1 市）：镇辖 9 村的正典形状——消费者的存续取决于下辖生产者数
-        var world = new World(WorldRulebook.Stage6Full(9, 1), new SeededRng(seed));
+        // 现实镇型局（10 村 1 镇 1 市）：镇辖 10 村的正典形状——消费者的存续取决于下辖生产者数
+        var world = new World(WorldRulebook.Stage6Full(10, 1), new SeededRng(seed));
         for (var t = 0L; t < 100_000; t++)
         {
             world.EvolveOneTick();
@@ -199,7 +199,7 @@ public class StageSettingSanityTests
 
         // 上行链（v18 灵物经济）：人（两跳徙出）、药（商队平价收购·村→镇）、
         // 税粮与税石（保护费·两跳）、钱下行（商队货款入村）——两跳皆通
-        // 多村镜像一律聚合诸村（镇收的是 9 个村的，代表村只是 1/9）
+        // 多村镜像一律聚合诸村（镇收的是 10 个村的，代表村只是 1/10）
         Assert.True(v.EmigratedTotal >= 1 && town.ImmigratedTotal >= 1, $"种子 {seed} 村→镇人断流");
         Assert.True(town.EmigratedTotal >= 1 && city.ImmigratedTotal >= 1, $"种子 {seed} 镇→市人断流");
         Assert.True(villagesCaravanOut >= 1 && town.CaravanStrandsInTotal == villagesCaravanOut,
@@ -238,8 +238,8 @@ public class StageSettingSanityTests
     [Fact]
     public void 世界局_开税与免税对照_税是镇的命脉_断税即断粮()
     {
-        // 现实镇型局（9 村 1 镇 1 市）上的 A/B：税开则镇市活，税关则镇市断粮
-        var baseRules = WorldRulebook.Stage6Full(9, 1);
+        // 现实镇型局（10 村 1 镇 1 市）上的 A/B：税开则镇市活，税关则镇市断粮
+        var baseRules = WorldRulebook.Stage6Full(10, 1);
         var offRules = baseRules with
         {
             Hierarchy = baseRules.Hierarchy with { Poll = PollTaxRules.Disabled },
@@ -271,7 +271,7 @@ public class StageSettingSanityTests
         Assert.True(untaxed.Village.Cultivators.Count > 0 && untaxed.Town.Cultivators.Count > 0
                     && untaxed.City.Cultivators.Count > 0);
 
-        // 开税局：两跳都真实收讫、两头镜像（多村聚合——镇收的是 9 个村的税）；
+        // 开税局：两跳都真实收讫、两头镜像（多村聚合——镇收的是 10 个村的税）；
         // 镇市吃到粮（税粮变口粮），三区人丁不绝
         Assert.True(taxed.Village.PollTaxPaidTotal > 0 && taxed.Town.PollTaxPaidTotal > 0);
         Assert.Equal(taxed.Villages.Sum(x => x.PollTaxPaidTotal), taxed.Town.PollTaxReceivedTotal);
@@ -285,7 +285,7 @@ public class StageSettingSanityTests
     [Fact]
     public void 保护费事件逐笔合规_纳期固定在六十息整数倍_金额在人头限额内()
     {
-        var world = new World(WorldRulebook.Stage6Full(9, 1), new SeededRng(7));
+        var world = new World(WorldRulebook.Stage6Full(10, 1), new SeededRng(7));
         var paid = new List<LevyPaid>();
         var received = new List<LevyReceived>();
         for (var t = 0L; t < 30_000; t++)
@@ -308,7 +308,7 @@ public class StageSettingSanityTests
 
         Assert.NotEmpty(paid);
         Assert.NotEmpty(received);
-        // 镜像只对同源事件：镇收的是 9 个村的税，本测只采代表三区的事件——
+        // 镜像只对同源事件：镇收的是 10 个村的税，本测只采代表三区的事件——
         // 收讫里来自受跟踪付款区（青禾村、临江镇）的笔数与缴出一一对应
         var receivedTracked = received.Where(r => r.PayerRegion is "青禾村" or "临江镇").ToList();
         Assert.Equal(paid.Count, receivedTracked.Count);

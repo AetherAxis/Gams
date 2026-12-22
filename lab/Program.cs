@@ -63,9 +63,9 @@ internal static class Program
                 case "--townpop":
                     townPop = ParseInt(args, ref i, -1); break;
                 case "--villages":
-                    villages = ParseInt(args, ref i, 81); break;
+                    villages = ParseInt(args, ref i, 30); break;
                 case "--towns":
-                    towns = ParseInt(args, ref i, 9); break;
+                    towns = ParseInt(args, ref i, 3); break;
                 case "--citypop":
                     cityPop = ParseInt(args, ref i, -1); break;
                 case "--stage":
@@ -117,7 +117,7 @@ internal static class Program
                 return 2;
             }
             var worldRules = villages > 0 || towns > 0
-                ? WorldRulebook.Stage6Full(villages < 0 ? 81 : villages, towns < 0 ? 9 : towns,
+                ? WorldRulebook.Stage6Full(villages < 0 ? 30 : villages, towns < 0 ? 3 : towns,
                     withWanderer, withGates, popOverride, townPop, cityPop)
                 : WorldRulebook.Stage6(withWanderer, withGates, popOverride, townPop, cityPop);
             return sweep > 0
