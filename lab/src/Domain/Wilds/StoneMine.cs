@@ -1,0 +1,156 @@
+using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Common;
+using QiCycle.Domain.Events;
+using QiCycle.Domain.Farming;
+using QiCycle.Domain.Mortals;
+using QiCycle.Domain.Rules;
+using QiCycle.Domain.Wallet;
+
+namespace QiCycle.Domain.Wilds;
+
+/// <summary>
+/// 垦·二【矿洞挖掘 · 按年产出灵石】规则（2026-12-22 拍板「挖掘了按年获取灵石」，
+/// 与垦·一灵田同构——劳动才有产出，矿不自吐）：
+/// 一年（12 息）一采；投工 1 枚灵石下井（一枚之量）；一个矿洞同时 2 枚工石；
+/// 年增益＝投工封灵（翻倍产出——增益自钱包，余额不足按实折——矿脉贫瘠歉收）。
+/// 产出是灵石（实物·每枚封灵 100 缕），不是灵气——落袋按封灵折枚，余缕抹零归矿。
+/// </summary>
+public sealed record MineRules(
+    int SeasonTicks = 12,
+    int ShaftCapacity = 2,
+    int StoneSealedQi = 100)
+{
+    public static MineRules Standard => new();
+}
+
+/// <summary>洞内的一枚工石：投下的封灵缕＋投工时刻。采掘期不凝灵（矿只是容器，不是载体）。</summary>
+public sealed class ShaftStone
+{
+    public long SeedStrands { get; }
+    public long InvestedTick { get; }
+
+    internal ShaftStone(long seedStrands, long investedTick)
+    {
+        SeedStrands = seedStrands;
+        InvestedTick = investedTick;
+    }
+}
+
+/// <summary>
+/// 矿洞（地点工种·挖掘——地点名录里的石桥村/黑山村/黄泥村）：
+/// **矿不自凝**——没人投工，矿一缕不出；采掘期**不凝灵**
+/// （「挖掘了按年获取灵石」在矿上是字面事实，与旧矿脉的自凝根本不同）。
+/// 到年才采：熟石整批易主归人，年增益自钱包 Draw（余额不足按实折——矿脉贫瘠歉收）。
+/// 产出是**灵石实物**：每枚恒封灵 100 缕，落袋按封灵折枚、余缕抹零归矿（矿不欠账）。
+///
+/// 账：投工是「人持石 → 矿」的易主（枚数账换手＋缕账记封灵易主）；收成是
+/// 「钱包 → 矿」的 Draw（增益）加「矿 → 人」的易主（整批）——三笔皆平，恒等式：
+/// 立账之盘 == 钱包 + 洞内工石封灵 + 人持有（灵气＋修为＋持石封灵）。
+/// </summary>
+public sealed class StoneMine
+{
+    private readonly MineRules _rules;
+    private readonly GenesisWallet _wallet;
+    private readonly Ledger _ledger = new();
+    private readonly List<IDomainEvent> _events = new();
+    private readonly List<ShaftStone> _stones = new();
+
+    public string Name { get; }
+    public long Tick { get; private set; }
+    public Ledger Ledger => _ledger;
+    public IReadOnlyList<ShaftStone> Shaft => _stones;
+
+    /// <summary>洞内工石封灵合计（缕——采掘期不涨不落）。</summary>
+    public long ShaftHoldings
+    {
+        get
+        {
+            long hold = 0;
+            foreach (var s in _stones) hold += s.SeedStrands;
+            return hold;
+        }
+    }
+
+    public StoneMine(MineRules rules, GenesisWallet wallet, string name)
+    {
+        _rules = rules;
+        _wallet = wallet;
+        Name = name;
+    }
+
+    /// <summary>
+    /// 投工：付出一枚随身灵石下井为工石（人持石 → 矿易主——付出，不是收获）。
+    /// 洞满则不下井；随身无石也不下井。返回实投封灵缕（0＝未投）。
+    /// </summary>
+    public long InvestStone(Cultivator miner)
+    {
+        if (_stones.Count >= _rules.ShaftCapacity) return 0;   // 一洞同时两枚
+        if (miner.Stones < 1) return 0;                        // 手里没石——空手下不了井
+        miner.SpendStones(1);
+        var sealedQi = Qi.Of(_rules.StoneSealedQi);
+        _stones.Add(new ShaftStone(sealedQi.Strands, Tick));
+        _ledger.RecordTransfer(Tick, miner.LedgerName, Name, sealedQi);
+        _events.Add(new MineStoneInvested(Tick, miner.Id, sealedQi));
+        return sealedQi.Strands;
+    }
+
+    /// <summary>矿洞演化一息：只计岁月——矿不凝灵（采掘期钱包分毫不动）。熟与不熟看年满。</summary>
+    public void EvolveOneTick() => Tick++;
+
+    /// <summary>
+    /// 年产出：采走全部熟石（未熟不采——一年一采，急不来）。每枚产出＝投工封灵＋年增益
+    /// （增益＝投工封灵，自钱包 Draw，余额不足按实折——矿脉贫瘠歉收）。落袋按封灵折枚
+    /// （每枚 100 缕——整枚成交，余缕是矿尘，随身归矿工灵气）；收后洞位腾出、可再投。
+    /// </summary>
+    public int HarvestAll(Cultivator miner)
+    {
+        var stones = 0;
+        long dustStrands = 0;
+        for (var i = _stones.Count - 1; i >= 0; i--)
+        {
+            var shaftStone = _stones[i];
+            if (Tick - shaftStone.InvestedTick < _rules.SeasonTicks) continue; // 未熟不采
+            var gain = Math.Min(shaftStone.SeedStrands, _wallet.Balance.Strands); // 翻倍增益，钳钱包
+            if (gain > 0)
+            {
+                _wallet.Withdraw(Qi.Of(gain));
+                _ledger.RecordDraw(Tick, Name, Qi.Of(gain));
+            }
+            var output = shaftStone.SeedStrands + gain;       // 本枚工石连增益的封灵缕
+            _stones.RemoveAt(i);
+            stones += (int)(output / _rules.StoneSealedQi);   // 整枚折石
+            dustStrands += output % _rules.StoneSealedQi;     // 余缕是矿尘——随身归矿工
+        }
+        if (stones > 0) miner.ReceiveStones(stones);
+        if (dustStrands > 0) miner.Receive(Qi.Of(dustStrands)); // 矿尘入体（缕账，钱袋子粒归人）
+        if (stones > 0)
+        {
+            _ledger.RecordTransfer(Tick, Name, miner.LedgerName, Qi.Of(stones * _rules.StoneSealedQi));
+            _events.Add(new MineStonesHarvested(Tick, miner.Id, stones));
+        }
+        return stones;
+    }
+
+    /// <summary>恒等式核验：立账之盘 == 钱包 + 洞内工石封灵 + 人持有（灵气＋修为＋持石封灵）。</summary>
+    public FieldAudit Audit(Qi initialPool, params Cultivator[] people)
+    {
+        long mortalHold = 0;
+        foreach (var p in people)
+        {
+            mortalHold += p.Qi.Strands + p.Invested.Strands;
+            mortalHold += p.Stones * _rules.StoneSealedQi;    // 持石占盘（每枚封灵 100——灵石是载体）
+        }
+        var error = initialPool.Strands
+                    - _wallet.Balance.Strands
+                    - ShaftHoldings
+                    - mortalHold;
+        return new FieldAudit(Tick, error);
+    }
+
+    public IReadOnlyList<IDomainEvent> DequeueEvents()
+    {
+        var snapshot = _events.ToArray();
+        _events.Clear();
+        return snapshot;
+    }
+}

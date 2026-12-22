@@ -1,0 +1,168 @@
+using QiCycle.Domain.Common;
+using QiCycle.Domain.Mortals;
+using QiCycle.Domain.Rules;
+using QiCycle.Domain.Wallet;
+using QiCycle.Domain.Wilds;
+using Xunit;
+
+namespace QiCycle.Tests;
+
+/// <summary>
+/// 阶梯七「荒野垦殖」垦·二验收（一条规则一组单元测试）：
+/// 垦·二【矿洞挖掘 · 按年产出灵石】（拍板「挖掘了按年获取灵石」，与垦·一灵田同构）：
+/// 矿不自凝、采掘期不凝灵（字面事实）；投工是付出（人持石 → 矿易主）；一年（12 息）一采，
+/// 熟石整批归人、年增益＝投工封灵翻倍自钱包（余额不足按实折——矿脉贫瘠歉收）；
+/// 产出是灵石实物（每枚封灵 100 缕，整枚折石、余缕抹零归矿）；恒等式全程为零。
+/// </summary>
+public class StageMineTests
+{
+    private static Cultivator NewMiner(long id)
+        => new(new CultivatorId(id), $"矿工{id}", new SpiritRoot("凡品灵根", 1.0, 34), 960);
+
+    /// <summary>给矿工注入灵石（实物——枚数账体外入石；持石封灵占盘：审计盘须含 枚×100）。</summary>
+    private static void GiveStones(Cultivator miner, int count) => miner.ReceiveStones(count);
+
+    /// <summary>审计盘 = 钱包 + 体外带来的灵石封灵（投工/收成只是枚与封灵的换手，盘不变）。</summary>
+    private static long Pool(long walletStrands, int stonesGiven)
+        => walletStrands + stonesGiven * 100;
+
+    [Fact]
+    public void 垦二_投工到年采_翻倍自钱包_账平()
+    {
+        var rules = MineRules.Standard; // 一年 12 息一采 · 一洞 2 枚 · 每枚封灵 100
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var mine = new StoneMine(rules, wallet, "石桥村矿洞");
+        var miner = NewMiner(1);
+        GiveStones(miner, 5);
+
+        Assert.Equal(100, mine.InvestStone(miner));         // 投工是付出：一枚下井（封灵 100 缕）
+        Assert.Equal(4, miner.Stones);                      // 手里少了 1 枚
+        Assert.Equal(100, mine.ShaftHoldings);
+        Assert.Single(mine.Shaft);
+
+        // 采掘期：一年未满，逐息核账——钱包分毫不动（矿不凝灵）
+        for (var t = 0; t < 11; t++)
+        {
+            mine.EvolveOneTick();
+            Assert.True(mine.Audit(Qi.Of(Pool(10_000, 5)), miner).Passed,
+                $"第 {mine.Tick} 息矿洞账违例：{mine.Audit(Qi.Of(Pool(10_000, 5)), miner)}");
+            Assert.Equal(10_000, wallet.Balance.Strands);
+            Assert.Equal(100, mine.ShaftHoldings);          // 工石不涨不落
+        }
+        Assert.Equal(0, mine.HarvestAll(miner));            // 未熟不采——急不来
+        Assert.Single(mine.Shaft);
+
+        mine.EvolveOneTick(); // 第 12 息：年满
+        var stones = mine.HarvestAll(miner);
+        Assert.Equal(2, stones);                            // 投 100 缕收 200 缕：折 2 枚（增益自钱包）
+        Assert.Equal(6, miner.Stones);                      // 4 ＋ 年产出 2 枚
+        Assert.Equal(9_900, wallet.Balance.Strands);        // 10_000 − 增益 100（整枚折石无余缕）
+        Assert.Empty(mine.Shaft);
+        Assert.True(mine.Audit(Qi.Of(Pool(10_000, 5)), miner).Passed);
+        Assert.Equal(100, mine.Ledger.DrawnTotal);          // 钱包仅出增益这一笔
+        var last = mine.Ledger.Entries[^1];
+        Assert.Equal("易主", last.Op);
+        Assert.Equal("石桥村矿洞", last.From);
+        Assert.Equal("矿工1", last.To);
+        Assert.Equal(200, last.Amount.Strands);             // 两枚整石＝200 缕封灵
+    }
+
+    [Fact]
+    public void 垦二_采掘期不凝灵_未熟不采_洞限两枚()
+    {
+        var rules = MineRules.Standard;
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var mine = new StoneMine(rules, wallet, "黑山村矿洞");
+        var miner = NewMiner(2);
+        GiveStones(miner, 10);
+
+        Assert.Equal(100, mine.InvestStone(miner));   // 工石甲：第 0 息下井
+        Assert.Equal(100, mine.InvestStone(miner));   // 工石乙：第 0 息下井
+        Assert.Equal(0, mine.InvestStone(miner));     // 第三枚：洞满了
+        Assert.Equal(8, miner.Stones);
+        Assert.Equal(2, mine.Shaft.Count);
+
+        for (var t = 0; t < 11; t++)
+        {
+            mine.EvolveOneTick();
+            Assert.Equal(10_000, wallet.Balance.Strands);   // 采掘期不凝灵：字面事实（余额恒定）
+            Assert.Equal(200, mine.ShaftHoldings);
+        }
+        Assert.Equal(0, mine.HarvestAll(miner));            // 不到年，一枚不采
+        Assert.Equal(2, mine.Shaft.Count);
+        Assert.True(mine.Audit(Qi.Of(Pool(10_000, 10)), miner).Passed);
+    }
+
+    [Fact]
+    public void 垦二_错峰熟采_采后再投()
+    {
+        var rules = MineRules.Standard;
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var mine = new StoneMine(rules, wallet, "黄泥村矿洞");
+        var miner = NewMiner(3);
+        GiveStones(miner, 10);
+
+        Assert.Equal(100, mine.InvestStone(miner));   // 工石甲：第 0 息
+        for (var t = 0; t < 5; t++) mine.EvolveOneTick();
+        Assert.Equal(100, mine.InvestStone(miner));   // 工石乙：第 5 息
+        Assert.Equal(8, miner.Stones);
+
+        // 第 12 息：只有甲满年（12−0）——乙 7，未熟不采
+        for (var t = 5; t < 12; t++) mine.EvolveOneTick();
+        Assert.Equal(2, mine.HarvestAll(miner));      // 甲连增益 200 缕折 2 枚
+        Assert.Single(mine.Shaft);
+        // 第 17 息：乙满年
+        for (var t = 12; t < 17; t++) mine.EvolveOneTick();
+        Assert.Equal(2, mine.HarvestAll(miner));      // 乙连增益 200 缕折 2 枚
+        Assert.Empty(mine.Shaft);
+
+        Assert.Equal(12, miner.Stones);               // 8 ＋ 两熟各 2 枚
+        Assert.Equal(9_800, wallet.Balance.Strands);  // 10_000 − 两笔增益各 100
+        Assert.True(mine.Audit(Qi.Of(Pool(10_000, 10)), miner).Passed);
+
+        // 收后洞位腾出：可以再投（轮作）
+        Assert.Equal(100, mine.InvestStone(miner));
+        Assert.True(mine.Audit(Qi.Of(Pool(10_000, 10)), miner).Passed);
+    }
+
+    [Fact]
+    public void 垦二_钱包薄产出按实折_矿脉贫瘠歉收_账仍平()
+    {
+        var rules = MineRules.Standard;
+        var wallet = new GenesisWallet(Qi.Of(60)); // 薄矿薄钱包（增益只折得动 60 缕）
+        var mine = new StoneMine(rules, wallet, "贫瘠矿洞");
+        var miner = NewMiner(4);
+        GiveStones(miner, 1); // 一枚工石，没有别的家底
+
+        Assert.Equal(100, mine.InvestStone(miner));
+        for (var t = 0; t < 12; t++)
+        {
+            mine.EvolveOneTick();
+            Assert.True(mine.Audit(Qi.Of(Pool(60, 1)), miner).Passed,
+                $"第 {mine.Tick} 息矿洞账违例：{mine.Audit(Qi.Of(Pool(60, 1)), miner)}");
+        }
+
+        // 年满应翻倍收 200 缕（折 2 枚），但钱包只剩 60——增益按实折：产出 160 缕
+        // 折 1 整枚（100）＋ 60 缕矿尘随身归矿工——矿脉贫瘠歉收，账仍平
+        var stones = mine.HarvestAll(miner);
+        Assert.Equal(1, stones);
+        Assert.Equal(1, miner.Stones);                       // 投出 1（归零）＋ 年产出 1 枚
+        Assert.Equal(60, miner.Qi.Strands);                  // 矿尘 60 缕入体（封灵抹零的另一面：缕不灭）
+        Assert.Equal(0, wallet.Balance.Strands);             // 钱包见了底
+        Assert.Empty(mine.Shaft);
+        Assert.True(mine.Audit(Qi.Of(Pool(60, 1)), miner).Passed);
+    }
+
+    [Fact]
+    public void 垦二_无石不下井_空手开不了工()
+    {
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var mine = new StoneMine(MineRules.Standard, wallet, "无名矿洞");
+        var poorMiner = NewMiner(5); // 0 石
+
+        Assert.Equal(0, mine.InvestStone(poorMiner));        // 手里没石——空手下不了井
+        Assert.Empty(mine.Shaft);
+        Assert.Equal(10_000, wallet.Balance.Strands);
+        Assert.True(mine.Audit(Qi.Of(10_000), poorMiner).Passed);
+    }
+}

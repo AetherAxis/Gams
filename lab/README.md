@@ -9,7 +9,7 @@
 ## 运行
 
 ```bash
-dotnet test lab/QiCycle.csproj     # 全库 184 项
+dotnet test lab/QiCycle.csproj     # 全库 189 项
 dotnet run --project lab           # 世界局模拟（默认种子 7）
 dotnet run --project lab -- --sweep 32   # 32 种子扫局
 ```
@@ -41,6 +41,7 @@ lab/src/
 | `WildsCarrier` | `WildsRules.cs` | 荒野生态 | 荒野载体（一株野草 / 一头游兽——蕴灵容器） |
 | `WildsWorld` | `WildsWorld.cs` | 荒野生态（聚合根） | 演化一息、采集、决斗、冲首领、审计 |
 | `FarmRules` / `FarmPlot` | `FarmPlot.cs` | 产业·灵田 | 播种/年收成/翻倍增益自钱包 |
+| `MineRules` / `StoneMine` | `StoneMine.cs` | 产业·矿洞 | 投工下井/按年采石/翻倍增益自钱包（产出是灵石实物） |
 | `SettlementRegistry` / `ChiefSeat` | `WildsRules.cs` | 聚落 | 名分册（村长/镇长位子——名分不占灵气账） |
 | `ChiefMarket` / `ChiefManual` / `LandDeed` | `WildsRules.cs` | 市与交易 / 产业·田契 | 首领坊市（功法书架/田契/粮仓——坊市本质是修士） |
 | `TownMarketRules` / `TownTrade` | `WildsRules.cs` | 市与交易·上行交易 | 货上行石下行 |
@@ -70,14 +71,15 @@ lab/src/
 | 功法价目 | 灵农诀 10 / 吐纳诀 30 / 聚灵诀 120 石；知识不入灵气账（2 项） |
 | 上行交易 | 镇长的市向村长的市收货（2 石/缕、一船 300 缕、双钳）——货上行石下行两笔皆平（4 项） |
 
-**产业**（`StageFarmTests` + `StageChiefMarketTests`）
+**产业**（`StageFarmTests` + `StageChiefMarketTests` + `StageMineTests`）
 
 | 规则 | 测试要点 |
 | --- | --- |
 | 灵田种植 | 田不自启、生长期不吸灵、一年（12 息）一熟、收成＝种苗翻倍（增益自钱包、荒年按实折）（4 项） |
 | 田契 | 无契不种，从村长那里买地（20 石/契）；契随位走（易主旧契作废）（3 项） |
+| 矿洞挖掘 | 矿不自凝、采掘期不凝灵；投工一枚下井、洞限两枚、一年（12 息）一采、产出＝工石封灵翻倍折石（增益自钱包、矿脉贫瘠按实折——1 整枚＋矿尘随身）；无石不下井（5 项） |
 
-**待落规则位**：挖掘按年 / 渔泽 / 兽栏 / 市长位子 / 镇→市上行 / 灵农技能实效 / 田契接线（播种前置）。**不做**：赊账（2026-12-23 拍板——钱袋见底就少收，余货留卖家手里下次再卖）。
+**待落规则位**：渔泽 / 兽栏 / 市长位子 / 镇→市上行 / 灵农技能实效 / 田契接线（播种前置）。**不做**：赊账（2026-12-23 拍板——钱袋见底就少收，余货留卖家手里下次再卖）。
 
 ## 账本科目（荒野口径）
 

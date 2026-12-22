@@ -27,6 +27,12 @@ public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, Qi Seed) 
 /// <summary>垦·一：年收成（田 → 人整季易主：种苗蕴灵＋年增益——增益自钱包，翻倍收成）。</summary>
 public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, Qi Harvest) : IDomainEvent;
 
+/// <summary>垦·二：一枚灵石投工下井（人持石 → 矿易主——投工是付出，不是收获）。</summary>
+public sealed record MineStoneInvested(long Tick, CultivatorId MinerId, Qi SealedQi) : IDomainEvent;
+
+/// <summary>垦·二：年产出（矿 → 人整批易主：工石封灵＋年增益折枚——增益自钱包，翻倍产出）。</summary>
+public sealed record MineStonesHarvested(long Tick, CultivatorId MinerId, int Stones) : IDomainEvent;
+
 /// <summary>政·一：自立为王（聚落自然形成，名分自带——谁都可以当，位子立刻生效）。</summary>
 public sealed record ChiefClaimed(long Tick, CultivatorId ChiefId, string Location) : IDomainEvent;
 
