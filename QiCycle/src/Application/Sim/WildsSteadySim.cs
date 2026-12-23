@@ -17,6 +17,8 @@ public static class WildsSteadySim
 {
     private const long Pool = 100_000;      // 立账之盘（缕）
     private const int TargetPop = 8;        // C 组目标人口（实验参数）
+    private const int FarmPop = 4;          // D 组目标人口（草 3 株位的承载力——小村）
+    private const long HerbMatureStrands = 300; // D 组养草线：蓄到 300 缕才采（幼草留着长——浅采留青）
     private const int WindowTicks = 1_200;  // 一窗 = 1200 息 = 100 年
     private const int RawHerbPercent = 50;  // 生药转化率（DESIGN 修士章：吃一半余散归天）
 
@@ -28,8 +30,139 @@ public static class WildsSteadySim
         ok &= RunGroup('A', "纯自然（无人）", seed, ticks, initialPop: 0, reproduce: false);
         ok &= RunGroup('B', "一世扰动（8 人 · 无补充）", seed ^ 0x9E37, ticks, initialPop: TargetPop, reproduce: false);
         ok &= RunGroup('C', "人口再生产（<8 每 12 息降生）", seed ^ 0x6F2A, ticks, initialPop: TargetPop, reproduce: true);
+        ok &= RunFarmGroup(seed ^ 0x4B5D, ticks);
         Console.WriteLine(ok ? "════════ 全组账平 · 实验通过 ════════" : "════════ FAIL：账漂或判据不达 ════════");
         return ok ? 0 : 1;
+    }
+
+    /// <summary>
+    /// D 组 · 农耕文明（拍板 1）：文明能不能打破 C 组的磨盘？
+    /// 实验假设（均待拍板成规则，先记档跑数）：
+    ///   ① 灵石初值——村长的市开局 40 石家底（坊市收货的周转金；来源未立规则）；
+    ///   ② 价目——卖货 1 石/缕（同政三测试口径）、田契 20 石；
+    ///   ③ 无拾遗规则——人死灵石遗落原地（地上散石，封灵仍占盘）、田契悬空、矿与田不灭（公器）。
+    /// 代理策略：**养草**（蓄到 300 缕才采——浅采留青，幼草留着长）→ 采回不生吃、全额攒体内
+    /// （防身实力＋开田资本）→ 粮有余（150 缕）卖 20 缕换 20 石买契 → 下种 100 → 年满收 200
+    /// （入体吃半——收成是生灵粮）→ 石 ≥40 投矿（留契本）；每息试炼一层。
+    /// 审计为扩展口径（含田种苗/矿工石/全部灵石封灵/遗落散石——world.Audit 只核荒野侧）。
+    /// </summary>
+    private static bool RunFarmGroup(ulong seed, long ticks)
+    {
+        const int marketSeedStones = 40; // 实验假设①
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(Pool), new SeededRng(seed));
+        var birthSeq = 0;
+        for (var i = 0; i < FarmPop; i++)
+            world.BirthMortal($"初代{i + 1}");
+
+        var chief = world.Cultivators[0];
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        market.ReceiveStonesForTest(marketSeedStones);          // 假设①：家底周转金（体外入石——枚数账）
+        var plot = world.OpenFarm("青禾村灵田", "杂粮", market); // 田契接线：无契不种
+        var mine = world.OpenMine("青禾村矿洞");
+        var auditPool = Pool + (long)marketSeedStones * 100;    // 扩展盘：家底石封灵占盘（DESIGN 〇章：石同族载体）
+        long groundedStones = 0;                                 // 遗落原地待拾遗的散石（枚）
+
+        Console.WriteLine($"\n── D · 农耕文明（村长立市 · 家底 {marketSeedStones} 石 · 买契开田 · 公营矿）──");
+        var errMax = 0L;
+        long layerTotal = 0, gateBroken = 0, deedsIssued0 = 0;
+        long popMin = long.MaxValue, popMax = 0;
+        var peakLayer = 0;
+
+        for (var t = 1L; t <= ticks; t++)
+        {
+            world.EvolveOneTick();
+
+            foreach (var m in world.Cultivators.ToList())
+            {
+                // ① 野采·养草（蓄满 300 缕才采——浅采留青；采回全额攒体内：防身＋开田资本）
+                var mature = world.Herbs.FirstOrDefault(h => h.Stored.Strands >= HerbMatureStrands);
+                if (mature != null)
+                    world.GatherHerb(mature, m);
+                // ② 文明链：粮有余 → 卖 20 缕换 20 石 → 买契
+                if (m.Qi.Strands >= 150 && market.DeedCount(m) == 0)
+                {
+                    market.SellGoods(m, Qi.Of(20), 1);          // 假设②：1 石/缕
+                    if (m.Stones >= 20)
+                        market.BuyLandDeed(m, world.Tick);
+                }
+                // ③ 种与收（公田：有契者轮作，年满株谁收归谁）
+                if (market.DeedCount(m) > 0)
+                {
+                    if (m.Qi.Strands >= 100 && plot.Crops.Count < 3)
+                        plot.Plant(m, Qi.Of(100));
+                    var harvest = plot.HarvestAll(m);
+                    if (harvest.IsPositive)
+                        world.EatRawHerb(m, harvest, RawHerbPercent); // 收成入体同样吃半
+                }
+                world.Cultivate(m);
+                peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
+            }
+            // ④ 矿（公营：石最多的活人当矿工——先采熟石再投工，留 20 石契本）
+            var miner = world.Cultivators.OrderByDescending(x => x.Stones).FirstOrDefault();
+            if (miner != null)
+            {
+                mine.HarvestAll(miner);
+                if (miner.Stones >= 40)
+                    mine.InvestStone(miner);
+            }
+            if (world.Cultivators.Count < FarmPop && t % 12 == 0)
+                world.BirthMortal($"第{++birthSeq}生");
+
+            // 事件流：遗落散石与层进/破门（每息收防漏）
+            foreach (var e in world.DequeueEvents())
+            {
+                if (e is WildsMortalPassedAway p) groundedStones += p.StonesLeft;
+                else if (e is RealmLayerCultivated) layerTotal++;
+                else if (e is RealmGateBroken) gateBroken++;
+            }
+
+            // 扩展审计：真恒等式 auditPool == 钱包 + 荒野持有 + 田种苗 + 矿工石 + 石总枚×100
+            // （world.Audit 只核荒野侧——田/矿/石为产业侧，此处并账）
+            long farmSeed = 0, mineShaft = 0, stonesAll = groundedStones + market.StoneStock;
+            foreach (var f in world.Farms) farmSeed += f.SeedHoldings;
+            foreach (var g in world.Mines) mineShaft += g.ShaftHoldings;
+            foreach (var m in world.Cultivators) stonesAll += m.Stones;
+            var fullError = world.Audit().IdentityError - farmSeed - mineShaft - stonesAll * 100
+                          + (auditPool - Pool);
+            errMax = Math.Max(errMax, Math.Abs(fullError));
+
+            var pop = world.Cultivators.Count;
+            popMin = Math.Min(popMin, pop);
+            popMax = Math.Max(popMax, pop);
+
+            if (t % WindowTicks == 0)
+            {
+                var w = (int)(t / WindowTicks);
+                var aliveDeeds = 0;
+                foreach (var m in world.Cultivators) aliveDeeds += market.DeedCount(m);
+                Console.WriteLine($"  窗{w}: 人口 {pop} · 钱包 {world.WalletBalance.Strands}"
+                    + $" · 田 {plot.Crops.Count} 株/{plot.SeedHoldings} 缕 · 矿 {mine.Shaft.Count} 工石"
+                    + $" · 市钱袋 {market.StoneStock} 石 · 粮仓 {market.Granary.Strands} 缕"
+                    + $" · 石在册 {stonesAll - groundedStones} + 遗落 {groundedStones} 枚"
+                    + $" · 活契 {aliveDeeds}/{market.DeedsIssuedTotal - deedsIssued0}");
+                Console.WriteLine($"        累计层进 {layerTotal} · 破门 {gateBroken} · 人均寿 {PopStat(world)}"
+                    + $" · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
+            }
+        }
+
+        var form = layerTotal == 0
+            ? "磨盘依旧（农业未破局——见窗计诊断）"
+            : gateBroken > 0
+                ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal}）"
+                : $"文明萌芽（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层）";
+        Console.WriteLine($"  终态：{form} · 人口 {popMin}~{popMax} · 误差峰值 {errMax}");
+        var ok = errMax == 0;
+        if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");
+        return ok;
+    }
+
+    private static string PopStat(WildsWorld world)
+    {
+        if (world.Cultivators.Count == 0) return "—";
+        long sum = 0;
+        foreach (var m in world.Cultivators) sum += m.AgeInTicks;
+        return $"{sum / world.Cultivators.Count / 12} 岁";
     }
 
     private static bool RunGroup(char tag, string label, ulong seed, long ticks, int initialPop, bool reproduce)

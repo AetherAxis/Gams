@@ -43,6 +43,8 @@ public sealed class WildsWorld
     private readonly Dictionary<long, string> _homeOf = new(); // 人 → 所在地点（聚落自然形成后的落脚处）
     private readonly RealmLadder _ladder;          // 修：三境天梯（金丹圆满即人间至境）
     private readonly CultivationRules _cultRules;  // 修：破境门参数（窗口/丹/寿元/衰减）
+    private readonly List<FarmPlot> _farms = new();   // 产：村中开的田（挂天地之盘——增益自创世钱包）
+    private readonly List<StoneMine> _mines = new();  // 产：村中开的矿（同上）
     private long _nextId = 1;
 
     public Qi InitialPool { get; }
@@ -55,6 +57,8 @@ public sealed class WildsWorld
     public SettlementRegistry Registry => _registry;
     public RealmLadder Ladder => _ladder;
     public CultivationRules Cultivation => _cultRules;
+    public IReadOnlyList<FarmPlot> Farms => _farms;
+    public IReadOnlyList<StoneMine> Mines => _mines;
     public long HerbGatheredTotal { get; private set; }
     public long BeastsSlainTotal { get; private set; }
     public long DevouredTotal { get; private set; }
@@ -236,6 +240,25 @@ public sealed class WildsWorld
     /// → 岁月（修·四：12 息＝1 年——年龄长、门后冷却递减、寿尽坐化全额归还）。
     /// 人不自动修炼/破境——那是人的决定（Cultivate/Breakthrough 由编排驱动）。
     /// </summary>
+    /// <summary>
+    /// 村中开一块灵田（产业·灵田）：挂**天地之盘**——年成翻倍的增益自创世钱包划出；
+    /// 田契自查于村长的市（无契不种——传 deedMarket 即启用接线）。
+    /// </summary>
+    public FarmPlot OpenFarm(string name, string crop = "杂粮", ChiefMarket? deedMarket = null)
+    {
+        var plot = new FarmPlot(FarmRules.Standard, _wallet, name, deedMarket, crop);
+        _farms.Add(plot);
+        return plot;
+    }
+
+    /// <summary>村中开一座矿洞（产业·矿洞）：挂天地之盘——采掘增益自创世钱包；无石不下井。</summary>
+    public StoneMine OpenMine(string name)
+    {
+        var mine = new StoneMine(MineRules.Standard, _wallet, name);
+        _mines.Add(mine);
+        return mine;
+    }
+
     public void EvolveOneTick()
     {
         Tick++;
@@ -310,6 +333,10 @@ public sealed class WildsWorld
             }
             else AttackWeakest(beast);
         }
+
+        // 产：田与矿随世界心跳走息（只走时间——播种/收成/投工/采掘仍是人的行为）
+        foreach (var farm in _farms) farm.EvolveOneTick();
+        foreach (var mine in _mines) mine.EvolveOneTick();
     }
 
     /// <summary>在位首领座（地点 → 座）快照——兽波冲首领用。</summary>
