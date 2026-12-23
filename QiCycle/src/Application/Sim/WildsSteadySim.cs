@@ -137,9 +137,7 @@ public static class WildsSteadySim
                     if (m.Qi.Strands >= 300)
                         market.SellGoods(m, Qi.Of(100), ParityPerStrand);
                 }
-                // 炼气留防身本：掷层扣气入蕴藏——两年不计战力，兽不等人化完；攒够本＋防身线才炼
-                if (m.Qi.Strands >= world.RootNeedOf(m) + 160)
-                    world.Cultivate(m);
+                world.Cultivate(m);
                 peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
             }
             // ④ 矿（年满采石：石最多的矿工下镐——谁采归谁）
@@ -193,11 +191,14 @@ public static class WildsSteadySim
         }
 
         Console.WriteLine($"  技艺涌现：{(emerged.Count == 0 ? "无——知识前夜（无痛点或无人可悟）" : string.Join(" · ", emerged))}");
+        var breathingAlive = world.Cultivators.Any(m => m.Manuals.Contains(ChiefManual.BreathingName));
         var form = layerTotal == 0
             ? "知识前夜（层进为零——世上无人有吐纳诀：修炼封死，物质循环在转、境界文明为零）"
             : gateBroken > 0
                 ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal}）"
-                : $"文明萌芽（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层）";
+                : breathingAlive
+                    ? $"文明萌芽（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层 · 吐纳诀在世）"
+                    : $"文明断层（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层——诀随悟者坐化而灭，一技一悟不再生：剩余的都靠交易）";
         Console.WriteLine($"  终态：{form} · 人口 {popMin}~{popMax} · 误差峰值 {errMax}");
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");

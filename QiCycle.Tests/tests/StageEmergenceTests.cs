@@ -11,7 +11,8 @@ namespace QiCycle.Tests;
 /// 阶梯七「荒野垦殖」涌·一验收（DESIGN.md 市与交易·痛点生技艺——一条规则一组单元测试）：
 ///   知识不白给（功法不随位子、书架空架）——技艺进世界的唯一来路是**痛点显形，谁疼谁悟**
 ///   （2026-12-23 拍板：「矿死人→阵法、被妖兽杀→炼器、灵田→灵农、练气三层卡→炼丹——
-///   这样到练气4层时4个职业就都涌现出来了」）：
+///   这样到练气4层时4个职业就都涌现出来了」；吐纳诀节点同日「触发器换一种方式」——
+///   带气者被噬撤换为**气满者本人憋出**）：
 ///   悟出记**一人**名册（一人独得，扩散靠上架售诀/传授）、一技一悟（首次触发之后不再生）、
 ///   知识不入灵气账（天地法则 4——恒等式分毫不动）。
 /// </summary>
@@ -105,25 +106,32 @@ public class StageEmergenceTests
     }
 
     [Fact]
-    public void 涌一_带气者被噬_气最满幸存者悟吐纳诀()
+    public void 涌一_气满压不动_憋出吐纳诀_悟出即解封()
     {
-        // 首波饿兽 200 缕：吃了生草药还在蕴藏（吸收灵气垃圾——入腹未化不算战力）的凡人挡不住
-        var rules = WildsRules.Standard with { FirstBeastQi = 200, MaxWildBeasts = 0, MaxWildHerbs = 0 };
-        var world = new WildsWorld(rules, Qi.Of(10_000), new ScriptedRng(0.5));
-        var carrier = world.BirthMortal("王带气", null, Root(1.0));
-        world.EndowForTest(carrier, 160);                   // 采得一株灵草——整株在身
-        world.EatRawHerb(carrier, Qi.Of(160), 50);          // 吸收灵气垃圾：生食半损——80 缕蕴藏未化
-        var heir = world.BirthMortal("石承志", null, Root(1.0));
-        world.EndowForTest(heir, 300);                      // 气最满的幸存者——下一个疼的人
+        // 2026-12-23 拍板「触发器换一种方式」：带气者被噬撤换——气满者本人憋出（谁满谁疼谁悟）
+        var world = new WildsWorld(QuietWorld, Qi.Of(10_000), new ScriptedRng(0.1));
+        var full = world.BirthMortal("孟气满", null, Root(1.0));
+        world.EndowForTest(full, 160);                      // 攒满一层需求——压不动（无诀）
 
-        for (var t = 1L; t <= 2; t++) world.EvolveOneTick(); // 首波兽至、袭最弱——带气者被噬
+        var result = world.Cultivate(full);
 
-        Assert.DoesNotContain(carrier, world.Cultivators);  // 带气者被噬（灵气入兽腹——兽愈凶）
-        Assert.Contains(EmergenceCatalog.BreathingManual, heir.Manuals); // 气最满幸存者憋出吐纳诀
-        // 一尸两课：武器之痛（炼器诀）＋炼化之痛（吐纳诀）同刻双涌——悟者同为最强幸存者
-        var events = world.DequeueEvents().OfType<KnowledgeEmerged>().ToList();
-        Assert.Contains(events, e => e.ManualName == EmergenceCatalog.BreathingManual && e.Id == heir.Id);
-        Assert.Contains(events, e => e.ManualName == EmergenceCatalog.SmithingManual && e.Id == heir.Id);
+        Assert.Equal(CultivateResult.NoManual, result);     // 这一掷仍不掷——败后才开窍
+        Assert.Contains(EmergenceCatalog.BreathingManual, full.Manuals); // 气满者本人悟出吐纳诀
+        var e = world.DequeueEvents().OfType<KnowledgeEmerged>().Single();
+        Assert.Equal(EmergenceCatalog.BreathingManual, e.ManualName);
+        Assert.Equal(full.Id, e.Id);
+        Assert.Equal(160, full.Qi.Strands);                 // 涌现不耗气——账分毫不动
+        Assert.True(world.Audit().Passed);
+
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(full)); // 悟出即解封——下一息层进
+        Assert.Equal(1, full.Layer);
+
+        // 一技一悟：第二个气满者再无涌现（封死如旧——后来者只能靠交易得诀）
+        var latecomer = world.BirthMortal("石后来", null, Root(1.0));
+        world.EndowForTest(latecomer, 160);
+        Assert.Equal(CultivateResult.NoManual, world.Cultivate(latecomer));
+        Assert.DoesNotContain(EmergenceCatalog.BreathingManual, latecomer.Manuals);
+        Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>());
         Assert.True(world.Audit().Passed);                  // 知识不入灵气账
     }
 

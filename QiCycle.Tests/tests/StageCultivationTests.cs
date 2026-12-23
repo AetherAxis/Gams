@@ -76,6 +76,12 @@ public class StageCultivationTests
     public void 修一_无诀不炼_攒满也不掷层进封死()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.1));
+        // 一诀既出：世上第一个气满者已憋出吐纳诀（涌·一，一技一悟烧掉）——本测的是后来者的封死
+        var first = world.BirthMortal("王首满", null, Root(1.0));
+        world.EndowForTest(first, 160);
+        world.Cultivate(first);
+        Assert.Single(world.DequeueEvents().OfType<KnowledgeEmerged>()); // 首满者憋出
+
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         world.EndowForTest(mortal, 160); // 攒满一层需求——但没吐纳诀
 
@@ -86,6 +92,7 @@ public class StageCultivationTests
         Assert.Equal(0, mortal.Invested.Strands);          // 炼不成修为——散气不入脉
         Assert.Equal(0, mortal.Layer);                     // 层进封死
         Assert.Empty(world.DequeueEvents().OfType<RealmLayerCultivated>()); // 没有层进事件
+        Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>());     // 也没有涌现——只能靠交易
         Assert.True(world.Audit().Passed);                 // 知识不入灵气账——账分毫不动
     }
 
@@ -93,9 +100,15 @@ public class StageCultivationTests
     public void 修一_受诀解封_攒满即炼层进恢复()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.1));
+        // 一诀既出（首满者已憋出，一技一悟烧掉）——本测者无涌现可蹭，只能受业
+        var first = world.BirthMortal("王首满", null, Root(1.0));
+        world.EndowForTest(first, 160);
+        world.Cultivate(first);
+        world.DequeueEvents(); // 清掉首满者的涌现事件
+
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         world.EndowForTest(mortal, 160);
-        Assert.Equal(CultivateResult.NoManual, world.Cultivate(mortal)); // 封死在先
+        Assert.Equal(CultivateResult.NoManual, world.Cultivate(mortal)); // 封死在先（无涌现可蹭）
 
         world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业（涌现事件与买诀同型入口）
 
