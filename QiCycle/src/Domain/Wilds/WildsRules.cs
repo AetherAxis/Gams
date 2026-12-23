@@ -218,6 +218,27 @@ public sealed record ChiefManual(string Name, int StonePrice)
 public sealed record LandDeed(CultivatorId Holder, long IssuedTick);
 
 /// <summary>
+/// 挂卖单（喊价——「我有货，这个价卖」）：**纯意向，不锁货不锁金**（知识不是灵气、
+/// 意向不入任何账）；货还在挂单人身上，成交那一刻才点对点易主（撮合见 WildsWorld——
+/// 来人对扫，按先挂方价格结算）。挂单人殁则意向作废单消（货随死亡结算走，零残留）。
+/// </summary>
+public sealed class SellOrder
+{
+    public required Cultivator Seller { get; init; }
+    public long Strands { get; set; }            // 喊卖量（成交递减；实有不足按实有收缩）
+    public required double PricePerStrand { get; init; }
+}
+
+/// <summary>挂买单（喊价——「我要货，这个价收」）：纯意向同上；石在挂买人身上，
+/// 成交那一刻才付（石不够这笔就跳过——口头喊价、成交时验货付钱）。</summary>
+public sealed class BuyOrder
+{
+    public required Cultivator Buyer { get; init; }
+    public long Strands { get; set; }            // 喊收量（成交递减）
+    public required double PricePerStrand { get; init; }
+}
+
+/// <summary>
 /// 首领坊市（政·三/政·四/政·五）——村长的市：卖功法（政·一功法权）、卖田契（政·四）、
 /// 收村民的货（供养走交易——村民卖收成，对价是村长的灵石，即供养的回流形态）。
 /// 两格库房：灵石库存（枚——村长卖功法/田契攒下的「钱」）与粮仓（缕——收来的货，
@@ -235,6 +256,51 @@ public sealed class ChiefMarket
     private readonly Dictionary<long, List<LandDeed>> _deeds = new(); // 修士编号 → 名下田契
     private readonly Dictionary<string, long> _granary = new(); // 品种 → 缕（分仓收货）
     private readonly List<Pill> _pillShelf = new();             // 丹架（镇·炼制成品——市持有）
+    private readonly Dictionary<string, List<SellOrder>> _sellBook = new(); // 品种 → 卖单（喊价意向）
+    private readonly Dictionary<string, List<BuyOrder>> _buyBook = new();  // 品种 → 买单（喊价意向）
+
+    /// <summary>某品种的卖单簿（喊价意向——价升序由撮合方扫，簿本身按挂单次序）。</summary>
+    public IReadOnlyList<SellOrder> SellOrdersOf(string crop)
+        => _sellBook.TryGetValue(crop, out var list) ? list : Array.Empty<SellOrder>();
+
+    /// <summary>某品种的买单簿（喊价意向）。</summary>
+    public IReadOnlyList<BuyOrder> BuyOrdersOf(string crop)
+        => _buyBook.TryGetValue(crop, out var list) ? list : Array.Empty<BuyOrder>();
+
+    /// <summary>挂卖单上簿（意向——不锁货：货还在卖家身上，成交才易主）。</summary>
+    internal void PlaceSellOrder(SellOrder order, string crop)
+    {
+        if (order.Strands <= 0) return;
+        if (!_sellBook.TryGetValue(crop, out var list)) _sellBook[crop] = list = new();
+        list.Add(order);
+    }
+
+    /// <summary>挂买单上簿（意向——不锁金：石还在买家身上，成交才付）。</summary>
+    internal void PlaceBuyOrder(BuyOrder order, string crop)
+    {
+        if (order.Strands <= 0) return;
+        if (!_buyBook.TryGetValue(crop, out var list)) _buyBook[crop] = list = new();
+        list.Add(order);
+    }
+
+    /// <summary>清掉某人的全部挂单（意向作废——人殁/位子易主时市随人清；货与石都没动过，零残留）。</summary>
+    internal void RemoveOrdersOf(Cultivator mortal)
+    {
+        foreach (var list in _sellBook.Values) list.RemoveAll(o => o.Seller == mortal);
+        foreach (var list in _buyBook.Values) list.RemoveAll(o => o.Buyer == mortal);
+    }
+
+    /// <summary>撮合方删单（跳过的死单/空单——意向作废）。</summary>
+    internal void RemoveSellOrder(SellOrder order, string crop)
+    {
+        if (_sellBook.TryGetValue(crop, out var list)) list.Remove(order);
+    }
+
+    /// <summary>撮合方删单（跳过的死单/空单——意向作废）。</summary>
+    internal void RemoveBuyOrder(BuyOrder order, string crop)
+    {
+        if (_buyBook.TryGetValue(crop, out var list)) list.Remove(order);
+    }
 
     public string Location { get; }
     public ChiefMarketRules Rules { get; private set; }

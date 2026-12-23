@@ -239,4 +239,127 @@ public class StageChiefMarketTests
         Assert.Equal(0, sold3.Strands);                  // 仓空——无货可卖
         Assert.True(world.Audit().Passed);
     }
+
+    [Fact]
+    public void 市六_挂卖单喊价_买家来对扫_按先挂方价格点对点成交()
+    {
+        // 2026-12-23 拍板「挂卖单。或者求购，挂买单。这样一个交易所系统」：
+        // 挂单是纯意向（不锁货不锁金——意向不入任何账）；成交那一刻货与石点对点易主，
+        // 市只是喊价簿与场地——不碰钱、不经手货
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(41));
+        var chief = world.BirthMortal("陈守拙");
+        var farmer = world.BirthMortal("孟小楼");
+        var miner = world.BirthMortal("石大锤");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        world.EndowForTest(farmer, 100);
+        miner.ReceiveStones(3);
+
+        var (sold0, earned0) = world.PlaceSellOrder(market, farmer, Qi.Of(100), 0.02); // 无买簿——纯挂等客
+
+        Assert.Equal(0, sold0.Strands);                    // 没人接——还没成交
+        Assert.Equal(0, earned0);
+        Assert.Equal(100, farmer.Qi.Strands);              // 不锁货：货还在卖家身上
+        Assert.Equal(0, farmer.Stones);
+        Assert.Single(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 喊价上簿
+        Assert.True(world.Audit().Passed);                 // 意向不入账——账分毫未动
+
+        var (bought, spent) = world.PlaceBuyOrder(market, miner, Qi.Of(100), 0.03); // 愿价 0.03 ≥ 卖价 0.02——交叉
+
+        Assert.Equal(100, bought.Strands);                 // 对扫成交 100 缕
+        Assert.Equal(2, spent);                            // 按先挂方（卖单）价 0.02 结算——买家省 1 石
+        Assert.Equal(100, miner.Qi.Strands);               // 货点对点入体
+        Assert.Equal(1, miner.Stones);                     // 3 − 2
+        Assert.Equal(0, farmer.Qi.Strands);                // 货交割
+        Assert.Equal(2, farmer.Stones);                    // 石点对点到手（不经市）
+        Assert.Equal(0, market.StoneStock);                // 市不碰钱
+        Assert.Equal(0, market.Granary.Strands);           // 市不经手货
+        Assert.Empty(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 吃完单消
+        Assert.True(world.Audit().Passed);                 // 货只是易主——账平
+        var match = world.DequeueEvents().OfType<OrderMatched>().Single();
+        Assert.Equal(0.02, match.PricePerStrand);          // 成交价＝先挂方喊价
+        Assert.Equal(2, match.Stones);
+    }
+
+    [Fact]
+    public void 市六_挂买单喊价_卖家来对扫_按先挂方价格成交()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(43));
+        var chief = world.BirthMortal("陈守拙");
+        var farmer = world.BirthMortal("孟小楼");
+        var miner = world.BirthMortal("石大锤");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        miner.ReceiveStones(4);
+
+        world.PlaceBuyOrder(market, miner, Qi.Of(200), 0.02); // 求购喊价——纯意向不锁金
+
+        Assert.Equal(4, miner.Stones);                     // 不锁石：喊买不花一枚
+        Assert.Single(market.BuyOrdersOf(ChiefMarket.MiscCrop));
+
+        world.EndowForTest(farmer, 200);
+        var (sold, earned) = world.PlaceSellOrder(market, farmer, Qi.Of(200), 0.01); // 卖价 0.01 ≤ 买价 0.02——交叉
+
+        Assert.Equal(200, sold.Strands);
+        Assert.Equal(4, earned);                           // 按先挂方（买单）价 0.02 结算——卖家多赚
+        Assert.Equal(0, farmer.Qi.Strands);
+        Assert.Equal(4, farmer.Stones);
+        Assert.Equal(200, miner.Qi.Strands);
+        Assert.Equal(0, miner.Stones);                     // 4 − 4
+        Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 市六_价差不交叉不成交_两簿对峙挂等客()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(47));
+        var chief = world.BirthMortal("陈守拙");
+        var farmer = world.BirthMortal("孟小楼");
+        var miner = world.BirthMortal("石大锤");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        world.EndowForTest(farmer, 100);
+        miner.ReceiveStones(3);
+
+        world.PlaceSellOrder(market, farmer, Qi.Of(100), 0.05); // 高价等客
+        var (bought, spent) = world.PlaceBuyOrder(market, miner, Qi.Of(100), 0.03); // 低价求购——0.03 < 0.05 不交叉
+
+        Assert.Equal(0, bought.Strands);                   // 各喊各的价——不成交
+        Assert.Equal(0, spent);
+        Assert.Single(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 两簿对峙
+        Assert.Single(market.BuyOrdersOf(ChiefMarket.MiscCrop));  // 买家余量转挂等客
+        Assert.Equal(100, farmer.Qi.Strands);              // 账分毫未动（意向不入账）
+        Assert.Equal(3, miner.Stones);
+        Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 市六_挂单人殁_意向作废单消_账零残留()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(53));
+        var chief = world.BirthMortal("陈守拙");
+        var farmer = world.BirthMortal("孟小楼");
+        var miner = world.BirthMortal("石大锤");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        world.EndowForTest(farmer, 100);
+        miner.ReceiveStones(5);
+
+        world.PlaceSellOrder(market, farmer, Qi.Of(100), 0.02);
+
+        // 挂卖人寿尽坐化（直推寿元前夜再走一息——不引兽）
+        for (var i = 0; i < farmer.LifespanInTicks - 1; i++) farmer.AgeOneTick();
+        world.EvolveOneTick();
+
+        Assert.DoesNotContain(farmer, world.Cultivators);  // 人不在了
+        Assert.Empty(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 人殁单消——喊价意向随人作废
+        var passed = world.DequeueEvents().OfType<WildsMortalPassedAway>().Single();
+        Assert.Equal(100, passed.Returned.Strands);       // 货（没锁过）随死亡全额归天——一缕不灭
+
+        var (bought, _) = world.PlaceBuyOrder(market, miner, Qi.Of(100), 0.05); // 有人来吃——簿已空
+
+        Assert.Equal(0, bought.Strands);                   // 死人的喊价不再是市场供给
+        Assert.Equal(5, miner.Stones);
+        Assert.True(world.Audit().Passed);                 // 账零残留
+    }
 }

@@ -85,6 +85,13 @@ public sealed record GatePillTaken(long Tick, CultivatorId Id, string PillName, 
 public sealed record WildsDigestSettled(long Tick, CultivatorId Id, Qi Settled) : IDomainEvent;
 
 /// <summary>
+/// 市·六：挂单撮合成一笔（喊价坊市——来人对扫，按先挂方价格结算；货与石点对点易主，
+/// 市只是喊价簿与场地）。挂单是纯意向：不锁货不锁金、人殁单消零残留。
+/// </summary>
+public sealed record OrderMatched(long Tick, CultivatorId BuyerId, CultivatorId SellerId, string Crop,
+    Qi Strands, int Stones, double PricePerStrand) : IDomainEvent;
+
+/// <summary>
 /// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵石实物遗落原地——枚数账体外，
 /// 谁到谁拿是后续拾遗规则的事）。
 /// </summary>

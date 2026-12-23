@@ -185,6 +185,7 @@ public sealed class WildsWorld
         var spoils = loser.TakeAll();
         var spoilsStones = loser.TakeStones();
         _mortals.Remove(loser);
+        foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(loser); // 市·六：人殁单消（挂单意向作废，零残留）
         _homeOf.Remove(loser.Id.Serial);
         if (spoils.IsPositive) victor.Receive(spoils);
         if (spoilsStones > 0) victor.ReceiveStones(spoilsStones);
@@ -396,6 +397,109 @@ public sealed class WildsWorld
     }
 
     /// <summary>
+    /// 市·六【挂单坊市 · 喊价撮合】——挂卖单（2026-12-23 拍板「挂卖单。或者求购，挂买单。
+    /// 这样一个交易所系统」）：**挂单是纯意向**（不锁货不锁金——意向不入任何账），
+    /// 货还在卖家身上、石还在买家身上。挂出时先**对扫买单簿**（喊价交叉则成交——
+    /// **按先挂方（买单）价格结算**，价降序吃对卖家最优），余量上卖单簿等客。
+    /// 成交：货与石**点对点易主**（市只是喊价簿与场地，不碰钱不经手货）；
+    /// 挂单人殁或拿不出对价——意向作废单消，零残留。
+    /// </summary>
+    public (Qi Sold, int StonesEarned) PlaceSellOrder(ChiefMarket market, Cultivator seller, Qi goods,
+        double pricePerStrand, string crop = ChiefMarket.MiscCrop)
+    {
+        if (!goods.IsPositive || pricePerStrand <= 0) return (Qi.Zero, 0);
+        var remain = goods.Strands;
+        long sold = 0;
+        var earned = 0;
+        // 对扫买单簿：价降序（高价先吃）；买单价 ≥ 卖价才交叉
+        foreach (var order in market.BuyOrdersOf(crop).Where(o => o.Strands > 0 && o.PricePerStrand >= pricePerStrand)
+                     .OrderByDescending(o => o.PricePerStrand).ToList())
+        {
+            if (remain <= 0) break;
+            if (!_mortals.Contains(order.Buyer)) // 挂买人已殁——意向作废单消
+            {
+                market.RemoveBuyOrder(order, crop);
+                continue;
+            }
+            var buyer = order.Buyer;
+            // 成交那一刻验货付钱：石不够这单量就按石缩量（凑合成交），一缕都买不起则单消
+            var affordable = (long)(buyer.Stones / order.PricePerStrand);
+            var take = Math.Min(Math.Min(remain, order.Strands), Math.Max(0, affordable));
+            if (take <= 0)
+            {
+                market.RemoveBuyOrder(order, crop);
+                continue;
+            }
+            var stones = (int)Math.Round(take * order.PricePerStrand);
+            seller.Spend(Qi.Of(take));        // 货：卖家 → 买家（点对点）
+            buyer.Receive(Qi.Of(take));
+            buyer.SpendStones(stones);        // 石：买家 → 卖家（枚数账体外）
+            seller.ReceiveStones(stones);
+            _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, Qi.Of(take));
+            _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, Qi.Of(take), stones, order.PricePerStrand));
+            remain -= take;
+            sold += take;
+            earned += stones;
+            order.Strands -= take;
+            if (order.Strands <= 0) market.RemoveBuyOrder(order, crop);
+        }
+        if (remain > 0) // 余量上卖单簿（喊价等客——不锁货，成交才动）
+            market.PlaceSellOrder(new SellOrder { Seller = seller, Strands = remain, PricePerStrand = pricePerStrand }, crop);
+        return (Qi.Of(sold), earned);
+    }
+
+    /// <summary>
+    /// 市·六【挂单坊市 · 喊价撮合】——挂买单（求购）：挂出时先**对扫卖单簿**
+    /// （喊价交叉则成交——**按先挂方（卖单）价格结算**，价升序吃对买家最优），
+    /// 余量上买单簿等客（纯意向——喊买不核石，成交那一刻才付）。
+    /// 挂卖人殁或货不足——按实有缩量/意向作废单消。
+    /// </summary>
+    public (Qi Bought, int StonesSpent) PlaceBuyOrder(ChiefMarket market, Cultivator buyer, Qi want,
+        double pricePerStrand, string crop = ChiefMarket.MiscCrop)
+    {
+        if (!want.IsPositive || pricePerStrand <= 0) return (Qi.Zero, 0);
+        var remain = want.Strands;
+        long bought = 0;
+        var spent = 0;
+        // 对扫卖单簿：价升序（低价先吃）；卖单价 ≤ 买价才交叉
+        foreach (var order in market.SellOrdersOf(crop).Where(o => o.Strands > 0 && o.PricePerStrand <= pricePerStrand)
+                     .OrderBy(o => o.PricePerStrand).ToList())
+        {
+            if (remain <= 0) break;
+            if (!_mortals.Contains(order.Seller)) // 挂卖人已殁——意向作废单消
+            {
+                market.RemoveSellOrder(order, crop);
+                continue;
+            }
+            var seller = order.Seller;
+            // 成交那一刻验货：挂卖后货花掉了就按实有缩量；买家石不够也按石缩量
+            var affordable = (long)(buyer.Stones / order.PricePerStrand);
+            var take = Math.Min(Math.Min(remain, order.Strands), Math.Max(0, affordable));
+            take = Math.Min(take, seller.Qi.Strands);
+            if (take <= 0)
+            {
+                market.RemoveSellOrder(order, crop);
+                continue;
+            }
+            var stones = (int)Math.Round(take * order.PricePerStrand);
+            seller.Spend(Qi.Of(take));        // 货：卖家 → 买家（点对点）
+            buyer.Receive(Qi.Of(take));
+            buyer.SpendStones(stones);        // 石：买家 → 卖家
+            seller.ReceiveStones(stones);
+            _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, Qi.Of(take));
+            _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, Qi.Of(take), stones, order.PricePerStrand));
+            remain -= take;
+            bought += take;
+            spent += stones;
+            order.Strands -= take;
+            if (order.Strands <= 0) market.RemoveSellOrder(order, crop);
+        }
+        if (remain > 0) // 余量上买单簿（喊价等客——纯意向，不锁石）
+            market.PlaceBuyOrder(new BuyOrder { Buyer = buyer, Strands = remain, PricePerStrand = pricePerStrand }, crop);
+        return (Qi.Of(bought), spent);
+    }
+
+    /// <summary>
     /// 修·一：本层需求（**灵根折算后**——需求÷倍率：资质决定消化速度，不生一缕）。
     /// </summary>
     public long RootNeedOf(Cultivator mortal)
@@ -531,6 +635,7 @@ public sealed class WildsWorld
         }
         if (_registry.IsChiefAt(mortal, out var location)) _registry.Vacate(location, mortal.Id);
         _mortals.Remove(mortal);
+        foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(mortal); // 市·六：人殁单消（挂单意向作废，零残留）
         _homeOf.Remove(mortal.Id.Serial);
         PassedAwayTotal++;
         _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft));
@@ -569,6 +674,7 @@ public sealed class WildsWorld
             var eaten = target.TakeAll();
             var stonesLeft = target.TakeStones();
             _mortals.Remove(target);
+            foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(target); // 市·六：人殁单消（挂单意向作废，零残留）
             DevouredTotal++;
             if (_registry.IsChiefAt(target, out var location)) _registry.Vacate(location, target.Id); // 位子悬空
             _homeOf.Remove(target.Id.Serial);
