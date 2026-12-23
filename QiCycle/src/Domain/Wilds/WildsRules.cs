@@ -224,6 +224,10 @@ public static class EmergenceCatalog
 
     /// <summary>凝元丹方：练气三层卡住（层段折扣——灵稻半效显形，中期无饭）。**首个到三层者本人**悟——丹谱已落地（一味碧穗参成凝元丹），无方不炼门槛待接。</summary>
     public const string Tier1PillRecipe = "凝元丹方";
+
+    /// <summary>吐纳诀：吸灵不炼（灵气在身成垃圾——无诀可炼）＋带气之人被噬（气喂兽腹，兽愈凶）。
+    /// 首次**带气者**被噬时气最满的幸存者悟——修炼之门由死者的垃圾气砸开（无诀不炼的解钥）。</summary>
+    public const string BreathingManual = "吐纳诀";
 }
 
 /// <summary>
@@ -361,8 +365,11 @@ public sealed class ChiefMarket
     }
 
     /// <summary>
-    /// 政·一/政·五：村民买功法——对价灵石入坊市库存（枚数账换手；知识不入任何灵气账，
-    /// 习得记入买家功法名册——灵农诀在手，种田真的变快）。
+    /// 政·一/政·五：村民买功法——**孤本制**（2026-12-23 拍板「学会了就可以卖掉。一个人只能
+    /// 卖一份。卖了它就没有了」）：书是孤本，一人一本——卖出即易主，**架上再无此书**
+    /// （没有第二份）；**习得永在**（学会不会忘——名册不随书走）。买者日后可转手再上架
+    /// （孤本流转——一次一手，线性扩散）。对价灵石入坊市库存（枚数账换手；知识不入任何
+    /// 灵气账，习得记入买家功法名册——灵农诀在手，种田真的变快）。
     /// 无此书或灵石不足则整笔不成。
     /// </summary>
     public bool BuyManual(Cultivator buyer, string manualName)
@@ -372,7 +379,8 @@ public sealed class ChiefMarket
         buyer.SpendStones(book.StonePrice);
         StoneStock += book.StonePrice;
         ManualsSoldTotal++;
-        buyer.LearnManual(book.Name); // 知识换手即习得（名册供技能实效查证）
+        _shelf.Remove(book);          // 孤本卖出即易主——架上再无此书（一人一本，卖了就没）
+        buyer.LearnManual(book.Name); // 习得永在（名册不随书走——学会不会忘）
         return true;
     }
 

@@ -709,6 +709,8 @@ public sealed class WildsWorld
         {
             // 兽胜人亡：随身灵气＋修为转入兽腹（兽愈凶），装不下的溢出尸解归还钱包；
             // 灵石实物遗落原地（死亡结算总则「物品可以拿走」——兽不吃实物）
+            // 死前判：吸了灵气不炼（垃圾气——含蕴藏未化：生草药入腹也是吸收）——人亡气喂兽腹
+            var hadQi = target.Qi.Strands + target.Invested.Strands + target.Digesting.Strands > 0;
             var eaten = target.TakeAll();
             var stonesLeft = target.TakeStones();
             _mortals.Remove(target);
@@ -733,6 +735,8 @@ public sealed class WildsWorld
             EmergeKnowledge(EmergenceCatalog.SmithingManual, "人被妖兽杀——血债逼出武器", StrongestAlive()); // 涌·一：兽杀人→炼器
             if (stonesLeft > 0) // 涌·一：带石殒命——遗落之痛同刻也催护矿阵
                 EmergeKnowledge(EmergenceCatalog.MineGuardArray, "矿上死人，灵石遗落原地", RichestAlive());
+            if (hadQi) // 涌·一：吸灵不炼成垃圾、人亡气喂兽腹——气最满的幸存者憋出吐纳诀（修炼之门）
+                EmergeKnowledge(EmergenceCatalog.BreathingManual, "吸灵不炼成垃圾，人亡气喂兽腹", StrongestAlive());
         }
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }

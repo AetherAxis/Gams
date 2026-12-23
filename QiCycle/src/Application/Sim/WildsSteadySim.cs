@@ -137,7 +137,9 @@ public static class WildsSteadySim
                     if (m.Qi.Strands >= 300)
                         market.SellGoods(m, Qi.Of(100), ParityPerStrand);
                 }
-                world.Cultivate(m);
+                // 炼气留防身本：掷层扣气入蕴藏——两年不计战力，兽不等人化完；攒够本＋防身线才炼
+                if (m.Qi.Strands >= world.RootNeedOf(m) + 160)
+                    world.Cultivate(m);
                 peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
             }
             // ④ 矿（年满采石：石最多的矿工下镐——谁采归谁）

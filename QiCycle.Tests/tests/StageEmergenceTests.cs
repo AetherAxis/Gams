@@ -105,6 +105,29 @@ public class StageEmergenceTests
     }
 
     [Fact]
+    public void 涌一_带气者被噬_气最满幸存者悟吐纳诀()
+    {
+        // 首波饿兽 200 缕：吃了生草药还在蕴藏（吸收灵气垃圾——入腹未化不算战力）的凡人挡不住
+        var rules = WildsRules.Standard with { FirstBeastQi = 200, MaxWildBeasts = 0, MaxWildHerbs = 0 };
+        var world = new WildsWorld(rules, Qi.Of(10_000), new ScriptedRng(0.5));
+        var carrier = world.BirthMortal("王带气", null, Root(1.0));
+        world.EndowForTest(carrier, 160);                   // 采得一株灵草——整株在身
+        world.EatRawHerb(carrier, Qi.Of(160), 50);          // 吸收灵气垃圾：生食半损——80 缕蕴藏未化
+        var heir = world.BirthMortal("石承志", null, Root(1.0));
+        world.EndowForTest(heir, 300);                      // 气最满的幸存者——下一个疼的人
+
+        for (var t = 1L; t <= 2; t++) world.EvolveOneTick(); // 首波兽至、袭最弱——带气者被噬
+
+        Assert.DoesNotContain(carrier, world.Cultivators);  // 带气者被噬（灵气入兽腹——兽愈凶）
+        Assert.Contains(EmergenceCatalog.BreathingManual, heir.Manuals); // 气最满幸存者憋出吐纳诀
+        // 一尸两课：武器之痛（炼器诀）＋炼化之痛（吐纳诀）同刻双涌——悟者同为最强幸存者
+        var events = world.DequeueEvents().OfType<KnowledgeEmerged>().ToList();
+        Assert.Contains(events, e => e.ManualName == EmergenceCatalog.BreathingManual && e.Id == heir.Id);
+        Assert.Contains(events, e => e.ManualName == EmergenceCatalog.SmithingManual && e.Id == heir.Id);
+        Assert.True(world.Audit().Passed);                  // 知识不入灵气账
+    }
+
+    [Fact]
     public void 涌一_练气三层卡_卡层者本人悟凝元丹方()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));

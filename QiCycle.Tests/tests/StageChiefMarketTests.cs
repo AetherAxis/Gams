@@ -59,6 +59,31 @@ public class StageChiefMarketTests
     }
 
     [Fact]
+    public void 政五_孤本制_一人一本卖了就没()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(23));
+        var chief = world.BirthMortal("陈守拙");
+        var villager1 = world.BirthMortal("孟小楼");
+        var villager2 = world.BirthMortal("柳采薇");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        market.StockManual(new ChiefManual("灵农诀", 10)); // 悟出者上架孤本
+        GiveStones(world, villager1, 10);
+        GiveStones(world, villager2, 12);
+
+        Assert.True(market.BuyManual(villager1, "灵农诀"));   // 第一人买走孤本
+        Assert.Empty(market.Shelf);                            // 卖了就没——架上再无此书
+        Assert.False(market.BuyManual(villager2, "灵农诀"));   // 第二人买不成（无第二份）
+
+        // 孤本流转：持书者转手再上架（价可自定）——习得永在（学会不会忘）
+        market.StockManual(new ChiefManual("灵农诀", 12));
+        Assert.True(market.BuyManual(villager2, "灵农诀"));
+        Assert.Contains("灵农诀", villager1.Manuals);          // 卖了孤本，名册还在
+        Assert.Contains("灵农诀", villager2.Manuals);
+        Assert.True(world.Audit().Passed);                     // 知识不入灵气账——恒等式分毫不动
+    }
+
+    [Fact]
     public void 政五_无此书或石不足_整笔不成()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(13));
