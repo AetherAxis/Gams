@@ -520,8 +520,10 @@ public sealed class WildsWorld
         }
         else
         {
-            // 兽胜人亡：随身灵气＋修为转入兽腹（兽愈凶），装不下的溢出尸解归还钱包
+            // 兽胜人亡：随身灵气＋修为转入兽腹（兽愈凶），装不下的溢出尸解归还钱包；
+            // 灵石实物遗落原地（死亡结算总则「物品可以拿走」——兽不吃实物）
             var eaten = target.TakeAll();
+            var stonesLeft = target.TakeStones();
             _mortals.Remove(target);
             DevouredTotal++;
             if (_registry.IsChiefAt(target, out var location)) _registry.Vacate(location, target.Id); // 位子悬空
@@ -539,7 +541,7 @@ public sealed class WildsWorld
                 _wallet.Receive(overflow);
                 _ledger.RecordDeposit(Tick, target.LedgerName, overflow);
             }
-            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow));
+            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft));
         }
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }

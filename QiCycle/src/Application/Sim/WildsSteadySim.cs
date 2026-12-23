@@ -38,17 +38,17 @@ public static class WildsSteadySim
     /// <summary>
     /// D 组 · 农耕文明（拍板 1）：文明能不能打破 C 组的磨盘？
     /// 实验假设（均待拍板成规则，先记档跑数）：
-    ///   ① 灵石初值——村长的市开局 40 石家底（坊市收货的周转金；来源未立规则）；
+    ///   ① **灵石无初值**（2026-12-23 拍板）——石头只从矿里劳动铸出（徒手起挖：百缕灵气为工本）；
     ///   ② 价目——卖货 1 石/缕（同政三测试口径）、田契 20 石；
     ///   ③ 无拾遗规则——人死灵石遗落原地（地上散石，封灵仍占盘）、田契悬空、矿与田不灭（公器）。
     /// 代理策略：**养草**（蓄到 300 缕才采——浅采留青，幼草留着长）→ 采回不生吃、全额攒体内
-    /// （防身实力＋开田资本）→ 粮有余（150 缕）卖 20 缕换 20 石买契 → 下种 100 → 年满收 200
-    /// （入体吃半——收成是生灵粮）→ 石 ≥40 投矿（留契本）；每息试炼一层。
+    /// （防身实力＋开田资本）→ 粮有余（150 缕）卖 20 缕换 20 石买契（市钱袋的石头源头＝矿）→
+    /// 下种 100 → 年满收 200（入体吃半——收成是生灵粮）；矿工徒手起挖铸石、石 ≥40 复投（留契本）；
+    /// 每息试炼一层。
     /// 审计为扩展口径（含田种苗/矿工石/全部灵石封灵/遗落散石——world.Audit 只核荒野侧）。
     /// </summary>
     private static bool RunFarmGroup(ulong seed, long ticks)
     {
-        const int marketSeedStones = 40; // 实验假设①
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(Pool), new SeededRng(seed));
         var birthSeq = 0;
         for (var i = 0; i < FarmPop; i++)
@@ -57,13 +57,12 @@ public static class WildsSteadySim
         var chief = world.Cultivators[0];
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
-        market.ReceiveStonesForTest(marketSeedStones);          // 假设①：家底周转金（体外入石——枚数账）
         var plot = world.OpenFarm("青禾村灵田", "杂粮", market); // 田契接线：无契不种
         var mine = world.OpenMine("青禾村矿洞");
-        var auditPool = Pool + (long)marketSeedStones * 100;    // 扩展盘：家底石封灵占盘（DESIGN 〇章：石同族载体）
+        var auditPool = Pool;                                    // 无初值——盘就是天地的 10 万缕
         long groundedStones = 0;                                 // 遗落原地待拾遗的散石（枚）
 
-        Console.WriteLine($"\n── D · 农耕文明（村长立市 · 家底 {marketSeedStones} 石 · 买契开田 · 公营矿）──");
+        Console.WriteLine("\n── D · 农耕文明（村长立市 · 灵石无初值 · 徒手起挖铸石 · 买契开田）──");
         var errMax = 0L;
         long layerTotal = 0, gateBroken = 0, deedsIssued0 = 0;
         long popMin = long.MaxValue, popMax = 0;
@@ -98,21 +97,25 @@ public static class WildsSteadySim
                 world.Cultivate(m);
                 peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
             }
-            // ④ 矿（公营：石最多的活人当矿工——先采熟石再投工，留 20 石契本）
+            // ④ 矿（职业矿工＝石最多的活人：先采熟石，再徒手起挖攒石——灵石无初值的唯一来路；
+            //    石 ≥40 复投一枚复利，留 20 契本）
             var miner = world.Cultivators.OrderByDescending(x => x.Stones).FirstOrDefault();
             if (miner != null)
             {
                 mine.HarvestAll(miner);
                 if (miner.Stones >= 40)
                     mine.InvestStone(miner);
+                if (miner.Qi.Strands >= 150 && mine.Shaft.Count < 2)
+                    mine.InvestLabour(miner);
             }
             if (world.Cultivators.Count < FarmPop && t % 12 == 0)
                 world.BirthMortal($"第{++birthSeq}生");
 
-            // 事件流：遗落散石与层进/破门（每息收防漏）
+            // 事件流：遗落散石（坐化+兽噬）与层进/破门（每息收防漏）
             foreach (var e in world.DequeueEvents())
             {
                 if (e is WildsMortalPassedAway p) groundedStones += p.StonesLeft;
+                else if (e is WildsCultivatorDevoured d) groundedStones += d.StonesLeft;
                 else if (e is RealmLayerCultivated) layerTotal++;
                 else if (e is RealmGateBroken) gateBroken++;
             }

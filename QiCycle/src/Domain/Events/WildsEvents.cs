@@ -18,8 +18,9 @@ public sealed record WildsBeastArrived(long Tick, int Grade, Qi Qi, bool IsOpeni
 /// <summary>荒·二：人毙兽（兽躯蕴灵易主为人——战利品，冷启动的第一笔进项）。</summary>
 public sealed record WildsBeastSlain(long Tick, CultivatorId VictorId, int Grade, Qi Loot) : IDomainEvent;
 
-/// <summary>荒·二：兽噬人（随身灵气＋修为转入兽腹——兽愈凶；装不下的溢出尸解归天）。</summary>
-public sealed record WildsCultivatorDevoured(long Tick, CultivatorId VictimId, int BeastGrade, Qi Absorbed, Qi Overflow) : IDomainEvent;
+/// <summary>荒·二：兽噬人（随身灵气＋修为转入兽腹——兽愈凶；装不下的溢出尸解归天。
+/// 灵石实物遗落原地——死亡结算总则「物品可以拿走」，兽不吃实物）。</summary>
+public sealed record WildsCultivatorDevoured(long Tick, CultivatorId VictimId, int BeastGrade, Qi Absorbed, Qi Overflow, int StonesLeft) : IDomainEvent;
 
 /// <summary>垦·一：一株种苗下田（人 → 田整株易主——播种是付出，不是收获；Crop＝品种——三村三味由此见账）。</summary>
 public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, string Crop, Qi Seed) : IDomainEvent;
@@ -38,6 +39,9 @@ public sealed record CityTradeSettled(long Tick, string CityLocation, string Tow
 
 /// <summary>垦·二：一枚灵石投工下井（人持石 → 矿易主——投工是付出，不是收获）。</summary>
 public sealed record MineStoneInvested(long Tick, CultivatorId MinerId, Qi SealedQi) : IDomainEvent;
+
+/// <summary>垦·二：徒手起挖（百缕灵气为工本下井——人灵气 → 矿易主；灵石无初值的劳动来路）。</summary>
+public sealed record MineLabourInvested(long Tick, CultivatorId MinerId, Qi LabourQi) : IDomainEvent;
 
 /// <summary>垦·二：年产出（矿 → 人整批易主：工石封灵＋年增益折枚——增益自钱包，翻倍产出）。</summary>
 public sealed record MineStonesHarvested(long Tick, CultivatorId MinerId, int Stones) : IDomainEvent;

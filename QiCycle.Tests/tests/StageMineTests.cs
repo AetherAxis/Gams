@@ -1,4 +1,5 @@
 using QiCycle.Domain.Common;
+using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
@@ -164,5 +165,65 @@ public class StageMineTests
         Assert.Empty(mine.Shaft);
         Assert.Equal(10_000, wallet.Balance.Strands);
         Assert.True(mine.Audit(Qi.Of(10_000), poorMiner).Passed);
+    }
+
+    [Fact]
+    public void 垦二_徒手起挖_百缕灵气为工本_年满翻倍折石_账平()
+    {
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var mine = new StoneMine(MineRules.Standard, wallet, "黑山村矿洞");
+        var miner = NewMiner(1);
+        wallet.Withdraw(Qi.Of(300));
+        miner.Receive(Qi.Of(300)); // 灵气自备在身（采草炼化所得——审计盘仍 10_000）
+
+        // 灵石无初值（2026-12-23 拍板）：一枚灵石也没有——工本＝百缕灵气徒手下井
+        Assert.Equal(100, mine.InvestLabour(miner));         // 工本百缕灵气下井
+        Assert.Equal(200, miner.Qi.Strands);                 // 身上少了 100
+        Assert.Equal(100, mine.ShaftHoldings);               // 洞内工本封灵 100
+        Assert.Equal(0, miner.Stones);                       // 全程无一枚灵石——纯劳动开工
+
+        for (var t = 0; t < 12; t++)
+        {
+            mine.EvolveOneTick();
+            Assert.True(mine.Audit(Qi.Of(10_000), miner).Passed, "采掘期账违例");
+        }
+
+        Assert.Equal(2, mine.HarvestAll(miner));             // 年满：本金 100＋增益 100（自钱包）折 2 枚
+        Assert.Equal(2, miner.Stones);                       // 世界第一枚灵石从劳动诞生（0 → 2 枚，封灵全在盘内）
+        Assert.Equal(9_600, wallet.Balance.Strands);         // 10_000 − 矿工自备 300 − 年增益 100
+        Assert.Empty(mine.Shaft);
+        Assert.True(mine.Audit(Qi.Of(10_000), miner).Passed);
+        Assert.Equal(100, mine.Ledger.DrawnTotal);           // 钱包仅出增益这一笔
+
+        var events = mine.DequeueEvents();
+        Assert.Equal(2, events.Count);                       // 起挖（灵气工本）＋ 年采
+        Assert.IsType<MineLabourInvested>(events[0]);
+        Assert.IsType<MineStonesHarvested>(events[1]);
+    }
+
+    [Fact]
+    public void 垦二_徒手起挖_灵气不足或洞满_不下井()
+    {
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var mine = new StoneMine(MineRules.Standard, wallet, "无名矿洞");
+        var weakMiner = NewMiner(7);
+        wallet.Withdraw(Qi.Of(99));
+        weakMiner.Receive(Qi.Of(99)); // 只攒了 99 缕——不够工本
+
+        Assert.Equal(0, mine.InvestLabour(weakMiner));       // 灵气不足——下不了井
+        Assert.Empty(mine.Shaft);
+        Assert.Equal(99, weakMiner.Qi.Strands);
+
+        var richMiner = NewMiner(8);
+        wallet.Withdraw(Qi.Of(300));
+        richMiner.Receive(Qi.Of(300));
+        Assert.Equal(100, mine.InvestLabour(richMiner));     // 第一工：劳动下井
+        richMiner.ReceiveStones(2);                          // 外部带来的石（枚数账体外）
+        Assert.Equal(100, mine.InvestStone(richMiner));      // 第二工：石下井
+        Assert.Equal(2, mine.Shaft.Count);                   // 洞满两枚
+        Assert.Equal(200, richMiner.Qi.Strands);             // 灵气还剩 200——洞满也下不去
+        Assert.Equal(0, mine.InvestLabour(richMiner));       // 洞满——劳动也下不去了
+        // 审计盘 = 钱包 9601 + 洞内 200 + weak 99 + rich（qi 200＋持石 1 枚）= 10_000 + 外部石 200
+        Assert.True(mine.Audit(Qi.Of(10_200), richMiner, weakMiner).Passed);
     }
 }

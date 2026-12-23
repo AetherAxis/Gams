@@ -94,6 +94,25 @@ public sealed class StoneMine
         return sealedQi.Strands;
     }
 
+    /// <summary>
+    /// 徒手起挖（2026-12-23 拍板「灵石无初值——第一枚必从劳动挖出」）：
+    /// 工本＝**百缕灵气**（与一枚灵石同构——都是 100 缕下井）。矿工体内灵气攒足 100 缕
+    /// 即可投工，年满同样翻倍折石（增益自钱包、余额不足按实折）——世界第一枚灵石
+    /// 从劳动诞生，无需任何初值；灵草蕴灵经矿成石（灵草→灵气→灵石）。
+    /// 账：人灵气 → 矿 的易主（缕账；枚数账不动——石尚未铸出）。
+    /// </summary>
+    public long InvestLabour(Cultivator miner)
+    {
+        if (_stones.Count >= _rules.ShaftCapacity) return 0;   // 一洞同时两枚
+        var labour = Qi.Of(_rules.StoneSealedQi);
+        if (miner.Qi.Strands < labour.Strands) return 0;       // 灵气不足——下不了井
+        miner.Spend(labour);
+        _stones.Add(new ShaftStone(labour.Strands, Tick));
+        _ledger.RecordTransfer(Tick, miner.LedgerName, Name, labour);
+        _events.Add(new MineLabourInvested(Tick, miner.Id, labour));
+        return labour.Strands;
+    }
+
     /// <summary>矿洞演化一息：只计岁月——矿不凝灵（采掘期钱包分毫不动）。熟与不熟看年满。</summary>
     public void EvolveOneTick() => Tick++;
 
