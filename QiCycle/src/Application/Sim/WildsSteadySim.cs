@@ -21,6 +21,8 @@ public static class WildsSteadySim
     private const long HerbMatureStrands = 300; // D 组养草线：蓄到 300 缕才采（幼草留着长——浅采留青）
     private const int WindowTicks = 1_200;  // 一窗 = 1200 息 = 100 年
     private const double ParityPerStrand = 0.01; // 平价：1 石=100 缕封灵（价目拍板项——实验口径）
+    private const int RawIngestPercent = 50; // 生食转化率（灵谷/灵草直接服用半损——形态损耗非税；
+                                             // 丹药全额——转化率差＝炼丹师行业存在的理由，2026-12-23 拍板）
 
     public static int Run(ulong seed, long ticks)
     {
@@ -61,7 +63,7 @@ public static class WildsSteadySim
         var chief = world.Cultivators[0];
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
-        var plot = world.OpenFarm("青禾村灵田", "杂粮", market); // 田契接线：无契不种
+        var plot = world.OpenFarm("青禾村灵田", "灵谷", market); // 田契接线：无契不种（作物＝灵谷）
         var mine = world.OpenMine("青禾村矿洞");
         var auditPool = Pool;                                    // 无初值——盘就是天地的 10 万缕
         long groundedStones = 0;                                 // 遗落原地待拾遗的散石（枚）
@@ -78,10 +80,14 @@ public static class WildsSteadySim
 
             foreach (var m in world.Cultivators.ToList())
             {
-                // ① 野采·养草（蓄满 300 缕才采——浅采留青；采回全额入体——没有吃生药税）
+                // ① 野采·养草（蓄满 300 缕才采——浅采留青；采回即吃：生食半损——形态损耗）
                 var mature = world.Herbs.FirstOrDefault(h => h.Stored.Strands >= HerbMatureStrands);
                 if (mature != null)
-                    world.GatherHerb(mature, m);
+                {
+                    var gained = world.GatherHerb(mature, m);
+                    if (gained.IsPositive)
+                        world.EatRawHerb(m, gained, RawIngestPercent);
+                }
 
                 if (minerIds.Contains(m.Id.Serial))
                 {
@@ -91,7 +97,11 @@ public static class WildsSteadySim
                     if (m.Qi.Strands >= 260 && mine.Shaft.Count < 2)
                         mine.InvestLabour(m);
                     if (m.Qi.Strands < 160 && m.Stones >= 2)
-                        market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
+                    {
+                        var (bought, _) = market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
+                        if (bought.IsPositive)
+                            world.EatRawHerb(m, bought, RawIngestPercent); // 买的灵谷也是生食——过消化
+                    }
                     if (m.Stones >= 3 && mine.Shaft.Count < 2)
                         mine.InvestStone(m);
                     var landless = world.Cultivators.FirstOrDefault(x =>
@@ -106,16 +116,22 @@ public static class WildsSteadySim
                 {
                     // ③ 农夫（种田人）：饿荒季也买粮（农夫互保——对流救命活到开田）；
                     //    石 ≥20 买契（矿工资助或卖粮所得）；防身线之上才下种（种 100 年收 200，
-                    //    收成全额入体——没有吃生药税）；余粮上市换石（矿工买粮的对流端）
+                    //    收成入体过消化——生食半损：无丹文明的天花板由此显形）；余粮上市换石（矿工买粮的对流端）
                     if (m.Qi.Strands < 160 && m.Stones >= 2)
-                        market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
+                    {
+                        var (bought, _) = market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
+                        if (bought.IsPositive)
+                            world.EatRawHerb(m, bought, RawIngestPercent); // 农夫互保买的粮同样生食
+                    }
                     if (m.Stones >= 20 && market.DeedCount(m) == 0)
                         market.BuyLandDeed(m, world.Tick);
                     if (market.DeedCount(m) > 0)
                     {
                         if (m.Qi.Strands >= 260 && plot.Crops.Count < 3)
                             plot.Plant(m, Qi.Of(100));
-                        plot.HarvestAll(m);
+                        var harvest = plot.HarvestAll(m);
+                        if (harvest.IsPositive)
+                            world.EatRawHerb(m, harvest, RawIngestPercent); // 灵谷生食半损——丹药全额（炼丹师的饭）
                     }
                     if (m.Qi.Strands >= 300)
                         market.SellGoods(m, Qi.Of(100), ParityPerStrand);
@@ -210,11 +226,15 @@ public static class WildsSteadySim
             world.EvolveOneTick();
 
             // 代理行为（快照遍历——兽袭/寿尽会在世界心跳里移人）。
-            // 采回全额入体（2026-12-23 拍板：没有「吃生药税」——转化率是嚼草药那个动作的事，不是采集收入的折扣）
+            // 采回即吃：生食转化率 50%（形态损耗——不是税；单村无丹可买，无丹文明的天花板由此显形）
             foreach (var m in world.Cultivators.ToList())
             {
                 if (world.Herbs.Count > 0)
-                    world.GatherHerb(world.Herbs[0], m);
+                {
+                    var gained = world.GatherHerb(world.Herbs[0], m);
+                    if (gained.IsPositive)
+                        world.EatRawHerb(m, gained, RawIngestPercent);
+                }
                 world.Cultivate(m);
             }
             if (reproduce && world.Cultivators.Count < TargetPop && t % 12 == 0)
