@@ -122,6 +122,19 @@ public sealed class WildsWorld
     }
 
     /// <summary>
+    /// 市·一：自立为市长——位子自带，谁都可以当（与村长/镇长同构；市长的市随位开）。
+    /// </summary>
+    public ChiefSeat ClaimCityLord(string location, Cultivator lord)
+    {
+        if (!_mortals.Contains(lord)) throw new InvalidOperationException("荒野无此人——不在册者立不了名分");
+        _homeOf[lord.Id.Serial] = location;
+        var seat = _registry.ClaimCity(location, lord.Id);
+        if (!_markets.ContainsKey(location)) _markets[location] = new ChiefMarket(location);
+        _events.Add(new CityLordClaimed(Tick, lord.Id, location));
+        return seat;
+    }
+
+    /// <summary>
     /// 政·二：同地点决斗挑战在位村长——实力高者胜（＝灵气＋修为＋凡体血气），
     /// 败者身亡，随身灵气＋修为尽数归胜者（装不下的溢出归还钱包）——一缕不生不灭。
     /// </summary>
@@ -171,6 +184,20 @@ public sealed class WildsWorld
         var villageMarket = MarketOf(villageLocation) ?? throw new InvalidOperationException("村长的位子空着——市不开");
         var (goods, stones) = TownTrade.BuyFromVillage(townMarket, villageMarket, rules ?? TownMarketRules.Standard);
         if (goods.IsPositive) _events.Add(new TownTradeSettled(Tick, townLocation, villageLocation, goods, stones));
+        return (goods, stones);
+    }
+
+    /// <summary>
+    /// 市·二：市长的市向镇长的市收一船货（镇→市上行——与镇收村同型再上一级：
+    /// 货上行、石下行，两笔对价同刻皆平，双钳同型；收货价与一船之量暂同镇型
+    /// ——差价数值待拍板可调）。双方位子都要在——位子不在市不开。
+    /// </summary>
+    public (Qi Goods, int Stones) CityBuysFromTown(string cityLocation, string townLocation, TownMarketRules? rules = null)
+    {
+        var cityMarket = MarketOf(cityLocation) ?? throw new InvalidOperationException("市长的位子空着——市不开");
+        var townMarket = MarketOf(townLocation) ?? throw new InvalidOperationException("镇长的位子空着——市不开");
+        var (goods, stones) = TownTrade.BuyFromVillage(cityMarket, townMarket, rules ?? TownMarketRules.Standard);
+        if (goods.IsPositive) _events.Add(new CityTradeSettled(Tick, cityLocation, townLocation, goods, stones));
         return (goods, stones);
     }
 

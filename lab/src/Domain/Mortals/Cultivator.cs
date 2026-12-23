@@ -86,6 +86,18 @@ public sealed class Cultivator
     /// 阶梯七垦·一：种苗从人付给田，劳动有来路也有去路）。</summary>
     internal void Spend(Qi amount) => Qi -= amount;
 
+    private readonly List<string> _manuals = new();
+
+    /// <summary>已习功法册（政·五买功法记名——知识不是灵气、不占盘不入账；
+    /// 名册供技能实效查证：灵农诀在手，种田真的变快）。</summary>
+    public IReadOnlyList<string> Manuals => _manuals;
+
+    /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
+    internal void LearnManual(string name)
+    {
+        if (!_manuals.Contains(name)) _manuals.Add(name);
+    }
+
     /// <summary>突破成功：本层需求灵气炼入修为（聚合根已保证 Qi ≥ need）。</summary>
     internal void Refine(Qi need)
     {

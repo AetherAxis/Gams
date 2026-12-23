@@ -1,4 +1,5 @@
 using QiCycle.Domain.Common;
+using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
@@ -159,5 +160,80 @@ public class StageFarmTests
         var last = plot.Ledger.Entries[^1];
         Assert.Equal("易主", last.Op);
         Assert.Equal(160, last.Amount.Strands);
+    }
+
+    [Fact]
+    public void 垦一_田契接线_无契不种_种一块占一张契()
+    {
+        var rules = FarmRules.Standard;
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var market = new ChiefMarket("青禾村");      // 村长的市——田契登记处
+        var plot = new FarmPlot(rules, wallet, "青禾村灵田", market);
+        var farmer = NewFarmer(5);
+        Endow(wallet, farmer, 500);
+
+        // 无契：拒种（地归村长——买地才有耕种权）
+        Assert.Equal(0, plot.Plant(farmer, Qi.Of(100)).Strands);
+        var rejected = plot.DequeueEvents().OfType<FarmPlantRejected>().Single();
+        Assert.Equal("无契不种——地归村长", rejected.Reason);
+
+        // 买契（20 石）→ 种成 → 契被占一张
+        farmer.ReceiveStones(20);
+        market.BuyLandDeed(farmer, 0);
+        Assert.Equal(1, market.DeedCount(farmer));
+        Assert.Equal(100, plot.Plant(farmer, Qi.Of(100)).Strands);
+        Assert.Equal(0, market.DeedCount(farmer));  // 种一块占一张
+
+        // 契没了：再种再拒
+        Assert.Equal(0, plot.Plant(farmer, Qi.Of(100)).Strands);
+        Assert.True(plot.DequeueEvents().OfType<FarmPlantRejected>().Any());
+        // 田契是名分不是载体——不入灵气账，恒等式分毫不动
+        Assert.True(plot.Audit(Qi.Of(10_000), farmer).Passed);
+    }
+
+    [Fact]
+    public void 垦一_灵农诀在手_季长缩短_年化加快()
+    {
+        var rules = FarmRules.Standard;             // 常季 12 息 · 灵农诀 8 息
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var market = new ChiefMarket("柳溪村");
+        var plot = new FarmPlot(rules, wallet, "柳溪村灵田");
+        var plain = NewFarmer(6);                   // 没买书的
+        var skilled = NewFarmer(7);                 // 灵农诀在手
+        Endow(wallet, plain, 300);
+        Endow(wallet, skilled, 300);
+        skilled.ReceiveStones(10);
+        Assert.True(market.BuyManual(skilled, "灵农诀"));
+        Assert.Contains("灵农诀", skilled.Manuals); // 习得记名册（知识不入灵气账）
+
+        // 同刻下田各一株（一块田混着快慢株——季长记在株上）
+        Assert.Equal(100, plot.Plant(plain, Qi.Of(100)).Strands);
+        Assert.Equal(100, plot.Plant(skilled, Qi.Of(100)).Strands);
+        Assert.Equal(2, plot.Crops.Count);
+
+        // 第 8 息：灵农株已熟（收 200），凡株未到年——留田
+        for (var t = 0; t < 8; t++) plot.EvolveOneTick();
+        Assert.Equal(200, plot.HarvestAll(skilled).Strands);
+        Assert.Single(plot.Crops);
+        // 第 12 息：凡株才熟
+        for (var t = 0; t < 4; t++) plot.EvolveOneTick();
+        Assert.Equal(200, plot.HarvestAll(plain).Strands);
+        Assert.Empty(plot.Crops);
+        Assert.True(plot.Audit(Qi.Of(10_000), plain, skilled).Passed);
+    }
+
+    [Fact]
+    public void 渔泽_投苗按年翻倍_同灵田型()
+    {
+        var rules = FarmRules.Standard;
+        var wallet = new GenesisWallet(Qi.Of(10_000));
+        var fishery = new FarmPlot(rules, wallet, "白鹭村渔泽"); // 渔泽=灵田同型（地点名录·按年收成同型）
+        var fisher = NewFarmer(8);
+        Endow(wallet, fisher, 500);
+
+        Assert.Equal(100, fishery.Plant(fisher, Qi.Of(100)).Strands); // 投苗即播种（付出）
+        for (var t = 0; t < 12; t++) fishery.EvolveOneTick();
+        Assert.Equal(200, fishery.HarvestAll(fisher).Strands);        // 年末翻倍：苗 100＋增益 100 自钱包
+        Assert.True(fishery.Audit(Qi.Of(10_000), fisher).Passed);
     }
 }

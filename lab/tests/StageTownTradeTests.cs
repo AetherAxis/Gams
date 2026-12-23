@@ -158,4 +158,76 @@ public class StageTownTradeTests
         Assert.Equal(100, goods.Strands);
         Assert.True(world.Audit().Passed);
     }
+
+    [Fact]
+    public void 市一_自立即刻生效_与村长镇长同构_市随位开()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(17));
+        var mortal = world.BirthMortal("云无心"); // 位子不认实力只认口气
+
+        var seat = world.ClaimCityLord("云都", mortal);
+
+        Assert.Equal(ChiefKind.CityLord, seat.Kind);
+        Assert.True(world.Registry.IsChief("云都", mortal.Id));
+        Assert.Equal(mortal.Id, world.Registry.ChiefOf("云都"));
+        Assert.NotNull(world.MarketOf("云都"));           // 市长的市随位开
+        Assert.Single(world.DequeueEvents().OfType<CityLordClaimed>());
+    }
+
+    [Fact]
+    public void 市二_镇到市上行_货上行石下行_两笔对价皆平()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(19));
+        var mayor = world.BirthMortal("柳临渊");
+        var lord = world.BirthMortal("云无心");
+        world.ClaimMayor("临江镇", mayor);
+        world.ClaimCityLord("云都", lord);
+        var townMarket = world.MarketOf("临江镇")!;
+        var cityMarket = world.MarketOf("云都")!;
+
+        // 镇市有货（村民卖粮 300 缕入仓）；市市有钱（市长库存 600 石）
+        var farmer = world.BirthMortal("孟小楼");
+        world.EndowForTest(farmer, 300);
+        StockGranary(townMarket, farmer, 300);
+        cityMarket.ReceiveStonesForTest(600);
+
+        var (goods, stones) = world.CityBuysFromTown("云都", "临江镇");
+
+        Assert.Equal(300, goods.Strands);                 // 一船 300 缕（镇市货钳）
+        Assert.Equal(600, stones);                        // 2 石/缕 × 300（同镇型——差价待拍板可调）
+        Assert.Equal(0, townMarket.Granary.Strands);      // 货出镇市
+        Assert.Equal(300, cityMarket.Granary.Strands);    // 货入市市粮仓（货上行）
+        Assert.Equal(600, townMarket.StoneStock);         // 对价石入镇市库存（石下行）
+        Assert.Equal(0, cityMarket.StoneStock);
+        var settled = world.DequeueEvents().OfType<CityTradeSettled>().Single();
+        Assert.Equal("云都", settled.CityLocation);
+        Assert.Equal("临江镇", settled.TownLocation);
+        Assert.True(world.Audit().Passed);                // 粮仓计入审计（坊市本质是修士）
+    }
+
+    [Fact]
+    public void 市二_位子不在则市不开_交易不成()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(29));
+        var mayor = world.BirthMortal("柳临渊");
+        world.ClaimMayor("临江镇", mayor);
+        var townMarket = world.MarketOf("临江镇")!;
+        var farmer = world.BirthMortal("孟小楼");
+        world.EndowForTest(farmer, 300);
+        StockGranary(townMarket, farmer, 300);            // 镇市有货
+
+        // 市长的位子空着——市不开、船不启
+        Assert.Null(world.MarketOf("云都"));
+        Assert.Throws<InvalidOperationException>(() => world.CityBuysFromTown("云都", "临江镇"));
+        Assert.Equal(300, townMarket.Granary.Strands);    // 货原地不动（没有赊账——不欠不损）
+
+        // 市长自立后同一笔交易就能成
+        var lord = world.BirthMortal("云无心");
+        world.ClaimCityLord("云都", lord);
+        world.MarketOf("云都")!.ReceiveStonesForTest(600);
+        var (goods, stones) = world.CityBuysFromTown("云都", "临江镇");
+        Assert.Equal(300, goods.Strands);
+        Assert.Equal(600, stones);
+        Assert.True(world.Audit().Passed);
+    }
 }

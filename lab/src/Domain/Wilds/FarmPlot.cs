@@ -13,25 +13,33 @@ namespace QiCycle.Domain.Wilds;
 /// 「村不再每息获取灵气。只有种植了才能按年获取灵气啊」）：
 /// 一年（12 息）一熟；种苗至多 1000 缕/株（一株之量）；一块田同时 3 株；
 /// 年增益＝种苗蕴灵（翻倍收成——河对岸坑田「泉眼 2×」同型先例）。
+/// 灵农诀在手季长缩短（12 → 8 息，年化 ×1.5——「买了灵农诀，种田真的变快」，数值可调）。
+/// 渔泽同型复用（白鹭村——投苗按年翻倍收成，见 StageFarmTests）。
 /// </summary>
 public sealed record FarmRules(
     int SeasonTicks = 12,
     int PlotCapacity = 3,
-    long SeedCapStrands = 1_000)
+    long SeedCapStrands = 1_000,
+    int SkilledSeasonTicks = 8,
+    string SkilledManualName = "灵农诀")
 {
     public static FarmRules Standard => new();
 }
 
-/// <summary>田里的一株庄稼：种下的蕴灵＋播种时刻。生长期不吸灵（田只是容器，不是载体）。</summary>
+/// <summary>田里的一株庄稼：种下的蕴灵＋播种时刻＋这株自己的季长。生长期不吸灵（田只是容器，不是载体）。</summary>
 public sealed class PlotCrop
 {
     public long SeedStrands { get; }
     public long PlantedTick { get; }
 
-    internal PlotCrop(long seedStrands, long plantedTick)
+    /// <summary>这一株的季长（灵农诀在手者的株熟得快——同田可以混着快慢株）。</summary>
+    public int SeasonTicks { get; }
+
+    internal PlotCrop(long seedStrands, long plantedTick, int seasonTicks)
     {
         SeedStrands = seedStrands;
         PlantedTick = plantedTick;
+        SeasonTicks = seasonTicks;
     }
 }
 
@@ -52,6 +60,7 @@ public sealed class FarmPlot
     private readonly Ledger _ledger = new();
     private readonly List<IDomainEvent> _events = new();
     private readonly List<PlotCrop> _crops = new();
+    private readonly ChiefMarket? _deedMarket; // 政·四接线：村子的田——地归村长，契是耕种权
 
     public string Name { get; }
     public long Tick { get; private set; }
@@ -69,21 +78,40 @@ public sealed class FarmPlot
         }
     }
 
-    public FarmPlot(FarmRules rules, GenesisWallet wallet, string name)
+    /// <summary>
+    /// 灵田（渔泽同型）。<paramref name="deedMarket"/> 挂上即启用「无契不种」
+    /// （政·四：村子的田地归村长——从村长的市买契才有耕种权，种一块占一张；
+    /// 不挂则不限——测试／未开市之地自由耕种）。
+    /// </summary>
+    public FarmPlot(FarmRules rules, GenesisWallet wallet, string name, ChiefMarket? deedMarket = null)
     {
         _rules = rules;
         _wallet = wallet;
         Name = name;
+        _deedMarket = deedMarket;
     }
 
-    /// <summary>播种：付出随身灵气为种苗（人 → 田易主）。田满、身无分文或零种子则不下田。</summary>
+    /// <summary>
+    /// 播种：付出随身灵气为种苗（人 → 田易主）。田满、身无分文或零种子则不下田；
+    /// 挂了田契市则**无契不种**（政·四前置——种一块占一张契）。
+    /// 灵农诀在手者的株季长缩短（8 息——年化 ×1.5）。
+    /// </summary>
     public Qi Plant(Cultivator farmer, Qi seed)
     {
+        if (_deedMarket != null && _deedMarket.DeedCount(farmer) <= 0)
+        {
+            _events.Add(new FarmPlantRejected(Tick, farmer.Id, "无契不种——地归村长"));
+            return Qi.Zero;
+        }
         if (_crops.Count >= _rules.PlotCapacity) return Qi.Zero; // 一块田同时三株
         var actual = Math.Min(Math.Min(seed.Strands, _rules.SeedCapStrands), farmer.Qi.Strands);
         if (actual <= 0) return Qi.Zero;
         farmer.Spend(Qi.Of(actual));
-        _crops.Add(new PlotCrop(actual, Tick));
+        var season = farmer.Manuals.Contains(_rules.SkilledManualName)
+            ? _rules.SkilledSeasonTicks
+            : _rules.SeasonTicks;
+        _crops.Add(new PlotCrop(actual, Tick, season));
+        if (_deedMarket != null) _deedMarket.ConsumeDeed(farmer); // 种一块占一张契
         _ledger.RecordTransfer(Tick, farmer.LedgerName, Name, Qi.Of(actual));
         _events.Add(new FarmCropPlanted(Tick, farmer.Id, Qi.Of(actual)));
         return Qi.Of(actual);
@@ -103,7 +131,7 @@ public sealed class FarmPlot
         for (var i = _crops.Count - 1; i >= 0; i--)
         {
             var crop = _crops[i];
-            if (Tick - crop.PlantedTick < _rules.SeasonTicks) continue; // 未熟不收
+            if (Tick - crop.PlantedTick < crop.SeasonTicks) continue; // 未熟不收（快株看快株的年）
             var gain = Math.Min(crop.SeedStrands, _wallet.Balance.Strands); // 翻倍增益，钳钱包
             if (gain > 0)
             {

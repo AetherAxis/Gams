@@ -27,6 +27,15 @@ public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, Qi Seed) 
 /// <summary>垦·一：年收成（田 → 人整季易主：种苗蕴灵＋年增益——增益自钱包，翻倍收成）。</summary>
 public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, Qi Harvest) : IDomainEvent;
 
+/// <summary>垦·一 × 政·四：拒种（无契不种——地归村长，契是耕种权；种一块占一张）。</summary>
+public sealed record FarmPlantRejected(long Tick, CultivatorId FarmerId, string Reason) : IDomainEvent;
+
+/// <summary>市·一：自立为市长——位子自带（谁都可以当，与村长/镇长同构；市长的市随位开）。</summary>
+public sealed record CityLordClaimed(long Tick, CultivatorId LordId, string Location) : IDomainEvent;
+
+/// <summary>市·二：镇→市上行（市长的市向镇长的市收一船货——货上行、石下行，两笔对价同刻皆平）。</summary>
+public sealed record CityTradeSettled(long Tick, string CityLocation, string TownLocation, Qi Goods, int Stones) : IDomainEvent;
+
 /// <summary>垦·二：一枚灵石投工下井（人持石 → 矿易主——投工是付出，不是收获）。</summary>
 public sealed record MineStoneInvested(long Tick, CultivatorId MinerId, Qi SealedQi) : IDomainEvent;
 

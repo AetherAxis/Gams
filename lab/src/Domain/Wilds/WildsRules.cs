@@ -82,12 +82,13 @@ public sealed class WildsCarrier
 }
 
 /// <summary>聚落名分（政·一：名分跟随功能，跟着人走——不预设、不占账）。
-/// 村长 / 镇长 / 市长同构——镇·一立镇长（政·三「一级首领一级市」的跨级落地）。</summary>
+/// 村长 / 镇长 / 市长同构——镇·一立镇长、市·一立市长（政·三「一级首领一级市」的逐级落地）。</summary>
 public enum ChiefKind
 {
     None = 0,
     VillageChief = 1,
     TownMayor = 2,
+    CityLord = 3,
 }
 
 /// <summary>
@@ -127,6 +128,14 @@ public sealed class SettlementRegistry
     public ChiefSeat ClaimMayor(string location, CultivatorId who)
     {
         var seat = new ChiefSeat(ChiefKind.TownMayor, who);
+        _seats[location] = seat;
+        return seat;
+    }
+
+    /// <summary>市·一：自立为市长——位子自带，谁都可以当（与村长/镇长同构，名分是市型）。</summary>
+    public ChiefSeat ClaimCity(string location, CultivatorId who)
+    {
+        var seat = new ChiefSeat(ChiefKind.CityLord, who);
         _seats[location] = seat;
         return seat;
     }
@@ -244,7 +253,7 @@ public sealed class ChiefMarket
 
     /// <summary>
     /// 政·一/政·五：村民买功法——对价灵石入坊市库存（枚数账换手；知识不入任何灵气账，
-    /// 买方「已习得」由调用方记在传承册上——本市只管收钱出货）。
+    /// 习得记入买家功法名册——灵农诀在手，种田真的变快）。
     /// 无此书或灵石不足则整笔不成。
     /// </summary>
     public bool BuyManual(Cultivator buyer, string manualName)
@@ -254,6 +263,7 @@ public sealed class ChiefMarket
         buyer.SpendStones(book.StonePrice);
         StoneStock += book.StonePrice;
         ManualsSoldTotal++;
+        buyer.LearnManual(book.Name); // 知识换手即习得（名册供技能实效查证）
         return true;
     }
 
