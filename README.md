@@ -17,7 +17,7 @@
 | 位置 | 是什么 |
 | --- | --- |
 | `game/` | **游戏本体**（Godot 4.8 工程：project.godot · scenes/ · assets/ · tests/ · 故事/）——`godot --path game` 开玩 |
-| `game-cs/` | **C# 游戏空壳**（Godot .NET 工程引用 QiCycle；未激活——需 Godot .NET 版编辑器，见 MIGRATION.md 4.8） |
+| `game-cs/` | **C# 游戏空壳**（Godot .NET 工程引用 QiCycle；未激活——需 Godot .NET 版编辑器，用其打开 game-cs 挂上 WorldBridge 即验引用链） |
 | `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则 + Application 模拟编排；零第三方依赖，引擎无关） |
 | `QiCycle.SimRunner/` | **实验室运行入口**（控制台壳：参数 · stage · 报告 · 退出码） |
 | `QiCycle.Tests/` | **规则测试**（xunit 一条一测，`dotnet test` 全库）；详见 [QiCycle/README.md](QiCycle/README.md) |

@@ -17,7 +17,7 @@ godot -e --path game      # 用编辑器打开
 | --- | --- | --- |
 | 引擎 | Godot 4.8 **标准版** | Godot 4.8 **.NET 版** |
 | 语言 | GDScript | C#（`Godot.NET.Sdk`，直接引用 [QiCycle/](QiCycle/) 规则核心） |
-| 现状 | **现役游戏本体**，玩法随规格实装 | **空壳试验场**，未激活（不进 sln、不构建；激活步骤见 [MIGRATION.md](MIGRATION.md) 4.8 节） |
+| 现状 | **现役游戏本体**，玩法随规格实装 | **空壳试验场**，未激活（不进 sln、不构建；用 Godot .NET 版编辑器打开并挂上 WorldBridge 运行即验引用链） |
 | 本机开发 | 现装的标准版 `godot` 直接跑 | 需另装 Godot .NET 版编辑器（可与标准版并存） |
 
 **平台支持**（口径：[Godot 4.8 官方文档 · C#](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/)）：
