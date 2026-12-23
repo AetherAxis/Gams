@@ -177,7 +177,7 @@ public class StageChiefMarketTests
 
         Assert.Equal(30, received.Strands);              // 只收装得下的
         Assert.Equal(30, paid);
-        Assert.Equal(70, farmer.Qi.Strands);             // 余货在身（赊账留白——后续规则）
+        Assert.Equal(70, farmer.Qi.Strands);             // 余货留在卖家身上，下次再卖
         Assert.Equal(30, farmer.Stones);
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(30, market.Granary.Strands);

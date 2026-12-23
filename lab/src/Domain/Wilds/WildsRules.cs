@@ -306,7 +306,7 @@ public sealed class ChiefMarket
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var goodsStrands = goods.Strands;
         var affordable = Math.Min(goodsStrands, (long)StoneStock / stonesPerStrand);
-        if (affordable <= 0) return (Qi.Zero, 0); // 村长的钱袋见底——货先欠着（留白：赊账是后续规则）
+        if (affordable <= 0) return (Qi.Zero, 0); // 村长的钱袋见底——货留在卖家身上，下次再卖
         var taken = Qi.Of(affordable);
         seller.Spend(taken);           // 货从卖家身上易主（聚合根账本记易主）
         Granary += taken;              // 入村长的粮仓

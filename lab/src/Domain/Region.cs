@@ -1266,7 +1266,7 @@ public sealed class Region
     internal int PayCaravanForHerbs(Qi herbQi, string sellerRegion)
     {
         var price = (int)(herbQi.Strands / _rules.Stones.SealedQi); // 平价：一枚封灵 100 缕
-        if (price <= 0 || price > _market.StoneStock) return 0; // 不足一枚抹零；库存不够不赊账
+        if (price <= 0 || price > _market.StoneStock) return 0; // 不足一枚抹零；库存不够则不成
         _market.PayStones(price);
         var qi = (long)price * _rules.Stones.SealedQi;
         XferOutTotal += qi;

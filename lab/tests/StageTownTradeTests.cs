@@ -131,7 +131,7 @@ public class StageTownTradeTests
         Assert.Equal(50, goods.Strands);                  // 石钳先到
         Assert.Equal(100, stones);                        // 钱袋付空
         Assert.Equal(0, townMarket.StoneStock);
-        Assert.Equal(450, villageMarket.Granary.Strands); // 余货欠着（赊账留白——后续规则）
+        Assert.Equal(450, villageMarket.Granary.Strands); // 余货留在村市等下一船
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public class StageTownTradeTests
         // 市长的位子空着——市不开、船不启
         Assert.Null(world.MarketOf("云都"));
         Assert.Throws<InvalidOperationException>(() => world.CityBuysFromTown("云都", "临江镇"));
-        Assert.Equal(300, townMarket.Granary.Strands);    // 货原地不动（没有赊账——不欠不损）
+        Assert.Equal(300, townMarket.Granary.Strands);    // 货原地不动——不欠不损
 
         // 市长自立后同一笔交易就能成
         var lord = world.BirthMortal("云无心");
