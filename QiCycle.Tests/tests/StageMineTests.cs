@@ -12,7 +12,8 @@ namespace QiCycle.Tests;
 /// 阶梯七「荒野垦殖」垦·二验收（一条规则一组单元测试）：
 /// 垦·二【矿洞挖掘 · 按年产出灵石】（拍板「挖掘了按年获取灵石」，与垦·一灵田同构）：
 /// 矿不自凝、采掘期不凝灵（字面事实）；投工是付出（人持石 → 矿易主）；一年（12 息）一采，
-/// 熟石整批归人、年增益＝投工封灵翻倍自钱包（余额不足按实折——矿脉贫瘠歉收）；
+/// 熟石整批归人、年增益＝投工封灵×2 三倍产出（2026-12-23 拍板「灵石可以产出快点……
+/// 显得更合理点」——翻倍打平伙食，三倍才成产业）自钱包（余额不足按实折——矿脉贫瘠歉收）；
 /// 产出是灵石实物（每枚封灵 100 缕，整枚折石、余缕抹零归矿）；恒等式全程为零。
 /// </summary>
 public class StageMineTests
@@ -28,7 +29,7 @@ public class StageMineTests
         => walletStrands + stonesGiven * 100;
 
     [Fact]
-    public void 垦二_投工到年采_翻倍自钱包_账平()
+    public void 垦二_投工到年采_三倍自钱包_账平()
     {
         var rules = MineRules.Standard; // 一年 12 息一采 · 一洞 2 枚 · 每枚封灵 100
         var wallet = new GenesisWallet(Qi.Of(10_000));
@@ -55,17 +56,17 @@ public class StageMineTests
 
         mine.EvolveOneTick(); // 第 12 息：年满
         var stones = mine.HarvestAll(miner);
-        Assert.Equal(2, stones);                            // 投 100 缕收 200 缕：折 2 枚（增益自钱包）
-        Assert.Equal(6, miner.Stones);                      // 4 ＋ 年产出 2 枚
-        Assert.Equal(9_900, wallet.Balance.Strands);        // 10_000 − 增益 100（整枚折石无余缕）
+        Assert.Equal(3, stones);                            // 投 100 缕收 300 缕：折 3 枚（增益 200 自钱包）
+        Assert.Equal(7, miner.Stones);                      // 4 ＋ 年产出 3 枚
+        Assert.Equal(9_800, wallet.Balance.Strands);        // 10_000 − 增益 200（整枚折石无余缕）
         Assert.Empty(mine.Shaft);
         Assert.True(mine.Audit(Qi.Of(Pool(10_000, 5)), miner).Passed);
-        Assert.Equal(100, mine.Ledger.DrawnTotal);          // 钱包仅出增益这一笔
+        Assert.Equal(200, mine.Ledger.DrawnTotal);          // 钱包仅出增益这一笔
         var last = mine.Ledger.Entries[^1];
         Assert.Equal("易主", last.Op);
         Assert.Equal("石桥村矿洞", last.From);
         Assert.Equal("矿工1", last.To);
-        Assert.Equal(200, last.Amount.Strands);             // 两枚整石＝200 缕封灵
+        Assert.Equal(300, last.Amount.Strands);             // 三枚整石＝300 缕封灵
     }
 
     [Fact]
@@ -110,15 +111,15 @@ public class StageMineTests
 
         // 第 12 息：只有甲满年（12−0）——乙 7，未熟不采
         for (var t = 5; t < 12; t++) mine.EvolveOneTick();
-        Assert.Equal(2, mine.HarvestAll(miner));      // 甲连增益 200 缕折 2 枚
+        Assert.Equal(3, mine.HarvestAll(miner));      // 甲连增益 300 缕折 3 枚
         Assert.Single(mine.Shaft);
         // 第 17 息：乙满年
         for (var t = 12; t < 17; t++) mine.EvolveOneTick();
-        Assert.Equal(2, mine.HarvestAll(miner));      // 乙连增益 200 缕折 2 枚
+        Assert.Equal(3, mine.HarvestAll(miner));      // 乙连增益 300 缕折 3 枚
         Assert.Empty(mine.Shaft);
 
-        Assert.Equal(12, miner.Stones);               // 8 ＋ 两熟各 2 枚
-        Assert.Equal(9_800, wallet.Balance.Strands);  // 10_000 − 两笔增益各 100
+        Assert.Equal(14, miner.Stones);               // 8 ＋ 两熟各 3 枚
+        Assert.Equal(9_600, wallet.Balance.Strands);  // 10_000 − 两笔增益各 200
         Assert.True(mine.Audit(Qi.Of(Pool(10_000, 10)), miner).Passed);
 
         // 收后洞位腾出：可以再投（轮作）
@@ -143,7 +144,7 @@ public class StageMineTests
                 $"第 {mine.Tick} 息矿洞账违例：{mine.Audit(Qi.Of(Pool(60, 1)), miner)}");
         }
 
-        // 年满应翻倍收 200 缕（折 2 枚），但钱包只剩 60——增益按实折：产出 160 缕
+        // 年满应三倍收 300 缕（折 3 枚），但钱包只剩 60——增益按实折：产出 160 缕
         // 折 1 整枚（100）＋ 60 缕矿尘随身归矿工——矿脉贫瘠歉收，账仍平
         var stones = mine.HarvestAll(miner);
         Assert.Equal(1, stones);
@@ -168,7 +169,7 @@ public class StageMineTests
     }
 
     [Fact]
-    public void 垦二_徒手起挖_百缕灵气为工本_年满翻倍折石_账平()
+    public void 垦二_徒手起挖_百缕灵气为工本_年满三倍折石_账平()
     {
         var wallet = new GenesisWallet(Qi.Of(10_000));
         var mine = new StoneMine(MineRules.Standard, wallet, "黑山村矿洞");
@@ -188,12 +189,12 @@ public class StageMineTests
             Assert.True(mine.Audit(Qi.Of(10_000), miner).Passed, "采掘期账违例");
         }
 
-        Assert.Equal(2, mine.HarvestAll(miner));             // 年满：本金 100＋增益 100（自钱包）折 2 枚
-        Assert.Equal(2, miner.Stones);                       // 世界第一枚灵石从劳动诞生（0 → 2 枚，封灵全在盘内）
-        Assert.Equal(9_600, wallet.Balance.Strands);         // 10_000 − 矿工自备 300 − 年增益 100
+        Assert.Equal(3, mine.HarvestAll(miner));             // 年满：本金 100＋增益 200（自钱包）折 3 枚
+        Assert.Equal(3, miner.Stones);                       // 世界第一枚灵石从劳动诞生（0 → 3 枚，封灵全在盘内）
+        Assert.Equal(9_500, wallet.Balance.Strands);         // 10_000 − 矿工自备 300 − 年增益 200
         Assert.Empty(mine.Shaft);
         Assert.True(mine.Audit(Qi.Of(10_000), miner).Passed);
-        Assert.Equal(100, mine.Ledger.DrawnTotal);           // 钱包仅出增益这一笔
+        Assert.Equal(200, mine.Ledger.DrawnTotal);           // 钱包仅出增益这一笔
 
         var events = mine.DequeueEvents();
         Assert.Equal(2, events.Count);                       // 起挖（灵气工本）＋ 年采

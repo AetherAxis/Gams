@@ -75,6 +75,7 @@ public static class WildsSteadySim
         var emerged = new List<string>(); // 涌·一：痛点生技艺的涌现时序（技艺@年）
         var trades = new List<string>();  // 市·六：孤本换手时序（年·诀 石数——点对点给悟者/殁后回收）
         long popMin = long.MaxValue, popMax = 0;
+        long? firstLabour = null, firstHarvest = null, firstStone = null; // 探针：矿启动时刻
         var peakLayer = 0;
 
         for (var t = 1L; t <= ticks; t++)
@@ -117,11 +118,14 @@ public static class WildsSteadySim
 
                 if (minerIds.Contains(m.Id.Serial))
                 {
-                    // ② 矿工（铸石者）：qi 防身线（160=第一层需求）之上才投井——修炼先于产业；
-                    //    没粮修炼就买粮（市平价——挖矿人需要灵稻）；石 ≥3 复投复利；
+                    // ② 矿工（铸石者）：qi 防身线（160=第一层需求）之上才投井——修炼先于产业
+                    //    （探针实证：下井线降到 200 对首投工时刻零影响——启动卡在灵草代谢与
+                    //    人口磨盘，不在矿侧，保持原味）；
+                    //    没粮修炼就买粮（市平价——挖矿人需要灵稻；实证：吃到下井线反而把口袋
+                    //    吃进市钱袋——30 石整价成交变少，故守住防身线不贪吃）；石 ≥3 复投复利；
                     //    石 ≥22 资助无田农夫开第一块田（矿业资本×农业生产力）
                     if (m.Qi.Strands >= 260 && mine.Shaft.Count < 2)
-                        mine.InvestLabour(m);
+                        if (mine.InvestLabour(m) > 0) firstLabour ??= t;
                     if (m.Qi.Strands < 160 && m.Stones >= 2)
                     {
                         var (bought, _) = market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
@@ -176,7 +180,8 @@ public static class WildsSteadySim
             var miner = world.Cultivators.Where(x => minerIds.Contains(x.Id.Serial))
                 .OrderByDescending(x => x.Stones).FirstOrDefault();
             if (miner != null)
-                mine.HarvestAll(miner);
+                if (mine.HarvestAll(miner) > 0) firstHarvest ??= t;
+            if (firstStone == null && world.Cultivators.Any(x => x.Stones >= 30)) firstStone = t;
             if (world.Cultivators.Count < FarmPop && t % 12 == 0)
             {
                 var baby = world.BirthMortal($"第{++birthSeq}生");
@@ -254,6 +259,7 @@ public static class WildsSteadySim
                 : breathingAlive
                     ? $"文明延续（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层 · 孤本传 {market.ManualsSoldTotal} 手——知识在市不在人）"
                     : $"文明断层（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层——诀随人灭且架上无书：真灭绝）";
+        Console.WriteLine($"  [探针] 首投工 {firstLabour / 12} 年 · 首采石 {firstHarvest / 12} 年 · 首 30 石身家 {firstStone / 12} 年");
         Console.WriteLine($"  终态：{form} · 人口 {popMin}~{popMax} · 误差峰值 {errMax}");
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");
@@ -280,6 +286,7 @@ public static class WildsSteadySim
         long g0 = 0, s0 = 0, d0 = 0, p0 = 0;         // 组内窗口计数基线（采/杀/噬人/坐化）
         long layerTotal = 0, gateBroken = 0;           // 累计层进/破门（事件流统计）
         long popMin = long.MaxValue, popMax = 0;
+        long? firstLabour = null, firstHarvest = null, firstStone = null; // 探针：矿启动时刻
         var windows = (int)(ticks / WindowTicks);
 
         for (var t = 1L; t <= ticks; t++)

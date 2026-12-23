@@ -12,13 +12,17 @@ namespace QiCycle.Domain.Wilds;
 /// 垦·二【矿洞挖掘 · 按年产出灵石】规则（2026-12-22 拍板「挖掘了按年获取灵石」，
 /// 与垦·一灵田同构——劳动才有产出，矿不自吐）：
 /// 一年（12 息）一采；投工 1 枚灵石下井（一枚之量）；一个矿洞同时 2 枚工石；
-/// 年增益＝投工封灵（翻倍产出——增益自钱包，余额不足按实折——矿脉贫瘠歉收）。
+/// 年增益＝投工封灵×GainMultiple（2026-12-23 拍板「灵石可以产出快点……显得更合理点」：
+/// **三倍产出**——翻倍打平伙食（矿工吃 200 缕粮食=2 石才攒出 100 缕工本，翻倍恰是
+/// 打平买卖，挖矿养不了家），三倍才成产业——矿脉比田肥，灵气入石有汇）；
+/// 增益自钱包，余额不足按实折（矿脉贫瘠歉收）。
 /// 产出是灵石（实物·每枚封灵 100 缕），不是灵气——落袋按封灵折枚，余缕抹零归矿。
 /// </summary>
 public sealed record MineRules(
     int SeasonTicks = 12,
     int ShaftCapacity = 2,
-    int StoneSealedQi = 100)
+    int StoneSealedQi = 100,
+    int GainMultiple = 2)
 {
     public static MineRules Standard => new();
 }
@@ -118,7 +122,8 @@ public sealed class StoneMine
 
     /// <summary>
     /// 年产出：采走全部熟石（未熟不采——一年一采，急不来）。每枚产出＝投工封灵＋年增益
-    /// （增益＝投工封灵，自钱包 Draw，余额不足按实折——矿脉贫瘠歉收）。落袋按封灵折枚
+    /// （增益＝投工封灵×GainMultiple，自钱包 Draw，余额不足按实折——矿脉贫瘠歉收）。
+    /// 落袋按封灵折枚
     /// （每枚 100 缕——整枚成交，余缕是矿尘，随身归矿工灵气）；收后洞位腾出、可再投。
     /// </summary>
     public int HarvestAll(Cultivator miner)
@@ -129,7 +134,7 @@ public sealed class StoneMine
         {
             var shaftStone = _stones[i];
             if (Tick - shaftStone.InvestedTick < _rules.SeasonTicks) continue; // 未熟不采
-            var gain = Math.Min(shaftStone.SeedStrands, _wallet.Balance.Strands); // 翻倍增益，钳钱包
+            var gain = Math.Min(shaftStone.SeedStrands * _rules.GainMultiple, _wallet.Balance.Strands); // 三倍增益（工本×2），钳钱包
             if (gain > 0)
             {
                 _wallet.Withdraw(Qi.Of(gain));
