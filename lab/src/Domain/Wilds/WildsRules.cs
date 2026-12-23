@@ -438,6 +438,68 @@ public sealed record TownMarketRules(
 }
 
 /// <summary>
+/// 修【修炼与破境】规则参数（DESIGN 修士章，数值待拍可调）：
+///   • 天梯：炼气 9 层 base160 / 筑基 3 层 base1900 / 金丹 3 层 base7600
+///     （`Codex.QiRefining/Foundation/GoldenCore`——阶梯七用全梯，金丹圆满即人间至境）；
+///   • 灵根＝消化收率（定标：挂**炼化需求**——需求÷倍率，不生不灭）：资质决定消化速度，
+///     机会决定上限——伪根爬得慢，混沌爬得快，谁都不产灵气；
+///   • 小层稳步：成数 92/85/75（掷败灵气不动，原地再试）；
+///   • 大境界之门：吃丹硬前置（→筑基吃筑基丹、→金丹吃九转金丹——金丹丹方待炼制扩产拍板）
+///     ＋黄金窗口（前 ×0.1 · 窗内 ×1.0 · 窗后 exp(−(age−w1)/τ)）＋一生限次（5/3）＋门后冷却
+///     （3/5 年）＋败散六成（攒份的六成归还天地，四成留体——重试重攒）；
+///   • 破境延寿：寿元抬至新境上限（筑基 200 年 / 金丹 300 年——DESIGN 修士章境界表）；
+///   • 寿尽坐化：全额归还天地（修·四）。
+/// </summary>
+public sealed record CultivationRules(
+    int TicksPerYear = 12,
+    int GateDissipatePercent = 60,
+    string FoundationGatePill = "筑基丹",
+    string CoreGatePill = "九转金丹",
+    long FoundationLifespanTicks = 2400, // 筑基寿元上限 200 年
+    long CoreLifespanTicks = 3600,       // 金丹寿元上限 300 年
+    double FoundationTauTicks = 300,     // →筑基窗后衰减 τ＝25 岁
+    double CoreTauTicks = 480)           // →金丹窗后衰减 τ＝40 岁
+{
+    public static CultivationRules Standard => new();
+}
+
+/// <summary>修·一 小层修炼的结果（同境之内稳步：掷败灵气不动，可再来）。</summary>
+public enum CultivateResult
+{
+    /// <summary>炼化成、层进一。</summary>
+    Advanced,
+    /// <summary>攒的还不够本层需求（先去劳动）。</summary>
+    NotFull,
+    /// <summary>末层已破满——再往上是门，走 Breakthrough。</summary>
+    AtLastLayer,
+    /// <summary>天梯之巅（金丹圆满即人间至境——再无层可破）。</summary>
+    Capped,
+    /// <summary>小层成数没掷中（92/85/75）——灵气分毫不动，原地再试。</summary>
+    LayerChanceMissed,
+}
+
+/// <summary>修·二 大境界之门的结果（墙的拒绝各有各的狠）。</summary>
+public enum BreakthroughResult
+{
+    /// <summary>破门：境界晋升、寿元抬至新境上限。</summary>
+    Success,
+    /// <summary>门内掷败：攒份六成溃散归天、冷却开始、限次记一。</summary>
+    Fail,
+    /// <summary>还没到末层（同境之内还有层可爬）。</summary>
+    NotAtLastLayer,
+    /// <summary>末层需求没攒满（丹是钥匙不是电梯——攒不攒得满是经济的事）。</summary>
+    NotFull,
+    /// <summary>没吃对应的丹（硬前置——不吃丹，灵气攒得再满也进不了门）。</summary>
+    NoPill,
+    /// <summary>一生限次已用尽（此生再无门，待来世）。</summary>
+    OutOfAttempts,
+    /// <summary>门后冷却未过（败者疗伤）。</summary>
+    Cooldown,
+    /// <summary>金丹之上无境（人间至境——坐化是唯一出口）。</summary>
+    Capped,
+}
+
+/// <summary>
 /// 镇·一/镇·二：镇长与镇长的市——与村长/村长的市同构（ChiefMarket 复用：
 /// 首领坊市不分村镇，只有名分种类与收货价不同），镇长另开上行交易口：
 /// 镇长的市向村长的市收货（货上行、石下行，两笔对价皆平——政·三跨级形态，

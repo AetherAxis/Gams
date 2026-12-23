@@ -41,6 +41,8 @@ public sealed class WildsWorld
     private readonly SettlementRegistry _registry = new();
     private readonly Dictionary<string, ChiefMarket> _markets = new(); // 政·三：村长的市（位子在市才开）
     private readonly Dictionary<long, string> _homeOf = new(); // 人 → 所在地点（聚落自然形成后的落脚处）
+    private readonly RealmLadder _ladder;          // 修：三境天梯（金丹圆满即人间至境）
+    private readonly CultivationRules _cultRules;  // 修：破境门参数（窗口/丹/寿元/衰减）
     private long _nextId = 1;
 
     public Qi InitialPool { get; }
@@ -51,27 +53,51 @@ public sealed class WildsWorld
     public IReadOnlyList<WildsCarrier> Beasts => _beasts;
     public IReadOnlyList<Cultivator> Cultivators => _mortals;
     public SettlementRegistry Registry => _registry;
+    public RealmLadder Ladder => _ladder;
+    public CultivationRules Cultivation => _cultRules;
     public long HerbGatheredTotal { get; private set; }
     public long BeastsSlainTotal { get; private set; }
     public long DevouredTotal { get; private set; }
     public long ChiefHuntsTotal { get; private set; }
+    public long PassedAwayTotal { get; private set; }
 
-    public WildsWorld(WildsRules rules, Qi initialPool, IRng rng)
+    public WildsWorld(WildsRules rules, Qi initialPool, IRng rng, CultivationRules? cultivation = null)
     {
         _rules = rules;
         _rng = rng;
         InitialPool = initialPool;
         _wallet = new GenesisWallet(initialPool);
+        _ladder = new RealmLadder(Codex.TownLadder); // 炼气→筑基→金丹全梯（阶梯七：至境无上级）
+        _cultRules = cultivation ?? CultivationRules.Standard;
     }
 
-    /// <summary>凡人降生荒野（0 灵气——人不开局带盘，冷启动全靠野草与野怪波）。</summary>
-    public Cultivator BirthMortal(string name, string? location = null)
+    /// <summary>
+    /// 凡人降生荒野（0 灵气——人不开局带盘，冷启动全靠野草与野怪波）。
+    /// 灵根降生掷定（按谱权重——资质是命，转世才重掷；测试可显式传根）。
+    /// </summary>
+    public Cultivator BirthMortal(string name, string? location = null, SpiritRoot? root = null)
     {
         var mortal = new Cultivator(new CultivatorId(_nextId++), name,
-            new SpiritRoot("凡品灵根", 1.0, 34), 960);
+            root ?? RollRoot(), 960); // 凡人寿元 80 年（炼气上限——破境才延寿）
         _mortals.Add(mortal);
         if (location != null) _homeOf[mortal.Id.Serial] = location;
         return mortal;
+    }
+
+    /// <summary>灵根掷骰（DESIGN 修士章灵根谱权重合计 100——资质是命，不是选择）。</summary>
+    private SpiritRoot RollRoot()
+    {
+        var roots = Codex.StandardRoots;
+        var total = 0;
+        foreach (var r in roots) total += r.Weight;
+        var roll = _rng.NextDouble() * total;
+        var acc = 0.0;
+        foreach (var r in roots)
+        {
+            acc += r.Weight;
+            if (roll < acc) return r;
+        }
+        return roots[^1];
     }
 
     /// <summary>人的所在地（未落脚下则 null——荒野游民）。</summary>
@@ -206,12 +232,22 @@ public sealed class WildsWorld
 
     /// <summary>
     /// 荒野演化一息：野草破土慢长（荒·一）→ 兽游荡而至（荒·二）→ 兽袭人（荒·二）
-    /// → 兽波冲首领（政·一：额外一头直冲在位村长——位子是实的）。
-    /// 人不自动做事——修炼与采集是人的决定，由世界编排／后续规则驱动。
+    /// → 兽波冲首领（政·一：额外一头直冲在位村长——位子是实的）
+    /// → 岁月（修·四：12 息＝1 年——年龄长、门后冷却递减、寿尽坐化全额归还）。
+    /// 人不自动修炼/破境——那是人的决定（Cultivate/Breakthrough 由编排驱动）。
     /// </summary>
     public void EvolveOneTick()
     {
         Tick++;
+
+        // 修·四：岁月不饶人——年龄长一息、门后冷却递减；寿尽坐化（全额归还天地、位子悬空）
+        for (var i = _mortals.Count - 1; i >= 0; i--)
+        {
+            var m = _mortals[i];
+            m.AgeOneTick();
+            if (m.GateCooldown > 0) m.GateCooldown--;
+            if (m.HasLivedOut()) PassAway(m);
+        }
 
         // 荒·一：散生草破土（限株——荒野容量封顶，无人采则满而不再生）
         if (Tick % _rules.HerbSproutEveryTicks == 0 && _herbs.Count < _rules.MaxWildHerbs)
@@ -312,6 +348,129 @@ public sealed class WildsWorld
             _ledger.RecordDeposit(Tick, eater.LedgerName, wasted);
         }
         return (ingested, wasted);
+    }
+
+    /// <summary>
+    /// 修·一：本层需求（**灵根折算后**——需求÷倍率：资质决定消化速度，不生一缕）。
+    /// </summary>
+    public long RootNeedOf(Cultivator mortal)
+    {
+        var need = _ladder.NeedOf(mortal.RealmIndex, mortal.Layer);
+        return Math.Max(1, (long)Math.Round(need / mortal.Root.Mult));
+    }
+
+    /// <summary>
+    /// 修·一：小层修炼——攒满本层需求（灵根折算后）掷小层成数（92/85/75，稳步）：
+    /// 成则炼入修为、层进一；败则灵气分毫不动（原地再试——同境之内无门，只有台阶）。
+    /// 末层已满不是这里的事——那是大境界之门（<see cref="Breakthrough"/>）。
+    /// </summary>
+    public CultivateResult Cultivate(Cultivator mortal)
+    {
+        if (mortal.IsCapped) return CultivateResult.Capped;
+        if (_ladder.IsCap(mortal.RealmIndex) && _ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer))
+            return CultivateResult.Capped; // 金丹圆满——人间至境，无层可破
+        if (_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer))
+            return CultivateResult.AtLastLayer; // 末层满不满，都去闯门
+        var need = RootNeedOf(mortal);
+        if (mortal.Qi.Strands < need) return CultivateResult.NotFull;
+        var cfg = _ladder.Realms[mortal.RealmIndex];
+        if (_rng.NextDouble() >= cfg.BreakChance) return CultivateResult.LayerChanceMissed; // 稳步：败不损
+        mortal.Refine(Qi.Of(need));
+        mortal.AdvanceLayer();
+        _events.Add(new RealmLayerCultivated(Tick, mortal.Id, cfg.Name, mortal.Layer, Qi.Of(need)));
+        return CultivateResult.Advanced;
+    }
+
+    /// <summary>
+    /// 修·二：门内成数（只读——DESIGN 修士章窗口公式）：
+    /// 窗前 ×0.1（火候未到）· 窗内 ×1.0（黄金窗口）· 窗后 exp(−(age−w1)/τ)（指数衰减）。
+    /// 最终成数＝门 p × factor（→筑基 60% · →金丹 45%）。
+    /// </summary>
+    public double GateChanceOf(Cultivator mortal)
+    {
+        if (mortal.IsCapped
+            || !_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer)) return 0.0; // 无门可谈
+        var gate = RealmGate.Standard[mortal.RealmIndex];
+        double tau = mortal.RealmIndex == 0 ? _cultRules.FoundationTauTicks : _cultRules.CoreTauTicks;
+        var age = mortal.AgeInTicks;
+        double factor;
+        if (age < gate.WindowMinTicks) factor = 0.1;
+        else if (age <= gate.WindowMaxTicks) factor = 1.0;
+        else factor = Math.Exp(-(age - gate.WindowMaxTicks) / tau);
+        return gate.Chance * factor;
+    }
+
+    /// <summary>
+    /// 修·二：闯大境界之门（末层攒满＋丹药在手只是入场券——最后一步才掷骰）：
+    ///   前置依次核——末层 / 攒满（灵根折算后） / 限次 / 冷却 / **吃丹硬前置**
+    ///   （→筑基吃筑基丹、→金丹吃九转金丹：不吃丹，灵气攒得再满也进不了门）；
+    ///   成：末层需求炼入修为、境界晋升、寿元抬至新境上限（修·三）；
+    ///   败：攒份六成溃散归还天地钱包（四成留体——重试重攒）、限次记一、门后冷却开始。
+    /// </summary>
+    public BreakthroughResult Breakthrough(Cultivator mortal)
+    {
+        if (mortal.IsCapped
+            || (_ladder.IsCap(mortal.RealmIndex) && _ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer)))
+            return BreakthroughResult.Capped; // 金丹之上无境——坐化是唯一出口
+        if (!_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer))
+            return BreakthroughResult.NotAtLastLayer;
+        var need = RootNeedOf(mortal);
+        if (mortal.Qi.Strands < need) return BreakthroughResult.NotFull;
+        var gate = RealmGate.Standard[mortal.RealmIndex];
+        if (mortal.GateAttempts >= gate.MaxAttempts) return BreakthroughResult.OutOfAttempts; // 掷完即此生无门
+        if (mortal.GateCooldown > 0) return BreakthroughResult.Cooldown; // 败者疗伤
+        var pillName = mortal.RealmIndex == 0 ? _cultRules.FoundationGatePill : _cultRules.CoreGatePill;
+        var pill = mortal.Pills.FirstOrDefault(p => p.Name == pillName);
+        if (pill is null) return BreakthroughResult.NoPill; // 丹是钥匙——硬前置
+
+        mortal.EatPill(pill); // 丹入口（全额入体——药一规则；吃下去就不退）
+        if (_rng.NextDouble() < GateChanceOf(mortal))
+        {
+            // 破门：末层需求炼入、境界晋升、寿元抬至新境上限（取 max）
+            var from = _ladder.Realms[mortal.RealmIndex].Name;
+            mortal.Refine(Qi.Of(need));
+            var lifespanFloor = mortal.RealmIndex == 0
+                ? _cultRules.FoundationLifespanTicks
+                : _cultRules.CoreLifespanTicks;
+            mortal.AdvanceRealm(lifespanFloor);
+            _events.Add(new RealmGateBroken(Tick, mortal.Id, from,
+                _ladder.Realms[mortal.RealmIndex].Name, Qi.Of(need)));
+            return BreakthroughResult.Success;
+        }
+        // 门内掷败：攒份六成溃散归还天地（四成留体——重试重攒）、限次记一、冷却开始
+        var dissipated = Qi.Of(need * _cultRules.GateDissipatePercent / 100);
+        mortal.Dissipate(dissipated);
+        if (dissipated.IsPositive)
+        {
+            _wallet.Receive(dissipated);
+            _ledger.RecordDeposit(Tick, mortal.LedgerName, dissipated);
+        }
+        mortal.SpendGateAttempt();
+        mortal.GateCooldown = gate.CooldownTicks;
+        _events.Add(new RealmGateFailed(Tick, mortal.Id, _ladder.Realms[mortal.RealmIndex].Name,
+            dissipated, mortal.GateAttempts));
+        return BreakthroughResult.Fail;
+    }
+
+    /// <summary>
+    /// 修·四：寿尽坐化（12 息＝1 年——凡人 80 年，破境延寿）：灵气＋已炼修为**全额归还天地**、
+    /// 位子悬空（位子不随人走）；灵石实物遗落原地（枚数账体外——谁到谁拿是后续拾遗规则）。
+    /// </summary>
+    private void PassAway(Cultivator mortal)
+    {
+        var returned = mortal.TakeAll();
+        var stonesLeft = mortal.TakeStones();
+        var home = _homeOf.TryGetValue(mortal.Id.Serial, out var h) ? h : "";
+        if (returned.IsPositive)
+        {
+            _wallet.Receive(returned);
+            _ledger.RecordDeposit(Tick, mortal.LedgerName, returned);
+        }
+        if (_registry.IsChiefAt(mortal, out var location)) _registry.Vacate(location, mortal.Id);
+        _mortals.Remove(mortal);
+        _homeOf.Remove(mortal.Id.Serial);
+        PassedAwayTotal++;
+        _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft));
     }
 
     /// <summary>

@@ -57,3 +57,20 @@ public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Lo
 /// <summary>政·二：决斗挑战（实力高者胜——败者身亡，随身全数归胜者；灵石实物随胜者拿走）。</summary>
 public sealed record ChiefChallengeSettled(long Tick, string Location, CultivatorId ChallengerId, CultivatorId ChiefId,
     CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, Qi Overflow, int SpoilsStones) : IDomainEvent;
+
+/// <summary>修·一：小层炼化成（随身灵气炼入修为、层进一——稳步，同境之内无门）。</summary>
+public sealed record RealmLayerCultivated(long Tick, CultivatorId Id, string RealmName, int NewLayer, Qi Refined) : IDomainEvent;
+
+/// <summary>
+/// 修·二：大境界破成（末层需求炼入修为、境界晋升、寿元抬至新境上限——丹已入口、门已过）。
+/// </summary>
+public sealed record RealmGateBroken(long Tick, CultivatorId Id, string FromRealm, string ToRealm, Qi Refined) : IDomainEvent;
+
+/// <summary>修·二：大境界破败（本层攒份六成溃散归还天地、门后冷却开始、限次记一次）。</summary>
+public sealed record RealmGateFailed(long Tick, CultivatorId Id, string Realm, Qi Dissipated, int AttemptNo) : IDomainEvent;
+
+/// <summary>
+/// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵石实物遗落原地——枚数账体外，
+/// 谁到谁拿是后续拾遗规则的事）。
+/// </summary>
+public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft) : IDomainEvent;

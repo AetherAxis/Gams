@@ -17,7 +17,7 @@
 | 位置 | 是什么 |
 | --- | --- |
 | 根目录 | **游戏本体**（project.godot · scenes/ · assets/ · tests/）——`godot --path .` 开玩 |
-| `lab/` | **经济实验室**（单工程 C#：`dotnet test lab/QiCycle.csproj` 跑 200 项套件，恒等式逐息断言为零）；详见 [lab/README.md](lab/README.md) |
+| `lab/` | **经济实验室**（单工程 C#：`dotnet test lab/QiCycle.csproj` 跑 210 项套件，恒等式逐息断言为零）；详见 [lab/README.md](lab/README.md) |
 | `DESIGN.md` / `README.md` / `GAME.md` | 唯一规格源 · 项目总览 · 游戏详解 |
 | `故事/` | 剧情故事集与概念图 |
 
@@ -25,7 +25,7 @@
 
 ```bash
 # 实验室侧（C#，秒级；每条世界规则一组测试，测试名即规则名）
-dotnet test lab/QiCycle.csproj        # 200 项：野草自生 / 游兽袭人 / 灵田按年·灵农诀提速·渔泽 / 三味合炼·丹药入体
+dotnet test lab/QiCycle.csproj        # 210 项：野草自生 / 游兽袭人 / 灵田按年·灵农诀提速·渔泽 / 三味合炼·丹药入体 / 修炼破境·窗口限次
                                       #        + 首领位子·决斗夺位·供养走交易
                                       #        + 田契接线·功法价目·镇长/市长与两级上行交易
 
