@@ -89,10 +89,41 @@ public class StageWildsTests
 
         var slain = events.OfType<WildsBeastSlain>().Single();
         Assert.Equal(rules.FirstBeastQi, slain.Loot.Strands);     // 凡体血气毙之，蕴灵归人
-        Assert.Equal(rules.FirstBeastQi, mortal.Qi.Strands);      // 冷启动的第一笔进项
+        Assert.Equal(0, mortal.Qi.Strands);                       // 吞下未化——可用灵气分毫未涨（修炼中）
+        Assert.Equal(rules.FirstBeastQi, mortal.Digesting.Strands); // 杀兽即吞：兽躯蕴藏两年才化
         Assert.Empty(world.Beasts);
         Assert.Equal(1, world.BeastsSlainTotal);
         Assert.True(world.Audit().Passed, $"第 {world.Tick} 息荒野账违例：{world.Audit()}");
+
+        for (var i = 0; i < 24; i++) { mortal.AgeOneTick(); mortal.TickDigest(); } // 两年炼化期满
+
+        Assert.Equal(rules.FirstBeastQi, mortal.Qi.Strands);      // 冷启动的第一笔进项到账
+        Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 荒二_杀兽即吞蕴藏未化_不计战力_强兽再至人殁()
+    {
+        // 吸收即炼化（2026-12-23 拍板「所有吸收灵气，都有一个炼化的时间，修炼中」）：
+        // 吞下的兽躯未化前不计战力——上一餐的力气救不了下一场架
+        var rules = WildsRules.Standard with
+        {
+            BeastArriveEveryTicks = 8, WanderingBeastQiMin = 7, WanderingBeastQiMax = 7
+        };
+        var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(41));
+        var mortal = world.BirthMortal("孟小楼");
+
+        world.EvolveOneTick(); // 第一息：饿兽（3 缕）上门——凡体血气 5 毙之，杀兽即吞（蕴藏 3）
+        Assert.Equal(0, mortal.Qi.Strands);
+        Assert.Equal(3, mortal.Digesting.Strands);
+
+        for (var t = 0; t < 7; t++) world.EvolveOneTick(); // 第 8 息：游兽（7 缕）游来
+
+        // 战力只认已炼化灵气：5（血气）＜ 7——人殁（若战利品即时入体，8 ＞ 7 可活）
+        Assert.Equal(0, world.Cultivators.Count);
+        var devoured = world.DequeueEvents().OfType<WildsCultivatorDevoured>().Single();
+        Assert.Equal(3, devoured.Absorbed.Strands); // 吞下未化的 3 缕随死亡转入兽腹——一缕不灭
+        Assert.True(world.Audit().Passed);
     }
 
     [Fact]

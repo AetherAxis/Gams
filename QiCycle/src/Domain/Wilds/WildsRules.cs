@@ -485,7 +485,8 @@ public sealed record CultivationRules(
     double FoundationTauTicks = 300,     // →筑基窗后衰减 τ＝25 岁
     double CoreTauTicks = 480,           // →金丹窗后衰减 τ＝40 岁
     long PillDigestTicks = 12,           // 丹炼化期：一年（服丹闭关——突破的时间瓶颈）
-    long RawHerbDigestTicks = 24)        // 生药炼化期：两年（原料难化——慢且半损）
+    long RawHerbDigestTicks = 24,        // 生药炼化期：两年（原料难化——慢且半损）
+    long BeastLootDigestTicks = 24)      // 兽躯炼化期：两年（杀兽即吞——妖兽是行走的熟粮，全额但也要化）
 {
     public static CultivationRules Standard => new();
 }

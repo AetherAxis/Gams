@@ -525,11 +525,13 @@ public sealed class WildsWorld
         var beastPower = beast.Stored.Strands;
         if (targetPower >= beastPower)
         {
-            // 人胜兽亡：兽躯蕴灵易主为人（战利品）
+            // 人胜兽亡：兽躯蕴灵易主为人——**杀兽即吞（当场进入炼化·修炼中）**：
+            // 妖兽是行走的熟粮（活时炼好的现成灵气——全额），但吞下也要两年才化；
+            // 蕴藏期间不计战力（下一头兽来时人还没变强）
             var loot = beast.TakeAll();
             _beasts.Remove(beast);
             BeastsSlainTotal++;
-            target.Receive(loot);
+            target.Absorb(loot, _cultRules.BeastLootDigestTicks);
             _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
             _events.Add(new WildsBeastSlain(Tick, target.Id, beast.Grade, loot));
         }

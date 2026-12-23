@@ -80,8 +80,19 @@ public sealed class Cultivator
 
     internal void AgeOneTick() => AgeInTicks++;
 
-    /// <summary>聚合根入账：采得的灵气入体。</summary>
+    /// <summary>聚合根入账：采得的灵气入体（账面易主——战利品等「吸收」请走 Absorb）。</summary>
     internal void Receive(Qi amount) => Qi += amount;
+
+    /// <summary>
+    /// 吸收入体（杀兽即吞兽躯等载体直入口）：**当场进入炼化（修炼中）**——
+    /// 蕴藏期满才转为可用灵气（2026-12-23 拍板「所有吸收灵气，都有一个炼化的时间」）；
+    /// 蕴藏期间不计战力（正在炼化时兽又至，人没变强——时间瓶颈在战力上也成立）。
+    /// </summary>
+    internal void Absorb(Qi amount, long digestTicks)
+    {
+        if (amount.Strands <= 0) return;
+        _digesting.Add((amount, AgeInTicks + digestTicks));
+    }
 
     /// <summary>聚合根入账：付出随身灵气（播种等付出行为的出账口——与 Receive 对偶；
     /// 阶梯七垦·一：种苗从人付给田，劳动有来路也有去路）。</summary>

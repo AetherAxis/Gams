@@ -96,7 +96,7 @@ public class StageChiefTests
         Assert.Equal(3, world.BeastsSlainTotal);               // 饿兽＋游兽＋冲首领兽
         var slainLoot = world.DequeueEvents().OfType<WildsBeastSlain>()
             .Aggregate(0L, (sum, e) => sum + e.Loot.Strands);
-        Assert.Equal(300 + slainLoot, chief.Qi.Strands);       // 战利品全数归村长
+        Assert.Equal(300 + slainLoot, chief.Qi.Strands + chief.Digesting.Strands); // 战利品全数归村长（已化＋在化——杀兽即吞）
         Assert.True(world.Audit().Passed);
     }
 
