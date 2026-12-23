@@ -151,6 +151,44 @@ public sealed class Cultivator
     /// <summary>丹离手（死亡结算——随身实物打包储物袋；袋被拾/舔走时丹易主）。</summary>
     internal bool TakePill(Pill pill) => _pills.Remove(pill);
 
+    // ── 鬼修 · 万魂幡（2026-12-24 拍板「万魂幡，鬼修。杀人吸取魂魄」）──
+    private readonly List<Qi> _soulQi = new();
+
+    /// <summary>是否持有万魂幡（摄魂载体——无幡不摄）。</summary>
+    public bool HasSoulBanner { get; private set; }
+
+    /// <summary>是否鬼修（习得鬼修诀——非鬼修不炼魂）。</summary>
+    public bool IsGhostCultivator { get; private set; }
+
+    /// <summary>幡中魂魄数（一魂一条；独立于灵气缕数的魂数账）。</summary>
+    public int Souls => _soulQi.Count;
+
+    /// <summary>幡中残灵合计（占盘——计入灵气恒等式，不增一缕）。</summary>
+    public Qi BannerQi => Qi.Of(_soulQi.Sum(q => q.Strands));
+
+    /// <summary>得万魂幡（法器入手——摄魂的前提）。</summary>
+    internal void EquipSoulBanner() => HasSoulBanner = true;
+
+    /// <summary>入鬼修一途（习得鬼修诀——炼魂的前提）。</summary>
+    internal void EnableGhostPath() => IsGhostCultivator = true;
+
+    /// <summary>摄魂：从亡者截取的一魂（连同其残灵）入幡——需持幡；一魂记一笔。</summary>
+    internal void CaptureSoul(Qi carrierQi)
+    {
+        if (!HasSoulBanner) return;
+        _soulQi.Add(carrierQi);
+    }
+
+    /// <summary>炼魂：化去幡中最早一魂，残灵全额转入随身灵气（账内易主，不增一缕）。</summary>
+    internal Qi RefineOneSoul()
+    {
+        if (_soulQi.Count == 0) return Qi.Zero;
+        var released = _soulQi[0];
+        _soulQi.RemoveAt(0);
+        Qi += released;
+        return released;
+    }
+
     private readonly List<(Qi Amount, long DueAge)> _digesting = new();
 
     /// <summary>药力蕴藏（吃下未炼化——占盘但**不计战力、不计攒满**：修炼与闯门
@@ -256,10 +294,11 @@ public sealed class Cultivator
     /// 持石不在此列——实物随身传承。药力未化不灭，只是人没了）。</summary>
     internal Qi TakeAll()
     {
-        var total = Qi + Invested + Digesting;
+        var total = Qi + Invested + Digesting + BannerQi;
         Qi = Qi.Zero;
         Invested = Qi.Zero;
         _digesting.Clear();
+        _soulQi.Clear();
         _harvestCarryMicro = 0;
         return total;
     }
@@ -303,6 +342,7 @@ public sealed class Cultivator
         GateAttempts = 0;   // 转世重修：新的命，新的门
         GateCooldown = 0;
         _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
+        _soulQi.Clear();     // 幡中残魂不随转世（魂散归天）
         HadGatePill = false;
     }
 

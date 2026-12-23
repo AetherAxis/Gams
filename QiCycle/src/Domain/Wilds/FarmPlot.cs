@@ -10,7 +10,7 @@ using QiCycle.Domain.Wallet;
 namespace QiCycle.Domain.Wilds;
 
 /// <summary>
-/// 占有制总参数（LAND.md §2.1，2026-12-23 拍板「没有村长——占多少灵田」）：
+/// 占有制总参数（2026-12-23 拍板「没有村长——占多少灵田」）：
 /// 数值皆拍板默认——record 可调，测试锁行为不锁数值。
 /// </summary>
 public sealed record LandRules(
@@ -79,6 +79,7 @@ public sealed class FarmPlot
 {
     private readonly FarmRules _rules;
     private readonly LandRules _land;
+    private readonly int _yieldPercent;
     private readonly GenesisWallet _wallet;
     private readonly Ledger _ledger = new();
     private readonly List<IDomainEvent> _events = new();
@@ -118,7 +119,7 @@ public sealed class FarmPlot
     }
 
     public FarmPlot(FarmRules rules, GenesisWallet wallet, string name, string location,
-        string crop = "杂粮", LandRules? land = null)
+        string crop = "杂粮", LandRules? land = null, int yieldPercent = 100)
     {
         _rules = rules;
         _land = land ?? LandRules.Standard;
@@ -126,7 +127,11 @@ public sealed class FarmPlot
         Name = name;
         Location = location;
         Crop = crop;
+        _yieldPercent = Math.Clamp(yieldPercent, 1, 500);
     }
+
+    /// <summary>地点肥力（收成增益的百分比——100 为旧口径翻倍；沃土 120 收 2.2 倍）。</summary>
+    public int YieldPercent => _yieldPercent;
 
     /// <summary>
     /// 播种：付出随身灵气为种苗（人 → 田易主）。田满、身无分文或零种子则不下田；
@@ -235,7 +240,7 @@ public sealed class FarmPlot
         {
             var crop = _crops[i];
             if (Tick - crop.PlantedTick < crop.SeasonTicks) continue; // 未熟不收（快株看快株的年）
-            var gain = Math.Min(crop.SeedStrands, _wallet.Balance.Strands); // 翻倍增益，钳钱包
+            var gain = Math.Min(crop.SeedStrands * _yieldPercent / 100, _wallet.Balance.Strands); // 地点肥力增益，钳钱包
             if (gain > 0)
             {
                 _wallet.Withdraw(Qi.Of(gain));

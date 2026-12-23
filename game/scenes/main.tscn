@@ -1062,7 +1062,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.604, 0.631, 0.682, 1)
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
-text = "灵石封灵百缕，既是钱亦是粮；矿工采运入市，修士以灵物、知识换石。"
+text = "灵石每枚含灵气一百，既是钱亦是粮；矿工采运入市，修士以灵物、知识换石。"
 
 [node name="MarketCloseButton" type="Button" parent="MarketRoot/MarketCenter/MarketPanel/MarketMargin/MarketVBox"]
 unique_name_in_owner = true

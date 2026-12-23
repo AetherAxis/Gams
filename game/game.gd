@@ -1056,7 +1056,7 @@ func _on_river() -> void:
 				_log("【第四回·机缘·带籽宝鱼】赶集那日，渔翁担里剩最后一条鱼，鱼腹滚圆——带籽的宝鱼。渔翁不识货，你以三枚灵石换得。携鱼归潭，次年开春，潭里鱼苗成群。", GOLD)
 			else:
 				_log("【第四回·机缘·带籽宝鱼】赶集那日，渔翁担里剩最后一条鱼，鱼腹滚圆——带籽的宝鱼。你囊中灵石不足，渔翁见你日日巡田护水、心诚志坚，摆摆手白送了你。携鱼归潭，次年开春，潭里鱼苗成群。", GOLD)
-			_log("鱼粪肥田，稻株蕴灵上限翻倍（低品升中品）；宝鱼见穗就跃，季末吃去三成——灵气一缕不灭，全在鱼身。鱼稻共生，自此运转。", TEAL)
+			_log("鱼粪肥田，稻株蕴灵上限翻倍（低品升中品）；宝鱼见穗就跃，季末吃去三成——灵气不灭，全在鱼身。鱼稻共生，自此运转。", TEAL)
 		4:
 			river_stage = 5
 			regions[0].paddy["cow"] = true
@@ -1243,7 +1243,7 @@ func _close_market() -> void:
 
 
 func _refresh_market() -> void:
-	market_quote.text = "灵石  一枚封灵 %d · 坊市库存 %d 枚 · 世间流通 %d 枚（矿凝 %d · 炼化 %d · 粮仓 %s）" % [
+	market_quote.text = "灵石  每枚含灵气 %d · 坊市库存 %d 枚 · 世间流通 %d 枚（矿凝 %d · 炼化 %d · 粮仓含灵气 %s）" % [
 		int(reg().STONE_QI), reg().stones_market,
 		reg().stones_market + stone_count, reg().stones_minted, reg().stones_burned,
 		fmt(reg().granary_qi),
@@ -1311,8 +1311,10 @@ func _refresh_market() -> void:
 		var fish_have: float = float(regions[0].paddy.get("store_fish", 0.0))
 		var rice_q: int = mini(regions[0].paddy_quote_sell("rice"), regions[0].stones_market)
 		var fish_q: int = mini(regions[0].paddy_quote_sell("fish"), regions[0].stones_market)
-		paddy_sell_rice_btn.text = "卖灵稻（%s 缕 → %d 灵石）" % [fmt(rice_have), rice_q]
-		paddy_sell_fish_btn.text = "卖宝鱼（%s 缕 → %d 灵石）" % [fmt(fish_have), fish_q]
+		var rice_units: int = int(floor(rice_have / regions[0].STONE_QI))
+		var fish_units: int = int(floor(fish_have / regions[0].STONE_QI))
+		paddy_sell_rice_btn.text = "卖灵稻（%d 束 → %d 灵石）" % [rice_units, rice_q]
+		paddy_sell_fish_btn.text = "卖宝鱼（%d 份 → %d 灵石）" % [fish_units, fish_q]
 		paddy_take_btn.text = "取回炼化（+%s 灵气）" % fmt(rice_have + fish_have)
 		paddy_sell_rice_btn.disabled = rice_q < 1
 		paddy_sell_fish_btn.disabled = fish_q < 1
@@ -1346,18 +1348,19 @@ func _do_sell_plants(count: int) -> void:
 	_refresh_all()
 
 
-## 坊市收购坑田出产：灵稻/宝鱼按封灵量平价兑灵石（整枚成交，余缕留仓）
+## 坊市收购坑田出产：灵稻/宝鱼按含灵气平价兑灵石（整枚成交，余下含灵气留仓）
 ## 坑田在青禾村——唯村中坊市收其出产（灵气不出本区，货物不出村，人回来背）
 func _do_sell_paddy(kind: String) -> void:
 	if not market_active or area_idx != 0:
 		return
 	var label := "灵稻" if kind == "rice" else "宝鱼"
+	var unit := "束" if kind == "rice" else "份"
 	var key := "store_rice" if kind == "rice" else "store_fish"
 	var p: Dictionary = regions[0].paddy
 	if (paddy_sell_rice_btn.disabled and kind == "rice") or (paddy_sell_fish_btn.disabled and kind == "fish"):
 		var have := float(p.get(key, 0.0))
 		if have < regions[0].STONE_QI:
-			_log("坑田粮仓的%s不足一枚灵石的封灵量（%s 缕），再攒些再来。" % [label, fmt(have)], DIM)
+			_log("坑田粮仓的%s含灵气 %s，不足一%s（每%s含灵气 100），再攒些再来。" % [label, fmt(have), unit, unit], DIM)
 		else:
 			_log("坊市灵石告罄，掌柜摊手：「矿上还没送新石来，改日再来。」", DIM)
 		_refresh_market()
@@ -1367,8 +1370,8 @@ func _do_sell_paddy(kind: String) -> void:
 		_refresh_market()
 		return
 	stone_count += s
-	_log("你携坑田%s入坊市，售得灵石 %d 枚（平价：一枚封灵 %d，余 %s 缕留仓）。" % [
-		label, s, int(regions[0].STONE_QI), fmt(float(p.get(key, 0.0))),
+	_log("你携坑田%s入坊市，售 %d %s，得灵石 %d 枚（每%s含灵气 100、按 1 石/单位平价，余下含灵气 %s 留仓）。" % [
+		label, s, unit, s, unit, fmt(float(p.get(key, 0.0))),
 	], GOLD)
 	_refresh_market()
 	_refresh_all()
@@ -1683,14 +1686,14 @@ func _on_pen() -> void:
 		return
 	var cost := 20.0
 	if qi < cost:
-		_log("自身灵气不足 %d 缕，无以为饲。" % int(cost), DIM)
+		_log("自身灵气不足 %d，无以为饲。" % int(cost), DIM)
 		_refresh_all()
 		return
 	qi -= cost
 	reg().pen_feed += cost
 	reg().note_transfer("玩家", "灵兽饲料", cost)
 	var fed: float = reg().pen_feed_all()
-	_log("【兽栏】你以 %d 缕灵气拌作饲料（实喂 %s）——栏中灵兽饱食，自会呕出灵肥。" % [
+	_log("【兽栏】你以灵气 %d 拌作饲料（实喂 %s）——栏中灵兽饱食，自会呕出灵肥。" % [
 		int(cost), fmt(fed),
 	], TEAL)
 	_refresh_all()
@@ -1706,7 +1709,7 @@ func _on_fertilize() -> void:
 	if moved <= 0.0:
 		_log("灵肥池空空如也——先喂栏中灵兽。", DIM)
 	elif reg().garden_grade > old_grade:
-		_log("【改土】灵肥 %s 施入药圃，地力升至%s——每株吸灵上限提至 %s，仍不添一缕灵气。" % [
+		_log("【改土】灵肥 %s 施入药圃，地力升至%s——每株吸灵上限提至 %s，灵气仍不增不减。" % [
 			fmt(moved), GRADE_NAMES[reg().garden_grade], fmt(float(Region.CARRIER_CAPS[reg().garden_grade])),
 		], GOLD)
 	else:
@@ -1770,7 +1773,7 @@ func _do_hire_worker(job: String) -> void:
 		return
 	var job_name := str(w.get("job", job))
 	var effect := "采矿（须有已占矿脉）" if job_name == "矿工" else "照料药圃（吸灵 +%d%%）" % int(Region.WORKER_FIELD_BONUS[grade])
-	_log("【雇工】你雇来一名%s散修 %s（%s）——%s · 终身止步炼气%s层，工钱 %s 缕/息；寿元约 %d 年，会自己坐化，也可能被妖兽吃掉。" % [
+	_log("【雇工】你雇来一名%s散修 %s（%s）——%s · 终身止步炼气%s层，工钱每息 %s 灵气；寿元约 %d 年，会自己坐化，也可能被妖兽吃掉。" % [
 		GRADE_NAMES[grade], str(w["name"]), job_name, effect,
 		["三", "六", "九"][grade], str(Region.WORKER_WAGE[grade]),
 		roundi(float(w["lifespan"]) / Region.YEAR_SECONDS),
@@ -1819,10 +1822,10 @@ func _on_craft_pill() -> void:
 	var out_cap := int(Region.RECIPE_SKILL_OUTPUT[0][lvl])
 	var price := int(Region.RECIPE_SKILL_PRICE[0][lvl])
 	if not _craft_recipe(0):
-		_log("炼丹须以 %d 缕灵气为原料（现仅 %s）。" % [min_in, fmt(qi)], DIM)
+		_log("炼丹须以含灵气 %d 的原料（现仅含灵气 %s）。" % [min_in, fmt(qi)], DIM)
 		_refresh_all()
 		return
-	_log("【炼丹·%s】你以 %d 缕灵草为原料，炼成回气丹一枚（成品 %d 缕，余料 %d 缕归体）——可售予坊市换 %d 灵石。" % [
+	_log("【炼丹·%s】你以含灵气 %d 的灵草为原料，炼成回气丹一枚（成品含灵气 %d，余料含灵气 %d 归体）——可售予坊市换 %d 灵石。" % [
 		SKILL_RANKS[lvl], min_in, out_cap, min_in - out_cap, price,
 	], GOLD)
 	_refresh_all()
@@ -1841,10 +1844,10 @@ func _on_craft_talisman() -> void:
 	var out_cap := int(Region.RECIPE_SKILL_OUTPUT[1][lvl])
 	var price := int(Region.RECIPE_SKILL_PRICE[1][lvl])
 	if not _craft_recipe(1):
-		_log("画符须以 %d 缕灵气为原料（现仅 %s）。" % [min_in, fmt(qi)], DIM)
+		_log("画符须以含灵气 %d 的灵材（现仅含灵气 %s）。" % [min_in, fmt(qi)], DIM)
 		_refresh_all()
 		return
-	_log("【画符·%s】你以 %d 缕灵材为原料，画成聚灵符一张（成品 %d 缕，余料 %d 缕归体）——可售予坊市换 %d 灵石。" % [
+	_log("【画符·%s】你以含灵气 %d 的灵材为原料，画成聚灵符一张（成品含灵气 %d，余料含灵气 %d 归体）——可售予坊市换 %d 灵石。" % [
 		SKILL_RANKS[lvl], min_in, out_cap, min_in - out_cap, price,
 	], GOLD)
 	_refresh_all()
@@ -2498,10 +2501,10 @@ func _paddy_status_text() -> String:
 	var has_fish := bool(p.get("fish", false))
 	var grade := "中品" if has_fish else "低品"
 	var fish_n := int(p.get("fish_n", 1 if has_fish else 0))
-	var fish_txt := "宝鱼 %s" % fmt(float(p.get("fish_qi", 0.0)))
+	var fish_txt := "宝鱼（含灵气 %s）" % fmt(float(p.get("fish_qi", 0.0)))
 	if has_fish:
 		fish_txt += "（%d 尾）" % fish_n
-	var txt := "河对岸 · 坑田  灵稻 %s（%s）· %s · 粮仓 稻 %s / 鱼 %s" % [
+	var txt := "河对岸 · 坑田  灵稻（含灵气 %s）（%s）· %s · 粮仓 灵稻（含灵气 %s）/ 宝鱼（含灵气 %s）" % [
 		fmt(float(p.get("rice_qi", 0.0))), grade, fish_txt,
 		fmt(float(p.get("store_rice", 0.0))), fmt(float(p.get("store_fish", 0.0))),
 	]
@@ -2522,7 +2525,7 @@ func get_paddy_status() -> Dictionary:
 	var has_cow := bool(p.get("cow", false))
 	var fish_n := int(p.get("fish_n", 1 if has_fish else 0))
 	var fish_qi := float(p.get("fish_qi", 0.0))
-	var fish_txt := "宝鱼 %s" % fmt(fish_qi)
+	var fish_txt := "宝鱼（含灵气 %s）" % fmt(fish_qi)
 	if has_fish:
 		fish_txt += "（%d 尾）" % fish_n
 	return {

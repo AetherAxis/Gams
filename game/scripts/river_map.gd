@@ -799,7 +799,7 @@ func _panel_text_for(hotspot_id: String, st: Dictionary) -> String:
 		"paddy_field":
 			if not bool(st.get("paddy_active", false)):
 				return "尚未引水成田——第三回「引水成田」后坑田才真正立账。\n泉眼涌灵：%s 灵气/息（待引水入田）" % spring_rate
-			return "灵稻存量：%s（%s）\n灵稻仓：%s\n收割累计：%s\n泉眼涌灵：%s 灵气/息\n稻株上限：低品 %s / 中品 %s\n\n坑田状态行：\n%s" % [
+			return "灵稻存量：含灵气 %s（%s）\n灵稻仓：含灵气 %s（每束含灵气 100）\n收割累计：含灵气 %s\n泉眼涌灵：%s 灵气/息\n稻株上限：含灵气 低品 %s / 中品 %s\n\n坑田状态行：\n%s" % [
 				_fmt(float(st.get("rice_qi", 0.0))), str(st.get("grade", "低品")),
 				_fmt(float(st.get("store_rice", 0.0))),
 				_fmt(float(st.get("harvest_total", 0.0))),
@@ -810,11 +810,11 @@ func _panel_text_for(hotspot_id: String, st: Dictionary) -> String:
 			]
 		"fish_school":
 			if not bool(st.get("has_fish", false)):
-				return "潭中尚无宝鱼——第四回「赶集·带籽宝鱼」后入潭。\n\n鱼群蕴灵：%s（%s 尾）\n宝鱼仓：%s" % [
+				return "潭中尚无宝鱼——第四回「赶集·带籽宝鱼」后入潭。\n\n鱼群含灵气：%s（%s 尾）\n宝鱼仓：含灵气 %s" % [
 					_fmt(float(st.get("fish_qi", 0.0))), str(int(st.get("fish_n", 0))),
 					_fmt(float(st.get("store_fish", 0.0))),
 				]
-			return "宝鱼群：%s\n鱼群蕴灵：%s（%s 尾）\n宝鱼仓：%s\n留种鱼苗：%s 缕\n繁殖：季末鱼群蕴灵 ≥ %s 则条数翻倍（潭容 %d 尾）\n季末吃穗：%s%%（稻→鱼，一缕不灭）" % [
+			return "宝鱼群：%s\n鱼群含灵气：%s（%s 尾）\n宝鱼仓：含灵气 %s（每份含灵气 100）\n留种鱼苗：含灵气 %s\n繁殖：季末鱼群含灵气 ≥ %s 则条数翻倍（潭容 %d 尾）\n季末吃穗：%s%%（稻→鱼，灵气不灭）" % [
 				str(st.get("fish_text", "")),
 				_fmt(float(st.get("fish_qi", 0.0))), str(int(st.get("fish_n", 0))),
 				_fmt(float(st.get("store_fish", 0.0))),
@@ -834,7 +834,7 @@ func _panel_text_for(hotspot_id: String, st: Dictionary) -> String:
 				_fmt(float(st.get("dry_qi", 0.0))),
 			]
 		"granary":
-			return "灵稻仓：%s\n宝鱼仓：%s\n合计：%s\n\n可在青禾村坊市按封灵量平价发卖，或取回炼化。\n（与坑田状态行同源）" % [
+			return "灵稻仓：含灵气 %s（每束含灵气 100）\n宝鱼仓：含灵气 %s（每份含灵气 100）\n合计含灵气：%s\n\n可在青禾村坊市按含灵气平价发卖，或取回炼化。\n（与坑田状态行同源）" % [
 				_fmt(float(st.get("store_rice", 0.0))),
 				_fmt(float(st.get("store_fish", 0.0))),
 				_fmt(float(st.get("granary_total", 0.0))),

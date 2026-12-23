@@ -299,6 +299,7 @@ public class StageCultivationTests
 
         Assert.Equal(CultivateResult.Capped, world.Cultivate(mortal));       // 无层可破
         Assert.Equal(BreakthroughResult.Capped, world.Breakthrough(mortal)); // 金丹之上无境——坐化是唯一出口
+        Assert.Equal(0.0, world.GateChanceOf(mortal));                       // 至境无门可谈（不越界取门表）
         Assert.True(world.Audit().Passed);
     }
 

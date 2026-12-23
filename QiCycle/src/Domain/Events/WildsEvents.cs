@@ -73,6 +73,16 @@ public sealed record DuelSettled(long Tick, string Location, CultivatorId Challe
     CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, int Stones) : IDomainEvent;
 
 /// <summary>
+/// 鬼修·万魂幡：杀人/猎兽摄魂（幡主截取亡者一魂，带残灵入幡——自死者灵气划入，不增一缕）。
+/// </summary>
+public sealed record SoulCaptured(long Tick, CultivatorId KillerId, string Victim, Qi CarrierQi) : IDomainEvent;
+
+/// <summary>
+/// 鬼修·炼魂：鬼修化去幡中一魂，残灵全额入体（幡中灵气 → 鬼修随身灵气，账内易主）。
+/// </summary>
+public sealed record SoulRefined(long Tick, CultivatorId GhostId, Qi ReleasedQi) : IDomainEvent;
+
+/// <summary>
 /// 死则袋律：坐化袋落（储物袋掉落原地——灵石/丹药打包，12 息倒计时；归零消散全额归还钱包）。
 /// </summary>
 public sealed record DeathBagDropped(long Tick, CultivatorId OwnerId, string Location, int Stones, int Pills) : IDomainEvent;
@@ -98,7 +108,7 @@ public sealed record DeathBagLicked(long Tick, CultivatorId OwnerId, int Stones,
 /// 市只是喊价簿与场地）。挂单是纯意向：不锁货不锁金、人殁单消零残留。
 /// </summary>
 public sealed record OrderMatched(long Tick, CultivatorId BuyerId, CultivatorId SellerId, string Crop,
-    Qi Strands, int Stones, double PricePerStrand) : IDomainEvent;
+    long Units, int Stones, double PricePerUnit, Qi Strands, double PricePerStrand) : IDomainEvent;
 
 /// <summary>
 /// 市·六：功法孤本成交一笔（求购在先、悟者上架即对扫——按先挂方价格结算）：

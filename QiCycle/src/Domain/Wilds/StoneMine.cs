@@ -53,11 +53,19 @@ public sealed class StoneMine
 {
     private readonly MineRules _rules;
     private readonly GenesisWallet _wallet;
+    private readonly int _depletionPerHarvestPercent;
     private readonly Ledger _ledger = new();
     private readonly List<IDomainEvent> _events = new();
     private readonly List<ShaftStone> _stones = new();
 
     public string Name { get; }
+
+    /// <summary>矿洞所在地点（地点禀赋——矿丰/矿脉衰退挂在这里）。</summary>
+    public string Location { get; }
+
+    /// <summary>当前矿脉丰度（百分比：采得越多越薄，下限 25——多了要抑制）。</summary>
+    public int YieldPercent { get; private set; }
+
     public long Tick { get; private set; }
     public Ledger Ledger => _ledger;
     public IReadOnlyList<ShaftStone> Shaft => _stones;
@@ -73,12 +81,20 @@ public sealed class StoneMine
         }
     }
 
-    public StoneMine(MineRules rules, GenesisWallet wallet, string name)
+    public StoneMine(MineRules rules, GenesisWallet wallet, string name,
+        string location = "", int yieldPercent = 100, int depletionPerHarvestPercent = 0)
     {
         _rules = rules;
         _wallet = wallet;
         Name = name;
+        Location = location;
+        YieldPercent = Math.Clamp(yieldPercent, 25, 500);
+        BaseYieldPercent = YieldPercent;
+        _depletionPerHarvestPercent = Math.Max(0, depletionPerHarvestPercent);
     }
+
+    /// <summary>地点矿脉禀赋（初始丰度——报告用）。</summary>
+    public int BaseYieldPercent { get; private set; }
 
     /// <summary>
     /// 投工：付出一枚随身灵石下井为工石（人持石 → 矿易主——付出，不是收获）。
@@ -131,7 +147,7 @@ public sealed class StoneMine
         {
             var shaftStone = _stones[i];
             if (Tick - shaftStone.InvestedTick < _rules.SeasonTicks) continue; // 未熟不采
-            var gain = Math.Min(shaftStone.SeedStrands * _rules.GainMultiple, _wallet.Balance.Strands); // 增益（工本×2），钳钱包
+            var gain = Math.Min(shaftStone.SeedStrands * _rules.GainMultiple * YieldPercent / 100, _wallet.Balance.Strands); // 增益（工本×2×矿脉丰度），钳钱包
             if (gain > 0)
             {
                 _wallet.Withdraw(Qi.Of(gain));
@@ -148,6 +164,9 @@ public sealed class StoneMine
         {
             _ledger.RecordTransfer(Tick, Name, miner.LedgerName, Qi.Of(stones * _rules.StoneSealedQi));
             _events.Add(new MineStonesHarvested(Tick, miner.Id, stones));
+            // 地点抑制：矿脉越采越薄（采一次衰一档，下限 25%——不封死，但不再无限肥）
+            if (_depletionPerHarvestPercent > 0)
+                YieldPercent = Math.Max(25, YieldPercent - _depletionPerHarvestPercent);
         }
         return stones;
     }

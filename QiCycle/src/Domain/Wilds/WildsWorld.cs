@@ -47,6 +47,8 @@ public sealed class WildsWorld
     private readonly List<StoneMine> _mines = new();  // 产：开的矿（同上）
     private readonly List<DeathBag> _bags = new();    // 死则袋律：地面袋（第四格口袋）
     private readonly HashSet<string> _emergedKnowledge = new(); // 涌·一：已入世的技艺（一技一悟）
+    private readonly List<WildsSiteRules> _sites = new(); // 地点禀赋（空＝旧版单一旷野）
+    private readonly Dictionary<string, WildsSiteRules> _siteByName = new();
     private long _nextId = 1;
 
     public Qi InitialPool { get; }
@@ -61,6 +63,8 @@ public sealed class WildsWorld
     public IReadOnlyList<FarmPlot> Farms => _farms;
     public IReadOnlyList<StoneMine> Mines => _mines;
     public IReadOnlyList<DeathBag> GroundBags => _bags;
+    public IReadOnlyList<WildsSiteRules> Sites => _sites;
+    public bool HasRegisteredSites => _sites.Count > 0;
     public long HerbGatheredTotal { get; private set; }
     public long BeastsSlainTotal { get; private set; }
     public long DevouredTotal { get; private set; }
@@ -78,6 +82,42 @@ public sealed class WildsWorld
         _wallet = new GenesisWallet(initialPool);
         _ladder = new RealmLadder(Codex.TownLadder); // 炼气→筑基→金丹全梯（至境无上级）
         _cultRules = cultivation ?? CultivationRules.Standard;
+    }
+
+    /// <summary>
+    /// 登记一处带禀赋的地点（世界局「几个带禀赋的地点」）——一旦登记，野草生发、游兽来去
+    /// 与兽袭都按地点各走各的账；未登记任何地点时仍走旧版单一旷野（向后兼容）。
+    /// </summary>
+    public WildsSiteRules RegisterSite(WildsSiteRules site)
+    {
+        if (string.IsNullOrWhiteSpace(site.Name)) throw new ArgumentException("地点须有名", nameof(site));
+        if (_siteByName.ContainsKey(site.Name)) throw new InvalidOperationException($"地点已登记：{site.Name}");
+        _sites.Add(site);
+        _siteByName[site.Name] = site;
+        return site;
+    }
+
+    /// <summary>某地禀赋（未登记返回 null）。</summary>
+    public WildsSiteRules? SiteOf(string? location)
+        => location != null && _siteByName.TryGetValue(location, out var site) ? site : null;
+
+    /// <summary>某地野草（地点禀赋；报告与采集用）。</summary>
+    public IReadOnlyList<WildsCarrier> HerbsAt(string location)
+        => _herbs.Where(h => h.Location == location).ToList();
+
+    /// <summary>某地游兽。</summary>
+    public IReadOnlyList<WildsCarrier> BeastsAt(string location)
+        => _beasts.Where(b => b.Location == location).ToList();
+
+    /// <summary>某地有无矿洞（护矿阵实效的落点：守矿之阵只在矿地生效）。</summary>
+    public bool HasMineAt(string? location)
+        => location != null && _mines.Any(m => m.Location == location);
+
+    /// <summary>迁居/落脚（世界局模拟在册之人可在地点间移动；移动不携灵气账外之物）。</summary>
+    public void MoveMortal(Cultivator mortal, string location)
+    {
+        if (!_mortals.Contains(mortal)) return;
+        _homeOf[mortal.Id.Serial] = location;
     }
 
     /// <summary>
@@ -113,15 +153,39 @@ public sealed class WildsWorld
     public string? LocationOf(Cultivator mortal)
         => _homeOf.TryGetValue(mortal.Id.Serial, out var loc) ? loc : null;
 
-    /// <summary>测试/编排用的灵气注入（来路要正：自钱包 Withdraw——账平才核得过）。</summary>
-    public void EndowForTest(Cultivator mortal, long strands)
+    /// <summary>
+    /// 碎石取灵（底牌）：捏碎随身灵石，封灵直入随身灵气——石销缕存，恒等式不动。
+    /// 只在荒年断炊（市无粮无丹）时作最后活路；平时丹的转化率才是正路（碎石是底牌，不是捷径）。
+    /// </summary>
+    public Qi CrushStones(Cultivator mortal, int count = 1)
     {
+        if (count <= 0 || !_mortals.Contains(mortal)) return Qi.Zero;
+        var actual = Math.Min(count, mortal.Stones);
+        if (actual <= 0) return Qi.Zero;
+        var released = Qi.Of(actual * 100);
+        mortal.CrushStones(actual, Qi.Of(100)); // Cultivator 口径：每枚封灵 100 缕（按枚乘）
+        _ledger.RecordCrush(Tick, mortal.LedgerName, released);
+        _events.Add(new StonesCrushed(Tick, mortal.LedgerName, actual, released));
+        return released;
+    }
+
+    /// <summary>
+    /// 劳动产出自钱包：自创世钱包抽灵归劳动者（与灵田/矿脉增益同源——一切显性产出皆自钱包劳动所得，账恒平）。
+    /// 世界局用于矿脉副产（矿石）、符材采集等劳动产出；钱包余额不足按实折。
+    /// </summary>
+    public Qi DrawForWork(Cultivator mortal, long strands, string source = "劳动")
+    {
+        if (!_mortals.Contains(mortal) || strands <= 0) return Qi.Zero;
         var actual = Math.Min(strands, _wallet.Balance.Strands);
-        if (actual <= 0) return;
+        if (actual <= 0) return Qi.Zero;
         _wallet.Withdraw(Qi.Of(actual));
         mortal.Receive(Qi.Of(actual));
-        _ledger.RecordTransfer(Tick, "编排", mortal.LedgerName, Qi.Of(actual));
+        _ledger.RecordTransfer(Tick, source, mortal.LedgerName, Qi.Of(actual));
+        return Qi.Of(actual);
     }
+
+    /// <summary>测试/编排用的灵气注入（来路要正：自钱包 Withdraw——账平才核得过）。</summary>
+    public void EndowForTest(Cultivator mortal, long strands) => DrawForWork(mortal, strands, "编排");
 
     /// <summary>测试/编排用铸石（来路要正：钱包出封灵、人得石——石才有占盘的资格；
     /// 真世界石头只从矿里劳动铸出，测试没有矿时由此造局）。</summary>
@@ -136,24 +200,24 @@ public sealed class WildsWorld
 
     /// <summary>
     /// 常设坊市（市常开——不随人）：有此地则开市（测试/编排挂点；一级地点一级市）。
-    /// <paramref name="stoneFloat"/>：**开市铸底金**（2026-12-23 实验补——市是常设设施，
-    /// 开张时自钱包铸底金起步：钱包出封灵、市得石，来路正账平；没有底金则收货无钱可付，
-    /// 粮石对流起不来——经济死锁）。数值可调。
+    /// **空钱袋开张**——灵石无初值：不预铸底金、不给人初始石；市无石可付时由卖家寄售代卖
+    /// （<see cref="ChiefMarket.SellGoodsOrConsign"/>），待买主用劳动所得的石买走再结给卖家。
     /// </summary>
-    public ChiefMarket OpenMarket(string location, int stoneFloat = 0)
+    public ChiefMarket OpenMarket(string location)
     {
         if (!_markets.TryGetValue(location, out var m)) _markets[location] = m = new ChiefMarket(location);
-        if (stoneFloat > 0 && m.StoneStock == 0)
-        {
-            var actual = (int)Math.Min(stoneFloat, _wallet.Balance.Strands / 100);
-            if (actual > 0)
-            {
-                _wallet.Withdraw(Qi.Of(actual * 100));
-                m.ReceiveStonesForTest(actual);
-                _ledger.RecordTransfer(Tick, "开市铸底金", $"坊市·{location}", Qi.Of(actual * 100));
-            }
-        }
         return m;
+    }
+
+    /// <summary>测试/编排用给市备石（来路要正：钱包出封灵、市得石——用于单测市惠/工费等
+    /// 需要有现石库存的场景；真世界市石只从买卖货款里来，不预铸）。</summary>
+    public void EndowMarketForTest(ChiefMarket market, int count)
+    {
+        var sealedQi = Qi.Of(count * 100);
+        if (count <= 0 || _wallet.Balance.Strands < sealedQi.Strands) return;
+        _wallet.Withdraw(sealedQi);
+        market.ReceiveStonesForTest(count);
+        _ledger.RecordTransfer(Tick, "编排", $"坊市·{market.Location}", sealedQi);
     }
 
     /// <summary>某地坊市（市常开——开过就在；未开则 null）。</summary>
@@ -163,7 +227,9 @@ public sealed class WildsWorld
     /// <summary>村中开一块灵田（产业·灵田）：挂**天地之盘**——年成翻倍的增益自创世钱包划出。</summary>
     public FarmPlot OpenFarm(string name, string location, string crop = "杂粮")
     {
-        var plot = new FarmPlot(FarmRules.Standard, _wallet, name, location, crop, _land);
+        var site = SiteOf(location);
+        var plot = new FarmPlot(FarmRules.Standard, _wallet, name, location, crop, _land,
+            site?.FarmYieldPercent ?? 100);
         plot.OnHarvested = farmer => // 涌·一：灵田之苦——首次丰收，收获者悟灵农诀（种田真的变快）
             EmergeKnowledge(EmergenceCatalog.FarmingManual, "灵田之苦——一年才一熟，产出太慢", farmer);
         plot.OnHarvestSplit = (tenant, tenantShare, holderShare) =>
@@ -206,10 +272,17 @@ public sealed class WildsWorld
     private Cultivator? StrongestAlive()
         => _mortals.Count == 0 ? null : _mortals.OrderByDescending(m => m.Qi.Strands + m.Invested.Strands).First();
 
-    /// <summary>村中开一座矿洞（产业·矿洞）：挂天地之盘——采掘增益自创世钱包；无石不下井。</summary>
-    public StoneMine OpenMine(string name)
+    /// <summary>
+    /// 村中开一座矿洞（产业·矿洞）：挂天地之盘——采掘增益自创世钱包；无石不下井。
+    /// 地点禀赋可改矿丰与矿脉衰退（未登记地点＝旧口径 100%、不衰退）。
+    /// </summary>
+    public StoneMine OpenMine(string name, string location = "", int? yieldPercent = null,
+        int? depletionPerHarvestPercent = null)
     {
-        var mine = new StoneMine(MineRules.Standard, _wallet, name);
+        var site = SiteOf(location);
+        var mine = new StoneMine(MineRules.Standard, _wallet, name, location,
+            yieldPercent ?? site?.MineYieldPercent ?? 100,
+            depletionPerHarvestPercent ?? site?.MineDepletionPerHarvestPercent ?? 0);
         _mines.Add(mine);
         return mine;
     }
@@ -265,44 +338,78 @@ public sealed class WildsWorld
             _events.Add(new DeathBagDissolved(Tick, bag.Owner, returned));
         }
 
-        // 荒·一：散生草破土（限株——荒野容量封顶，无人采则满而不再生）
-        if (Tick % _rules.HerbSproutEveryTicks == 0 && _herbs.Count < _rules.MaxWildHerbs)
+        if (_sites.Count == 0)
         {
-            var herb = new WildsCarrier(true, RollWildGrade());
-            _herbs.Add(herb);
-            _events.Add(new WildsHerbSprouted(Tick, herb.Grade));
+            // 旧版单一旷野口径（未登记地点——向后兼容既有规则测试）
+            if (Tick % _rules.HerbSproutEveryTicks == 0 && _herbs.Count < _rules.MaxWildHerbs)
+            {
+                var herb = new WildsCarrier(true, RollWildGrade());
+                _herbs.Add(herb);
+                _events.Add(new WildsHerbSprouted(Tick, herb.Grade));
+            }
+            var herbMicro = _rules.WildHerbIntakePerTick * Qi.MicroPerStrand;
+            foreach (var herb in _herbs) SlowIntake(herb, herbMicro);
+            if (Tick == _rules.FirstBeastAtTick)
+            {
+                BeastArrives(new WildsCarrier(false, GradeRules.Low), Qi.Of(_rules.FirstBeastQi), openingWave: true);
+            }
+            else if (Tick % _rules.BeastArriveEveryTicks == 0 && _beasts.Count < _rules.MaxWildBeasts)
+            {
+                var beast = new WildsCarrier(false, RollWildGrade());
+                var qi = _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
+                BeastArrives(beast, Qi.Of(qi), openingWave: false);
+            }
         }
-
-        // 荒·一：草自钱包慢吸灵（一息两缕——野生的活路，不是主路；封顶、钳余额）
-        var herbMicro = _rules.WildHerbIntakePerTick * Qi.MicroPerStrand;
-        foreach (var herb in _herbs)
-            SlowIntake(herb, herbMicro);
-
-        // 荒·二：兽游荡而至。冷启动野怪波：第一息饿兽必上门（不占游荡上限——自走棋）；
-        // 之后按节律游来，至多 MaxWildBeasts 头同荡。蕴灵自钱包划入——威胁与资源是同一笔账。
-        if (Tick == _rules.FirstBeastAtTick)
+        else
         {
-            BeastArrives(new WildsCarrier(false, GradeRules.Low), Qi.Of(_rules.FirstBeastQi), openingWave: true);
-        }
-        else if (Tick % _rules.BeastArriveEveryTicks == 0 && _beasts.Count < _rules.MaxWildBeasts)
-        {
-            var beast = new WildsCarrier(false, RollWildGrade());
-            var qi = _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
-            BeastArrives(beast, Qi.Of(qi), openingWave: false);
+            // 地点禀赋口径：野草各生各地、游兽各来各去——限株/节律/兽压/开野波皆由地点自带
+            foreach (var site in _sites)
+            {
+                if (Tick % site.HerbSproutEveryTicks == 0
+                    && _herbs.Count(h => h.Location == site.Name) < site.MaxWildHerbs)
+                {
+                    var herb = new WildsCarrier(true, RollWildGrade(), site.Name);
+                    _herbs.Add(herb);
+                    _events.Add(new WildsHerbSprouted(Tick, herb.Grade));
+                }
+                var micro = site.WildHerbIntakePerTick * Qi.MicroPerStrand;
+                foreach (var herb in _herbs)
+                    if (herb.Location == site.Name) SlowIntake(herb, micro);
+
+                if (Tick == _rules.FirstBeastAtTick && site.OpeningBeastQi > 0)
+                {
+                    BeastArrives(new WildsCarrier(false, GradeRules.Low, site.Name),
+                        Qi.Min(Qi.Of(site.OpeningBeastQi), _wallet.Balance), openingWave: true);
+                }
+
+                if (Tick % site.BeastArriveEveryTicks == 0
+                    && _beasts.Count(b => b.Location == site.Name) < site.MaxWildBeasts)
+                {
+                    var localPop = _mortals.Count(m => LocationOf(m) == site.Name);
+                    var beast = new WildsCarrier(false, RollWildGrade(), site.Name);
+                    var qi = _rng.NextLong(site.WanderingBeastQiMin, site.WanderingBeastQiMax);
+                    // 多了要抑制：地方超载→兽更凶（超载兽压），人口压力沿食物链反压回来
+                    if (localPop > site.MortalCapacity && site.ExcessBeastPressurePercent > 0)
+                        qi += qi * site.ExcessBeastPressurePercent / 100;
+                    BeastArrives(beast, Qi.Of(qi), openingWave: false);
+                }
+            }
         }
 
         // 田·四：兽波冲事实首领——有主之地的兽波额外一头直冲该地田最多者
         //（不占游荡上限；冲的是田账上涌现的出头鸟不是实力，胜负仍只看实力；无持有者之地不冲）。
-        if (Tick % _rules.BeastArriveEveryTicks == 0)
         {
             var locations = new HashSet<string>();
             foreach (var f in _farms) locations.Add(f.Location);
             foreach (var location in locations)
             {
+                var site = SiteOf(location);
+                var cadence = site?.BeastArriveEveryTicks ?? _rules.BeastArriveEveryTicks;
+                if (Tick % cadence != 0) continue;
                 var chief = TopHolderOf(location);
                 if (chief == null) continue; // 无持有者之地不冲
                 var qi = _rng.NextLong(_rules.ChiefHuntQiMin, _rules.ChiefHuntQiMax);
-                var hunt = new WildsCarrier(false, RollWildGrade());
+                var hunt = new WildsCarrier(false, RollWildGrade(), site != null ? location : null);
                 BeastArrives(hunt, Qi.Min(Qi.Of(qi), _wallet.Balance), openingWave: false);
                 hunt.HuntTarget = chief.Id; // 直冲事实首领：袭人时认人不挑最弱
                 ChiefHuntsTotal++;
@@ -320,13 +427,18 @@ public sealed class WildsWorld
                 continue;
             }
             if (_mortals.Count == 0) break;
+            var scoped = beast.Location != null;
             if (beast.HuntTarget is { } tid)
             {
                 var prey = _mortals.FirstOrDefault(m => m.Id == tid);
-                if (prey == null) { beast.HuntTarget = null; AttackWeakest(beast); }
+                if (prey == null || (scoped && LocationOf(prey) != beast.Location))
+                {
+                    beast.HuntTarget = null;
+                    AttackWeakest(beast, scoped);
+                }
                 else AttackTarget(beast, prey);
             }
-            else AttackWeakest(beast);
+            else AttackWeakest(beast, scoped);
         }
 
         // 产：田与矿随世界心跳走息（只走时间——播种/收成/投工/采掘仍是人的行为）
@@ -337,7 +449,10 @@ public sealed class WildsWorld
     /// <summary>采一株野草（整株易主——一颗一颗，采完就没有；不添一缕）。</summary>
     public Qi GatherHerb(WildsCarrier herb, Cultivator gatherer)
     {
-        if (!_herbs.Remove(herb)) return Qi.Zero;
+        if (!_herbs.Contains(herb)) return Qi.Zero;
+        // 地点禀赋：野草长在哪个地点，就要走到哪个地点采（旧版不分区野草 Location=null 不受限）
+        if (herb.Location != null && LocationOf(gatherer) != herb.Location) return Qi.Zero;
+        _herbs.Remove(herb);
         var qi = herb.TakeAll();
         HerbGatheredTotal++;
         if (qi.IsPositive)
@@ -387,12 +502,28 @@ public sealed class WildsWorld
     public (Qi Sold, int StonesEarned) PlaceSellOrder(ChiefMarket market, Cultivator seller, Qi goods,
         double pricePerStrand, string crop = ChiefMarket.MiscCrop)
     {
-        if (!goods.IsPositive || pricePerStrand <= 0) return (Qi.Zero, 0);
-        var remain = goods.Strands;
+        var u = GoodCatalog.Of(crop);
+        var (unitsSold, earned) = PlaceSellOrderInUnits(market, seller,
+            goods.Strands / u.QiPerUnit, crop, pricePerStrand * u.QiPerUnit);
+        return (Qi.Of(GoodCatalog.QiFor(crop, unitsSold)), earned);
+    }
+
+    /// <summary>
+    /// 按品种单位挂卖单（2026-12-24：交易按各自品种单位）——
+    /// 挂单是纯意向（不锁货不锁金）；挂出先对扫买单簿，按先挂方（买单）每单位价结算，
+    /// 余量上卖单簿等客。成交时按「单位数 × 单位含灵气」点对点易主。
+    /// </summary>
+    public (long UnitsSold, int StonesEarned) PlaceSellOrderInUnits(ChiefMarket market, Cultivator seller,
+        long units, string crop = ChiefMarket.MiscCrop, double? stonesPerUnit = null)
+    {
+        var u = GoodCatalog.Of(crop);
+        var pricePerUnit = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
+        if (units <= 0 || pricePerUnit <= 0) return (0, 0);
+        var remain = units;
         long sold = 0;
         var earned = 0;
-        foreach (var order in market.BuyOrdersOf(crop).Where(o => o.Strands > 0 && o.PricePerStrand >= pricePerStrand)
-                     .OrderByDescending(o => o.PricePerStrand).ToList())
+        foreach (var order in market.BuyOrdersOf(crop).Where(o => o.Units > 0 && o.PricePerUnit >= pricePerUnit)
+                     .OrderByDescending(o => o.PricePerUnit).ToList())
         {
             if (remain <= 0) break;
             if (!_mortals.Contains(order.Buyer)) // 挂买人已殁——意向作废单消
@@ -401,44 +532,61 @@ public sealed class WildsWorld
                 continue;
             }
             var buyer = order.Buyer;
-            var affordable = (long)(buyer.Stones / order.PricePerStrand);
-            var take = Math.Min(Math.Min(remain, order.Strands), Math.Max(0, affordable));
+            var affordable = (long)(buyer.Stones / order.PricePerUnit);
+            var take = Math.Min(Math.Min(remain, order.Units), Math.Max(0, affordable));
             if (take <= 0)
             {
                 market.RemoveBuyOrder(order, crop);
                 continue;
             }
-            var stones = (int)Math.Round(take * order.PricePerStrand);
-            seller.Spend(Qi.Of(take));        // 货：卖家 → 买家（点对点）
-            buyer.Receive(Qi.Of(take));
-            buyer.SpendStones(stones);        // 石：买家 → 卖家（枚数账体外）
+            var stones = (int)Math.Round(take * order.PricePerUnit);
+            var goodsQi = Qi.Of(GoodCatalog.QiFor(crop, take));
+            seller.Spend(goodsQi);        // 货：卖家 → 买家（点对点，按单位含灵气计）
+            buyer.Receive(goodsQi);
+            buyer.SpendStones(stones);    // 石：买家 → 卖家（枚数账体外）
             seller.ReceiveStones(stones);
-            _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, Qi.Of(take));
-            _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, Qi.Of(take), stones, order.PricePerStrand));
+            _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, goodsQi);
+            _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, take, stones,
+                order.PricePerUnit, goodsQi, order.PricePerStrand));
             remain -= take;
             sold += take;
             earned += stones;
-            order.Strands -= take;
-            if (order.Strands <= 0) market.RemoveBuyOrder(order, crop);
+            order.Units -= take;
+            if (order.Units <= 0) market.RemoveBuyOrder(order, crop);
         }
         if (remain > 0) // 余量上卖单簿（喊价等客——不锁货，成交才动）
-            market.PlaceSellOrder(new SellOrder { Seller = seller, Strands = remain, PricePerStrand = pricePerStrand }, crop);
-        return (Qi.Of(sold), earned);
+            market.PlaceSellOrder(new SellOrder { Seller = seller, Crop = crop, Units = remain, PricePerUnit = pricePerUnit }, crop);
+        return (sold, earned);
     }
 
     /// <summary>
-    /// 市·六【挂单坊市 · 喊价撮合】——挂买单（求购）：挂出时先**对扫卖单簿**，
-    /// 余量上买单簿等客（纯意向——喊买不核石，成交那一刻才付）。
+    /// 市场开价（兼容旧 Qi 口径）：把含灵气折成品种单位后按单位挂买单。
+    /// 新交易请直接调用 <see cref="PlaceBuyOrderInUnits"/>。
     /// </summary>
     public (Qi Bought, int StonesSpent) PlaceBuyOrder(ChiefMarket market, Cultivator buyer, Qi want,
         double pricePerStrand, string crop = ChiefMarket.MiscCrop)
     {
-        if (!want.IsPositive || pricePerStrand <= 0) return (Qi.Zero, 0);
-        var remain = want.Strands;
+        var u = GoodCatalog.Of(crop);
+        var (unitsBought, spent) = PlaceBuyOrderInUnits(market, buyer,
+            want.Strands / u.QiPerUnit, crop, pricePerStrand * u.QiPerUnit);
+        return (Qi.Of(GoodCatalog.QiFor(crop, unitsBought)), spent);
+    }
+
+    /// <summary>
+    /// 按品种单位挂买单（求购）：挂出时先对扫卖单簿，余量上买单簿等客
+    /// （纯意向——喊买不核石，成交那一刻才付）。
+    /// </summary>
+    public (long UnitsBought, int StonesSpent) PlaceBuyOrderInUnits(ChiefMarket market, Cultivator buyer,
+        long units, string crop = ChiefMarket.MiscCrop, double? stonesPerUnit = null)
+    {
+        var u = GoodCatalog.Of(crop);
+        var pricePerUnit = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
+        if (units <= 0 || pricePerUnit <= 0) return (0, 0);
+        var remain = units;
         long bought = 0;
         var spent = 0;
-        foreach (var order in market.SellOrdersOf(crop).Where(o => o.Strands > 0 && o.PricePerStrand <= pricePerStrand)
-                     .OrderBy(o => o.PricePerStrand).ToList())
+        foreach (var order in market.SellOrdersOf(crop).Where(o => o.Units > 0 && o.PricePerUnit <= pricePerUnit)
+                     .OrderBy(o => o.PricePerUnit).ToList())
         {
             if (remain <= 0) break;
             if (!_mortals.Contains(order.Seller)) // 挂卖人已殁——意向作废单消
@@ -447,30 +595,32 @@ public sealed class WildsWorld
                 continue;
             }
             var seller = order.Seller;
-            var affordable = (long)(buyer.Stones / order.PricePerStrand);
-            var take = Math.Min(Math.Min(remain, order.Strands), Math.Max(0, affordable));
-            take = Math.Min(take, seller.Qi.Strands);
+            var affordable = (long)(buyer.Stones / order.PricePerUnit);
+            var take = Math.Min(Math.Min(remain, order.Units), Math.Max(0, affordable));
+            take = Math.Min(take, seller.Qi.Strands / u.QiPerUnit); // 卖家实有不足按实有整单位收缩
             if (take <= 0)
             {
                 market.RemoveSellOrder(order, crop);
                 continue;
             }
-            var stones = (int)Math.Round(take * order.PricePerStrand);
-            seller.Spend(Qi.Of(take));        // 货：卖家 → 买家（点对点）
-            buyer.Receive(Qi.Of(take));
-            buyer.SpendStones(stones);        // 石：买家 → 卖家
+            var stones = (int)Math.Round(take * order.PricePerUnit);
+            var goodsQi = Qi.Of(GoodCatalog.QiFor(crop, take));
+            seller.Spend(goodsQi);        // 货：卖家 → 买家（点对点）
+            buyer.Receive(goodsQi);
+            buyer.SpendStones(stones);    // 石：买家 → 卖家
             seller.ReceiveStones(stones);
-            _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, Qi.Of(take));
-            _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, Qi.Of(take), stones, order.PricePerStrand));
+            _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, goodsQi);
+            _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, take, stones,
+                order.PricePerUnit, goodsQi, order.PricePerStrand));
             remain -= take;
             bought += take;
             spent += stones;
-            order.Strands -= take;
-            if (order.Strands <= 0) market.RemoveSellOrder(order, crop);
+            order.Units -= take;
+            if (order.Units <= 0) market.RemoveSellOrder(order, crop);
         }
         if (remain > 0) // 余量上买单簿（喊价等客——纯意向，不锁石）
-            market.PlaceBuyOrder(new BuyOrder { Buyer = buyer, Strands = remain, PricePerStrand = pricePerStrand }, crop);
-        return (Qi.Of(bought), spent);
+            market.PlaceBuyOrder(new BuyOrder { Buyer = buyer, Crop = crop, Units = remain, PricePerUnit = pricePerUnit }, crop);
+        return (bought, spent);
     }
 
     /// <summary>
@@ -568,7 +718,7 @@ public sealed class WildsWorld
         var winner = pa >= pb ? a : b; // 实力高者胜（无骰）
         var loser = winner == a ? b : a;
 
-        var spoils = loser.TakeAll();          // 随身灵气＋修为＋蕴藏——尽归胜者
+        var totalSpoils = loser.TakeAll();      // 随身灵气＋修为＋蕴藏＋幡中残灵——尽归胜者
         var spoilsStones = loser.TakeStones(); // 灵石实物直拿（不经袋）
         var spoilsPills = loser.Pills.ToList(); // 丹药实物直拿（不经袋——随身尽归胜者）
         foreach (var p in spoilsPills) loser.TakePill(p);
@@ -576,11 +726,14 @@ public sealed class WildsWorld
         foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(loser); // 市·六：人殁单消
         _homeOf.Remove(loser.Id.Serial);
         DuelsTotal++;
+        // 鬼修·万魂幡：杀人摄魂——幡主从败者残灵中截取一魂入幡（不增一缕，只在亡者与幡之间易主）
+        var soulCarrier = CaptureSoulIfBanner(winner, loser.LedgerName, totalSpoils);
+        var spoils = Qi.Of(totalSpoils.Strands - soulCarrier.Strands);
         if (spoils.IsPositive) winner.Receive(spoils);
         if (spoilsStones > 0) winner.ReceiveStones(spoilsStones);
         foreach (var p in spoilsPills) winner.ReceivePill(p); // 丹易主——随身尽归胜者
         foreach (var name in loser.Manuals.ToList()) winner.LearnManual(name); // 功法随胜者（名分随手走）
-        if (spoils.IsPositive) _ledger.RecordTransfer(Tick, loser.LedgerName, winner.LedgerName, spoils);
+        if (totalSpoils.IsPositive) _ledger.RecordTransfer(Tick, loser.LedgerName, winner.LedgerName, totalSpoils);
 
         // 田·三的例外：败者名下田随胜者走（不归无主池）；佃约随田（新主可续可换）
         foreach (var plot in _farms) plot.TransferIfHolder(loser.Id, winner.Id);
@@ -626,6 +779,8 @@ public sealed class WildsWorld
         _events.Add(new RealmLayerCultivated(Tick, mortal.Id, cfg.Name, mortal.Layer, Qi.Of(need)));
         if (mortal.RealmIndex == 0 && mortal.Layer == 3) // 涌·一：练气三层——Tier 升中段，灵稻半效显形
             EmergeKnowledge(EmergenceCatalog.Tier1PillRecipe, "练气三层卡住——灵稻半效，中期无饭", mortal);
+        if (mortal.RealmIndex == 1 && mortal.Layer == 2) // 涌·一：筑基三层——金丹门前无丹可叩，九转金丹方显形
+            EmergeKnowledge(EmergenceCatalog.CorePillRecipe, "筑基三层卡住——金丹门前无丹可叩", mortal);
         return CultivateResult.Advanced;
     }
 
@@ -637,8 +792,8 @@ public sealed class WildsWorld
     /// </summary>
     public double GateChanceOf(Cultivator mortal)
     {
-        if (mortal.IsCapped
-            || !_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer)) return 0.0; // 无门可谈
+        if (mortal.IsCapped || _ladder.IsCap(mortal.RealmIndex)
+            || !_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer)) return 0.0; // 无门可谈（至境无上级）
         var gate = RealmGate.Standard[mortal.RealmIndex];
         double tau = mortal.RealmIndex == 0 ? _cultRules.FoundationTauTicks : _cultRules.CoreTauTicks;
         var age = mortal.AgeInTicks;
@@ -733,7 +888,11 @@ public sealed class WildsWorld
         foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(mortal); // 市·六：人殁单消
         _homeOf.Remove(mortal.Id.Serial);
         // 田·三：人死田荒（决斗败者例外——决斗已先 TransferIfHolder，此处 Holder 已不是死者）
-        foreach (var plot in _farms) plot.RevertIfHolder(mortal.Id);
+        foreach (var plot in _farms)
+        {
+            plot.RevertIfHolder(mortal.Id);
+            plot.ClearTenantIf(mortal.Id);
+        }
         PassedAwayTotal++;
         _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft));
         // 死则袋律：袋落原地走钟（坐化——灵石/丹药打包，倒计时 12 息；兽杀走兽舔袋）
@@ -768,10 +927,87 @@ public sealed class WildsWorld
     /// 兽袭指定的人（田·四：冲头鸟的兽不挑最弱——被冲者恒为该地田最多者；
     /// 荒·二：普通游兽袭当前最弱）。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵。
     /// </summary>
+    /// <summary>
+    /// 修士主动猎兽（猎户行为——兽在哪个地点就要走到那个地点）：胜负口径与兽袭相同
+    /// （人胜吞兽躯、人败身亡）；兽已不在/不同地则不成。返回是否搏杀成功（人还活着）。
+    /// </summary>
+    public bool HuntBeast(WildsCarrier beast, Cultivator hunter)
+    {
+        if (!_beasts.Contains(beast) || !_mortals.Contains(hunter)) return false;
+        if (beast.Location != null && LocationOf(hunter) != beast.Location) return false;
+        AttackTarget(beast, hunter);
+        return _mortals.Contains(hunter);
+    }
+
+    /// <summary>鬼修·万魂幡：幡主杀人/猎兽时从亡者残灵截取一魂入幡（不增一缕——自死者灵气划入幡中）。</summary>
+    private Qi CaptureSoulIfBanner(Cultivator killer, string victim, Qi victimQi)
+    {
+        if (!killer.HasSoulBanner) return Qi.Zero;
+        var carrier = Qi.Of(Math.Min(victimQi.Strands, SoulRules.CarrierQiPerSoul));
+        killer.CaptureSoul(carrier);
+        _events.Add(new SoulCaptured(Tick, killer.Id, victim, carrier));
+        return carrier;
+    }
+
+    /// <summary>授万魂幡（法器入手——摄魂的前提；不搬灵气、只记持有）。</summary>
+    public bool GiveSoulBanner(Cultivator mortal)
+    {
+        if (!_mortals.Contains(mortal)) return false;
+        mortal.EquipSoulBanner();
+        return true;
+    }
+
+    /// <summary>授鬼修诀（入鬼修一途——炼魂的前提；知识不入灵气账）。</summary>
+    public bool TeachGhostCultivation(Cultivator mortal)
+    {
+        if (!_mortals.Contains(mortal)) return false;
+        mortal.LearnManual(EmergenceCatalog.GhostManualName);
+        mortal.EnableGhostPath();
+        return true;
+    }
+
+    /// <summary>一步入鬼修：授万魂幡＋鬼修诀（供世界局/测试立项；寻常来路是器成入手＋得诀）。</summary>
+    public bool AwakenGhostCultivator(Cultivator mortal)
+        => GiveSoulBanner(mortal) && TeachGhostCultivation(mortal);
+
+    /// <summary>
+    /// 鬼修·炼魂：化去幡中最早一魂，残灵全额转入鬼修随身灵气。
+    /// 非鬼修/无幡/幡中无魂皆不成（返回零，账分毫不动）。
+    /// </summary>
+    public Qi RefineSoul(Cultivator ghost)
+    {
+        if (!_mortals.Contains(ghost) || !ghost.IsGhostCultivator || !ghost.HasSoulBanner) return Qi.Zero;
+        if (ghost.Souls <= 0) return Qi.Zero;
+        var released = ghost.RefineOneSoul();
+        _events.Add(new SoulRefined(Tick, ghost.Id, released));
+        return released;
+    }
+
+    /// <summary>
+    /// 兽袭指定的人（田·四：冲头鸟的兽不挑最弱——被冲者恒为该地田最多者；
+    /// 荒·二：普通游兽袭当前最弱）。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵。
+    /// 功法实效：炼器诀（对兽战力 +25%，至少 +30）· 护矿阵（在矿地守阵，兽威 ×75%）；
+    /// 聚落互保（地点禀赋：同地最强邻里按比例援护——有人烟的地方兽难逞凶）。
+    /// </summary>
     private void AttackTarget(WildsCarrier beast, Cultivator target)
     {
         var targetPower = PowerOf(target);
         var beastPower = beast.Stored.Strands;
+        if (target.Manuals.Contains(EmergenceCatalog.SmithingManual))
+            targetPower += Math.Max(30, targetPower * 25 / 100); // 炼器诀实效：法器在手，兽斗更狠
+        if (beast.Location != null && HasMineAt(beast.Location)
+            && target.Manuals.Contains(EmergenceCatalog.MineGuardArray))
+            beastPower = beastPower * 75 / 100; // 护矿阵实效：矿地守阵，兽威三尺
+        if (beast.Location != null && SiteOf(beast.Location) is { SettlementAidPercent: > 0 } site)
+        {
+            long strongestAlly = 0;
+            foreach (var ally in _mortals)
+            {
+                if (ReferenceEquals(ally, target) || LocationOf(ally) != beast.Location) continue;
+                strongestAlly = Math.Max(strongestAlly, PowerOf(ally));
+            }
+            targetPower += strongestAlly * site.SettlementAidPercent / 100; // 聚落互保
+        }
         if (targetPower >= beastPower)
         {
             // 人胜兽亡：兽躯蕴灵易主为人——**杀兽即吞（当场进入炼化·修炼中）**；
@@ -779,7 +1015,10 @@ public sealed class WildsWorld
             var loot = beast.TakeAll();
             _beasts.Remove(beast);
             BeastsSlainTotal++;
-            var (ingested, wastedLoot) = target.Absorb(loot, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
+            // 鬼修·万魂幡：猎兽摄魂——幡主从兽躯残灵中截取一魂入幡（不增一缕）
+            var soulCarrier = CaptureSoulIfBanner(target, $"妖兽{beast.Grade}阶", loot);
+            var afterSoul = Qi.Of(loot.Strands - soulCarrier.Strands);
+            var (ingested, wastedLoot) = target.Absorb(afterSoul, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
             _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
             if (wastedLoot.IsPositive)
             {
@@ -808,6 +1047,12 @@ public sealed class WildsWorld
             foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(target); // 市·六：人殁单消
             DevouredTotal++;
             _homeOf.Remove(target.Id.Serial);
+            // 田·三：被兽噬亦人死田荒（佃约随人消散）——名分不随死者滞留
+            foreach (var plot in _farms)
+            {
+                plot.RevertIfHolder(target.Id);
+                plot.ClearTenantIf(target.Id);
+            }
             var room = Math.Max(0, beast.Cap.Strands - beast.Stored.Strands);
             var absorbed = Math.Min(eaten.Strands, room);
             if (absorbed > 0)
@@ -857,12 +1102,13 @@ public sealed class WildsWorld
     /// 兽袭当前最弱的人。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵（凶性）。
     /// 兽越强，人越必须修炼——这条威胁就是修炼与功法需求（后续规则）的引擎。
     /// </summary>
-    private void AttackWeakest(WildsCarrier beast)
+    private void AttackWeakest(WildsCarrier beast, bool localScope)
     {
         Cultivator? weakest = null;
         long weakestPower = long.MaxValue;
         foreach (var m in _mortals)
         {
+            if (localScope && LocationOf(m) != beast.Location) continue; // 地点口径：兽只袭本地人
             var power = PowerOf(m);
             if (power < weakestPower)
             {
@@ -908,6 +1154,7 @@ public sealed class WildsWorld
         foreach (var m in _mortals)
         {
             mortalHold += m.Qi.Strands + m.Invested.Strands + m.Digesting.Strands; // 蕴藏药力占盘
+            mortalHold += m.BannerQi.Strands; // 万魂幡中残魂残灵——载体占盘（不增一缕）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
             mortalHold += m.Stones * 100; // 随身灵石——每枚封灵 100 缕（灵石是载体，占盘）
         }

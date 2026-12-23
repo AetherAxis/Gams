@@ -1660,7 +1660,7 @@ func poll_tax_step(delta: float, player_power: float = -1.0, log_cb: Callable = 
 	parent.xfer_in += total
 	parent.poll_tax_received += total
 	parent._record("人口税", "←" + area_name, str(lord["name"]), total)
-	_log_cb(log_cb, "【人口税】%s %d 名受庇护的修士按人头缴税，共 %s 缕，上行入%s坐镇者 %s 囊中。" % [
+	_log_cb(log_cb, "【人口税】%s %d 名受庇护的修士按人头缴税，共灵气 %s，上行入%s坐镇者 %s 囊中。" % [
 		area_name, payers, fmt(total), parent.area_name, str(lord["name"]),
 	])
 
