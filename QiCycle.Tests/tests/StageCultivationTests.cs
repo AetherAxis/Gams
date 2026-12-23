@@ -197,7 +197,7 @@ public class StageCultivationTests
         // 限次用尽：掷完即此生无门（直推到 5 次）
         for (var i = 0; i < 4; i++) mortal.SpendGateAttempt();
         world.EndowForTest(mortal, need);
-        Assert.Equal(BreakthroughResult.OutOfAttempts, world.Breakthrough(mortal)); // 待来世
+        Assert.Equal(BreakthroughResult.OutOfAttempts, world.Breakthrough(mortal)); // 此生无门
         Assert.True(world.Audit().Passed);
     }
 

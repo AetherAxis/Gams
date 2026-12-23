@@ -1,8 +1,8 @@
 namespace QiCycle.Domain.Rules;
 
 /// <summary>
-/// 灵根（值对象）——修士的资质：采集速率倍率（DESIGN.md 3.3，转世随机重掷）。
-/// 资质只决定采得快慢，不决定世界总量——搬运工的腿脚，不是水龙头。
+/// 灵根（值对象）——修士的资质：倍率（DESIGN.md 3.3，掷骰而定）。
+/// 资质只决定快慢，不决定世界总量——搬运工的腿脚，不是水龙头。
 /// </summary>
 public sealed record SpiritRoot(string Name, double Mult, int Weight)
 {

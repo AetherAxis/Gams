@@ -73,7 +73,7 @@ public sealed class WildsWorld
 
     /// <summary>
     /// 凡人降生荒野（0 灵气——人不开局带盘，冷启动全靠野草与野怪波）。
-    /// 灵根降生掷定（按谱权重——资质是命，转世才重掷；测试可显式传根）。
+    /// 灵根降生掷定（按谱权重——资质是命，一生不移；测试可显式传根）。
     /// </summary>
     public Cultivator BirthMortal(string name, string? location = null, SpiritRoot? root = null)
     {

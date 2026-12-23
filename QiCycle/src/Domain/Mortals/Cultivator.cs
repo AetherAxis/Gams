@@ -24,7 +24,7 @@ public sealed class Cultivator
     /// <summary>账本落款名（名册认人，重名按代次加注——账本另有编号）。</summary>
     public string LedgerName { get; }
 
-    /// <summary>灵根（觉醒时掷定，一生不移——转世才重掷）。</summary>
+    /// <summary>灵根（降生掷定，一生不移）。</summary>
     public SpiritRoot Root { get; private set; }
 
     /// <summary>随身灵气（采自灵药、尚未炼化，缕）。</summary>

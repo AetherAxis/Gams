@@ -491,7 +491,7 @@ public enum BreakthroughResult
     NotFull,
     /// <summary>没吃对应的丹（硬前置——不吃丹，灵气攒得再满也进不了门）。</summary>
     NoPill,
-    /// <summary>一生限次已用尽（此生再无门，待来世）。</summary>
+    /// <summary>一生限次已用尽（此生再无门）。</summary>
     OutOfAttempts,
     /// <summary>门后冷却未过（败者疗伤）。</summary>
     Cooldown,
