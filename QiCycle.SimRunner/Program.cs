@@ -24,7 +24,7 @@ internal static class Program
 {
     private const double TicksPerYear = 12.0; // 12 息 = 1 年（DESIGN.md 3.4）
 
-    private enum Stage { Carriers, Mortals, Realms, Stones, Market, Wars, World }
+    private enum Stage { Carriers, Mortals, Realms, Stones, Market, Wars, World, Wilds }
 
     private static int Main(string[] args)
     {
@@ -78,6 +78,7 @@ internal static class Program
                         "market" => Stage.Market,
                         "wars" => Stage.Wars,
                         "world" => Stage.World,
+                        "wilds" => Stage.Wilds,
                         _ => Stage.World,
                     };
                     break;
@@ -104,6 +105,11 @@ internal static class Program
                 _ => RunOptions.War,
             }
             : RunOptions.Barren;
+
+        // 荒野稳态局（阶梯七 · WildsWorld）：三组对照（纯自然 / 一世扰动 / 人口再生产）——
+        // 默认 12000 息（1000 年），--ticks 可改
+        if (stage == Stage.Wilds)
+            return WildsSteadySim.Run(seed, ticksExplicit ? ticks : 12_000);
 
         // 世界局（阶梯六）：默认全量局 81 村 · 9 镇 · 1 市（现实口径：市辖 9 镇、镇辖 9 村，
         // 一郡一账总盘 2645 万＝81×10万＋9×100万＋935万）；--villages 99 --towns 8 为人口金字塔
