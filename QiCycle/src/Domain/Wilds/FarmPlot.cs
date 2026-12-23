@@ -155,9 +155,16 @@ public sealed class FarmPlot
             _ledger.RecordTransfer(Tick, Name, farmer.LedgerName, harvest);
             _events.Add(new FarmCropHarvested(Tick, farmer.Id, Crop, harvest));
         }
-        if (total > 0) farmer.Receive(Qi.Of(total));
+        if (total > 0)
+        {
+            farmer.Receive(Qi.Of(total));
+            OnHarvested?.Invoke(farmer); // 涌·一：灵田之苦——丰收之刻（世界挂钩：首次丰收，收获者悟灵农诀）
+        }
         return Qi.Of(total);
     }
+
+    /// <summary>丰收钩子（涌·一痛点生技艺——由 WildsWorld.OpenFarm 接线：首次丰收，收获者悟灵农诀）。</summary>
+    internal Action<Cultivator>? OnHarvested;
 
     /// <summary>恒等式核验：立账之盘 == 钱包 + 田株蕴灵 + 人持有（灵气＋修为＋丹蕴灵——丹是载体）。</summary>
     public FieldAudit Audit(Qi initialPool, params Cultivator[] people)

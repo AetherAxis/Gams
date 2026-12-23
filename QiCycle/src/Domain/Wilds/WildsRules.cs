@@ -206,6 +206,27 @@ public sealed record ChiefManual(string Name, int StonePrice)
 }
 
 /// <summary>
+/// 涌·一【痛点生技艺】四业四诀（2026-12-23 拍板：「矿死人→阵法、被妖兽杀→炼器、
+/// 灵田→灵农、练气三层卡→炼丹——这样到练气4层时4个职业就都涌现出来了」）。
+/// 知识不白给（功法不随位子、书架空架）——技艺进世界的唯一来路是**痛点显形，谁疼谁悟**：
+/// 悟出记一人名册（一人独得，扩散靠上架售诀/传授），一技一悟（首次触发，之后不再生）。
+/// </summary>
+public static class EmergenceCatalog
+{
+    /// <summary>灵农诀：灵田之苦（一年才一熟——产出慢）。首次丰收时**收获者**悟——实效已落地（季长 12→8，年化 ×1.5）。</summary>
+    public const string FarmingManual = "灵农诀";
+
+    /// <summary>护矿阵（低阶阵法）：矿上死人、灵石遗落。首次带石殒命时**持石最多的幸存者**悟（石最悬的人）——布阵安全挖矿，实效待落。</summary>
+    public const string MineGuardArray = "护矿阵";
+
+    /// <summary>炼器诀：人被妖兽杀。首次兽杀人时**最强幸存者**悟（扛事的人找武器）——铸法器与兽斗，实效待落。</summary>
+    public const string SmithingManual = "炼器诀";
+
+    /// <summary>凝元丹方：练气三层卡住（层段折扣——灵稻半效显形，中期无饭）。**首个到三层者本人**悟——丹谱已落地（一味碧穗参成凝元丹），无方不炼门槛待接。</summary>
+    public const string Tier1PillRecipe = "凝元丹方";
+}
+
+/// <summary>
 /// 田契（政·四：耕种权——名分，不是灵气载体，不入灵气账）。
 /// 契随位走：村长易主，田契权随位子走（<see cref="ChiefMarket.ClearDeeds"/>——新村长重新分配）。
 /// </summary>

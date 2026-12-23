@@ -96,3 +96,10 @@ public sealed record OrderMatched(long Tick, CultivatorId BuyerId, CultivatorId 
 /// 谁到谁拿是后续拾遗规则的事）。
 /// </summary>
 public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft) : IDomainEvent;
+
+/// <summary>
+/// 涌·一：痛点生技艺——知识涌现（矿死人石遗落→护矿阵 · 人被妖兽杀→炼器诀 ·
+/// 灵田之慢→灵农诀 · 练气三层卡→凝元丹方）。悟出记**一人**名册（知识不白给，
+/// 扩散靠上架售诀/传授）；一技一悟（技艺已在世，第二次痛点不再生）。
+/// </summary>
+public sealed record KnowledgeEmerged(long Tick, CultivatorId Id, string ManualName, string Pain) : IDomainEvent;

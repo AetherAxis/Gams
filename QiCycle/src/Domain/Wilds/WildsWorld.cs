@@ -45,6 +45,7 @@ public sealed class WildsWorld
     private readonly CultivationRules _cultRules;  // 修：破境门参数（窗口/丹/寿元/衰减）
     private readonly List<FarmPlot> _farms = new();   // 产：村中开的田（挂天地之盘——增益自创世钱包）
     private readonly List<StoneMine> _mines = new();  // 产：村中开的矿（同上）
+    private readonly HashSet<string> _emergedKnowledge = new(); // 涌·一：已入世的技艺（一技一悟——第二次痛点不再生）
     private long _nextId = 1;
 
     public Qi InitialPool { get; }
@@ -248,9 +249,32 @@ public sealed class WildsWorld
     public FarmPlot OpenFarm(string name, string crop = "杂粮", ChiefMarket? deedMarket = null)
     {
         var plot = new FarmPlot(FarmRules.Standard, _wallet, name, deedMarket, crop);
+        plot.OnHarvested = farmer => // 涌·一：灵田之苦——首次丰收，收获者悟灵农诀（种田真的变快）
+            EmergeKnowledge(EmergenceCatalog.FarmingManual, "灵田之苦——一年才一熟，产出太慢", farmer);
         _farms.Add(plot);
         return plot;
     }
+
+    /// <summary>
+    /// 涌·一：痛点生技艺——谁疼谁悟（矿死人→护矿阵 · 兽杀人→炼器诀 · 灵田→灵农诀 ·
+    /// 三层卡→凝元丹方）。悟出记**一人**名册（知识不白给——扩散靠上架售诀/传授）；
+    /// 一技一悟（技艺已在世，第二次痛点不再生）；知识不入灵气账。
+    /// </summary>
+    private void EmergeKnowledge(string manualName, string pain, Cultivator? learner)
+    {
+        if (learner == null || _emergedKnowledge.Contains(manualName)) return;
+        _emergedKnowledge.Add(manualName);
+        learner.LearnManual(manualName);
+        _events.Add(new KnowledgeEmerged(Tick, learner.Id, manualName, pain));
+    }
+
+    /// <summary>护矿阵的悟者：持石最多的幸存者（石最悬的人——矿上死人他最疼）。</summary>
+    private Cultivator? RichestAlive()
+        => _mortals.Count == 0 ? null : _mortals.OrderByDescending(m => m.Stones).First();
+
+    /// <summary>炼器诀的悟者：实力最强的幸存者（兽杀了同类——扛事的人找武器）。</summary>
+    private Cultivator? StrongestAlive()
+        => _mortals.Count == 0 ? null : _mortals.OrderByDescending(m => m.Qi.Strands + m.Invested.Strands).First();
 
     /// <summary>村中开一座矿洞（产业·矿洞）：挂天地之盘——采掘增益自创世钱包；无石不下井。</summary>
     public StoneMine OpenMine(string name)
@@ -531,6 +555,8 @@ public sealed class WildsWorld
         mortal.Refine(Qi.Of(need));
         mortal.AdvanceLayer();
         _events.Add(new RealmLayerCultivated(Tick, mortal.Id, cfg.Name, mortal.Layer, Qi.Of(need)));
+        if (mortal.RealmIndex == 0 && mortal.Layer == 3) // 涌·一：练气三层——Tier 升中段，灵稻半效显形（中期的饭没了）
+            EmergeKnowledge(EmergenceCatalog.Tier1PillRecipe, "练气三层卡住——灵稻半效，中期无饭", mortal);
         return CultivateResult.Advanced;
     }
 
@@ -649,6 +675,8 @@ public sealed class WildsWorld
         _homeOf.Remove(mortal.Id.Serial);
         PassedAwayTotal++;
         _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft));
+        if (stonesLeft > 0) // 涌·一：矿上死人、灵石遗落——持石最多的幸存者憋出护矿阵
+            EmergeKnowledge(EmergenceCatalog.MineGuardArray, "矿上死人，灵石遗落原地", RichestAlive());
     }
 
     /// <summary>
@@ -702,6 +730,9 @@ public sealed class WildsWorld
                 _ledger.RecordDeposit(Tick, target.LedgerName, overflow);
             }
             _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft));
+            EmergeKnowledge(EmergenceCatalog.SmithingManual, "人被妖兽杀——血债逼出武器", StrongestAlive()); // 涌·一：兽杀人→炼器
+            if (stonesLeft > 0) // 涌·一：带石殒命——遗落之痛同刻也催护矿阵
+                EmergeKnowledge(EmergenceCatalog.MineGuardArray, "矿上死人，灵石遗落原地", RichestAlive());
         }
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }

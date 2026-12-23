@@ -71,6 +71,7 @@ public static class WildsSteadySim
         Console.WriteLine("\n── D · 农耕文明（村长立市 · 灵石无初值 · 徒手起挖铸石 · 买契开田）──");
         var errMax = 0L;
         long layerTotal = 0, gateBroken = 0, deedsIssued0 = 0;
+        var emerged = new List<string>(); // 涌·一：痛点生技艺的涌现时序（技艺@年）
         long popMin = long.MaxValue, popMax = 0;
         var peakLayer = 0;
 
@@ -157,6 +158,7 @@ public static class WildsSteadySim
                 else if (e is WildsCultivatorDevoured d) groundedStones += d.StonesLeft;
                 else if (e is RealmLayerCultivated) layerTotal++;
                 else if (e is RealmGateBroken) gateBroken++;
+                else if (e is KnowledgeEmerged k) emerged.Add($"{k.ManualName}（{k.Tick / 12}年·{k.Pain}）");
             }
 
             // 扩展审计：真恒等式 auditPool == 钱包 + 荒野持有 + 田种苗 + 矿工石 + 石总枚×100
@@ -188,6 +190,7 @@ public static class WildsSteadySim
             }
         }
 
+        Console.WriteLine($"  技艺涌现：{(emerged.Count == 0 ? "无——知识前夜（无痛点或无人可悟）" : string.Join(" · ", emerged))}");
         var form = layerTotal == 0
             ? "知识前夜（层进为零——世上无人有吐纳诀：修炼封死，物质循环在转、境界文明为零）"
             : gateBroken > 0
