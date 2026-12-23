@@ -49,9 +49,12 @@ public sealed class PlotCrop
 /// （「村不再每息获取灵气」在田上是字面事实，与旧野生灵田的每息吐纳根本不同）。
 /// 到年才收：熟株整季易主归人，年增益自钱包 Draw（余额不足按实折——荒年歉收）。
 ///
+/// 品种（<paramref name="crop"/>）是地点的第二层禀赋：一块田只长一味——
+/// 青禾·碧穗参 / 柳溪·垂柳芝 / 清泉·寒泉莲（筑基丹三味由此分流）。
+///
 /// 账：播种是「人 → 田」的易主（付出）；收成是「钱包 → 田」的 Draw（增益）
 /// 加「田 → 人」的易主（整季）——三笔皆平，恒等式：
-/// 立账之盘 == 钱包 + 田株蕴灵 + 人持有（灵气＋修为）。
+/// 立账之盘 == 钱包 + 田株蕴灵 + 人持有（灵气＋修为＋丹蕴灵）。
 /// </summary>
 public sealed class FarmPlot
 {
@@ -63,6 +66,10 @@ public sealed class FarmPlot
     private readonly ChiefMarket? _deedMarket; // 政·四接线：村子的田——地归村长，契是耕种权
 
     public string Name { get; }
+
+    /// <summary>这一块田只长这一味（地点第二层禀赋——播种收割账上皆带品种）。</summary>
+    public string Crop { get; }
+
     public long Tick { get; private set; }
     public Ledger Ledger => _ledger;
     public IReadOnlyList<PlotCrop> Crops => _crops;
@@ -82,12 +89,15 @@ public sealed class FarmPlot
     /// 灵田（渔泽同型）。<paramref name="deedMarket"/> 挂上即启用「无契不种」
     /// （政·四：村子的田地归村长——从村长的市买契才有耕种权，种一块占一张；
     /// 不挂则不限——测试／未开市之地自由耕种）。
+    /// <paramref name="crop"/> 品种默认「杂粮」——卖村的粮走杂货仓，药村三味各自成仓。
     /// </summary>
-    public FarmPlot(FarmRules rules, GenesisWallet wallet, string name, ChiefMarket? deedMarket = null)
+    public FarmPlot(FarmRules rules, GenesisWallet wallet, string name, ChiefMarket? deedMarket = null,
+        string crop = "杂粮")
     {
         _rules = rules;
         _wallet = wallet;
         Name = name;
+        Crop = crop;
         _deedMarket = deedMarket;
     }
 
@@ -113,7 +123,7 @@ public sealed class FarmPlot
         _crops.Add(new PlotCrop(actual, Tick, season));
         if (_deedMarket != null) _deedMarket.ConsumeDeed(farmer); // 种一块占一张契
         _ledger.RecordTransfer(Tick, farmer.LedgerName, Name, Qi.Of(actual));
-        _events.Add(new FarmCropPlanted(Tick, farmer.Id, Qi.Of(actual)));
+        _events.Add(new FarmCropPlanted(Tick, farmer.Id, Crop, Qi.Of(actual)));
         return Qi.Of(actual);
     }
 
@@ -143,17 +153,21 @@ public sealed class FarmPlot
             total += harvest.Strands;
             harvestedCrops++;
             _ledger.RecordTransfer(Tick, Name, farmer.LedgerName, harvest);
-            _events.Add(new FarmCropHarvested(Tick, farmer.Id, harvest));
+            _events.Add(new FarmCropHarvested(Tick, farmer.Id, Crop, harvest));
         }
         if (total > 0) farmer.Receive(Qi.Of(total));
         return Qi.Of(total);
     }
 
-    /// <summary>恒等式核验：立账之盘 == 钱包 + 田株蕴灵 + 人持有（从实体状态重算）。</summary>
+    /// <summary>恒等式核验：立账之盘 == 钱包 + 田株蕴灵 + 人持有（灵气＋修为＋丹蕴灵——丹是载体）。</summary>
     public FieldAudit Audit(Qi initialPool, params Cultivator[] people)
     {
         long mortalHold = 0;
-        foreach (var p in people) mortalHold += p.Qi.Strands + p.Invested.Strands;
+        foreach (var p in people)
+        {
+            mortalHold += p.Qi.Strands + p.Invested.Strands;
+            foreach (var pill in p.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
+        }
         var error = initialPool.Strands
                     - _wallet.Balance.Strands
                     - SeedHoldings

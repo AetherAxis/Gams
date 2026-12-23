@@ -21,11 +21,11 @@ public sealed record WildsBeastSlain(long Tick, CultivatorId VictorId, int Grade
 /// <summary>荒·二：兽噬人（随身灵气＋修为转入兽腹——兽愈凶；装不下的溢出尸解归天）。</summary>
 public sealed record WildsCultivatorDevoured(long Tick, CultivatorId VictimId, int BeastGrade, Qi Absorbed, Qi Overflow) : IDomainEvent;
 
-/// <summary>垦·一：一株种苗下田（人 → 田整株易主——播种是付出，不是收获）。</summary>
-public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, Qi Seed) : IDomainEvent;
+/// <summary>垦·一：一株种苗下田（人 → 田整株易主——播种是付出，不是收获；Crop＝品种——三村三味由此见账）。</summary>
+public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, string Crop, Qi Seed) : IDomainEvent;
 
 /// <summary>垦·一：年收成（田 → 人整季易主：种苗蕴灵＋年增益——增益自钱包，翻倍收成）。</summary>
-public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, Qi Harvest) : IDomainEvent;
+public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, string Crop, Qi Harvest) : IDomainEvent;
 
 /// <summary>垦·一 × 政·四：拒种（无契不种——地归村长，契是耕种权；种一块占一张）。</summary>
 public sealed record FarmPlantRejected(long Tick, CultivatorId FarmerId, string Reason) : IDomainEvent;

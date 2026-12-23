@@ -1,6 +1,7 @@
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Rules;
 
+
 namespace QiCycle.Domain.Mortals;
 
 /// <summary>
@@ -96,6 +97,41 @@ public sealed class Cultivator
     internal void LearnManual(string name)
     {
         if (!_manuals.Contains(name)) _manuals.Add(name);
+    }
+
+    private readonly List<Pill> _pills = new();
+
+    /// <summary>随身丹药（载体——蕴灵计入持有；丹是加工品：吃下全额可得，破境的钥匙）。</summary>
+    public IReadOnlyList<Pill> Pills => _pills;
+
+    /// <summary>丹药入手（坊市售丹——丹易主归修士随身携带）。</summary>
+    internal void ReceivePill(Pill pill) => _pills.Add(pill);
+
+    /// <summary>
+    /// 吃丹（丹 → 修士）：**全额入体**——合炼把三味灵气装进易吸收的形态，
+    /// 吃多少得多少（DESIGN 修士章「丹药则全额可得」）。
+    /// </summary>
+    internal Qi EatPill(Pill pill)
+    {
+        if (!_pills.Remove(pill)) return Qi.Zero;
+        Qi += pill.Qi;
+        return pill.Qi;
+    }
+
+    /// <summary>
+    /// 吃生药（直接服用灵植原株）：**转化率低**——生药是原料不是成品，
+    /// 吃下只得转化份额入体，余缕散佚（DESIGN 修士章「直接服用……转化率低」；
+    /// 最初期有点用，正路是卖给镇里合炼）。散佚归还不是修士的事——
+    /// 由聚合根送回钱包（Cultivator 不持钱包引用）。
+    /// </summary>
+    internal (Qi Ingested, Qi Wasted) EatRawHerb(Qi herb, int conversionPercent)
+    {
+        var percent = Math.Clamp(conversionPercent, 0, 100);
+        var ingested = herb.Strands * percent / 100;
+        var wasted = herb.Strands - ingested;
+        Qi -= Qi.Of(herb.Strands);      // 整株吃下
+        Qi += Qi.Of(ingested);          // 消化了的留在体内
+        return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
     /// <summary>突破成功：本层需求灵气炼入修为（聚合根已保证 Qi ≥ need）。</summary>

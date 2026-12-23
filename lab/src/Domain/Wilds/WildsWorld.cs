@@ -176,13 +176,15 @@ public sealed class WildsWorld
 
     /// <summary>
     /// 镇·二：镇长的市向村长的市收一船货（上行交易——货上行、石下行，两笔对价同刻皆平，
-    /// 双方自愿没有征收环节；政·三的跨级形态）。双方位子都要在——位子不在市不开。
+    /// 双方自愿没有征收环节；政·三的跨级形态）。<paramref name="crop"/> 收的是什么
+    /// （三味药一村一船——合炼的料按味到货）。双方位子都要在——位子不在市不开。
     /// </summary>
-    public (Qi Goods, int Stones) TownBuysFromVillage(string townLocation, string villageLocation, TownMarketRules? rules = null)
+    public (Qi Goods, int Stones) TownBuysFromVillage(string townLocation, string villageLocation,
+        TownMarketRules? rules = null, string crop = ChiefMarket.MiscCrop)
     {
         var townMarket = MarketOf(townLocation) ?? throw new InvalidOperationException("镇长的位子空着——市不开");
         var villageMarket = MarketOf(villageLocation) ?? throw new InvalidOperationException("村长的位子空着——市不开");
-        var (goods, stones) = TownTrade.BuyFromVillage(townMarket, villageMarket, rules ?? TownMarketRules.Standard);
+        var (goods, stones) = TownTrade.BuyFromVillage(townMarket, villageMarket, rules ?? TownMarketRules.Standard, crop);
         if (goods.IsPositive) _events.Add(new TownTradeSettled(Tick, townLocation, villageLocation, goods, stones));
         return (goods, stones);
     }
@@ -192,11 +194,12 @@ public sealed class WildsWorld
     /// 货上行、石下行，两笔对价同刻皆平，双钳同型；收货价与一船之量暂同镇型
     /// ——差价数值待拍板可调）。双方位子都要在——位子不在市不开。
     /// </summary>
-    public (Qi Goods, int Stones) CityBuysFromTown(string cityLocation, string townLocation, TownMarketRules? rules = null)
+    public (Qi Goods, int Stones) CityBuysFromTown(string cityLocation, string townLocation,
+        TownMarketRules? rules = null, string crop = ChiefMarket.MiscCrop)
     {
         var cityMarket = MarketOf(cityLocation) ?? throw new InvalidOperationException("市长的位子空着——市不开");
         var townMarket = MarketOf(townLocation) ?? throw new InvalidOperationException("镇长的位子空着——市不开");
-        var (goods, stones) = TownTrade.BuyFromVillage(cityMarket, townMarket, rules ?? TownMarketRules.Standard);
+        var (goods, stones) = TownTrade.BuyFromVillage(cityMarket, townMarket, rules ?? TownMarketRules.Standard, crop);
         if (goods.IsPositive) _events.Add(new CityTradeSettled(Tick, cityLocation, townLocation, goods, stones));
         return (goods, stones);
     }
@@ -293,6 +296,22 @@ public sealed class WildsWorld
         }
         _events.Add(new WildsHerbGathered(Tick, gatherer.Id, herb.Grade, qi));
         return qi;
+    }
+
+    /// <summary>
+    /// 直接服用生药（修士章「丹药与灵气来源」）：**转化率低**——吃下只得转化份额入体，
+    /// 余缕散佚归还天地钱包（一缕不灭，但人亏掉大半——最初期有点用，
+    /// 正路是卖给镇里合炼成丹）。转化率数值待拍可调。
+    /// </summary>
+    public (Qi Ingested, Qi Wasted) EatRawHerb(Cultivator eater, Qi herb, int conversionPercent)
+    {
+        var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent);
+        if (wasted.IsPositive)
+        {
+            _wallet.Receive(wasted);
+            _ledger.RecordDeposit(Tick, eater.LedgerName, wasted);
+        }
+        return (ingested, wasted);
     }
 
     /// <summary>
@@ -400,9 +419,18 @@ public sealed class WildsWorld
         long beastHold = 0;
         foreach (var b in _beasts) beastHold += b.Stored.Strands;
         long mortalHold = 0;
-        foreach (var m in _mortals) mortalHold += m.Qi.Strands + m.Invested.Strands;
-        long granaryHold = 0; // 政·三：村长的市收的货（坊市本质是修士——粮仓计入持有）
-        foreach (var mkt in _markets.Values) granaryHold += mkt.Granary.Strands;
+        foreach (var m in _mortals)
+        {
+            mortalHold += m.Qi.Strands + m.Invested.Strands;
+            foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
+        }
+        // 政·三：村长的市收的货（坊市本质是修士——粮仓＋丹架计入持有）
+        long granaryHold = 0;
+        foreach (var mkt in _markets.Values)
+        {
+            granaryHold += mkt.Granary.Strands;
+            foreach (var pill in mkt.PillShelf) granaryHold += pill.Qi.Strands; // 丹架——成品亦载体
+        }
         var error = InitialPool.Strands
                     - _wallet.Balance.Strands
                     - herbHold - beastHold - mortalHold - granaryHold;

@@ -220,23 +220,38 @@ public sealed record LandDeed(CultivatorId Holder, long IssuedTick);
 /// <summary>
 /// 首领坊市（政·三/政·四/政·五）——村长的市：卖功法（政·一功法权）、卖田契（政·四）、
 /// 收村民的货（供养走交易——村民卖收成，对价是村长的灵石，即供养的回流形态）。
-/// 两格库房：灵石库存（枚——村长卖功法/田契攒下的「钱」）与粮仓（缕——收来的货）。
+/// 两格库房：灵石库存（枚——村长卖功法/田契攒下的「钱」）与粮仓（缕——收来的货，
+/// **按品种分仓**：杂货默认仓＋三味药各自成仓，镇·炼制按味取料）。
 /// 坊市计入村长持有（DESIGN.md 2.2：坊市本质是修士——村长的库存就是村长的身家）。
 /// 账：买功法/买田契是「村民灵石 → 坊市库存」（枚数账换手，灵气账不动一缕）；
 /// 卖货是「坊市库存 → 村民」＋「货 → 粮仓」对价两笔皆平；没有征收环节——全是自愿交易。
 /// </summary>
 public sealed class ChiefMarket
 {
+    /// <summary>默认仓（无品种之货——粮、杂产走此仓；镇·二旧账不变）。</summary>
+    public const string MiscCrop = "杂货";
+
     private readonly List<ChiefManual> _shelf;
     private readonly Dictionary<long, List<LandDeed>> _deeds = new(); // 修士编号 → 名下田契
+    private readonly Dictionary<string, long> _granary = new(); // 品种 → 缕（分仓收货）
+    private readonly List<Pill> _pillShelf = new();             // 丹架（镇·炼制成品——市持有）
 
     public string Location { get; }
     public ChiefMarketRules Rules { get; private set; }
     public int StoneStock { get; private set; }
-    public Qi Granary { get; private set; }
     public IReadOnlyList<ChiefManual> Shelf => _shelf;
     public long ManualsSoldTotal { get; private set; }
     public long DeedsIssuedTotal { get; private set; }
+    public long PillsCraftedTotal { get; private set; }
+
+    /// <summary>粮仓合计（各品种仓之和——读数向后兼容；分仓见 <see cref="GranaryOf"/>）。</summary>
+    public Qi Granary => Qi.Of(_granary.Values.Sum());
+
+    /// <summary>某品种仓的持有（镇·炼制按味取料：碧穗参/垂柳芝/寒泉莲各自成仓）。</summary>
+    public Qi GranaryOf(string crop) => Qi.Of(_granary.TryGetValue(crop, out var v) ? v : 0);
+
+    /// <summary>丹架（成品丹待售——蕴灵计入市持有：坊市本质是修士）。</summary>
+    public IReadOnlyList<Pill> PillShelf => _pillShelf;
 
     public ChiefMarket(string location, ChiefMarketRules? rules = null)
     {
@@ -298,10 +313,12 @@ public sealed class ChiefMarket
 
     /// <summary>
     /// 政·三：村民向村长的市卖货（供养走交易——卖收成，村长以灵石付对价）。
+    /// <paramref name="crop"/> 品种入对应仓（三味药各村各仓——合炼按味取料）。
     /// 库存不足则只收装得下的部分（现实约束：村长的钱袋有限）。
     /// 返回实收灵气（入粮仓）与实付灵石。
     /// </summary>
-    public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, int stonesPerStrand)
+    public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, int stonesPerStrand,
+        string crop = MiscCrop)
     {
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var goodsStrands = goods.Strands;
@@ -309,7 +326,7 @@ public sealed class ChiefMarket
         if (affordable <= 0) return (Qi.Zero, 0); // 村长的钱袋见底——货留在卖家身上，下次再卖
         var taken = Qi.Of(affordable);
         seller.Spend(taken);           // 货从卖家身上易主（聚合根账本记易主）
-        Granary += taken;              // 入村长的粮仓
+        _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + affordable; // 入村长的粮仓
         var paid = (int)(affordable * stonesPerStrand);
         StoneStock -= paid;
         seller.ReceiveStones(paid);    // 对价灵石归卖家——供养的回流形态
@@ -323,24 +340,86 @@ public sealed class ChiefMarket
     public void ReceiveStonesForTest(int count) => StoneStock += count;
 
     /// <summary>镇·二测试造局——货白送入仓（绕开卖方对价，只造库存；灵气账仍要来路正）。</summary>
-    internal void DonateGoodsForTest(Qi goods) => Granary += goods;
+    internal void DonateGoodsForTest(Qi goods, string crop = MiscCrop)
+        => _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + goods.Strands;
 
-    /// <summary>镇·二：从粮仓出货（上行交易——镇长的市来收货；实取 = min(cap, 粮仓)）。</summary>
-    internal Qi PullGranary(Qi cap)
+    /// <summary>镇·二：从粮仓出货（上行交易——按品种仓出货；实取 = min(cap, 该品种持有)）。</summary>
+    internal Qi PullGranary(Qi cap, string crop = MiscCrop)
     {
-        var give = Qi.Min(cap, Granary);
-        Granary -= give;
-        return give;
+        if (!_granary.TryGetValue(crop, out var hold) || hold <= 0) return Qi.Zero;
+        var give = Math.Min(cap.Strands, hold);
+        _granary[crop] = hold - give;
+        return Qi.Of(give);
     }
 
     /// <summary>镇·二：收货付石（对价下行——库存支付，调用方已验足额）。</summary>
     internal void PayStonesForGoods(int stones) => StoneStock -= stones;
 
-    /// <summary>镇·二：收货入仓（货上行入镇的粮仓）。</summary>
-    internal void ReceiveGranary(Qi amount) => Granary += amount;
+    /// <summary>镇·二：收货入仓（货上行入镇的粮仓——按品种归仓）。</summary>
+    internal void ReceiveGranary(Qi amount, string crop = MiscCrop)
+        => _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + amount.Strands;
 
     /// <summary>村长的身家（坊市库存——计入村长持有；DESIGN.md 2.2 坊市本质是修士）。</summary>
     public long Holdings => StoneStock;
+
+    /// <summary>
+    /// 镇·炼制【丹房 · 三味合炼】：三味各扣一料，合成一粒筑基丹——
+    /// 丹蕴灵＝三味之和（**加工守恒不增一缕**：丹是包装，附加值在形态不在灵气——
+    /// 生药吃下只转化一半，丹吃下全额可得）。缺一味则不成丹（一味难成丹——
+    /// 药村三味分流各地的意义就在这）。丹上成品架：市持有（坊市本质是修士）。
+    /// </summary>
+    public Pill? CraftPill(AlchemyRules? rules = null)
+    {
+        var r = rules ?? AlchemyRules.Standard;
+        if (GranaryOf(r.FirstCrop).Strands < r.EachCropStrands
+            || GranaryOf(r.SecondCrop).Strands < r.EachCropStrands
+            || GranaryOf(r.ThirdCrop).Strands < r.EachCropStrands)
+            return null; // 缺一味——不成丹
+        _granary[r.FirstCrop] -= r.EachCropStrands;
+        _granary[r.SecondCrop] -= r.EachCropStrands;
+        _granary[r.ThirdCrop] -= r.EachCropStrands;
+        var pill = new Pill(r.PillName, Qi.Of(r.EachCropStrands * 3));
+        _pillShelf.Add(pill);
+        PillsCraftedTotal++;
+        return pill;
+    }
+
+    /// <summary>
+    /// 买丹：灵石对价——丹蕴灵平价折石 × (1＋溢价)，整枚抹零（枚数账；价目待拍可调）。
+    /// 丹易主归修士随身（丹架下架 → 修士丹格）。架上无此丹或石不足则整笔不成。
+    /// </summary>
+    public Pill? BuyPill(Cultivator buyer, string pillName, AlchemyRules? rules = null)
+    {
+        var r = rules ?? AlchemyRules.Standard;
+        var index = _pillShelf.FindIndex(p => p.Name == pillName);
+        if (index < 0) return null;
+        var pill = _pillShelf[index];
+        var price = (int)(pill.Qi.Strands * (100 + r.PillMarkupPercent) / (100L * r.StoneSealedQi));
+        if (price <= 0 || buyer.Stones < price) return null;
+        buyer.SpendStones(price);
+        StoneStock += price;
+        _pillShelf.RemoveAt(index);
+        buyer.ReceivePill(pill); // 丹易主——修士随身携带
+        return pill;
+    }
+}
+
+/// <summary>
+/// 镇·炼制【丹房 · 筑基丹三味合炼】规则参数（DESIGN 修士章「筑基灵药三味」，数值待拍可调）：
+///   • 三味：碧穗参（青禾）·垂柳芝（柳溪）·寒泉莲（清泉）——一味难成丹，三味齐才成丹；
+///   • 合炼守恒：丹蕴灵＝三味蕴灵之和（加工不增一缕——丹是包装，附加值在形态不在灵气）；
+///   • 丹价：蕴灵平价折石 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
+/// </summary>
+public sealed record AlchemyRules(
+    string FirstCrop = "碧穗参",
+    string SecondCrop = "垂柳芝",
+    string ThirdCrop = "寒泉莲",
+    long EachCropStrands = 100,
+    string PillName = "筑基丹",
+    int PillMarkupPercent = 50,
+    int StoneSealedQi = 100)
+{
+    public static AlchemyRules Standard => new();
 }
 
 /// <summary>
@@ -369,20 +448,22 @@ public sealed record TownMarketRules(
 public static class TownTrade
 {
     /// <summary>
-    /// 镇长的市从村长的市收一船货：货按收货价折石、受镇库存与村市粮仓双钳。
-    /// 返回（实收缕、实付石）——两笔对价同刻成立；任一为则不成交易。
+    /// 镇长的市从村长的市收一船货：货按收货价折石、受镇库存与村市该品种仓双钳。
+    /// <paramref name="crop"/> 指定这一船收的是什么（杂粮走默认仓，三味药各开一船——合炼按味到货）。
+    /// 返回（实收缕、实付石）——两笔对价同刻成立；任一为零则不成交易。
     /// </summary>
-    public static (Qi Goods, int Stones) BuyFromVillage(ChiefMarket townMarket, ChiefMarket villageMarket, TownMarketRules rules)
+    public static (Qi Goods, int Stones) BuyFromVillage(ChiefMarket townMarket, ChiefMarket villageMarket,
+        TownMarketRules rules, string crop = ChiefMarket.MiscCrop)
     {
         var price = rules.BuyPriceStonesPerStrand;
-        var wanted = Math.Min((long)rules.TradeCapacityStrands, villageMarket.Granary.Strands);    // 村市的货钳
-        var affordable = Math.Min(wanted, townMarket.StoneStock / (long)price);                    // 镇的石钳
+        var wanted = Math.Min((long)rules.TradeCapacityStrands, villageMarket.GranaryOf(crop).Strands); // 村市的货钳（按品种仓）
+        var affordable = Math.Min(wanted, townMarket.StoneStock / (long)price);                         // 镇的石钳
         if (affordable <= 0) return (Qi.Zero, 0);
-        var goods = villageMarket.PullGranary(Qi.Of(affordable));                                  // 货出村市
+        var goods = villageMarket.PullGranary(Qi.Of(affordable), crop);                                 // 货出村市
         var stones = (int)(affordable * price);
-        townMarket.PayStonesForGoods(stones);                                                      // 石出镇市
-        villageMarket.ReceiveStonesForTest(stones);                                                // 石入村市（对价下行）
-        townMarket.ReceiveGranary(goods);                                                          // 货入镇市
+        townMarket.PayStonesForGoods(stones);                                                           // 石出镇市
+        villageMarket.ReceiveStonesForTest(stones);                                                     // 石入村市（对价下行）
+        townMarket.ReceiveGranary(goods, crop);                                                         // 货入镇市（按品种归仓）
         return (goods, stones);
     }
 }
