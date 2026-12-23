@@ -73,7 +73,7 @@ public static class WildsSteadySim
         var errMax = 0L;
         long layerTotal = 0, gateBroken = 0, deedsIssued0 = 0;
         var emerged = new List<string>(); // 涌·一：痛点生技艺的涌现时序（技艺@年）
-        var trades = new List<string>();  // 市·六：孤本换手时序（年·诀 石数——卖出即过户，对价恒点对点）
+        var trades = new List<string>();  // 市·六：孤本换手时序（年·诀 石数——点对点给悟者/殁后回收）
         long popMin = long.MaxValue, popMax = 0;
         var peakLayer = 0;
 
@@ -203,7 +203,7 @@ public static class WildsSteadySim
                 }
                 else if (e is ManualTraded mt)
                 {
-                    trades.Add($"{mt.Tick / 12}年·{mt.ManualName} {mt.Stones} 石"); // 卖出即过户——对价恒点对点
+                    trades.Add($"{mt.Tick / 12}年·{mt.ManualName} {mt.Stones} 石{(mt.Seller == null ? "·回收" : "")}"); // 殁后成交——对价归回收线
                     // 转手即上架（孤本流转——学会的人数＝交易次数）：买家当场把自己的那份挂回架上，
                     // 挂价看盘——盘口有人就再卖一手，没人就挂锚价等富客
                     var holder = world.Cultivators.FirstOrDefault(x => x.Id == mt.Buyer);
@@ -243,8 +243,8 @@ public static class WildsSteadySim
         }
 
         Console.WriteLine($"  技艺涌现：{(emerged.Count == 0 ? "无——知识前夜（无痛点或无人可悟）" : string.Join(" · ", emerged))}");
-        Console.WriteLine($"  孤本换手：{(trades.Count == 0 ? "无——求购在先，无人付得起（书随人灭，未传即失传）" : $"{trades.Count} 笔——{string.Join(" · ", trades.Take(8))}{(trades.Count > 8 ? " …" : "")}")}");
-        // 知识在世＝有人习得，或架上有孤本（书随人灭——架上的书必有在世主人）
+        Console.WriteLine($"  孤本换手：{(trades.Count == 0 ? "无——求购在先，无人付得起（书留架上等人）" : $"{trades.Count} 笔——{string.Join(" · ", trades.Take(8))}{(trades.Count > 8 ? " …" : "")}")}");
+        // 知识在世＝有人习得，或架上有孤本（挂上了就挂上了——知识永远不会灭）
         var breathingAlive = world.Cultivators.Any(m => m.Manuals.Contains(ChiefManual.BreathingName))
             || market.Shelf.Any(b => b.Name == ChiefManual.BreathingName);
         var form = layerTotal == 0

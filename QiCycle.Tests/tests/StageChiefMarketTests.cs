@@ -87,11 +87,12 @@ public class StageChiefMarketTests
     }
 
     [Fact]
-    public void 政五_人殁书亡_未传即失传()
+    public void 政五_挂上了就挂上了_人殁书留架_成交对价归回收()
     {
-        // 2026-12-23 拍板「不存在所谓的孤本仍然在架上。要不然死了不就失传了吗」：
-        // 书必有主、书随人走随人灭——悟者在世卖出即当场过户（活人与活人的直接交易）；
-        // 殁前没卖出去，孤本随人下架消失——一技一悟不再生，该技艺真灭绝
+        // 2026-12-23 拍板「书不随人灭吧，挂上了就挂上了。人死了的话，这本书的灵石收益
+        // 归死亡的那条线，就是回收。这样的话，知识永远不会灭」：
+        // 人殁书留架（价定格）——后人攒够对价照买（知识永远不会灭）；殁后成交对价回收
+        // （死亡那条线——入坊市库存，不归任何活人）
         var rules = WildsRules.Standard with
         {
             BeastArriveEveryTicks = int.MaxValue, // 静世：无兽波——让悟者寿尽坐化
@@ -107,15 +108,19 @@ public class StageChiefMarketTests
         for (var t = 1L; t <= 960; t++) world.EvolveOneTick(); // 悟者 80 岁寿尽坐化——位子悬空
         Assert.DoesNotContain(founder, world.Cultivators);
 
-        // 悟者身后：孤本随人灭——架上无此书（不存在市持的书），未传即失传
-        Assert.Empty(market.Shelf);                     // 书不在了——架上空空
+        // 悟者身后：挂上了就挂上了——孤本留架（对价权随人灭，价定格 30）
+        var orphan = market.Shelf.Single(b => b.Name == "吐纳诀");
+        Assert.Null(orphan.Stocker);                     // 无主书——无人可撤架改价
+        Assert.False(market.WithdrawManual(world.BirthMortal("孟外人"), "吐纳诀"));
+
         var heir = world.BirthMortal("孟后来");
-        GiveStones(world, heir, 30);                    // 后人攒够对价也买不到——书没了
-        Assert.False(market.BuyManual(heir, "吐纳诀"));
-        Assert.DoesNotContain("吐纳诀", heir.Manuals);   // 知识没传下来——世上无人会
-        Assert.Equal(30, heir.Stones);                  // 分文未动
-        Assert.Equal(0, market.ManualsSoldTotal);       // 一手都没成过
-        Assert.True(world.Audit().Passed);              // 知识不入灵气账——恒等式分毫不动
+        GiveStones(world, heir, 30);
+        Assert.True(market.BuyManual(heir, "吐纳诀"));   // 后人攒够对价照买——知识永远不会灭
+        Assert.Contains("吐纳诀", heir.Manuals);         // 习得入册
+        Assert.Equal(30, market.StoneStock);             // 对价归死亡那条线＝回收（不归任何活人）
+        Assert.Equal(0, market.Shelf.Count);             // 孤本易主——架上再无此书
+        Assert.Equal(1, market.ManualsSoldTotal);
+        Assert.True(world.Audit().Passed);               // 知识不入灵气账——恒等式分毫不动
     }
 
     [Fact]
@@ -191,8 +196,8 @@ public class StageChiefMarketTests
     [Fact]
     public void 市六_在架者撤架改价_非本人不可撤()
     {
-        // 撤架（市·六）：书必有主——对价权随书走，只有架上书的 stocker 本人可撤、
-        // 降价重挂（一书一位，改价＝撤架再上）；人殁之书由 RemoveOrdersOf 下架（书随人灭）
+        // 撤架（市·六）：对价权在人在架时——只有架上书的 stocker 本人可撤、降价重挂
+        // （一书一位，改价＝撤架再上）；人殁书留架（无主书）无人可撤——价定格等买主
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(53));
         var chief = world.BirthMortal("陈守拙");
         var discoverer = world.BirthMortal("石悟者");

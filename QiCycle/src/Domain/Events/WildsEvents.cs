@@ -93,12 +93,12 @@ public sealed record OrderMatched(long Tick, CultivatorId BuyerId, CultivatorId 
 
 /// <summary>
 /// 市·六：功法孤本成交一笔（求购在先、悟者上架即对扫——按先挂方价格结算）：
-/// 卖出即当场过户，对价点对点归在世上架者（Seller 恒非空——书必有主，市不碰钱；
-/// 人殁书已下架，不存在无主书成交）。习得记入买家名册——知识不入灵气账，
-/// 只有灵石枚数账在动。
+/// 卖出即当场过户——对价点对点归在世上架者（Seller 非空）；上架者已殁则书留架
+/// 成交、对价归死亡那条线＝回收（Seller 空——入坊市库存，不归任何活人）。
+/// 习得记入买家名册——知识不入灵气账，只有灵石枚数账在动。
 /// </summary>
 public sealed record ManualTraded(long Tick, CultivatorId Buyer, string ManualName, int Stones,
-    CultivatorId Seller) : IDomainEvent;
+    CultivatorId? Seller) : IDomainEvent;
 
 /// <summary>
 /// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵石实物遗落原地——枚数账体外，
