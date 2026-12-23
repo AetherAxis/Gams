@@ -136,10 +136,23 @@ public sealed class WildsWorld
 
     /// <summary>
     /// 常设坊市（市常开——不随人）：有此地则开市（测试/编排挂点；一级地点一级市）。
+    /// <paramref name="stoneFloat"/>：**开市铸底金**（2026-12-23 实验补——市是常设设施，
+    /// 开张时自钱包铸底金起步：钱包出封灵、市得石，来路正账平；没有底金则收货无钱可付，
+    /// 粮石对流起不来——经济死锁）。数值可调。
     /// </summary>
-    public ChiefMarket OpenMarket(string location)
+    public ChiefMarket OpenMarket(string location, int stoneFloat = 0)
     {
         if (!_markets.TryGetValue(location, out var m)) _markets[location] = m = new ChiefMarket(location);
+        if (stoneFloat > 0 && m.StoneStock == 0)
+        {
+            var actual = (int)Math.Min(stoneFloat, _wallet.Balance.Strands / 100);
+            if (actual > 0)
+            {
+                _wallet.Withdraw(Qi.Of(actual * 100));
+                m.ReceiveStonesForTest(actual);
+                _ledger.RecordTransfer(Tick, "开市铸底金", $"坊市·{location}", Qi.Of(actual * 100));
+            }
+        }
         return m;
     }
 
