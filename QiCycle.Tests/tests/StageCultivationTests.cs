@@ -125,7 +125,7 @@ public class StageCultivationTests
         ClimbLayers(world, mortal, 2);               // 筑基初→后期（末层）
         world.EndowForTest(mortal, world.RootNeedOf(mortal) + 300);
         mortal.Spend(Qi.Of(300)); // 造局来路：随身灵气让位给丹（账才平——丹不凭空生）
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300))); // 带错了丹
+        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3)); // 带错了丹
 
         // →金丹要九转金丹：筑基丹不顶用（丹方与品阶对应——金丹丹方待炼制扩产拍板）
         Assert.Equal(BreakthroughResult.NoPill, world.Breakthrough(mortal));
@@ -144,7 +144,7 @@ public class StageCultivationTests
         world.EndowForTest(mortal, need + 300);
         mortal.Spend(Qi.Of(300)); // 造局来路：随身灵气让位给丹（账才平——丹不凭空生）
         AgeTo(mortal, 300);       // 25 岁——黄金窗口内（22–80）
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300)));
+        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
 
         // 两段式第一段：服丹即蕴藏——闭关，本息不掷（炼化期是突破的时间瓶颈）
         var take = world.Breakthrough(mortal);
@@ -188,7 +188,7 @@ public class StageCultivationTests
         world.EndowForTest(mortal, need + 300);
         mortal.Spend(Qi.Of(300)); // 造局来路：丹不凭空生
         AgeTo(mortal, 300);
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300)));
+        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
         var walletBefore = world.WalletBalance.Strands;
 
         // 两段式：服丹闭关 → 一年炼化 → 掷门
@@ -210,7 +210,7 @@ public class StageCultivationTests
         // 冷却未过：疗伤未毕，门不开
         world.EndowForTest(mortal, need + 300);
         mortal.Spend(Qi.Of(300));
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300)));
+        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
         Assert.Equal(BreakthroughResult.Cooldown, world.Breakthrough(mortal));
 
         // 限次用尽：掷完即此生无门（直推到 5 次）

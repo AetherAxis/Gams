@@ -43,6 +43,10 @@ public sealed class Cultivator
     /// <summary>层（境界内 0 起）。</summary>
     public int Layer { get; private set; }
 
+    /// <summary>层段（境界内三段：初期 0-2 层 · 中期 3-5 · 后期 6-8；跨境界续数——
+    /// 炼气 0-2 · 筑基 3-5 · 金丹 6-8）：吸收效率的档位（对低阶药打折的依据）。</summary>
+    public int Tier => RealmIndex * 3 + Layer / 3;
+
     /// <summary>本地封顶（天梯之巅：修为到此为止，无层可破、无药可采）。</summary>
     public bool IsCapped { get; private set; }
 
@@ -84,14 +88,32 @@ public sealed class Cultivator
     internal void Receive(Qi amount) => Qi += amount;
 
     /// <summary>
+    /// 层段吸收效率（百分比整数）：**境界每高一段，对低阶药的吸收打对折**
+    /// （2026-12-23 拍板「境界每高一层，对药物的吸收效率会打折扣」）——
+    /// 药比人低 n 段效率 ×(折扣%)^n；药高于人（越级服药）不折——贵是经济的事，
+    /// 天不打折。凡品（灵稻/生草/兽躯 grade 0）受层段折扣最深：灵稻只在初期顶用。
+    /// </summary>
+    internal int TierEfficiencyPercent(int grade, int tierDiscountPercent)
+    {
+        var eff = 100;
+        for (var diff = Tier - grade; diff > 0; diff--) eff = eff * tierDiscountPercent / 100;
+        return eff;
+    }
+
+    /// <summary>
     /// 吸收入体（杀兽即吞兽躯等载体直入口）：**当场进入炼化（修炼中）**——
     /// 蕴藏期满才转为可用灵气（2026-12-23 拍板「所有吸收灵气，都有一个炼化的时间」）；
     /// 蕴藏期间不计战力（正在炼化时兽又至，人没变强——时间瓶颈在战力上也成立）。
+    /// 兽躯是凡品（grade 0）野食——层段折扣同样适用：低阶妖兽的蕴灵养不动高段修士，
+    /// 折扣掉的部分当场散佚归还天地（一缕不灭）。
     /// </summary>
-    internal void Absorb(Qi amount, long digestTicks)
+    internal (Qi Ingested, Qi Wasted) Absorb(Qi amount, long digestTicks, int tierDiscountPercent)
     {
-        if (amount.Strands <= 0) return;
-        _digesting.Add((amount, AgeInTicks + digestTicks));
+        var eff = TierEfficiencyPercent(0, tierDiscountPercent);
+        var ingested = amount.Strands * eff / 100;
+        var wasted = amount.Strands - ingested;
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks));
+        return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
     /// <summary>聚合根入账：付出随身灵气（播种等付出行为的出账口——与 Receive 对偶；
@@ -143,31 +165,36 @@ public sealed class Cultivator
     }
 
     /// <summary>
-    /// 吃丹（丹 → 修士）：药力**蕴藏体内**、炼化期满**全额**转为可用灵气——
-    /// 合炼把三味灵气装进易吸收的形态，故丹化得快（一年）且一分不损；
-    /// 入口不退（吃下去就是吃下去了）。
+    /// 吃丹（丹 → 修士）：药力**蕴藏体内**、炼化期满转为可用灵气——
+    /// 合炼把灵气装进易吸收的形态，故丹化得快（一年）且转化足；
+    /// 入口不退（吃下去就是吃下去了）。**按丹的品阶折层段**：对口丹全额，
+    /// 低丹高人打对折（折扣部分当场散佚归还天地）。
     /// </summary>
-    internal Qi EatPill(Pill pill, long digestTicks)
+    internal (Qi Ingested, Qi Wasted) EatPill(Pill pill, long digestTicks, int tierDiscountPercent)
     {
-        if (!_pills.Remove(pill)) return Qi.Zero;
-        _digesting.Add((pill.Qi, AgeInTicks + digestTicks));
-        return pill.Qi;
+        if (!_pills.Remove(pill)) return (Qi.Zero, Qi.Zero);
+        var eff = TierEfficiencyPercent(pill.Grade, tierDiscountPercent);
+        var ingested = pill.Qi.Strands * eff / 100;
+        var wasted = pill.Qi.Strands - ingested;
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks));
+        return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
     /// <summary>
-    /// 吃生药（直接服用灵植原株）：**慢而半损**——生药是原料不是成品，
-    /// 吃下余缕当场散佚（吃时即散）、转化份额**蕴藏**体内（原料难化，炼化期比丹长一倍），
-    /// 期满才转为可用灵气（DESIGN 修士章「直接服用……转化率低」；最初期有点用，
-    /// 正路是卖给镇里合炼成丹）。散佚归还不是修士的事——
-    /// 由聚合根送回钱包（Cultivator 不持钱包引用）。
+    /// 吃生药（直接服用灵植原株）：**慢而半损**——生药是原料不是成品（凡品 grade 0），
+    /// 吃下余缕当场散佚（吃时即散）、转化份额再乘**层段折扣**（灵稻只在初期顶用）
+    /// 后**蕴藏**体内（原料难化，炼化期比丹长一倍），期满才转为可用灵气
+    /// （DESIGN 修士章「直接服用……转化率低」；最初期有点用，正路是卖给镇里合炼成丹）。
+    /// 散佚归还不是修士的事——由聚合根送回钱包（Cultivator 不持钱包引用）。
     /// </summary>
-    internal (Qi Ingested, Qi Wasted) EatRawHerb(Qi herb, int conversionPercent, long digestTicks)
+    internal (Qi Ingested, Qi Wasted) EatRawHerb(Qi herb, int conversionPercent, long digestTicks, int tierDiscountPercent)
     {
         var percent = Math.Clamp(conversionPercent, 0, 100);
-        var ingested = herb.Strands * percent / 100;
+        var eff = TierEfficiencyPercent(0, tierDiscountPercent);
+        var ingested = herb.Strands * percent / 100 * eff / 100; // 生食转化 × 层段折扣
         var wasted = herb.Strands - ingested;
         Qi -= Qi.Of(herb.Strands);      // 整株吃下
-        _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks)); // 药力蕴藏——生药难化
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks)); // 药力蕴藏——生药难化
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 

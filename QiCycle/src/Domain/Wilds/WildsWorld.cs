@@ -370,7 +370,23 @@ public sealed class WildsWorld
     /// </summary>
     public (Qi Ingested, Qi Wasted) EatRawHerb(Cultivator eater, Qi herb, int conversionPercent)
     {
-        var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent, _cultRules.RawHerbDigestTicks);
+        var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent, _cultRules.RawHerbDigestTicks, _cultRules.TierDiscountPercent);
+        if (wasted.IsPositive)
+        {
+            _wallet.Receive(wasted);
+            _ledger.RecordDeposit(Tick, eater.LedgerName, wasted);
+        }
+        return (ingested, wasted);
+    }
+
+    /// <summary>
+    /// 吃丹（丹 → 修士，日常修炼服丹——闯门的服丹走 <see cref="Breakthrough"/> 两段式）：
+    /// 药力蕴藏、一年炼化；**按丹的品阶折层段**——对口丹全额，低丹高人打对折，
+    /// 折掉的部分当场散佚归还天地钱包（一缕不灭——买错丹的学费）。
+    /// </summary>
+    public (Qi Ingested, Qi Wasted) EatPill(Cultivator eater, Pill pill)
+    {
+        var (ingested, wasted) = eater.EatPill(pill, _cultRules.PillDigestTicks, _cultRules.TierDiscountPercent);
         if (wasted.IsPositive)
         {
             _wallet.Receive(wasted);
@@ -457,9 +473,14 @@ public sealed class WildsWorld
         {
             var pill = mortal.Pills.FirstOrDefault(p => p.Name == pillName);
             if (pill is null) return BreakthroughResult.NoPill; // 丹是钥匙——硬前置
-            mortal.EatPill(pill, _cultRules.PillDigestTicks); // 药力蕴藏（入口不退）——服丹闭关
+            var (pillIngested, pillWasted) = mortal.EatPill(pill, _cultRules.PillDigestTicks, _cultRules.TierDiscountPercent);
+            if (pillWasted.IsPositive)
+            {
+                _wallet.Receive(pillWasted); // 门丹（三阶）高于末层修士（二段）——通常全额；错配丹折掉的部分散归天
+                _ledger.RecordDeposit(Tick, mortal.LedgerName, pillWasted);
+            }
             mortal.HadGatePill = true;
-            _events.Add(new GatePillTaken(Tick, mortal.Id, pill.Name, pill.Qi));
+            _events.Add(new GatePillTaken(Tick, mortal.Id, pill.Name, pillIngested));
             return BreakthroughResult.Retreating; // 闭关——化毕再来掷门
         }
         if (mortal.Digesting.IsPositive) return BreakthroughResult.Retreating; // 药力未化——闭关中
@@ -526,13 +547,19 @@ public sealed class WildsWorld
         if (targetPower >= beastPower)
         {
             // 人胜兽亡：兽躯蕴灵易主为人——**杀兽即吞（当场进入炼化·修炼中）**：
-            // 妖兽是行走的熟粮（活时炼好的现成灵气——全额），但吞下也要两年才化；
-            // 蕴藏期间不计战力（下一头兽来时人还没变强）
+            // 妖兽是行走的熟粮（活时炼好的现成灵气——全额口径），但吞下也要两年才化；
+            // 蕴藏期间不计战力（下一头兽来时人还没变强）；兽躯是凡品野食——
+            // 高段修士吞低阶妖兽按层段折扣吸收，折掉的部分当场散佚归天（一缕不灭）
             var loot = beast.TakeAll();
             _beasts.Remove(beast);
             BeastsSlainTotal++;
-            target.Absorb(loot, _cultRules.BeastLootDigestTicks);
+            var (ingested, wastedLoot) = target.Absorb(loot, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
             _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
+            if (wastedLoot.IsPositive)
+            {
+                _wallet.Receive(wastedLoot);
+                _ledger.RecordDeposit(Tick, target.LedgerName, wastedLoot);
+            }
             _events.Add(new WildsBeastSlain(Tick, target.Id, beast.Grade, loot));
         }
         else

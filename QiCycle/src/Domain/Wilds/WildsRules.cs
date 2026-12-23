@@ -396,14 +396,32 @@ public sealed class ChiefMarket
     public Pill? CraftPill(AlchemyRules? rules = null)
     {
         var r = rules ?? AlchemyRules.Standard;
-        if (GranaryOf(r.FirstCrop).Strands < r.EachCropStrands
-            || GranaryOf(r.SecondCrop).Strands < r.EachCropStrands
-            || GranaryOf(r.ThirdCrop).Strands < r.EachCropStrands)
-            return null; // 缺一味——不成丹
-        _granary[r.FirstCrop] -= r.EachCropStrands;
-        _granary[r.SecondCrop] -= r.EachCropStrands;
-        _granary[r.ThirdCrop] -= r.EachCropStrands;
-        var pill = new Pill(r.PillName, Qi.Of(r.EachCropStrands * 3));
+        return CraftPill(r.PillName, rules);
+    }
+
+    /// <summary>
+    /// 镇·炼制【丹房 · 丹谱按方】（2026-12-23 拍板「每一层有对应的丹药……丹师才有对应的工作」）：
+    /// **药味数＝丹阶**——一味成小丹、二味成中丹、三味合大门丹：
+    ///   • 凝元丹（一阶）：碧穗参一味——**练气中期对口**（灵稻养不动中期）；
+    ///   • 固元丹（二阶）：碧穗参＋垂柳芝二味——**练气后期对口**；
+    ///   • 筑基丹（三阶·门丹）：三味齐——闯门钥匙（越级不折：药高于人全额）。
+    /// 合炼守恒：丹蕴灵＝各味之和，加工不增一缕；缺味不成丹。丹上成品架。
+    /// </summary>
+    public Pill? CraftPill(string pillName, AlchemyRules? rules = null)
+    {
+        var r = rules ?? AlchemyRules.Standard;
+        if (pillName == r.Tier1PillName) return CraftByRecipe(r, [r.FirstCrop], r.Tier1PillName, 1);
+        if (pillName == r.Tier2PillName) return CraftByRecipe(r, [r.FirstCrop, r.SecondCrop], r.Tier2PillName, 2);
+        if (pillName == r.PillName) return CraftByRecipe(r, [r.FirstCrop, r.SecondCrop, r.ThirdCrop], r.PillName, 3);
+        return null; // 无此丹方
+    }
+
+    private Pill? CraftByRecipe(AlchemyRules r, string[] crops, string name, int grade)
+    {
+        foreach (var crop in crops)
+            if (GranaryOf(crop).Strands < r.EachCropStrands) return null; // 缺味——不成丹
+        foreach (var crop in crops) _granary[crop] -= r.EachCropStrands;
+        var pill = new Pill(name, Qi.Of(r.EachCropStrands * crops.Length), grade);
         _pillShelf.Add(pill);
         PillsCraftedTotal++;
         return pill;
@@ -430,9 +448,11 @@ public sealed class ChiefMarket
 }
 
 /// <summary>
-/// 镇·炼制【丹房 · 筑基丹三味合炼】规则参数（DESIGN 修士章「筑基灵药三味」，数值待拍可调）：
-///   • 三味：碧穗参（青禾）·垂柳芝（柳溪）·寒泉莲（清泉）——一味难成丹，三味齐才成丹；
-///   • 合炼守恒：丹蕴灵＝三味蕴灵之和（加工不增一缕——丹是包装，附加值在形态不在灵气）；
+/// 镇·炼制【丹房 · 丹谱三品】规则参数（DESIGN 修士章「筑基灵药三味」，数值待拍可调）：
+///   • 三味：碧穗参（青禾）·垂柳芝（柳溪）·寒泉莲（清泉）——**药味数＝丹阶**：
+///     一味成小丹（凝元丹·一阶·中期对口）、二味成中丹（固元丹·二阶·后期对口）、
+///     三味合大门丹（筑基丹·三阶·闯门钥匙）——丹师的产品梯度＝配料的复杂度；
+///   • 合炼守恒：丹蕴灵＝各味蕴灵之和（加工不增一缕——丹是包装，附加值在形态不在灵气）；
 ///   • 丹价：蕴灵平价折石 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
 /// </summary>
 public sealed record AlchemyRules(
@@ -441,6 +461,8 @@ public sealed record AlchemyRules(
     string ThirdCrop = "寒泉莲",
     long EachCropStrands = 100,
     string PillName = "筑基丹",
+    string Tier1PillName = "凝元丹",
+    string Tier2PillName = "固元丹",
     int PillMarkupPercent = 50,
     int StoneSealedQi = 100)
 {
@@ -486,7 +508,8 @@ public sealed record CultivationRules(
     double CoreTauTicks = 480,           // →金丹窗后衰减 τ＝40 岁
     long PillDigestTicks = 12,           // 丹炼化期：一年（服丹闭关——突破的时间瓶颈）
     long RawHerbDigestTicks = 24,        // 生药炼化期：两年（原料难化——慢且半损）
-    long BeastLootDigestTicks = 24)      // 兽躯炼化期：两年（杀兽即吞——妖兽是行走的熟粮，全额但也要化）
+    long BeastLootDigestTicks = 24,      // 兽躯炼化期：两年（杀兽即吞——妖兽是行走的熟粮，全额但也要化）
+    int TierDiscountPercent = 50)        // 层段折扣：境界每高一段对低阶药打对折（灵稻只在初期顶用）
 {
     public static CultivationRules Standard => new();
 }

@@ -134,11 +134,12 @@ public class StageAlchemyTests
         var mortal = world.BirthMortal("孟小楼");
         world.EndowForTest(mortal, 400);
         mortal.Spend(Qi.Of(300)); // 造局来路：随身灵气让位给丹（账才平——丹不凭空生）
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300)));
+        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
         Assert.Equal(100, mortal.Qi.Strands);
         Assert.True(world.Audit().Passed);                 // 丹蕴灵占盘（载体）
 
-        var eaten = mortal.EatPill(mortal.Pills[0], 12);   // 服丹闭关：一年炼化期
+        var (eaten, wasteFree) = mortal.EatPill(mortal.Pills[0], 12, 50); // 服丹闭关：一年炼化期（凡人吃三阶门丹——越级服药不折）
+        Assert.Equal(0, wasteFree.Strands);
 
         Assert.Equal(300, eaten.Strands);                  // 入账全额蕴藏——合炼装进易吸收的形态
         Assert.Equal(100, mortal.Qi.Strands);              // 药力未化——可用灵气分毫未涨
@@ -156,6 +157,91 @@ public class StageAlchemyTests
         Assert.Equal(300, settled.Strands);                // 到账额（世界时序同刻发事件）
         Assert.Equal(400, mortal.Qi.Strands);              // 全额到账：100 ＋ 300（一分不损）
         Assert.Equal(0, mortal.Digesting.Strands);         // 蕴藏清空
+        Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 炼一_丹谱三品_一味小丹二味中丹_药味数即丹阶()
+    {
+        // 2026-12-23 拍板「每一层有对应的丹药……丹师才有对应的工作」：
+        // 药味数＝丹阶——一味成小丹（凝元丹·中期对口）、二味成中丹（固元丹·后期对口）、
+        // 三味合大门丹（筑基丹·闯门钥匙——见上条）：丹师的产品梯度＝配料的复杂度
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(61));
+        var mayor = world.BirthMortal("丹霞子");
+        world.ClaimMayor("丹霞镇", mayor);
+        var townMarket = world.MarketOf("丹霞镇")!;
+
+        var donor = world.BirthMortal("捐客");
+        world.EndowForTest(donor, 300);
+        donor.Spend(Qi.Of(300));                        // 货白送入仓的来路处理（CraftOne 同法）
+        townMarket.DonateGoodsForTest(Qi.Of(200), "碧穗参"); // 碧 200（两粒丹都要它）
+        townMarket.DonateGoodsForTest(Qi.Of(100), "垂柳芝");
+
+        var tier1 = townMarket.CraftPill("凝元丹");     // 一味（碧穗参）
+        Assert.NotNull(tier1);
+        Assert.Equal("凝元丹", tier1!.Name);
+        Assert.Equal(100, tier1.Qi.Strands);            // 一味之蕴——守恒不增一缕
+        Assert.Equal(1, tier1.Grade);                   // 一味＝一阶
+        Assert.Equal(100, townMarket.GranaryOf("碧穗参").Strands);   // 只扣一味——碧仓还剩 100
+        Assert.Equal(100, townMarket.GranaryOf("垂柳芝").Strands);   // 一味丹不碰第二味
+
+        var tier2 = townMarket.CraftPill("固元丹");     // 二味（碧穗参＋垂柳芝）
+        Assert.NotNull(tier2);
+        Assert.Equal("固元丹", tier2!.Name);
+        Assert.Equal(200, tier2.Qi.Strands);            // 二味之和
+        Assert.Equal(2, tier2.Grade);                   // 二味＝二阶
+        Assert.Equal(0, townMarket.GranaryOf("碧穗参").Strands);      // 两粒丹扣净一味仓
+        Assert.Equal(0, townMarket.GranaryOf("垂柳芝").Strands);
+
+        Assert.Null(townMarket.CraftPill("无名丹"));    // 无此丹方——不成丹
+        Assert.Equal(2, townMarket.PillsCraftedTotal);
+        Assert.True(world.Audit().Passed);              // 丹架计入市持有——账平
+    }
+
+    [Fact]
+    public void 药一_层段折扣_灵稻只在初期顶用_对口丹全额低丹折半()
+    {
+        // 2026-12-23 拍板「境界每高一层，对药物的吸收效率会打折扣」「灵稻只是能在
+        // 练气初期有效」：层段每高于品阶一段×50%——凡品受折最深，丹按阶对口
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(67));
+        var early = world.BirthMortal("初段子");
+        var mid = world.BirthMortal("中段子");
+        for (var i = 0; i < 3; i++) mid.AdvanceLayer();
+        var late = world.BirthMortal("后段子");
+        for (var i = 0; i < 6; i++) late.AdvanceLayer();
+        Assert.Equal(0, early.Tier);                    // 练气初期（1-3 层）
+        Assert.Equal(1, mid.Tier);                      // 中期（4-6 层）
+        Assert.Equal(2, late.Tier);                     // 后期（7-9 层）
+
+        // 灵稻生食（凡品·转化 50%）：初期 50% · 中期 25% · 后期 12%——越往后越不顶
+        world.EndowForTest(early, 100);
+        world.EndowForTest(mid, 100);
+        world.EndowForTest(late, 100);
+        Assert.Equal(50, world.EatRawHerb(early, Qi.Of(100), 50).Ingested.Strands); // 50%×100%
+        Assert.Equal(25, world.EatRawHerb(mid, Qi.Of(100), 50).Ingested.Strands);   // 50%×50%
+        Assert.Equal(12, world.EatRawHerb(late, Qi.Of(100), 50).Ingested.Strands);  // 50%×25%
+        Assert.True(world.Audit().Passed);              // 散佚全归天——一缕不灭
+
+        // 丹按品阶对口：后期（tier 2）吃二阶固元丹全额、吃一阶凝元丹对折
+        world.EndowForTest(late, 300);                  // 造局来路：随身灵气让位给丹（账才平——丹不凭空生）
+        late.Spend(Qi.Of(300));
+        late.ReceivePill(new Pill("固元丹", Qi.Of(200), 2));
+        late.ReceivePill(new Pill("凝元丹", Qi.Of(100), 1));
+        var (good, wasteNone) = world.EatPill(late, late.Pills[0]);
+        Assert.Equal(200, good.Strands);                // 对口——全额蕴藏
+        Assert.Equal(0, wasteNone.Strands);
+        var (low, wasteHalf) = world.EatPill(late, late.Pills[0]);
+        Assert.Equal(50, low.Strands);                  // 低一阶——对折
+        Assert.Equal(50, wasteHalf.Strands);            // 浪费的那半当场散归天（买错丹的学费）
+        Assert.True(world.Audit().Passed);
+
+        // 越级服药不折：初期小子吃二阶固元丹——全额（贵是经济的事，天不打折）
+        world.EndowForTest(early, 200);                 // 造局来路同上
+        early.Spend(Qi.Of(200));
+        early.ReceivePill(new Pill("固元丹", Qi.Of(200), 2));
+        var (earlyGood, earlyWaste) = world.EatPill(early, early.Pills[0]);
+        Assert.Equal(200, earlyGood.Strands);
+        Assert.Equal(0, earlyWaste.Strands);
         Assert.True(world.Audit().Passed);
     }
 
