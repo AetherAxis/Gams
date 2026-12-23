@@ -202,11 +202,14 @@ public sealed record ChiefMarketRules(
 /// <summary>功法书（政·一：知识不入灵气账——只有灵石枚数账在动）。</summary>
 public sealed record ChiefManual(string Name, int StonePrice)
 {
+    /// <summary>吐纳诀名（修·一硬前置——无诀不炼：诀不在手，攒满也不掷）。</summary>
+    public const string BreathingName = "吐纳诀";
+
     /// <summary>村长的默认书架（政·五价目）。</summary>
     public static IReadOnlyList<ChiefManual> DefaultShelf(ChiefMarketRules rules) => new[]
     {
         new ChiefManual("灵农诀", rules.FarmingManualStonePrice),
-        new ChiefManual("吐纳诀", rules.BreathingManualStonePrice),
+        new ChiefManual(BreathingName, rules.BreathingManualStonePrice),
         new ChiefManual("聚灵诀", rules.GatheringManualStonePrice),
     };
 }
@@ -587,6 +590,8 @@ public enum CultivateResult
     Advanced,
     /// <summary>攒的还不够本层需求（先去劳动）。</summary>
     NotFull,
+    /// <summary>诀不在手（无诀不炼——攒满也不掷，灵气原地不动：散气不入脉）。</summary>
+    NoManual,
     /// <summary>末层已破满——再往上是门，走 Breakthrough。</summary>
     AtLastLayer,
     /// <summary>天梯之巅（金丹圆满即人间至境——再无层可破）。</summary>

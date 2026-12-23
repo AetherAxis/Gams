@@ -511,6 +511,8 @@ public sealed class WildsWorld
     /// <summary>
     /// 修·一：小层修炼——攒满本层需求（灵根折算后）掷小层成数（92/85/75，稳步）：
     /// 成则炼入修为、层进一；败则灵气分毫不动（原地再试——同境之内无门，只有台阶）。
+    /// **无诀不炼**（2026-12-23 拍板「修炼必须知识」）：吐纳诀不在手，攒满也不掷
+    /// ——灵气在身可用（防身/交易），但炼不成修为（散气不入脉，层进封死）。
     /// 末层已满不是这里的事——那是大境界之门（<see cref="Breakthrough"/>）。
     /// </summary>
     public CultivateResult Cultivate(Cultivator mortal)
@@ -522,6 +524,8 @@ public sealed class WildsWorld
             return CultivateResult.AtLastLayer; // 末层满不满，都去闯门
         var need = RootNeedOf(mortal);
         if (mortal.Qi.Strands < need) return CultivateResult.NotFull;
+        if (!mortal.Manuals.Contains(ChiefManual.BreathingName))
+            return CultivateResult.NoManual; // 无诀不炼：攒满也不掷——知识入口待涌现拍板
         var cfg = _ladder.Realms[mortal.RealmIndex];
         if (_rng.NextDouble() >= cfg.BreakChance) return CultivateResult.LayerChanceMissed; // 稳步：败不损
         mortal.Refine(Qi.Of(need));
@@ -529,6 +533,12 @@ public sealed class WildsWorld
         _events.Add(new RealmLayerCultivated(Tick, mortal.Id, cfg.Name, mortal.Layer, Qi.Of(need)));
         return CultivateResult.Advanced;
     }
+
+    /// <summary>
+    /// 受业入册（修·一知识入口——涌现事件与测试播种同路：功法记入个人名册，
+    /// 知识不入灵气账）。买诀（ChiefMarket.BuyManual）同型走 LearnManual。
+    /// </summary>
+    public void ReceiveManual(Cultivator mortal, string manualName) => mortal.LearnManual(manualName);
 
     /// <summary>
     /// 修·二：门内成数（只读——DESIGN 修士章窗口公式）：

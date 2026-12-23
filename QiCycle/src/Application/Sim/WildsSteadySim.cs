@@ -189,7 +189,7 @@ public static class WildsSteadySim
         }
 
         var form = layerTotal == 0
-            ? "磨盘依旧（农业未破局——见窗计诊断）"
+            ? "知识前夜（层进为零——世上无人有吐纳诀：修炼封死，物质循环在转、境界文明为零）"
             : gateBroken > 0
                 ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal}）"
                 : $"文明萌芽（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层）";

@@ -11,7 +11,8 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 阶梯七「荒野垦殖」修士章验收（DESIGN.md 修士章——一条规则一组单元测试）：
 ///   修·一【小层炼化】：攒满本层需求（base×1.35^层÷灵根倍率）掷小层成数（92/85/75）
-///   ——成则炼入修为层进一；败则灵气分毫不动（稳步，同境之内无门只有台阶）。
+///   ——成则炼入修为层进一；败则灵气分毫不动（稳步，同境之内无门只有台阶）；
+///   **无诀不炼**（修炼入门必须知识）：吐纳诀不在手攒满也不掷——层进封死，受诀解封。
 ///   修·二【大境界之门】：吃丹硬前置（不吃丹攒得再满也进不了门）＋黄金窗口
 ///   （窗前×0.1/窗内×1.0/窗后指数衰减）＋一生限次＋门后冷却＋败散六成。
 ///   修·三【破境延寿】：寿元抬至新境上限（筑基 200 年/金丹 300 年）。
@@ -38,9 +39,11 @@ public class StageCultivationTests
         for (var i = 0; i < ticks; i++) mortal.AgeOneTick();
     }
 
-    /// <summary>逐层爬（每层 Endow 本层需求，掷到中为止——小层败不损灵气，原地再试是规则）。</summary>
+    /// <summary>逐层爬（每层 Endow 本层需求，掷到中为止——小层败不损灵气，原地再试是规则）。
+    /// 爬层先受业吐纳诀（修·一无诀不炼——诀不在手攒满也不掷）。</summary>
     private static void ClimbLayers(WildsWorld world, Cultivator mortal, int layers)
     {
+        world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业入册（去重——多次爬层只记一次）
         for (var l = 0; l < layers; l++)
         {
             world.EndowForTest(mortal, world.RootNeedOf(mortal));
@@ -53,6 +56,7 @@ public class StageCultivationTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.1));
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0)); // 凡根：需求即原值
+        world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业吐纳诀——修炼入门
         world.EndowForTest(mortal, 160); // 炼气一层需求＝base 160
 
         var result = world.Cultivate(mortal);
@@ -66,6 +70,38 @@ public class StageCultivationTests
         Assert.Equal("炼气", e.RealmName);
         Assert.Equal(1, e.NewLayer);
         Assert.Equal(160, e.Refined.Strands);
+    }
+
+    [Fact]
+    public void 修一_无诀不炼_攒满也不掷层进封死()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.1));
+        var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
+        world.EndowForTest(mortal, 160); // 攒满一层需求——但没吐纳诀
+
+        var result = world.Cultivate(mortal);
+
+        Assert.Equal(CultivateResult.NoManual, result);   // 无诀不炼：攒满也不掷
+        Assert.Equal(160, mortal.Qi.Strands);             // 灵气原地不动（在身可用——防身/交易）
+        Assert.Equal(0, mortal.Invested.Strands);          // 炼不成修为——散气不入脉
+        Assert.Equal(0, mortal.Layer);                     // 层进封死
+        Assert.Empty(world.DequeueEvents().OfType<RealmLayerCultivated>()); // 没有层进事件
+        Assert.True(world.Audit().Passed);                 // 知识不入灵气账——账分毫不动
+    }
+
+    [Fact]
+    public void 修一_受诀解封_攒满即炼层进恢复()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.1));
+        var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
+        world.EndowForTest(mortal, 160);
+        Assert.Equal(CultivateResult.NoManual, world.Cultivate(mortal)); // 封死在先
+
+        world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业（涌现事件与买诀同型入口）
+
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal)); // 解封——层进恢复
+        Assert.Equal(1, mortal.Layer);
+        Assert.True(world.Audit().Passed);
     }
 
     [Fact]
