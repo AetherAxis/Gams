@@ -536,7 +536,7 @@ public sealed class WildsWorld
         market.PlaceManualBuyOrder(order, manualName); // 上簿/换价——求购在先（没悟出来前就一直有人求购）
         var book = market.Shelf.FirstOrDefault(b => b.Name == manualName);
         if (book == null || book.StonePrice > bidStones) return false; // 架上无书/价不交叉——求购单挂着等
-        var seller = book.Stocker?.Id;
+        var seller = book.Stocker.Id; // 书必有主——人殁书已下架，架上书恒有在世 stocker
         var price = book.StonePrice;
         if (!market.SellShelfManual(buyer, manualName, price)) return false; // 付不起整笔不成——求购单继续挂
         market.RemoveManualBuyOrder(order, manualName); // 成交即消费求购单
@@ -549,8 +549,9 @@ public sealed class WildsWorld
     /// 就立马卖出呀」＋「没悟出来前，就一直有人求购，这样悟出来后，就能立马卖出交易」）：
     /// 上架那一刻**对扫求购簿**（价降序吃对卖家最优；求购价 ≥ 上架价才交叉——**按先挂方
     /// （求购单）价格结算**，付不起的跳过不删——求购意向不灭），成交对价**点对点归悟者**
-    /// （市不经手——悟者从卖诀得利）；无人交叉则孤本在架上等客（市持的书不随人灭——
-    /// 悟者殁后对价权归市）。一人一本：此为悟者手上唯一一本，卖出即没了。
+    /// （市不经手——悟者从卖诀得利）；无人交叉则孤本在架上等客（书必有主——
+    /// 2026-12-23 拍板「不存在所谓的孤本仍然在架上」：悟者殁则书下架，未传即失传）。
+    /// 一人一本：此为悟者手上唯一一本，卖出即没了。
     /// </summary>
     public (bool Sold, int StonesEarned) ListManualForSale(ChiefMarket market, Cultivator stocker,
         string manualName, int askStones)

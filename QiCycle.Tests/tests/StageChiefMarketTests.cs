@@ -43,16 +43,18 @@ public class StageChiefMarketTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(11));
         var chief = world.BirthMortal("陈守拙");
         var villager = world.BirthMortal("孟小楼");
+        var discoverer = world.BirthMortal("石悟者");
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
-        market.StockManual(new ChiefManual("灵农诀", 10)); // 悟出者上架（涌现落点——价随书走）
+        market.StockManual(new ChiefManual("灵农诀", 10, discoverer)); // 悟出者上架（涌现落点——价随书走）
         GiveStones(world, villager, 10);
 
         var bought = market.BuyManual(villager, "灵农诀");
 
         Assert.True(bought);
         Assert.Equal(0, villager.Stones);                // 10 石整付出
-        Assert.Equal(10, market.StoneStock);             // 入村长的市——供养走交易
+        Assert.Equal(10, discoverer.Stones);             // 点对点归在世悟者——市不碰钱
+        Assert.Equal(0, market.StoneStock);              // 市不经手——钱袋分毫不动
         Assert.Equal(0, villager.Qi.Strands);            // 知识不入灵气账：分毫不动
         Assert.True(world.Audit().Passed);               // 灵气账平——枚数账在体外自行守恒
         Assert.Equal(1, market.ManualsSoldTotal);
@@ -65,9 +67,10 @@ public class StageChiefMarketTests
         var chief = world.BirthMortal("陈守拙");
         var villager1 = world.BirthMortal("孟小楼");
         var villager2 = world.BirthMortal("柳采薇");
+        var discoverer = world.BirthMortal("石悟者");
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
-        market.StockManual(new ChiefManual("灵农诀", 10)); // 悟出者上架孤本
+        market.StockManual(new ChiefManual("灵农诀", 10, discoverer)); // 悟出者上架孤本
         GiveStones(world, villager1, 10);
         GiveStones(world, villager2, 12);
 
@@ -76,7 +79,7 @@ public class StageChiefMarketTests
         Assert.False(market.BuyManual(villager2, "灵农诀"));   // 第二人买不成（无第二份）
 
         // 孤本流转：持书者转手再上架（价可自定）——习得永在（学会不会忘）
-        market.StockManual(new ChiefManual("灵农诀", 12));
+        market.StockManual(new ChiefManual("灵农诀", 12, villager1));
         Assert.True(market.BuyManual(villager2, "灵农诀"));
         Assert.Contains("灵农诀", villager1.Manuals);          // 卖了孤本，名册还在
         Assert.Contains("灵农诀", villager2.Manuals);
@@ -84,10 +87,11 @@ public class StageChiefMarketTests
     }
 
     [Fact]
-    public void 政五_悟出即上架_人殁孤本在架可传承()
+    public void 政五_人殁书亡_未传即失传()
     {
-        // 2026-12-23 拍板「不对呀，悟出来，就立马卖出呀」：悟出即上架——上架的书是市持的
-        // （不随人灭），悟者殁后孤本仍在架上，后人攒够对价照买（知识跨代靠市不靠人）
+        // 2026-12-23 拍板「不存在所谓的孤本仍然在架上。要不然死了不就失传了吗」：
+        // 书必有主、书随人走随人灭——悟者在世卖出即当场过户（活人与活人的直接交易）；
+        // 殁前没卖出去，孤本随人下架消失——一技一悟不再生，该技艺真灭绝
         var rules = WildsRules.Standard with
         {
             BeastArriveEveryTicks = int.MaxValue, // 静世：无兽波——让悟者寿尽坐化
@@ -98,19 +102,19 @@ public class StageChiefMarketTests
         var founder = world.BirthMortal("陈悟者");
         world.ClaimChief("青禾村", founder);
         var market = world.MarketOf("青禾村")!;
-        market.StockManual(new ChiefManual("吐纳诀", 30, founder)); // 悟者上架孤本——对价权在悟者
+        market.StockManual(new ChiefManual("吐纳诀", 30, founder)); // 悟者上架孤本——等富客（无人买）
 
         for (var t = 1L; t <= 960; t++) world.EvolveOneTick(); // 悟者 80 岁寿尽坐化——位子悬空
         Assert.DoesNotContain(founder, world.Cultivators);
 
-        // 悟者身后：孤本仍在架上（市持的知识不随人灭），对价权随人灭（归市——政·三口径）
-        Assert.Contains(market.Shelf, b => b.Name == "吐纳诀" && b.Stocker == null);
+        // 悟者身后：孤本随人灭——架上无此书（不存在市持的书），未传即失传
+        Assert.Empty(market.Shelf);                     // 书不在了——架上空空
         var heir = world.BirthMortal("孟后来");
-        GiveStones(world, heir, 30);
-        Assert.True(market.BuyManual(heir, "吐纳诀"));
-        Assert.Contains("吐纳诀", heir.Manuals);
-        Assert.Equal(30, market.StoneStock);            // 人殁上架者——对价入坊市库存
-        Assert.Equal(1, market.ManualsSoldTotal);
+        GiveStones(world, heir, 30);                    // 后人攒够对价也买不到——书没了
+        Assert.False(market.BuyManual(heir, "吐纳诀"));
+        Assert.DoesNotContain("吐纳诀", heir.Manuals);   // 知识没传下来——世上无人会
+        Assert.Equal(30, heir.Stones);                  // 分文未动
+        Assert.Equal(0, market.ManualsSoldTotal);       // 一手都没成过
         Assert.True(world.Audit().Passed);              // 知识不入灵气账——恒等式分毫不动
     }
 
@@ -185,10 +189,10 @@ public class StageChiefMarketTests
     }
 
     [Fact]
-    public void 市六_在架者撤架改价_归市孤本无人可撤()
+    public void 市六_在架者撤架改价_非本人不可撤()
     {
-        // 撤架（市·六）：对价权在人在架时——只有架上书的 stocker 本人可撤、降价重挂
-        // （一书一位，改价＝撤架再上）；人殁归市之书（Stocker 空）无人可撤——等一口价直取
+        // 撤架（市·六）：书必有主——对价权随书走，只有架上书的 stocker 本人可撤、
+        // 降价重挂（一书一位，改价＝撤架再上）；人殁之书由 RemoveOrdersOf 下架（书随人灭）
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(53));
         var chief = world.BirthMortal("陈守拙");
         var discoverer = world.BirthMortal("石悟者");
@@ -199,17 +203,13 @@ public class StageChiefMarketTests
         market.StockManual(new ChiefManual("吐纳诀", 50, discoverer)); // 悟者上架——锚价等富客
 
         Assert.False(market.WithdrawManual(outsider, "吐纳诀"));   // 非本人不可撤——对价权在 stocker
+        Assert.False(market.WithdrawManual(chief, "吐纳诀"));      // 市长也不行——书是人的不是市的
         Assert.Single(market.Shelf);                                // 书还在架上
         Assert.True(market.WithdrawManual(discoverer, "吐纳诀"));   // 本人在架——撤架收回孤本
 
         Assert.Empty(market.Shelf);                                 // 撤干净——降价重挂有位
         market.StockManual(new ChiefManual("吐纳诀", 25, discoverer)); // 看盘降价（50→25）
         Assert.Equal(25, market.Shelf.Single(b => b.Name == "吐纳诀").StonePrice);
-
-        market.StockManual(new ChiefManual("灵农诀", 30));           // 归市之书（无 stocker）
-        Assert.False(market.WithdrawManual(discoverer, "灵农诀"));  // 归市之书无人可撤
-        Assert.False(market.WithdrawManual(chief, "灵农诀"));       // 市长也不行——书是市持的等客
-        Assert.Single(market.Shelf, b => b.Name == "灵农诀");       // 归市孤本留在架上
         Assert.True(world.Audit().Passed);                          // 撤改价不动灵气账
     }
 
@@ -219,9 +219,10 @@ public class StageChiefMarketTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(13));
         var chief = world.BirthMortal("陈守拙");
         var villager = world.BirthMortal("孟小楼");
+        var discoverer = world.BirthMortal("石悟者");
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
-        market.StockManual(new ChiefManual("灵农诀", 10)); // 架上有且仅有这一本（价 10 石）
+        market.StockManual(new ChiefManual("灵农诀", 10, discoverer)); // 架上有且仅有这一本（价 10 石）
         GiveStones(world, villager, 5);
 
         Assert.False(market.BuyManual(villager, "不存在的功法")); // 无此书（架上没有——白给已撤）
@@ -303,10 +304,7 @@ public class StageChiefMarketTests
         var farmer = world.BirthMortal("孟小楼");
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
-        market.StockManual(new ChiefManual("灵农诀", 10)); // 悟出者上架
-        GiveStones(world, farmer, 10);
-        market.BuyManual(farmer, "灵农诀");              // 村长先赚了 10 石
-        market.ReceiveStonesForTest(90);                 // 村长多年攒下的家底（枚数账体外入石）
+        market.ReceiveStonesForTest(100);                // 村长多年攒下的家底（枚数账体外入石）
         Assert.Equal(100, market.StoneStock);
         world.EndowForTest(farmer, 100);                 // 农夫收成 100 缕在身
 

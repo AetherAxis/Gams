@@ -200,10 +200,11 @@ public class StageFarmTests
         var plot = new FarmPlot(rules, wallet, "柳溪村灵田");
         var plain = NewFarmer(6);                   // 没买书的
         var skilled = NewFarmer(7);                 // 灵农诀在手
+        var discoverer = NewFarmer(9);              // 悟出者（上架售诀——书必有主）
         Endow(wallet, plain, 300);
         Endow(wallet, skilled, 300);
         skilled.ReceiveStones(10);
-        market.StockManual(new ChiefManual("灵农诀", 10)); // 悟出者上架（涌现落点——价随书走）
+        market.StockManual(new ChiefManual("灵农诀", 10, discoverer)); // 悟出者上架（涌现落点——价随书走）
         Assert.True(market.BuyManual(skilled, "灵农诀"));
         Assert.Contains("灵农诀", skilled.Manuals); // 习得记名册（知识不入灵气账）
 
