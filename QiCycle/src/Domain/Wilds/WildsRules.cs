@@ -185,33 +185,24 @@ public sealed record ChiefSeat(ChiefKind Kind, CultivatorId? Chief)
 
 /// <summary>
 /// 政·五【首领即坊市 · 供养走交易 · 田契】规则参数（2026-12-23 拍板）：
-///   • 功法价目（政·一功法权——村长自带功法可售，灵石枚数账）：灵农诀 10 石、吐纳诀 30 石
-///     （聚灵诀 120 石——筑基可修，村子里先挂着卖不出去是常态）；
+///   • **功法不随位子白给**（2026-12-23 拍板「把村长有功法的这个功能去掉」）——书架空架开张，
+///     知识进入世界的唯一来路是**涌现**（节点待拍板）：悟出者经 <see cref="ChiefMarket.StockManual"/>
+///     上架售诀（价由上架书自带），买卖换手机制照旧；
 ///   • 田契价（政·四地归村长——买地才有耕种权）：一块田契 20 石；
 ///   • 供养走交易（政·三）：村民买功法/买田契的对价就是供养——不立税、不强制。
 /// </summary>
 public sealed record ChiefMarketRules(
-    int FarmingManualStonePrice = 10,
-    int BreathingManualStonePrice = 30,
-    int GatheringManualStonePrice = 120,
     int LandDeedStonePrice = 20)
 {
     public static ChiefMarketRules Standard => new();
 }
 
-/// <summary>功法书（政·一：知识不入灵气账——只有灵石枚数账在动）。</summary>
+/// <summary>功法书（政·一：知识不入灵气账——只有灵石枚数账在动）。价随书走——由上架者自带
+/// （位子不再白给书，原价目 10/30/120 石作废——涌现时由悟出者自定）。</summary>
 public sealed record ChiefManual(string Name, int StonePrice)
 {
     /// <summary>吐纳诀名（修·一硬前置——无诀不炼：诀不在手，攒满也不掷）。</summary>
     public const string BreathingName = "吐纳诀";
-
-    /// <summary>村长的默认书架（政·五价目）。</summary>
-    public static IReadOnlyList<ChiefManual> DefaultShelf(ChiefMarketRules rules) => new[]
-    {
-        new ChiefManual("灵农诀", rules.FarmingManualStonePrice),
-        new ChiefManual(BreathingName, rules.BreathingManualStonePrice),
-        new ChiefManual("聚灵诀", rules.GatheringManualStonePrice),
-    };
 }
 
 /// <summary>
@@ -242,7 +233,8 @@ public sealed class BuyOrder
 }
 
 /// <summary>
-/// 首领坊市（政·三/政·四/政·五）——村长的市：卖功法（政·一功法权）、卖田契（政·四）、
+/// 首领坊市（政·三/政·四/政·五）——村长的市：卖功法（政·一——**空架开张**：功法不随位子
+/// 白给，悟出者经 <see cref="StockManual"/> 上架售诀）、卖田契（政·四）、
 /// 收村民的货（供养走交易——村民卖收成，对价是村长的灵石，即供养的回流形态）。
 /// 两格库房：灵石库存（枚——村长卖功法/田契攒下的「钱」）与粮仓（缕——收来的货，
 /// **按品种分仓**：杂货默认仓＋三味药各自成仓，镇·炼制按味取料）。
@@ -326,13 +318,25 @@ public sealed class ChiefMarket
     {
         Location = location;
         Rules = rules ?? ChiefMarketRules.Standard;
-        _shelf = new List<ChiefManual>(ChiefManual.DefaultShelf(Rules));
+        _shelf = new List<ChiefManual>(); // 空架开张——功法不随位子白给（涌现者上架售诀）
     }
 
-    /// <summary>市随位开：村长在位即有市（聚合根在 Claim 时调用）。</summary>
+    /// <summary>市随位开：村长在位即有市（聚合根在 Claim 时调用）。架上书是市持的知识——
+    /// 位子易手不灭（与库存同性命：位子在市就在书就在）。</summary>
     internal void OpenFor(ChiefMarketRules? rules = null)
     {
-        if (rules != null && !ReferenceEquals(Rules, rules)) { Rules = rules; _shelf.Clear(); _shelf.AddRange(ChiefManual.DefaultShelf(rules)); }
+        if (rules != null && !ReferenceEquals(Rules, rules)) Rules = rules;
+    }
+
+    /// <summary>
+    /// 功法上架（政·一撤白给后的知识入口——**涌现的落点**）：悟出者把诀摆上书架售，
+    /// 价随书走。买诀（BuyManual）照旧——灵石枚数换手、习得记买家名册。
+    /// 一书一位：同名不再重复上架。
+    /// </summary>
+    public void StockManual(ChiefManual book)
+    {
+        if (_shelf.Any(b => b.Name == book.Name)) return;
+        _shelf.Add(book);
     }
 
     /// <summary>

@@ -12,7 +12,9 @@ namespace QiCycle.Tests;
 ///   政·三【村长即坊市 · 供养走交易】：市随位开（无村长则市不开）；村民卖收成给村长的市，
 ///   对价灵石回流——供养是自愿交易，不立税；村长的钱袋有限，装不下只收装得下的。
 ///   政·四【田契 · 地归村长】：无契不种（买地才有耕种权）；契随位走（村长易主旧契作废）。
-///   政·五【功法价目】：买功法是灵石枚数账（知识不入灵气账）；无此书或石不足整笔不成。
+///   政·五【功法买卖 · 空架开张】：买功法是灵石枚数账（知识不入灵气账）；书架空架——
+///   功法不随位子白给（2026-12-23 拍板「把村长有功法的这个功能去掉」），悟出者经
+///   StockManual 上架售诀（涌现落点）；无此书或石不足整笔不成。
 ///   死亡结算总则：决斗败者的灵石实物随胜者拿走（物品可以拿走）。
 /// </summary>
 public class StageChiefMarketTests
@@ -31,7 +33,7 @@ public class StageChiefMarketTests
         world.ClaimChief("青禾村", mortal);
         var market = world.MarketOf("青禾村");
         Assert.NotNull(market);                          // 位子在，市即开
-        Assert.Equal(3, market!.Shelf.Count);            // 政·五默认书架：灵农诀/吐纳诀/聚灵诀
+        Assert.Empty(market!.Shelf);                     // 书架空架开张——功法不随位子白给（涌现者上架）
         Assert.Equal(0, market.StoneStock);              // 货架空空从零攒起（演化开张——没有本钱白送）
     }
 
@@ -43,6 +45,7 @@ public class StageChiefMarketTests
         var villager = world.BirthMortal("孟小楼");
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
+        market.StockManual(new ChiefManual("灵农诀", 10)); // 悟出者上架（涌现落点——价随书走）
         GiveStones(world, villager, 10);
 
         var bought = market.BuyManual(villager, "灵农诀");
@@ -63,9 +66,10 @@ public class StageChiefMarketTests
         var villager = world.BirthMortal("孟小楼");
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
+        market.StockManual(new ChiefManual("灵农诀", 10)); // 架上有且仅有这一本（价 10 石）
         GiveStones(world, villager, 5);
 
-        Assert.False(market.BuyManual(villager, "不存在的功法")); // 无此书
+        Assert.False(market.BuyManual(villager, "不存在的功法")); // 无此书（架上没有——白给已撤）
         Assert.False(market.BuyManual(villager, "灵农诀"));       // 石不足（5 < 10）
         Assert.Equal(5, villager.Stones);                          // 分文未动
         Assert.Equal(0, market.StoneStock);
@@ -144,6 +148,7 @@ public class StageChiefMarketTests
         var farmer = world.BirthMortal("孟小楼");
         world.ClaimChief("青禾村", chief);
         var market = world.MarketOf("青禾村")!;
+        market.StockManual(new ChiefManual("灵农诀", 10)); // 悟出者上架
         GiveStones(world, farmer, 10);
         market.BuyManual(farmer, "灵农诀");              // 村长先赚了 10 石
         market.ReceiveStonesForTest(90);                 // 村长多年攒下的家底（枚数账体外入石）
