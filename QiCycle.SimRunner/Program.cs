@@ -6,7 +6,7 @@ using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 
-namespace QiCycle.ConsoleApp;
+namespace QiCycle.SimRunner;
 
 /// <summary>
 /// 灵气循环 · 经济实验室入口。

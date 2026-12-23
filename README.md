@@ -1,6 +1,6 @@
 # 修仙录
 
-> **一个项目**：Godot 4.8 放置修仙游戏本体（就在仓库根，`godot --path .` 开玩）+ 经济实验室 `lab/`（C#/.NET 10，逐条立规逐条验收）。**[DESIGN.md](DESIGN.md) 是唯一规格源**——同一套规则，两份实现，改设定先改文档、两边同镜像；游戏玩法详解见 [GAME.md](GAME.md)。
+> **一个项目**：Godot 4.8 放置修仙游戏本体（`game/`，`godot --path game` 开玩）+ 规则核心与实验室（C#/.NET 10，逐条立规逐条验收）。**[DESIGN.md](DESIGN.md) 是唯一规格源**——同一套规则，两份实现，改设定先改文档、两边同镜像；游戏玩法详解见 [GAME.md](GAME.md)。
 
 ## 这个世界（一句话）
 
@@ -16,24 +16,26 @@
 
 | 位置 | 是什么 |
 | --- | --- |
-| 根目录 | **游戏本体**（project.godot · scenes/ · assets/ · tests/）——`godot --path .` 开玩 |
-| `lab/` | **经济实验室**（单工程 C#：`dotnet test lab/QiCycle.csproj` 跑 210 项套件，恒等式逐息断言为零）；详见 [lab/README.md](lab/README.md) |
+| `game/` | **游戏本体**（Godot 4.8 工程：project.godot · scenes/ · assets/ · tests/ · 故事/）——`godot --path game` 开玩 |
+| `game-cs/` | **C# 游戏空壳**（Godot .NET 工程引用 QiCycle；未激活——需 Godot .NET 版编辑器，见 MIGRATION.md 4.8） |
+| `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则 + Application 模拟编排；零第三方依赖，引擎无关） |
+| `QiCycle.SimRunner/` | **实验室运行入口**（控制台壳：参数 · stage · 报告 · 退出码） |
+| `QiCycle.Tests/` | **规则测试**（xunit 一条一测，`dotnet test` 全库）；详见 [QiCycle/README.md](QiCycle/README.md) |
 | `DESIGN.md` / `README.md` / `GAME.md` | 唯一规格源 · 项目总览 · 游戏详解 |
-| `故事/` | 剧情故事集与概念图 |
 
 ## 验证（不是口头保证）
 
 ```bash
-# 实验室侧（C#，秒级；每条世界规则一组测试，测试名即规则名）
-dotnet test lab/QiCycle.csproj        # 210 项：野草自生 / 游兽袭人 / 灵田按年·灵农诀提速·渔泽 / 三味合炼·丹药入体 / 修炼破境·窗口限次
-                                      #        + 首领位子·决斗夺位·供养走交易
-                                      #        + 田契接线·功法价目·镇长/市长与两级上行交易
+# 实验室侧（C#；每条世界规则一组测试，测试名即规则名）
+dotnet test                           # 210 项（仓库根，sln 自动发现 QiCycle.Tests）
+dotnet run --project QiCycle.SimRunner   # 世界局模拟（默认种子 7）
+dotnet run --project QiCycle.SimRunner -- --sweep 32   # 32 种子扫局
 
 # 游戏侧（Godot 引擎跑）
-godot --path .                        # 开玩
+godot --path game                     # 开玩
 ```
 
-实验室实测（2026-12-23）：**184 项全过**——野草限株封顶、游兽冷启动野怪波与袭人、灵田种 100 收 200（翻倍增益自钱包、荒年歉收按实折）、首领自立即刻生效/兽波冲首领/决斗败者身亡、供养走交易/无契不种/功法灵石换手、上行交易货上行石下行两笔皆平——恒等式全程为零。
+实验室实测（2026-12-23）：**210 项全过**——野草限株封顶、游兽冷启动野怪波与袭人、灵田种 100 收 200（翻倍增益自钱包、荒年歉收按实折）、首领自立即刻生效/兽波冲首领/决斗败者身亡、供养走交易/无契不种/功法灵石换手、上行交易货上行石下行两笔皆平——恒等式全程为零。
 
 ## 漂移纪律（双实现不漂的办法）
 

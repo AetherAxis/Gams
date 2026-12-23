@@ -1,7 +1,7 @@
 # QiCycle · 灵气循环经济实验室
 
-> 《修仙录》守恒经济的独立实现（C# / .NET 10，单工程）。
-> 规格全书见 [../DESIGN.md](../DESIGN.md)（按系统分层：天地法则/地理/荒野生态/修士/产业/聚落/市与交易）；项目总览见 [../README.md](../README.md)；游戏本体在仓库根（[../GAME.md](../GAME.md)）。
+> 《修仙录》守恒经济的独立实现（C# / .NET 10，三工程（QiCycle / QiCycle.SimRunner / QiCycle.Tests））。
+> 规格全书见 [../DESIGN.md](../DESIGN.md)（按系统分层：天地法则/地理/荒野生态/修士/产业/聚落/市与交易）；项目总览见 [../README.md](../README.md)；游戏本体在 [../game/](../game/)（[../GAME.md](../GAME.md)）。
 >
 > **主线：荒野垦殖**——撤预设区划与每息自动吐纳，天地只是沉睡的灵气（唯一钱包），
 > 产出全归劳动；规则**一条一条设定、一条一测**（测试名即规则名，恒等式逐息断言为零）。
@@ -9,9 +9,9 @@
 ## 运行
 
 ```bash
-dotnet test lab/QiCycle.csproj     # 全库 210 项
-dotnet run --project lab           # 世界局模拟（默认种子 7）
-dotnet run --project lab -- --sweep 32   # 32 种子扫局
+dotnet test                         # 全库 210 项
+dotnet run --project QiCycle.SimRunner    # 世界局模拟（默认种子 7）
+dotnet run --project QiCycle.SimRunner -- --sweep 32   # 32 种子扫局
 ```
 
 退出码 0 = 全过。同种子同局完全可复现（splitmix64 + 整数账，无浮点漂移）。
@@ -19,7 +19,7 @@ dotnet run --project lab -- --sweep 32   # 32 种子扫局
 ## 代码结构（按 DESIGN.md 的系统分层一一对应）
 
 ```
-lab/src/
+QiCycle/src/
 ├── Domain/
 │   ├── Common/           # 天地法则：Qi 值对象（整数缕账）
 │   ├── Accounting/       # 天地法则：账本（转账/归还/易主科目）

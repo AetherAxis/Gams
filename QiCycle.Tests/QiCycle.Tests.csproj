@@ -1,17 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- 单工程：dotnet run 跑实验室，dotnet test 跑测试套件（同一程序集）。
-       分层是文件夹与命名空间纪律（Domain/Application），不再是程序集隔离——
-       封装由 internal/约定与测试守护，账的口径只有一个。 -->
+  <!-- 规则测试：一条一测；只引用 Core，不需要启动 Godot -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <RootNamespace>QiCycle</RootNamespace>
     <IsPackable>false</IsPackable>
-    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +15,10 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageReference Include="coverlet.collector" Version="10.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../QiCycle/QiCycle.csproj" />
   </ItemGroup>
 
 </Project>
