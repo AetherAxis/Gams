@@ -84,6 +84,36 @@ public class StageChiefMarketTests
     }
 
     [Fact]
+    public void 政五_悟出即上架_人殁孤本在架可传承()
+    {
+        // 2026-12-23 拍板「不对呀，悟出来，就立马卖出呀」：悟出即上架——上架的书是市持的
+        // （不随人灭），悟者殁后孤本仍在架上，后人攒够对价照买（知识跨代靠市不靠人）
+        var rules = WildsRules.Standard with
+        {
+            BeastArriveEveryTicks = int.MaxValue, // 静世：无兽波——让悟者寿尽坐化
+            MaxWildBeasts = 0,
+            MaxWildHerbs = 0,
+        };
+        var world = new WildsWorld(rules, Qi.Of(10_000), new SeededRng(7));
+        var founder = world.BirthMortal("陈悟者");
+        world.ClaimChief("青禾村", founder);
+        var market = world.MarketOf("青禾村")!;
+        market.StockManual(new ChiefManual("吐纳诀", 30)); // 悟出来就立马卖出——孤本在架
+
+        for (var t = 1L; t <= 960; t++) world.EvolveOneTick(); // 悟者 80 岁寿尽坐化——位子悬空
+        Assert.DoesNotContain(founder, world.Cultivators);
+
+        // 悟者身后：孤本仍在架上（市持的知识不随人灭），后人攒够对价照买——层进之门跨代打开
+        Assert.Contains(market.Shelf, b => b.Name == "吐纳诀");
+        var heir = world.BirthMortal("孟后来");
+        GiveStones(world, heir, 30);
+        Assert.True(market.BuyManual(heir, "吐纳诀"));
+        Assert.Contains("吐纳诀", heir.Manuals);
+        Assert.Equal(1, market.ManualsSoldTotal);
+        Assert.True(world.Audit().Passed);              // 知识不入灵气账——恒等式分毫不动
+    }
+
+    [Fact]
     public void 政五_无此书或石不足_整笔不成()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(13));

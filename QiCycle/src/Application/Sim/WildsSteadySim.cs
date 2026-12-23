@@ -21,6 +21,7 @@ public static class WildsSteadySim
     private const long HerbMatureStrands = 300; // D 组养草线：蓄到 300 缕才采（幼草留着长——浅采留青）
     private const int WindowTicks = 1_200;  // 一窗 = 1200 息 = 100 年
     private const double ParityPerStrand = 0.01; // 平价：1 石=100 缕封灵（价目拍板项——实验口径）
+    private const int ManualAskStones = 30;   // 孤本上价（悟者要价——锚原价目「吐纳诀 30 石」；真价留拍板）
     private const int RawIngestPercent = 50; // 生食转化率（灵谷/灵草直接服用半损——形态损耗非税；
                                              // 丹药全额——转化率差＝炼丹师行业存在的理由，2026-12-23 拍板）
 
@@ -90,6 +91,14 @@ public static class WildsSteadySim
                         world.EatRawHerb(m, gained, RawIngestPercent);
                 }
 
+                // ①½ 孤本买诀（悟出即上架的对手盘——拍板「悟出来，就立马卖出呀」）：
+                //    无吐纳诀者攒够对价就买——层进之门的入场券；买定转手即上架
+                //    （孤本流转——学会的人数＝交易次数，一次一手）
+                var book = market.Shelf.FirstOrDefault(b => b.Name == ChiefManual.BreathingName);
+                if (book != null && !m.Manuals.Contains(ChiefManual.BreathingName)
+                    && m.Stones >= book.StonePrice && market.BuyManual(m, ChiefManual.BreathingName))
+                    market.StockManual(new ChiefManual(ChiefManual.BreathingName, ManualAskStones));
+
                 if (minerIds.Contains(m.Id.Serial))
                 {
                     // ② 矿工（铸石者）：qi 防身线（160=第一层需求）之上才投井——修炼先于产业；
@@ -158,7 +167,12 @@ public static class WildsSteadySim
                 else if (e is WildsCultivatorDevoured d) groundedStones += d.StonesLeft;
                 else if (e is RealmLayerCultivated) layerTotal++;
                 else if (e is RealmGateBroken) gateBroken++;
-                else if (e is KnowledgeEmerged k) emerged.Add($"{k.ManualName}（{k.Tick / 12}年·{k.Pain}）");
+                else if (e is KnowledgeEmerged k)
+                {
+                    emerged.Add($"{k.ManualName}（{k.Tick / 12}年·{k.Pain}）");
+                    // 悟出即上架（拍板「悟出来，就立马卖出呀」）：悟者第一时间把孤本摆上书架售
+                    market.StockManual(new ChiefManual(k.ManualName, ManualAskStones));
+                }
             }
 
             // 扩展审计：真恒等式 auditPool == 钱包 + 荒野持有 + 田种苗 + 矿工石 + 石总枚×100
@@ -191,14 +205,16 @@ public static class WildsSteadySim
         }
 
         Console.WriteLine($"  技艺涌现：{(emerged.Count == 0 ? "无——知识前夜（无痛点或无人可悟）" : string.Join(" · ", emerged))}");
-        var breathingAlive = world.Cultivators.Any(m => m.Manuals.Contains(ChiefManual.BreathingName));
+        // 知识在世＝有人习得，或架上有孤本（上架的书不随人灭——悟者殁后仍待人买）
+        var breathingAlive = world.Cultivators.Any(m => m.Manuals.Contains(ChiefManual.BreathingName))
+            || market.Shelf.Any(b => b.Name == ChiefManual.BreathingName);
         var form = layerTotal == 0
             ? "知识前夜（层进为零——世上无人有吐纳诀：修炼封死，物质循环在转、境界文明为零）"
             : gateBroken > 0
-                ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal}）"
+                ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal} · 孤本传 {market.ManualsSoldTotal} 手）"
                 : breathingAlive
-                    ? $"文明萌芽（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层 · 吐纳诀在世）"
-                    : $"文明断层（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层——诀随悟者坐化而灭，一技一悟不再生：剩余的都靠交易）";
+                    ? $"文明延续（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层 · 孤本传 {market.ManualsSoldTotal} 手——知识在市不在人）"
+                    : $"文明断层（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层——诀随人灭且架上无书：真灭绝）";
         Console.WriteLine($"  终态：{form} · 人口 {popMin}~{popMax} · 误差峰值 {errMax}");
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");
