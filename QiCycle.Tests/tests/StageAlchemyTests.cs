@@ -131,7 +131,7 @@ public class StageAlchemyTests
     public void 药一_吃丹蕴藏_一年炼化期满_全额到账()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(47));
-        var mortal = world.BirthMortal("孟小楼");
+        var mortal = world.BirthMortal("孟小楼", null, new SpiritRoot("凡品灵根", 1.0, 100)); // 凡根：炼化期即原值
         world.EndowForTest(mortal, 400);
         mortal.Spend(Qi.Of(300)); // 造局来路：随身灵气让位给丹（账才平——丹不凭空生）
         mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
@@ -243,6 +243,40 @@ public class StageAlchemyTests
         Assert.Equal(200, earlyGood.Strands);
         Assert.Equal(0, earlyWaste.Strands);
         Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 药一_灵根定炼化速度_天根化丹快伪根化药慢()
+    {
+        // 2026-12-23 拍板「炼化速度也加一个比例」：「资质决定消化速度」的字面化——
+        // 炼化期÷灵根倍率（至少一息，凡根即原值）：同一粒丹，天根 5 息化毕、伪根 24 息才化完
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(71));
+        var heaven = world.BirthMortal("天根子", null, new SpiritRoot("天品灵根", 2.2, 100));
+        var fake = world.BirthMortal("伪根子", null, new SpiritRoot("伪根", 0.5, 100));
+        world.EndowForTest(heaven, 200);
+        heaven.Spend(Qi.Of(200));                    // 造局来路：丹不凭空生
+        heaven.ReceivePill(new Pill("凝元丹", Qi.Of(200), 2));
+        world.EndowForTest(fake, 200);
+        fake.Spend(Qi.Of(200));
+        fake.ReceivePill(new Pill("凝元丹", Qi.Of(200), 2));
+
+        world.EatPill(heaven, heaven.Pills[0]);      // tier 0 越级服药——全额（速度是另一码事）
+        world.EatPill(fake, fake.Pills[0]);
+        Assert.Equal(200, heaven.Digesting.Strands);
+        Assert.Equal(200, fake.Digesting.Strands);
+
+        for (var i = 0; i < 4; i++) { heaven.AgeOneTick(); heaven.TickDigest(); }
+        Assert.Equal(0, heaven.Qi.Strands);          // 4 息未到——天根还在化
+        heaven.AgeOneTick();
+        Assert.Equal(200, heaven.TickDigest().Strands); // 第 5 息：12/2.2≈5——天根化毕（半年）
+        Assert.Equal(200, heaven.Qi.Strands);
+
+        for (var i = 0; i < 23; i++) { fake.AgeOneTick(); fake.TickDigest(); }
+        Assert.Equal(0, fake.Qi.Strands);            // 23 息——伪根还在化（12/0.5＝24）
+        fake.AgeOneTick();
+        Assert.Equal(200, fake.TickDigest().Strands); // 第 24 息——伪根才化完（整整两年）
+        Assert.Equal(200, fake.Qi.Strands);
+        Assert.True(world.Audit().Passed);           // 快的只是时间，不是灵气——账平
     }
 
     [Fact]

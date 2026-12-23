@@ -101,6 +101,14 @@ public sealed class Cultivator
     }
 
     /// <summary>
+    /// 蕴藏到期息（**炼化速度÷灵根倍率**——2026-12-23 拍板「炼化速度也加一个比例」：
+    /// 「资质决定消化速度」的字面化——天品根半年化完一丹，伪根两年半才化完一味生药；
+    /// 至少一息，凡根即原值）。时间比例不碰守恒账——快的不是灵气多，是化得快。
+    /// </summary>
+    private long DueAgeOf(long digestTicks)
+        => AgeInTicks + Math.Max(1, (long)Math.Round(digestTicks / Root.Mult));
+
+    /// <summary>
     /// 吸收入体（杀兽即吞兽躯等载体直入口）：**当场进入炼化（修炼中）**——
     /// 蕴藏期满才转为可用灵气（2026-12-23 拍板「所有吸收灵气，都有一个炼化的时间」）；
     /// 蕴藏期间不计战力（正在炼化时兽又至，人没变强——时间瓶颈在战力上也成立）。
@@ -112,7 +120,7 @@ public sealed class Cultivator
         var eff = TierEfficiencyPercent(0, tierDiscountPercent);
         var ingested = amount.Strands * eff / 100;
         var wasted = amount.Strands - ingested;
-        if (ingested > 0) _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks));
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks)));
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
@@ -176,7 +184,7 @@ public sealed class Cultivator
         var eff = TierEfficiencyPercent(pill.Grade, tierDiscountPercent);
         var ingested = pill.Qi.Strands * eff / 100;
         var wasted = pill.Qi.Strands - ingested;
-        if (ingested > 0) _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks));
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks)));
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
@@ -194,7 +202,7 @@ public sealed class Cultivator
         var ingested = herb.Strands * percent / 100 * eff / 100; // 生食转化 × 层段折扣
         var wasted = herb.Strands - ingested;
         Qi -= Qi.Of(herb.Strands);      // 整株吃下
-        if (ingested > 0) _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks)); // 药力蕴藏——生药难化
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks))); // 药力蕴藏——生药难化
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 

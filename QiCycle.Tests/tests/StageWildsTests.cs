@@ -76,7 +76,7 @@ public class StageWildsTests
     {
         var rules = WildsRules.Standard;
         var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(23));
-        var mortal = world.BirthMortal("陈守拙");
+        var mortal = world.BirthMortal("陈守拙", null, new SpiritRoot("凡品灵根", 1.0, 100)); // 凡根：兽躯两年炼化即原值
 
         world.EvolveOneTick(); // 第一息：野怪波——饿兽必上门
 
