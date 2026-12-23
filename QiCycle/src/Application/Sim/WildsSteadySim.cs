@@ -52,7 +52,7 @@ public static class WildsSteadySim
     /// </summary>
     private static bool RunFarmGroup(ulong seed, long ticks)
     {
-        var world = new WildsWorld(WildsRules.Standard, Qi.Of(Pool), new SeededRng(seed));
+        var world = new WildsWorld(WildsRules.Mild, Qi.Of(Pool), new SeededRng(seed)); // 温世——兽祸三闸松（人活久点，2026-12-23 拍板）
         var birthSeq = 0;
         var minerIds = new HashSet<long>(); // 职业分工：偶数生为农夫、奇数生为矿工（2 农 2 矿的小村）
         for (var i = 0; i < FarmPop; i++)

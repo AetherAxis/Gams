@@ -33,6 +33,21 @@ public sealed record WildsRules(
     long ChiefHuntQiMax = 240)
 {
     public static WildsRules Standard => new();
+
+    /// <summary>
+    /// 温世（2026-12-23 拍板「调一下兽祸强度，让人能活久点」）：
+    /// 兽祸三闸一起松——**来稀**（节律 40→120 息，三年一头）、**来弱**（蕴灵 20~40 缕，
+    /// 凡体血气 5＋几缕野气即可拒之）、**咬得少**（冷却 30→90 息，饱食期拉长）。
+    /// 威胁仍在（饿兽首波照旧、冲头鸟兽不减）——需求引擎不熄火，只是人口磨盘放慢：
+    /// 人均寿 5 岁 → 目标 20 岁上下，攒得动中期的饭。
+    /// </summary>
+    public static WildsRules Mild => new()
+    {
+        BeastArriveEveryTicks = 120,     // 三年一头（原 40 息）
+        WanderingBeastQiMin = 20,
+        WanderingBeastQiMax = 40,        // 弱兽（原上限 120——20~120 的骰子一半是绝杀）
+        BeastAttackCooldownTicks = 90,   // 饱食三个月（原 30 息）
+    };
 }
 
 /// <summary>
