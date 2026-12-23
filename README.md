@@ -21,7 +21,7 @@
 | `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则 + Application 模拟编排；零第三方依赖，引擎无关） |
 | `QiCycle.SimRunner/` | **实验室运行入口**（控制台壳：参数 · stage · 报告 · 退出码） |
 | `QiCycle.Tests/` | **规则测试**（xunit 一条一测，`dotnet test` 全库）；详见 [QiCycle/README.md](QiCycle/README.md) |
-| `DESIGN.md` / `README.md` / `GAME.md` | 唯一规格源 · 项目总览 · 游戏详解 |
+| `DESIGN.md` / `README.md` / `GAME.md` / `ECOSYSTEM.md` | 唯一规格源 · 项目总览 · 游戏详解 · 封闭生态学（理论手册，不立规则） |
 
 ## 验证（不是口头保证）
 

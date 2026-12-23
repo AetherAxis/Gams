@@ -4,7 +4,7 @@
 >
 > 一个把「经济系统当账本做」的修仙放置游戏。设计规格（唯一规格源）见 [DESIGN.md](DESIGN.md)——主线「荒野垦殖」开放世界：地图 13 地点（9 村 3 镇 1 市，地理决定）、首领位子自带权柄、供养走交易；游戏本体按规格逐步镜像实现，验收进度见 [QiCycle/README.md](QiCycle/README.md)。
 
-**共享文档同目录**：项目总览与验证体系见 [README.md](README.md)，设计规格全书见 [DESIGN.md](DESIGN.md)，经济实验室见 [QiCycle/README.md](QiCycle/README.md)，剧情故事集见 [game/故事/](game/故事/)。
+**共享文档同目录**：项目总览与验证体系见 [README.md](README.md)，设计规格全书见 [DESIGN.md](DESIGN.md)，封闭生态理论手册见 [ECOSYSTEM.md](ECOSYSTEM.md)，经济实验室见 [QiCycle/README.md](QiCycle/README.md)，剧情故事集见 [game/故事/](game/故事/)。
 
 ```bash
 godot --path game         # 开玩（GDScript 版）
