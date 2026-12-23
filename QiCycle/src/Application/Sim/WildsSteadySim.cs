@@ -62,8 +62,11 @@ public static class WildsSteadySim
         }
 
         var market = world.OpenMarket("旷野", stoneFloat: 20); // 市常开＋开市铸底金 20 石（收货有钱可付——粮石对流起得来）
-        var plot = world.OpenFarm("旷野灵田", "旷野", "碧穗参"); // 下种即占（田·一）——种药：丹房的料（凝元丹一味）
+        var plotA = world.OpenFarm("药田·碧穗参", "旷野", "碧穗参"); // 下种即占（田·一）——凝元丹一味
+        var plotB = world.OpenFarm("药田·垂柳芝", "旷野", "垂柳芝"); // 筑基丹二味
+        var plotC = world.OpenFarm("药田·寒泉莲", "旷野", "寒泉莲"); // 筑基丹三味——三田三味（药味数＝丹阶）
         var mine = world.OpenMine("旷野矿洞");
+        var plots = new[] { plotA, plotB, plotC };
 
         Console.WriteLine("\n── D · 农耕文明（占有制 · 灵石无初值 · 徒手起挖铸石 · 下种即占）──");
         var errMax = 0L;
@@ -118,7 +121,8 @@ public static class WildsSteadySim
                 {
                     // ② 矿工（铸石者）：qi 防身线（160=第一层需求）之上才投井——修炼先于产业；
                     //    没粮修炼就买粮（市平价——挖矿人需要灵稻）；石 ≥3 复投复利；
-                    //    丹师：凝元丹方在手＋碧穗参有货 → 炼丹买下吃（全额快化——中期的饭）
+                    //    丹师：凝元丹方在手＋碧穗参有货 → 炼丹买下吃（一阶对口——中期的饭，
+                    //    全额快化；中期修士生食 25% 折，凝元丹是唯一活粮）
                     if (m.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe) && market.GranaryOf("碧穗参").Strands >= 100)
                     {
                         market.CraftPill(m, "凝元丹"); // 丹上市架（原料扣仓）
@@ -126,6 +130,16 @@ public static class WildsSteadySim
                         {
                             var bought = market.BuyPill(m, "凝元丹"); // 1 石（100 缕平价×1.5 抹零）
                             if (bought != null) world.EatPill(m, bought); // 丹一年全额快化
+                        }
+                    }
+                    // 后期修士（tier 2）：生食 12% 灵稻养不动——二味固元丹（二阶对口）同法炼吃
+                    if (m.Tier >= 2 && market.GranaryOf("碧穗参").Strands >= 100 && market.GranaryOf("垂柳芝").Strands >= 100)
+                    {
+                        market.CraftPill(m, "固元丹");
+                        if (m.Stones >= 4 && m.Pills.Count < 3)
+                        {
+                            var bought = market.BuyPill(m, "固元丹"); // 3 石（200×1.5 抹零）
+                            if (bought != null) world.EatPill(m, bought);
                         }
                     }
                     if (m.Qi.Strands >= 260 && mine.Shaft.Count < 2)
@@ -141,10 +155,8 @@ public static class WildsSteadySim
                 }
                 else
                 {
-                    // ③ 农夫（种田人）：饿荒季也买粮（农夫互保——对流救命活到开田）；
-                    //    下种即占（田·一——无契可买，占有即产权）；防身线之上才下种
-                    //    （种 100 年收 200，收成入体过消化——生食半损）；余粮上市换石；
-                    //    求购灵农诀（求购在先）
+                    // ③ 农夫（种田人）：求购灵农诀（求购在先）；三味药田轮作——下种即占、收成全份
+                    //    入对应味仓（丹房的料——生药正路是卖炼丹人，不吃）；饿荒季买粮（农夫互保）
                     if (!m.Manuals.Contains(EmergenceCatalog.FarmingManual))
                         world.PlaceManualBuyOrder(market, m, EmergenceCatalog.FarmingManual,
                             Math.Min(ManualAskStones, m.Stones));
@@ -154,37 +166,35 @@ public static class WildsSteadySim
                         if (bought.IsPositive)
                             world.EatRawHerb(m, bought, RawIngestPercent); // 农夫互保买的粮同样生食
                     }
-                    if (m.Qi.Strands >= 260 && plot.Crops.Count < 3)
-                        plot.Plant(m, Qi.Of(100)); // 下种即占——先到先得（田·一）
-                    var harvest = plot.HarvestAll(m);
-                    if (harvest.IsPositive)
+                    // 自家田优先；再帮手别的药田（三田三味——一人多田或多人分田都行）
+                    foreach (var p in plots)
                     {
-                        // 灵农诀在手：灵谷收成一半生食自吃、一半入仓（杂货仓——矿工买粮的对流端）；
-                        // 三味药收成全份入对应仓（丹房的料——生药正路是卖炼丹人，不吃）
-                        if (m.Manuals.Contains(EmergenceCatalog.FarmingManual))
-                        {
-                            if (plot.Crop == "灵谷")
-                            {
-                                market.SellGoods(m, Qi.Of(harvest.Strands / 2), ParityPerStrand); // 杂仓
-                                var rest = Qi.Of(harvest.Strands - harvest.Strands / 2);
-                                if (rest.IsPositive)
-                                    world.EatRawHerb(m, Qi.Of(Math.Min(rest.Strands, m.Qi.Strands)), RawIngestPercent);
-                            }
-                            else
-                            {
-                                market.SellGoods(m, harvest, ParityPerStrand, plot.Crop); // 对应味仓——全份卖
-                            }
-                        }
-                        else
-                        {
-                            world.EatRawHerb(m, harvest, RawIngestPercent); // 生食半损——活路但亏
-                        }
+                        if (m.Qi.Strands < 260) break;
+                        if (p.Holder is { } h && h != m.Id) continue;       // 别人的田——下种即占挡住
+                        if (p.Crops.Count < 3) p.Plant(m, Qi.Of(100));      // 下种即占（先到先得）
+                        var hv = p.HarvestAll(m);
+                        if (hv.IsPositive)
+                            market.SellGoods(m, hv, ParityPerStrand, p.Crop); // 对应味仓——全份卖（丹房的料）
                     }
                     // 农夫有余粮且饿（防身线之下）→ 先留自吃；余粮（防身线之上）上市换石——供养回流
                     if (m.Qi.Strands >= 300)
                         market.SellGoods(m, Qi.Of(100), ParityPerStrand);
                 }
                 world.Cultivate(m);
+                // ⑤ 闯门（末层满者——Cultivate 到末层后再叩）：筑基丹是钥匙——市仓有料就合炼上架，
+                //    买下吃丹闭关（两段式）；丹力化毕再掷门
+                if (world.Ladder.IsLastLayer(m.RealmIndex, m.Layer) && !m.IsCapped)
+                {
+                    if (market.GranaryOf("碧穗参").Strands >= 100 && market.GranaryOf("垂柳芝").Strands >= 100
+                        && market.GranaryOf("寒泉莲").Strands >= 100)
+                        market.CraftPill(m, "筑基丹"); // 丹上市架（守恒——三味之和 300 缕）
+                    var attempt = world.Breakthrough(m);
+                    if (attempt == BreakthroughResult.NoPill && m.Stones >= 4)
+                    {
+                        var bought = market.BuyPill(m, "筑基丹"); // 4 石（300×1.5 抹零）
+                        if (bought != null) world.Breakthrough(m); // 服丹闭关
+                    }
+                }
                 peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
             }
             // ④ 矿（年满采石：石最多的矿工下镐——谁采归谁）
@@ -241,7 +251,7 @@ public static class WildsSteadySim
                 foreach (var m in world.Cultivators) stonesLive += m.Stones;
                 var pillsCrafted = market.PillsCraftedTotal;
                 Console.WriteLine($"  窗{w}: 人口 {pop} · 钱包 {world.WalletBalance.Strands}"
-                    + $" · 田 {plot.Crops.Count} 株/{plot.SeedHoldings} 缕（主 {plot.Holder?.Serial ?? -1}）· 矿 {mine.Shaft.Count} 工石"
+                    + $" · 药田 {plots.Sum(p => p.Crops.Count)}/9 株·{plots.Sum(p => p.SeedHoldings)} 缕 · 矿 {mine.Shaft.Count} 工石"
                     + $" · 市钱袋 {market.StoneStock} 石 · 粮仓 {market.Granary.Strands} 缕（碧 {market.GranaryOf("碧穗参").Strands}）"
                     + $" · 石在册 {stonesLive} 枚 · 丹 {pillsCrafted} 粒（袋落 {bagsDissolved + bagsTaken}）");
                 Console.WriteLine($"        累计层进 {layerTotal} · 破门 {gateBroken} · 决斗 {duels} · 人均寿 {PopStat(world)}"
