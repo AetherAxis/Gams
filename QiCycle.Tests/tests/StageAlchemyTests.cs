@@ -13,8 +13,9 @@ namespace QiCycle.Tests;
 /// 阶梯七「荒野垦殖」镇·炼制/修士·丹药验收（DESIGN.md 修士章「筑基灵药三味」＋「丹药与灵气来源」）：
 ///   镇·炼制【三味合炼】：一味难成丹，三味齐才成丹；合炼守恒——丹蕴灵＝三味蕴灵之和
 ///   （加工不增一缕：丹是包装，附加值在形态不在灵气）；丹价＝蕴灵平价折石×(1＋溢价)。
-///   修士·丹药【生药与丹】：直接服用生药转化率低（余缕散佚归天——最初期有点用，
-///   正路是卖给镇里合炼）；吃丹全额入体（破境吃丹的硬前置由此铺路——境界天梯挂修炼章）。
+///   修士·丹药【生药与丹】：直接服用生药**慢而半损**（余缕吃时当场散佚归天，转化份额
+///   蕴藏两年才化——最初期有点用，正路是卖给镇里合炼）；吃丹**一年炼化、全额到账**
+///   （药力蕴藏占盘不计战力——破境吃丹的硬前置由此铺路，境界天梯挂修炼章）。
 ///   品种分仓：三村三味（青禾·碧穗参/柳溪·垂柳芝/清泉·寒泉莲）各自成仓、一船一味。
 /// </summary>
 public class StageAlchemyTests
@@ -127,7 +128,7 @@ public class StageAlchemyTests
     }
 
     [Fact]
-    public void 药一_吃丹_全额入体()
+    public void 药一_吃丹蕴藏_一年炼化期满_全额到账()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(47));
         var mortal = world.BirthMortal("孟小楼");
@@ -137,16 +138,29 @@ public class StageAlchemyTests
         Assert.Equal(100, mortal.Qi.Strands);
         Assert.True(world.Audit().Passed);                 // 丹蕴灵占盘（载体）
 
-        var eaten = mortal.EatPill(mortal.Pills[0]);
+        var eaten = mortal.EatPill(mortal.Pills[0], 12);   // 服丹闭关：一年炼化期
 
-        Assert.Equal(300, eaten.Strands);                  // 全额——合炼把灵气装进易吸收的形态
-        Assert.Equal(400, mortal.Qi.Strands);              // 100 ＋ 300（总量不变，形态之别）
-        Assert.Empty(mortal.Pills);                        // 吃完丹格空
+        Assert.Equal(300, eaten.Strands);                  // 入账全额蕴藏——合炼装进易吸收的形态
+        Assert.Equal(100, mortal.Qi.Strands);              // 药力未化——可用灵气分毫未涨
+        Assert.Equal(300, mortal.Digesting.Strands);       // 蕴藏在体（占盘不计战力）
+        Assert.Empty(mortal.Pills);                        // 吃完丹格空（入口不退）
+        Assert.True(world.Audit().Passed);
+
+        for (var i = 0; i < 11; i++) { mortal.AgeOneTick(); mortal.TickDigest(); }
+        Assert.Equal(100, mortal.Qi.Strands);              // 一年未满——还在闭关
+        Assert.Equal(300, mortal.Digesting.Strands);
+
+        mortal.AgeOneTick();
+        var settled = mortal.TickDigest();                 // 第 12 息：炼化期满
+
+        Assert.Equal(300, settled.Strands);                // 到账额（世界时序同刻发事件）
+        Assert.Equal(400, mortal.Qi.Strands);              // 全额到账：100 ＋ 300（一分不损）
+        Assert.Equal(0, mortal.Digesting.Strands);         // 蕴藏清空
         Assert.True(world.Audit().Passed);
     }
 
     [Fact]
-    public void 药一_吃生药_转化率低_余散归天()
+    public void 药一_吃生药_吃时散半归天_两年炼化半额到账()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(53));
         var mortal = world.BirthMortal("孟小楼");
@@ -155,11 +169,18 @@ public class StageAlchemyTests
 
         var (ingested, wasted) = world.EatRawHerb(mortal, Qi.Of(100), 50);
 
-        Assert.Equal(50, ingested.Strands);                          // 转化率 50%——吃一半
-        Assert.Equal(50, wasted.Strands);                            // 余散
-        Assert.Equal(50, mortal.Qi.Strands);                         // 100 − 100 ＋ 50
+        Assert.Equal(50, ingested.Strands);                          // 转化率 50%——半额蕴藏
+        Assert.Equal(50, wasted.Strands);                            // 余缕吃时当场散
+        Assert.Equal(0, mortal.Qi.Strands);                          // 100 − 100，药力未化
+        Assert.Equal(50, mortal.Digesting.Strands);                  // 生药难化——蕴藏在体
         Assert.Equal(walletBefore + 50, world.WalletBalance.Strands); // 散佚归还天地钱包
         Assert.True(world.Audit().Passed);                           // 一缕不灭——只是人亏了
+
+        for (var i = 0; i < 24; i++) { mortal.AgeOneTick(); mortal.TickDigest(); } // 两年炼化期满
+
+        Assert.Equal(50, mortal.Qi.Strands);                         // 半额到账
+        Assert.Equal(0, mortal.Digesting.Strands);
+        Assert.True(world.Audit().Passed);
     }
 
     [Fact]

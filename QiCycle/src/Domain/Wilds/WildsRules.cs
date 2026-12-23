@@ -483,7 +483,9 @@ public sealed record CultivationRules(
     long FoundationLifespanTicks = 2400, // 筑基寿元上限 200 年
     long CoreLifespanTicks = 3600,       // 金丹寿元上限 300 年
     double FoundationTauTicks = 300,     // →筑基窗后衰减 τ＝25 岁
-    double CoreTauTicks = 480)           // →金丹窗后衰减 τ＝40 岁
+    double CoreTauTicks = 480,           // →金丹窗后衰减 τ＝40 岁
+    long PillDigestTicks = 12,           // 丹炼化期：一年（服丹闭关——突破的时间瓶颈）
+    long RawHerbDigestTicks = 24)        // 生药炼化期：两年（原料难化——慢且半损）
 {
     public static CultivationRules Standard => new();
 }
@@ -520,6 +522,8 @@ public enum BreakthroughResult
     OutOfAttempts,
     /// <summary>门后冷却未过（败者疗伤）。</summary>
     Cooldown,
+    /// <summary>服丹闭关中（药力蕴藏未化——化毕再掷门；本息不掷、丹不退）。</summary>
+    Retreating,
     /// <summary>金丹之上无境（人间至境——坐化是唯一出口）。</summary>
     Capped,
 }

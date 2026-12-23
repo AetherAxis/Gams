@@ -263,11 +263,13 @@ public sealed class WildsWorld
     {
         Tick++;
 
-        // 修·四：岁月不饶人——年龄长一息、门后冷却递减；寿尽坐化（全额归还天地、位子悬空）
+        // 修·四：岁月不饶人——年龄长一息、药力炼化到账、门后冷却递减；寿尽坐化（全额归还天地、位子悬空）
         for (var i = _mortals.Count - 1; i >= 0; i--)
         {
             var m = _mortals[i];
             m.AgeOneTick();
+            var settled = m.TickDigest();
+            if (settled.IsPositive) _events.Add(new WildsDigestSettled(Tick, m.Id, settled));
             if (m.GateCooldown > 0) m.GateCooldown--;
             if (m.HasLivedOut()) PassAway(m);
         }
@@ -362,13 +364,13 @@ public sealed class WildsWorld
     }
 
     /// <summary>
-    /// 直接服用生药（修士章「丹药与灵气来源」）：**转化率低**——吃下只得转化份额入体，
-    /// 余缕散佚归还天地钱包（一缕不灭，但人亏掉大半——最初期有点用，
-    /// 正路是卖给镇里合炼成丹）。转化率数值待拍可调。
+    /// 直接服用生药（修士章「丹药与灵气来源」）：**慢而半损**——余缕当场散佚归还天地钱包
+    /// （一缕不灭，但人亏掉大半），转化份额**蕴藏**体内（原料难化，两年炼化期满才转为
+    /// 可用灵气——最初期有点用，正路是卖给镇里合炼成丹）。转化率数值待拍可调。
     /// </summary>
     public (Qi Ingested, Qi Wasted) EatRawHerb(Cultivator eater, Qi herb, int conversionPercent)
     {
-        var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent);
+        var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent, _cultRules.RawHerbDigestTicks);
         if (wasted.IsPositive)
         {
             _wallet.Receive(wasted);
@@ -428,11 +430,15 @@ public sealed class WildsWorld
     }
 
     /// <summary>
-    /// 修·二：闯大境界之门（末层攒满＋丹药在手只是入场券——最后一步才掷骰）：
-    ///   前置依次核——末层 / 攒满（灵根折算后） / 限次 / 冷却 / **吃丹硬前置**
-    ///   （→筑基吃筑基丹、→金丹吃九转金丹：不吃丹，灵气攒得再满也进不了门）；
+    /// 修·二：闯大境界之门——**两段式：服丹在先、破关在后**（2026-12-23 拍板
+    /// 「丹药需要炼化时间——否则突破没瓶颈」）：
+    ///   第一段：前置依次核——末层 / 攒满（灵根折算后，**蕴藏不计**） / 限次 / 冷却 /
+    ///   **吃丹硬前置**（→筑基吃筑基丹、→金丹吃九转金丹：不吃丹，灵气攒得再满也进不了门）；
+    ///   服丹即**蕴藏**（入口不退）→ 闭关（Retreating，本息不掷）；
+    ///   第二段：炼化期满药力到账、门丹在身（HadGatePill）→ 掷骰；
     ///   成：末层需求炼入修为、境界晋升、寿元抬至新境上限（修·三）；
-    ///   败：攒份六成溃散归还天地钱包（四成留体——重试重攒）、限次记一、门后冷却开始。
+    ///   败：攒份六成溃散归还天地钱包（四成留体——重试重攒）、限次记一、门后冷却开始，
+    ///   门丹记名清零（再闯再服新丹）。
     /// </summary>
     public BreakthroughResult Breakthrough(Cultivator mortal)
     {
@@ -447,10 +453,18 @@ public sealed class WildsWorld
         if (mortal.GateAttempts >= gate.MaxAttempts) return BreakthroughResult.OutOfAttempts; // 掷完即此生无门
         if (mortal.GateCooldown > 0) return BreakthroughResult.Cooldown; // 败者疗伤
         var pillName = mortal.RealmIndex == 0 ? _cultRules.FoundationGatePill : _cultRules.CoreGatePill;
-        var pill = mortal.Pills.FirstOrDefault(p => p.Name == pillName);
-        if (pill is null) return BreakthroughResult.NoPill; // 丹是钥匙——硬前置
+        if (!mortal.HadGatePill)
+        {
+            var pill = mortal.Pills.FirstOrDefault(p => p.Name == pillName);
+            if (pill is null) return BreakthroughResult.NoPill; // 丹是钥匙——硬前置
+            mortal.EatPill(pill, _cultRules.PillDigestTicks); // 药力蕴藏（入口不退）——服丹闭关
+            mortal.HadGatePill = true;
+            _events.Add(new GatePillTaken(Tick, mortal.Id, pill.Name, pill.Qi));
+            return BreakthroughResult.Retreating; // 闭关——化毕再来掷门
+        }
+        if (mortal.Digesting.IsPositive) return BreakthroughResult.Retreating; // 药力未化——闭关中
 
-        mortal.EatPill(pill); // 丹入口（全额入体——药一规则；吃下去就不退）
+        // 门丹已化（药力在身，qi 已含丹力）——掷门
         if (_rng.NextDouble() < GateChanceOf(mortal))
         {
             // 破门：末层需求炼入、境界晋升、寿元抬至新境上限（取 max）
@@ -464,9 +478,10 @@ public sealed class WildsWorld
                 _ladder.Realms[mortal.RealmIndex].Name, Qi.Of(need)));
             return BreakthroughResult.Success;
         }
-        // 门内掷败：攒份六成溃散归还天地（四成留体——重试重攒）、限次记一、冷却开始
+        // 门内掷败：攒份六成溃散归还天地（四成留体——重试重攒）、限次记一、冷却开始、门丹清名
         var dissipated = Qi.Of(need * _cultRules.GateDissipatePercent / 100);
         mortal.Dissipate(dissipated);
+        mortal.HadGatePill = false;
         if (dissipated.IsPositive)
         {
             _wallet.Receive(dissipated);
@@ -609,7 +624,7 @@ public sealed class WildsWorld
         long mortalHold = 0;
         foreach (var m in _mortals)
         {
-            mortalHold += m.Qi.Strands + m.Invested.Strands;
+            mortalHold += m.Qi.Strands + m.Invested.Strands + m.Digesting.Strands; // 蕴藏药力占盘
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
         }
         // 政·三：村长的市收的货（坊市本质是修士——粮仓＋丹架计入持有）

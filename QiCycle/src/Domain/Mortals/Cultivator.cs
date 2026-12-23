@@ -101,36 +101,62 @@ public sealed class Cultivator
 
     private readonly List<Pill> _pills = new();
 
-    /// <summary>随身丹药（载体——蕴灵计入持有；丹是加工品：吃下全额可得，破境的钥匙）。</summary>
+    /// <summary>随身丹药（载体——蕴灵计入持有；丹是加工品：炼化快而全额，破境的钥匙）。</summary>
     public IReadOnlyList<Pill> Pills => _pills;
 
     /// <summary>丹药入手（坊市售丹——丹易主归修士随身携带）。</summary>
     internal void ReceivePill(Pill pill) => _pills.Add(pill);
 
+    private readonly List<(Qi Amount, long DueAge)> _digesting = new();
+
+    /// <summary>药力蕴藏（吃下未炼化——占盘但**不计战力、不计攒满**：修炼与闯门
+    /// 只认已炼化灵气，药力在身未化等于没有；坐化/转世随全额归还，一缕不灭）。</summary>
+    public Qi Digesting => Qi.Of(_digesting.Sum(d => d.Amount.Strands));
+
     /// <summary>
-    /// 吃丹（丹 → 修士）：**全额入体**——合炼把三味灵气装进易吸收的形态，
-    /// 吃多少得多少（DESIGN 修士章「丹药则全额可得」）。
+    /// 每息炼化步：到期笔转可用灵气（世界时序在年龄步后驱动）。
+    /// 返回本息到账额（零 = 无笔到期）。
     /// </summary>
-    internal Qi EatPill(Pill pill)
+    internal Qi TickDigest()
+    {
+        if (_digesting.Count == 0) return Qi.Zero;
+        long settled = 0;
+        for (var i = _digesting.Count - 1; i >= 0; i--)
+        {
+            if (AgeInTicks < _digesting[i].DueAge) continue;
+            settled += _digesting[i].Amount.Strands;
+            Qi += _digesting[i].Amount;
+            _digesting.RemoveAt(i);
+        }
+        return settled == 0 ? Qi.Zero : Qi.Of(settled);
+    }
+
+    /// <summary>
+    /// 吃丹（丹 → 修士）：药力**蕴藏体内**、炼化期满**全额**转为可用灵气——
+    /// 合炼把三味灵气装进易吸收的形态，故丹化得快（一年）且一分不损；
+    /// 入口不退（吃下去就是吃下去了）。
+    /// </summary>
+    internal Qi EatPill(Pill pill, long digestTicks)
     {
         if (!_pills.Remove(pill)) return Qi.Zero;
-        Qi += pill.Qi;
+        _digesting.Add((pill.Qi, AgeInTicks + digestTicks));
         return pill.Qi;
     }
 
     /// <summary>
-    /// 吃生药（直接服用灵植原株）：**转化率低**——生药是原料不是成品，
-    /// 吃下只得转化份额入体，余缕散佚（DESIGN 修士章「直接服用……转化率低」；
-    /// 最初期有点用，正路是卖给镇里合炼）。散佚归还不是修士的事——
+    /// 吃生药（直接服用灵植原株）：**慢而半损**——生药是原料不是成品，
+    /// 吃下余缕当场散佚（吃时即散）、转化份额**蕴藏**体内（原料难化，炼化期比丹长一倍），
+    /// 期满才转为可用灵气（DESIGN 修士章「直接服用……转化率低」；最初期有点用，
+    /// 正路是卖给镇里合炼成丹）。散佚归还不是修士的事——
     /// 由聚合根送回钱包（Cultivator 不持钱包引用）。
     /// </summary>
-    internal (Qi Ingested, Qi Wasted) EatRawHerb(Qi herb, int conversionPercent)
+    internal (Qi Ingested, Qi Wasted) EatRawHerb(Qi herb, int conversionPercent, long digestTicks)
     {
         var percent = Math.Clamp(conversionPercent, 0, 100);
         var ingested = herb.Strands * percent / 100;
         var wasted = herb.Strands - ingested;
         Qi -= Qi.Of(herb.Strands);      // 整株吃下
-        Qi += Qi.Of(ingested);          // 消化了的留在体内
+        _digesting.Add((Qi.Of(ingested), AgeInTicks + digestTicks)); // 药力蕴藏——生药难化
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
@@ -155,11 +181,16 @@ public sealed class Cultivator
         Layer = 0;
         GateAttempts = 0;
         GateCooldown = 0;
+        HadGatePill = false;   // 新境界有新的门——新钥匙要新服
         LifespanInTicks = Math.Max(LifespanInTicks, lifespanFloorTicks);
     }
 
     /// <summary>门内掷过一次（v16 一生限次计数）。</summary>
     internal void SpendGateAttempt() => GateAttempts++;
+
+    /// <summary>本境门丹已服（修·二两段式：服丹在先、破关在后——掷毕/晋升/转世即清；
+    /// 生食攒满而未服丹，攒得再满也进不了门）。</summary>
+    internal bool HadGatePill { get; set; }
 
     /// <summary>钉在最后一层、封顶（本地天梯之巅）。</summary>
     internal void MarkCapped(int lastLayer)
@@ -172,13 +203,14 @@ public sealed class Cultivator
     /// 唯 World 在「目的地确有更高境」时才可唤；否则至境坐化）。</summary>
     internal void UnmarkCapped() => IsCapped = false;
 
-    /// <summary>坐化结算：随身灵气＋已炼修为全额归还（聚合根送回钱包并销名；
-    /// 持石不在此列——实物随身传承）。</summary>
+    /// <summary>坐化结算：随身灵气＋已炼修为＋**蕴藏药力**全额归还（聚合根送回钱包并销名；
+    /// 持石不在此列——实物随身传承。药力未化不灭，只是人没了）。</summary>
     internal Qi TakeAll()
     {
-        var total = Qi + Invested;
+        var total = Qi + Invested + Digesting;
         Qi = Qi.Zero;
         Invested = Qi.Zero;
+        _digesting.Clear();
         _harvestCarryMicro = 0;
         return total;
     }
@@ -221,6 +253,8 @@ public sealed class Cultivator
         LifespanInTicks = lifespanInTicks;
         GateAttempts = 0;   // 转世重修：新的命，新的门
         GateCooldown = 0;
+        _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
+        HadGatePill = false;
     }
 
     /// <summary>

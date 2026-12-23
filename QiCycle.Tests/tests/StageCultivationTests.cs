@@ -146,16 +146,31 @@ public class StageCultivationTests
         AgeTo(mortal, 300);       // 25 岁——黄金窗口内（22–80）
         mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300)));
 
+        // 两段式第一段：服丹即蕴藏——闭关，本息不掷（炼化期是突破的时间瓶颈）
+        var take = world.Breakthrough(mortal);
+        Assert.Equal(BreakthroughResult.Retreating, take);
+        Assert.Empty(mortal.Pills);                     // 丹入口不退
+        Assert.Equal(300, mortal.Digesting.Strands);   // 药力蕴藏（闭关一年）
+
+        // 闭关中再叩门：药力未化——仍不掷
+        Assert.Equal(BreakthroughResult.Retreating, world.Breakthrough(mortal));
+
+        for (var i = 0; i < 12; i++) { mortal.AgeOneTick(); mortal.TickDigest(); } // 闭关一年（312 息仍窗内）
+        Assert.Equal(need + 300, mortal.Qi.Strands);   // 药力到账——丹力并入随身灵气
+        Assert.Equal(0, mortal.Digesting.Strands);
+
+        // 两段式第二段：门丹在身（HadGatePill）——掷门
         var result = world.Breakthrough(mortal);
 
         Assert.Equal(BreakthroughResult.Success, result);   // 窗内 60% 成数——掷中
         Assert.Equal(1, mortal.RealmIndex);                 // 筑基
         Assert.Equal(0, mortal.Layer);                      // 新境界从初期重来
         Assert.Empty(mortal.Pills);                         // 丹已入口（吃下去就不退）
-        Assert.Equal(300, mortal.Qi.Strands);               // 吃丹全额入体（300 留体）——末层需求已炼入修为
+        Assert.Equal(300, mortal.Qi.Strands);               // 丹力到账后掷门：need 炼入修为，300 留体
         Assert.Equal(investedBefore + need, mortal.Invested.Strands); // 末层需求炼入修为
         Assert.Equal(2400, mortal.LifespanInTicks);         // 修三：寿元抬至筑基 200 年
         Assert.Equal(0, mortal.GateAttempts);               // 新境界有新的门
+        Assert.False(mortal.HadGatePill);                   // 晋升即清——新门要新钥匙
         Assert.True(world.Audit().Passed);
         var broken = world.DequeueEvents().OfType<RealmGateBroken>().Single();
         Assert.Equal("炼气", broken.FromRealm);
@@ -176,14 +191,18 @@ public class StageCultivationTests
         mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300)));
         var walletBefore = world.WalletBalance.Strands;
 
+        // 两段式：服丹闭关 → 一年炼化 → 掷门
+        Assert.Equal(BreakthroughResult.Retreating, world.Breakthrough(mortal));
+        for (var i = 0; i < 12; i++) { mortal.AgeOneTick(); mortal.TickDigest(); }
         var result = world.Breakthrough(mortal);
 
         Assert.Equal(BreakthroughResult.Fail, result);      // 窗内 60%——这次没掷中
         var dissipated = need * 60 / 100;
-        Assert.Equal(need + 300 - dissipated, mortal.Qi.Strands); // 攒份六成散、四成留体、丹在体内
+        Assert.Equal(need + 300 - dissipated, mortal.Qi.Strands); // 攒份六成散、四成留体、丹力在体内
         Assert.Equal(walletBefore + dissipated, world.WalletBalance.Strands); // 溃散归还天地
         Assert.Equal(1, mortal.GateAttempts);               // 一生限次记一
         Assert.Equal(36, mortal.GateCooldown);              // 门后冷却三年（36 息）
+        Assert.False(mortal.HadGatePill);                   // 掷毕清名——再闯再服新丹
         Assert.True(world.Audit().Passed);
         var failed = world.DequeueEvents().OfType<RealmGateFailed>().Single();
         Assert.Equal(dissipated, failed.Dissipated.Strands);
@@ -252,5 +271,28 @@ public class StageCultivationTests
         Assert.Equal("青禾村", passed.Location);
         Assert.True(passed.Returned.IsPositive);     // 灵气＋修为全额归还
         Assert.True(world.Audit().Passed);           // 一缕不灭
+    }
+
+    [Fact]
+    public void 修四_坐化时蕴藏药力未化_随全额归还天地()
+    {
+        // 药力蕴藏占盘——人没了药力还在账上（一缕不灭，只是没等到化）
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(83));
+        var mortal = world.BirthMortal("带药坐化者");
+        world.EndowForTest(mortal, 100);
+        world.EatRawHerb(mortal, Qi.Of(100), 50);    // 吃时散半归天、半额蕴藏（两年才化）
+        Assert.Equal(50, mortal.Digesting.Strands);
+        var walletBefore = world.WalletBalance.Strands;
+
+        AgeTo(mortal, mortal.LifespanInTicks - 1);   // 直推寿元前夜（不引兽）
+        world.EvolveOneTick();                       // 下一息寿尽坐化（aging 段先于兽袭——人已不在）
+
+        Assert.Equal(0, world.Cultivators.Count);    // 人不在了
+        // 钱包＋场上兽合计（那一息首波饿兽也上门划走 3 缕——账各归各）
+        var holdAll = world.WalletBalance.Strands + world.Beasts.Sum(b => b.Stored.Strands);
+        Assert.Equal(walletBefore + 50, holdAll);    // 蕴藏未化也全额归还
+        var passed = world.DequeueEvents().OfType<WildsMortalPassedAway>().Single();
+        Assert.Equal(50, passed.Returned.Strands);   // 归还额里含那半份药力
+        Assert.True(world.Audit().Passed);           // 蕴藏离盘——账仍平
     }
 }

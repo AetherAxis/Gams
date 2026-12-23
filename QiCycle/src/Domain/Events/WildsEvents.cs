@@ -74,6 +74,17 @@ public sealed record RealmGateBroken(long Tick, CultivatorId Id, string FromReal
 public sealed record RealmGateFailed(long Tick, CultivatorId Id, string Realm, Qi Dissipated, int AttemptNo) : IDomainEvent;
 
 /// <summary>
+/// 修·二：服下门丹（两段式第一段——药力蕴藏、闭关开始；丹入口不退，
+/// 炼化期满才可掷门）。
+/// </summary>
+public sealed record GatePillTaken(long Tick, CultivatorId Id, string PillName, Qi Qi) : IDomainEvent;
+
+/// <summary>
+/// 药力炼化到账（丹/生药通用——蕴藏期满转可用灵气；「闭关一年，破关而出」的时点）。
+/// </summary>
+public sealed record WildsDigestSettled(long Tick, CultivatorId Id, Qi Settled) : IDomainEvent;
+
+/// <summary>
 /// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵石实物遗落原地——枚数账体外，
 /// 谁到谁拿是后续拾遗规则的事）。
 /// </summary>
