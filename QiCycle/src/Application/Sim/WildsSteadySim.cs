@@ -20,7 +20,7 @@ public static class WildsSteadySim
     private const int FarmPop = 4;          // D 组目标人口（草 3 株位的承载力——小村）
     private const long HerbMatureStrands = 300; // D 组养草线：蓄到 300 缕才采（幼草留着长——浅采留青）
     private const int WindowTicks = 1_200;  // 一窗 = 1200 息 = 100 年
-    private const int RawHerbPercent = 50;  // 生药转化率（DESIGN 修士章：吃一半余散归天）
+    private const double ParityPerStrand = 0.01; // 平价：1 石=100 缕封灵（价目拍板项——实验口径）
 
     public static int Run(ulong seed, long ticks)
     {
@@ -51,8 +51,12 @@ public static class WildsSteadySim
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(Pool), new SeededRng(seed));
         var birthSeq = 0;
+        var minerIds = new HashSet<long>(); // 职业分工：偶数生为农夫、奇数生为矿工（2 农 2 矿的小村）
         for (var i = 0; i < FarmPop; i++)
-            world.BirthMortal($"初代{i + 1}");
+        {
+            var m = world.BirthMortal($"初代{i + 1}");
+            if (i % 2 == 1) minerIds.Add(m.Id.Serial);
+        }
 
         var chief = world.Cultivators[0];
         world.ClaimChief("青禾村", chief);
@@ -74,42 +78,61 @@ public static class WildsSteadySim
 
             foreach (var m in world.Cultivators.ToList())
             {
-                // ① 野采·养草（蓄满 300 缕才采——浅采留青；采回全额攒体内：防身＋开田资本）
+                // ① 野采·养草（蓄满 300 缕才采——浅采留青；采回全额入体——没有吃生药税）
                 var mature = world.Herbs.FirstOrDefault(h => h.Stored.Strands >= HerbMatureStrands);
                 if (mature != null)
                     world.GatherHerb(mature, m);
-                // ② 文明链：粮有余 → 卖 20 缕换 20 石 → 买契
-                if (m.Qi.Strands >= 150 && market.DeedCount(m) == 0)
+
+                if (minerIds.Contains(m.Id.Serial))
                 {
-                    market.SellGoods(m, Qi.Of(20), 1);          // 假设②：1 石/缕
-                    if (m.Stones >= 20)
-                        market.BuyLandDeed(m, world.Tick);
+                    // ② 矿工（铸石者）：qi 防身线（160=第一层需求）之上才投井——修炼先于产业；
+                    //    没粮修炼就买粮（市平价——挖矿人需要灵稻）；石 ≥3 复投复利；
+                    //    石 ≥22 资助无田农夫开第一块田（矿业资本×农业生产力）
+                    if (m.Qi.Strands >= 260 && mine.Shaft.Count < 2)
+                        mine.InvestLabour(m);
+                    if (m.Qi.Strands < 160 && m.Stones >= 2)
+                        market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
+                    if (m.Stones >= 3 && mine.Shaft.Count < 2)
+                        mine.InvestStone(m);
+                    var landless = world.Cultivators.FirstOrDefault(x =>
+                        !minerIds.Contains(x.Id.Serial) && market.DeedCount(x) == 0);
+                    if (m.Stones >= 22 && landless != null)
+                    {
+                        m.SpendStones(20);
+                        landless.ReceiveStones(20);
+                    }
                 }
-                // ③ 种与收（公田：有契者轮作，年满株谁收归谁）
-                if (market.DeedCount(m) > 0)
+                else
                 {
-                    if (m.Qi.Strands >= 100 && plot.Crops.Count < 3)
-                        plot.Plant(m, Qi.Of(100));
-                    var harvest = plot.HarvestAll(m);
-                    if (harvest.IsPositive)
-                        world.EatRawHerb(m, harvest, RawHerbPercent); // 收成入体同样吃半
+                    // ③ 农夫（种田人）：饿荒季也买粮（农夫互保——对流救命活到开田）；
+                    //    石 ≥20 买契（矿工资助或卖粮所得）；防身线之上才下种（种 100 年收 200，
+                    //    收成全额入体——没有吃生药税）；余粮上市换石（矿工买粮的对流端）
+                    if (m.Qi.Strands < 160 && m.Stones >= 2)
+                        market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
+                    if (m.Stones >= 20 && market.DeedCount(m) == 0)
+                        market.BuyLandDeed(m, world.Tick);
+                    if (market.DeedCount(m) > 0)
+                    {
+                        if (m.Qi.Strands >= 260 && plot.Crops.Count < 3)
+                            plot.Plant(m, Qi.Of(100));
+                        plot.HarvestAll(m);
+                    }
+                    if (m.Qi.Strands >= 300)
+                        market.SellGoods(m, Qi.Of(100), ParityPerStrand);
                 }
                 world.Cultivate(m);
                 peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
             }
-            // ④ 矿（职业矿工＝石最多的活人：先采熟石，再徒手起挖攒石——灵石无初值的唯一来路；
-            //    石 ≥40 复投一枚复利，留 20 契本）
-            var miner = world.Cultivators.OrderByDescending(x => x.Stones).FirstOrDefault();
+            // ④ 矿（年满采石：石最多的矿工下镐——谁采归谁）
+            var miner = world.Cultivators.Where(x => minerIds.Contains(x.Id.Serial))
+                .OrderByDescending(x => x.Stones).FirstOrDefault();
             if (miner != null)
-            {
                 mine.HarvestAll(miner);
-                if (miner.Stones >= 40)
-                    mine.InvestStone(miner);
-                if (miner.Qi.Strands >= 150 && mine.Shaft.Count < 2)
-                    mine.InvestLabour(miner);
-            }
             if (world.Cultivators.Count < FarmPop && t % 12 == 0)
-                world.BirthMortal($"第{++birthSeq}生");
+            {
+                var baby = world.BirthMortal($"第{++birthSeq}生");
+                if (birthSeq % 2 == 0) minerIds.Add(baby.Id.Serial);
+            }
 
             // 事件流：遗落散石（坐化+兽噬）与层进/破门（每息收防漏）
             foreach (var e in world.DequeueEvents())
@@ -186,15 +209,12 @@ public static class WildsSteadySim
         {
             world.EvolveOneTick();
 
-            // 代理行为（快照遍历——兽袭/寿尽会在世界心跳里移人）
+            // 代理行为（快照遍历——兽袭/寿尽会在世界心跳里移人）。
+            // 采回全额入体（2026-12-23 拍板：没有「吃生药税」——转化率是嚼草药那个动作的事，不是采集收入的折扣）
             foreach (var m in world.Cultivators.ToList())
             {
                 if (world.Herbs.Count > 0)
-                {
-                    var gained = world.GatherHerb(world.Herbs[0], m);
-                    if (gained.IsPositive)
-                        world.EatRawHerb(m, gained, RawHerbPercent); // 采回即吃生药（转化率 50%）
-                }
+                    world.GatherHerb(world.Herbs[0], m);
                 world.Cultivate(m);
             }
             if (reproduce && world.Cultivators.Count < TargetPop && t % 12 == 0)

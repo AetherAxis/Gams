@@ -317,12 +317,12 @@ public sealed class ChiefMarket
     /// 库存不足则只收装得下的部分（现实约束：村长的钱袋有限）。
     /// 返回实收灵气（入粮仓）与实付灵石。
     /// </summary>
-    public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, int stonesPerStrand,
+    public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, double stonesPerStrand,
         string crop = MiscCrop)
     {
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var goodsStrands = goods.Strands;
-        var affordable = Math.Min(goodsStrands, (long)StoneStock / stonesPerStrand);
+        var affordable = Math.Min(goodsStrands, (long)(StoneStock / stonesPerStrand));
         if (affordable <= 0) return (Qi.Zero, 0); // 村长的钱袋见底——货留在卖家身上，下次再卖
         var taken = Qi.Of(affordable);
         seller.Spend(taken);           // 货从卖家身上易主（聚合根账本记易主）
@@ -331,6 +331,31 @@ public sealed class ChiefMarket
         StoneStock -= paid;
         seller.ReceiveStones(paid);    // 对价灵石归卖家——供养的回流形态
         return (taken, paid);
+    }
+
+    /// <summary>
+    /// 政·三·补半环：村长的市**卖货**（市 → 人——灵石换货）。收货是「人 → 市」（供养回流），
+    /// 卖货是回程——**矿工铸石买粮修炼、粮石对流，村里的经济才成环**（2026-12-23 拍板
+    /// 「挖矿的人需要灵稻修炼——就经济流通起来了」）。钳三方：粮仓（有货才卖）、
+    /// 买家石（买得起多少卖多少）、求购量；品种出对应仓。返回实得灵气（入买家体内）与实付灵石。
+    /// 价口径与收货同参（stonesPerStrand：一缕几石；平价即封灵 1:100 → 0.01）。
+    /// </summary>
+    public (Qi Sold, int PaidStones) BuyGoods(Cultivator buyer, Qi want, double stonesPerStrand,
+        string crop = MiscCrop)
+    {
+        if (!want.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
+        var stock = _granary.TryGetValue(crop, out var v) ? v : 0;
+        if (stock <= 0) return (Qi.Zero, 0); // 粮仓空——无货可卖
+        var affordable = Math.Min(Math.Min(want.Strands, stock),
+            (long)(buyer.Stones / stonesPerStrand));
+        if (affordable <= 0) return (Qi.Zero, 0); // 买家的石不够——整笔不成
+        var sold = Qi.Of(affordable);
+        _granary[crop] = stock - affordable; // 出粮仓
+        buyer.Receive(sold);                 // 货易主归买家（入体灵气——买粮为修炼）
+        var paid = (int)(affordable * stonesPerStrand);
+        buyer.SpendStones(paid);
+        StoneStock += paid;                  // 石入村长的钱袋——收付两清
+        return (sold, paid);
     }
 
     /// <summary>契随位走：村长易主，田契权随位子走——新村长重新分配（旧契全部作废）。</summary>

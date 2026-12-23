@@ -201,4 +201,42 @@ public class StageChiefMarketTests
         Assert.Single(world.Cultivators);
         Assert.True(world.Audit().Passed);               // 灵气账平（石不入灵气账）
     }
+
+    [Fact]
+    public void 政三_坊市卖货_矿工石换粮_流通成环_账平()
+    {
+        // 2026-12-23 拍板「挖矿的人需要灵稻修炼——就经济流通起来了」：
+        // 收货是「人 → 市」（供养回流），卖货是回程（市 → 人）——粮石对流，经济才成环。
+        // 平价口径：1 石 = 100 缕封灵（stonesPerStrand 0.01——价目体系是拍板项，此处取平价）
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(37));
+        var chief = world.BirthMortal("陈守拙");
+        var farmer = world.BirthMortal("孟小楼");
+        var miner = world.BirthMortal("石大锤");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+
+        world.EndowForTest(farmer, 300);                 // 农夫收成 300 缕在身（钱包来路）
+        farmer.Spend(Qi.Of(300));                        // 货白送入仓的来路处理（镇·二同法）
+        market.DonateGoodsForTest(Qi.Of(300));           // 仓里有 300 缸粮
+        miner.ReceiveStones(3);                          // 矿工徒手起挖攒了 3 枚石（枚数账体外）
+
+        var (sold, paid) = market.BuyGoods(miner, Qi.Of(200), 0.01); // 平价：200 缸粮 2 石
+
+        Assert.Equal(200, sold.Strands);                 // 实得 200 缕粮
+        Assert.Equal(2, paid);                           // 实付 2 石（200 × 0.01）
+        Assert.Equal(200, miner.Qi.Strands);             // 粮入体——矿工买粮为修炼
+        Assert.Equal(1, miner.Stones);                   // 3 − 2
+        Assert.Equal(2, market.StoneStock);              // 石入村长钱袋——收付两清
+        Assert.Equal(100, market.Granary.Strands);       // 粮仓剩 100
+        Assert.True(world.Audit().Passed);               // 灵气账平（货易主：仓 → 人）
+
+        // 钳三方：仓空不卖、石不够不卖
+        var (sold2, paid2) = market.BuyGoods(miner, Qi.Of(100), 0.01);
+        Assert.Equal(100, sold2.Strands);                // 仓剩 100——还能卖 100
+        Assert.Equal(1, paid2);
+        Assert.Equal(0, miner.Stones);                   // 1 − 1
+        var (sold3, _) = market.BuyGoods(miner, Qi.Of(100), 0.01);
+        Assert.Equal(0, sold3.Strands);                  // 仓空——无货可卖
+        Assert.True(world.Audit().Passed);
+    }
 }
