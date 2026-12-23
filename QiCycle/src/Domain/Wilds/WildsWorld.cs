@@ -524,6 +524,57 @@ public sealed class WildsWorld
     }
 
     /// <summary>
+    /// 市·六【功法挂单 · 求购】——挂功法求购单（2026-12-23 拍板「没悟出来前，就一直有人求购」）：
+    /// 纯意向不锁金、重挂即换价（一人一诀一单）。挂出时先**对扫架上孤本**（架上书在先
+    /// ——按先挂方即架上书价结算，点对点归在世上架者）；无书或付不起则求购单挂着等
+    /// （意向不灭——成交那一刻才付）。成交即习得（孤本易主）。
+    /// </summary>
+    public bool PlaceManualBuyOrder(ChiefMarket market, Cultivator buyer, string manualName, int bidStones)
+    {
+        if (bidStones <= 0) return false;
+        var order = new ManualBuyOrder { Buyer = buyer, BidStones = bidStones };
+        market.PlaceManualBuyOrder(order, manualName); // 上簿/换价——求购在先（没悟出来前就一直有人求购）
+        var book = market.Shelf.FirstOrDefault(b => b.Name == manualName);
+        if (book == null || book.StonePrice > bidStones) return false; // 架上无书/价不交叉——求购单挂着等
+        var seller = book.Stocker?.Id;
+        var price = book.StonePrice;
+        if (!market.SellShelfManual(buyer, manualName, price)) return false; // 付不起整笔不成——求购单继续挂
+        market.RemoveManualBuyOrder(order, manualName); // 成交即消费求购单
+        _events.Add(new ManualTraded(Tick, buyer.Id, manualName, price, seller));
+        return true;
+    }
+
+    /// <summary>
+    /// 市·六【功法挂单 · 上架即对扫】——悟出者把孤本摆上书架（2026-12-23 拍板「悟出来，
+    /// 就立马卖出呀」＋「没悟出来前，就一直有人求购，这样悟出来后，就能立马卖出交易」）：
+    /// 上架那一刻**对扫求购簿**（价降序吃对卖家最优；求购价 ≥ 上架价才交叉——**按先挂方
+    /// （求购单）价格结算**，付不起的跳过不删——求购意向不灭），成交对价**点对点归悟者**
+    /// （市不经手——悟者从卖诀得利）；无人交叉则孤本在架上等客（市持的书不随人灭——
+    /// 悟者殁后对价权归市）。一人一本：此为悟者手上唯一一本，卖出即没了。
+    /// </summary>
+    public (bool Sold, int StonesEarned) ListManualForSale(ChiefMarket market, Cultivator stocker,
+        string manualName, int askStones)
+    {
+        if (askStones <= 0) return (false, 0);
+        market.StockManual(new ChiefManual(manualName, askStones, stocker)); // 一书一位（同名不重复上架）
+        foreach (var order in market.ManualBuyOrdersOf(manualName)
+                     .Where(o => o.BidStones >= askStones).OrderByDescending(o => o.BidStones).ToList())
+        {
+            if (!_mortals.Contains(order.Buyer)) // 挂买人已殁——意向作废单消
+            {
+                market.RemoveManualBuyOrder(order, manualName);
+                continue;
+            }
+            if (order.Buyer.Stones < order.BidStones) continue; // 付不起——跳过（求购意向不灭，继续等）
+            if (!market.SellShelfManual(order.Buyer, manualName, order.BidStones)) continue; // 按先挂方（求购单）价结算
+            market.RemoveManualBuyOrder(order, manualName);    // 成交即消费求购单
+            _events.Add(new ManualTraded(Tick, order.Buyer.Id, manualName, order.BidStones, stocker.Id));
+            return (true, order.BidStones); // 孤本一本——成交即止
+        }
+        return (false, 0); // 无人交叉——孤本在架上等客
+    }
+
+    /// <summary>
     /// 修·一：本层需求（**灵根折算后**——需求÷倍率：资质决定消化速度，不生一缕）。
     /// </summary>
     public long RootNeedOf(Cultivator mortal)

@@ -73,6 +73,7 @@ public static class WildsSteadySim
         var errMax = 0L;
         long layerTotal = 0, gateBroken = 0, deedsIssued0 = 0;
         var emerged = new List<string>(); // 涌·一：痛点生技艺的涌现时序（技艺@年）
+        var trades = new List<string>();  // 市·六：孤本换手时序（年·诀 石数——点对点给悟者/归市）
         long popMin = long.MaxValue, popMax = 0;
         var peakLayer = 0;
 
@@ -91,13 +92,28 @@ public static class WildsSteadySim
                         world.EatRawHerb(m, gained, RawIngestPercent);
                 }
 
-                // ①½ 孤本买诀（悟出即上架的对手盘——拍板「悟出来，就立马卖出呀」）：
-                //    无吐纳诀者攒够对价就买——层进之门的入场券；买定转手即上架
-                //    （孤本流转——学会的人数＝交易次数，一次一手）
-                var book = market.Shelf.FirstOrDefault(b => b.Name == ChiefManual.BreathingName);
-                if (book != null && !m.Manuals.Contains(ChiefManual.BreathingName)
-                    && m.Stones >= book.StonePrice && market.BuyManual(m, ChiefManual.BreathingName))
-                    market.StockManual(new ChiefManual(ChiefManual.BreathingName, ManualAskStones));
+                // ①½ 求购吐纳诀（拍板「没悟出来前，就一直有人求购」）：无诀者恒挂求购单——
+                // 喊价随身家（出得起的价：身家不足锚价就喊全部身家）；重挂即换价，
+                // 挂出即对扫架上孤本（付得起当场成交）。转手接力在换手事件里（见 ManualTraded）
+                if (!m.Manuals.Contains(ChiefManual.BreathingName))
+                {
+                    var bid = Math.Min(ManualAskStones, m.Stones);
+                    world.PlaceManualBuyOrder(market, m, ChiefManual.BreathingName, bid);
+                }
+
+                // ①¾ 在架者看盘降价（求购在先的卖家面）：孤本压在架上等富客，可穷世的富客
+                // 不来而悟者寿有限——最高付得起的求购价是多少就改多少（撤架再上，改完当场
+                // 对扫）。穷世贱卖：知识换现钱，现钱换饭
+                var myBook = market.Shelf.FirstOrDefault(b => ReferenceEquals(b.Stocker, m));
+                if (myBook != null)
+                {
+                    var best = BestAffordableBid(market, world, myBook.Name);
+                    if (best != null && best < myBook.StonePrice)
+                    {
+                        market.WithdrawManual(m, myBook.Name);
+                        world.ListManualForSale(market, m, myBook.Name, best.Value);
+                    }
+                }
 
                 if (minerIds.Contains(m.Id.Serial))
                 {
@@ -116,7 +132,10 @@ public static class WildsSteadySim
                         mine.InvestStone(m);
                     var landless = world.Cultivators.FirstOrDefault(x =>
                         !minerIds.Contains(x.Id.Serial) && market.DeedCount(x) == 0);
-                    if (m.Stones >= 22 && landless != null)
+                    // 求诀预留：未得吐纳诀者先攒 30 石求购（求购在先——层进之门的入场券），
+                    // 资助在其后（攒够入场券，余钱才散给无田人）
+                    var reserve = m.Manuals.Contains(ChiefManual.BreathingName) ? 0 : ManualAskStones;
+                    if (m.Stones >= 22 + reserve && landless != null)
                     {
                         m.SpendStones(20);
                         landless.ReceiveStones(20);
@@ -126,7 +145,11 @@ public static class WildsSteadySim
                 {
                     // ③ 农夫（种田人）：饿荒季也买粮（农夫互保——对流救命活到开田）；
                     //    石 ≥20 买契（矿工资助或卖粮所得）；防身线之上才下种（种 100 年收 200，
-                    //    收成入体过消化——生食半损：无丹文明的天花板由此显形）；余粮上市换石（矿工买粮的对流端）
+                    //    收成入体过消化——生食半损：无丹文明的天花板由此显形）；余粮上市换石（矿工买粮的对流端）；
+                    //    求购灵农诀（求购在先——季长 12→8 的实效，种田人值得攒钱求）
+                    if (!m.Manuals.Contains(EmergenceCatalog.FarmingManual))
+                        world.PlaceManualBuyOrder(market, m, EmergenceCatalog.FarmingManual,
+                            Math.Min(ManualAskStones, m.Stones));
                     if (m.Qi.Strands < 160 && m.Stones >= 2)
                     {
                         var (bought, _) = market.BuyGoods(m, Qi.Of(200), ParityPerStrand);
@@ -170,8 +193,23 @@ public static class WildsSteadySim
                 else if (e is KnowledgeEmerged k)
                 {
                     emerged.Add($"{k.ManualName}（{k.Tick / 12}年·{k.Pain}）");
-                    // 悟出即上架（拍板「悟出来，就立马卖出呀」）：悟者第一时间把孤本摆上书架售
-                    market.StockManual(new ChiefManual(k.ManualName, ManualAskStones));
+                    // 悟出即上架即对扫（拍板「悟出来，就立马卖出呀」＋求购在先）：悟者当场把孤本
+                    // 摆上书架——挂价看盘（当场按最高付得起的求购价卖：市场穷就先贱卖拿现钱，
+                    // 无人出价就挂锚价等富客——孤本在架上不随人灭）
+                    var stocker = world.Cultivators.FirstOrDefault(x => x.Id == k.Id);
+                    if (stocker != null)
+                        world.ListManualForSale(market, stocker, k.ManualName,
+                            BestAffordableBid(market, world, k.ManualName) ?? ManualAskStones);
+                }
+                else if (e is ManualTraded mt)
+                {
+                    trades.Add($"{mt.Tick / 12}年·{mt.ManualName} {mt.Stones} 石{(mt.Seller == null ? "·归市" : "")}");
+                    // 转手即上架（孤本流转——学会的人数＝交易次数）：买家当场把自己的那份挂回架上，
+                    // 挂价看盘——盘口有人就再卖一手，没人就挂锚价等富客
+                    var holder = world.Cultivators.FirstOrDefault(x => x.Id == mt.Buyer);
+                    if (holder != null && !market.Shelf.Any(b => b.Name == mt.ManualName))
+                        world.ListManualForSale(market, holder, mt.ManualName,
+                            BestAffordableBid(market, world, mt.ManualName) ?? ManualAskStones);
                 }
             }
 
@@ -205,6 +243,7 @@ public static class WildsSteadySim
         }
 
         Console.WriteLine($"  技艺涌现：{(emerged.Count == 0 ? "无——知识前夜（无痛点或无人可悟）" : string.Join(" · ", emerged))}");
+        Console.WriteLine($"  孤本换手：{(trades.Count == 0 ? "无——求购在先，无人付得起（知识在架上等人）" : $"{trades.Count} 笔——{string.Join(" · ", trades.Take(8))}{(trades.Count > 8 ? " …" : "")}")}");
         // 知识在世＝有人习得，或架上有孤本（上架的书不随人灭——悟者殁后仍待人买）
         var breathingAlive = world.Cultivators.Any(m => m.Manuals.Contains(ChiefManual.BreathingName))
             || market.Shelf.Any(b => b.Name == ChiefManual.BreathingName);
@@ -309,6 +348,16 @@ public static class WildsSteadySim
         long sum = 0;
         foreach (var h in world.Herbs) sum += h.Stored.Strands;
         return sum;
+    }
+
+    /// <summary>盘口最好价：最高「付得起」的求购价（喊价随身家——身家不够的喊价不算盘口）；
+    /// 无人付得起返回 null（挂锚价等富客）。</summary>
+    private static int? BestAffordableBid(ChiefMarket market, WildsWorld world, string manualName)
+    {
+        var best = market.ManualBuyOrdersOf(manualName)
+            .Where(o => world.Cultivators.Contains(o.Buyer) && o.Buyer.Stones >= o.BidStones)
+            .Select(o => (int?)o.BidStones).DefaultIfEmpty(null).Max();
+        return best;
     }
 
     private static long BeastQi(WildsWorld world)

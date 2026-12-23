@@ -197,12 +197,24 @@ public sealed record ChiefMarketRules(
     public static ChiefMarketRules Standard => new();
 }
 
-/// <summary>功法书（政·一：知识不入灵气账——只有灵石枚数账在动）。价随书走——由上架者自带
-/// （位子不再白给书，原价目 10/30/120 石作废——涌现时由悟出者自定）。</summary>
-public sealed record ChiefManual(string Name, int StonePrice)
+/// <summary>坊市功法书（孤本——一人一本，卖出即易主）。知识不入灵气账——只有灵石枚数账在动；
+/// 价随书走由上架者自带（位子不再白给书，原价目 10/30/120 石作废——涌现时由悟出者自定）。
+/// Stocker：上架者——在世成交对价**点对点归他**（市六挂单坊市口径）；
+/// 人殁则上架者对价权随人灭（RemoveOrdersOf 归市），对价入坊市库存（政·三口径
+/// ——上架的书是市持的，不随人灭）。</summary>
+public sealed record ChiefManual(string Name, int StonePrice, Cultivator? Stocker = null)
 {
     /// <summary>吐纳诀名（修·一硬前置——无诀不炼：诀不在手，攒满也不掷）。</summary>
     public const string BreathingName = "吐纳诀";
+}
+
+/// <summary>功法求购单（喊价——「我要诀，出这个价」）：纯意向不锁金（石在挂买人身上，
+/// 成交那一刻才付）；一人一诀一单（重挂即换价）。悟出者一上架，来单对扫——
+/// 没悟出来前，世上一直有人求购（2026-12-23 拍板）。</summary>
+public sealed class ManualBuyOrder
+{
+    public required Cultivator Buyer { get; init; }
+    public required int BidStones { get; set; }   // 喊价（枚——孤本按本计，一本一价）
 }
 
 /// <summary>
@@ -279,10 +291,15 @@ public sealed class ChiefMarket
     private readonly List<Pill> _pillShelf = new();             // 丹架（镇·炼制成品——市持有）
     private readonly Dictionary<string, List<SellOrder>> _sellBook = new(); // 品种 → 卖单（喊价意向）
     private readonly Dictionary<string, List<BuyOrder>> _buyBook = new();  // 品种 → 买单（喊价意向）
+    private readonly Dictionary<string, List<ManualBuyOrder>> _manualBuyBook = new(); // 诀名 → 求购单（求购在先——没悟出来前就一直有人求购）
 
     /// <summary>某品种的卖单簿（喊价意向——价升序由撮合方扫，簿本身按挂单次序）。</summary>
     public IReadOnlyList<SellOrder> SellOrdersOf(string crop)
         => _sellBook.TryGetValue(crop, out var list) ? list : Array.Empty<SellOrder>();
+
+    /// <summary>某诀的求购簿（纯意向——成交那一刻才付）。</summary>
+    public IReadOnlyList<ManualBuyOrder> ManualBuyOrdersOf(string manualName)
+        => _manualBuyBook.TryGetValue(manualName, out var list) ? list : Array.Empty<ManualBuyOrder>();
 
     /// <summary>某品种的买单簿（喊价意向）。</summary>
     public IReadOnlyList<BuyOrder> BuyOrdersOf(string crop)
@@ -304,11 +321,30 @@ public sealed class ChiefMarket
         list.Add(order);
     }
 
-    /// <summary>清掉某人的全部挂单（意向作废——人殁/位子易主时市随人清；货与石都没动过，零残留）。</summary>
+    /// <summary>功法求购单上簿/换价（意向——不锁金；一人一诀一单：先撤旧单再上新）。</summary>
+    internal void PlaceManualBuyOrder(ManualBuyOrder order, string manualName)
+    {
+        if (!_manualBuyBook.TryGetValue(manualName, out var list)) _manualBuyBook[manualName] = list = new();
+        list.RemoveAll(o => o.Buyer == order.Buyer); // 重挂即换价
+        list.Add(order);
+    }
+
+    /// <summary>撮合方删求购单。</summary>
+    internal void RemoveManualBuyOrder(ManualBuyOrder order, string manualName)
+    {
+        if (_manualBuyBook.TryGetValue(manualName, out var list)) list.Remove(order);
+    }
+
+    /// <summary>清掉某人的全部挂单（意向作废——人殁/位子易主时市随人清；货与石都没动过，零残留）；
+    /// 同时**孤本归市**：人殁上架者的对价权随人灭（书留市上——对价改入坊市库存，政·三口径）。</summary>
     internal void RemoveOrdersOf(Cultivator mortal)
     {
         foreach (var list in _sellBook.Values) list.RemoveAll(o => o.Seller == mortal);
         foreach (var list in _buyBook.Values) list.RemoveAll(o => o.Buyer == mortal);
+        foreach (var list in _manualBuyBook.Values) list.RemoveAll(o => o.Buyer == mortal);
+        for (var i = _shelf.Count - 1; i >= 0; i--) // 孤本归市——书在架，对价权不在人
+            if (ReferenceEquals(_shelf[i].Stocker, mortal))
+                _shelf[i] = _shelf[i] with { Stocker = null };
     }
 
     /// <summary>撮合方删单（跳过的死单/空单——意向作废）。</summary>
@@ -365,20 +401,42 @@ public sealed class ChiefMarket
         _shelf.Add(book);
     }
 
+    /// <summary>市·六：在架者撤架（收回孤本——降价重挂的前置；一书一位故改价＝撤架再上）。
+    /// 对价权在人在架时：只有架上书的 stocker 本人可撤；人殁后书归市（Stocker 空）——
+    /// 归市之书无人可撤，等买主一口价直取。非本人或架上无此书则不成。</summary>
+    public bool WithdrawManual(Cultivator stocker, string manualName)
+    {
+        var book = _shelf.FirstOrDefault(b => b.Name == manualName);
+        if (book == null || !ReferenceEquals(book.Stocker, stocker)) return false;
+        _shelf.Remove(book);
+        return true;
+    }
+
     /// <summary>
     /// 政·一/政·五：村民买功法——**孤本制**（2026-12-23 拍板「学会了就可以卖掉。一个人只能
     /// 卖一份。卖了它就没有了」）：书是孤本，一人一本——卖出即易主，**架上再无此书**
     /// （没有第二份）；**习得永在**（学会不会忘——名册不随书走）。买者日后可转手再上架
-    /// （孤本流转——一次一手，线性扩散）。对价灵石入坊市库存（枚数账换手；知识不入任何
-    /// 灵气账，习得记入买家功法名册——灵农诀在手，种田真的变快）。
+    /// （孤本流转——一次一手，线性扩散）。**对价点对点归上架者**（在世——市六口径；
+    /// 人殁上架者已由 RemoveOrdersOf 归市，对价入坊市库存——政·三口径）；
+    /// 知识不入任何灵气账，习得记入买家功法名册（灵农诀在手，种田真的变快）。
     /// 无此书或灵石不足则整笔不成。
     /// </summary>
     public bool BuyManual(Cultivator buyer, string manualName)
     {
         var book = _shelf.FirstOrDefault(b => b.Name == manualName);
-        if (book == null || buyer.Stones < book.StonePrice) return false;
-        buyer.SpendStones(book.StonePrice);
-        StoneStock += book.StonePrice;
+        return book != null && SellShelfManual(buyer, manualName, book.StonePrice); // 一口价直取——按架上书价
+    }
+
+    /// <summary>架上孤本成交原语（撮合双方共用）：按成交价结算——**点对点归在世上架者**
+    /// （人殁上架者已由 RemoveOrdersOf 归市——对价入坊市库存，政·三口径）；
+    /// 孤本卖出即易主（架上再无此书）、习得永在（名册不随书走）。付不起整笔不成。</summary>
+    internal bool SellShelfManual(Cultivator buyer, string manualName, int stones)
+    {
+        var book = _shelf.FirstOrDefault(b => b.Name == manualName);
+        if (book == null || buyer.Stones < stones) return false;
+        buyer.SpendStones(stones);
+        if (book.Stocker != null) book.Stocker.ReceiveStones(stones); // 点对点——悟者得利（市不经手）
+        else StoneStock += stones;                                    // 孤本归市——对价入坊市
         ManualsSoldTotal++;
         _shelf.Remove(book);          // 孤本卖出即易主——架上再无此书（一人一本，卖了就没）
         buyer.LearnManual(book.Name); // 习得永在（名册不随书走——学会不会忘）

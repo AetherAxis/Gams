@@ -98,19 +98,119 @@ public class StageChiefMarketTests
         var founder = world.BirthMortal("陈悟者");
         world.ClaimChief("青禾村", founder);
         var market = world.MarketOf("青禾村")!;
-        market.StockManual(new ChiefManual("吐纳诀", 30)); // 悟出来就立马卖出——孤本在架
+        market.StockManual(new ChiefManual("吐纳诀", 30, founder)); // 悟者上架孤本——对价权在悟者
 
         for (var t = 1L; t <= 960; t++) world.EvolveOneTick(); // 悟者 80 岁寿尽坐化——位子悬空
         Assert.DoesNotContain(founder, world.Cultivators);
 
-        // 悟者身后：孤本仍在架上（市持的知识不随人灭），后人攒够对价照买——层进之门跨代打开
-        Assert.Contains(market.Shelf, b => b.Name == "吐纳诀");
+        // 悟者身后：孤本仍在架上（市持的知识不随人灭），对价权随人灭（归市——政·三口径）
+        Assert.Contains(market.Shelf, b => b.Name == "吐纳诀" && b.Stocker == null);
         var heir = world.BirthMortal("孟后来");
         GiveStones(world, heir, 30);
         Assert.True(market.BuyManual(heir, "吐纳诀"));
         Assert.Contains("吐纳诀", heir.Manuals);
+        Assert.Equal(30, market.StoneStock);            // 人殁上架者——对价入坊市库存
         Assert.Equal(1, market.ManualsSoldTotal);
         Assert.True(world.Audit().Passed);              // 知识不入灵气账——恒等式分毫不动
+    }
+
+    [Fact]
+    public void 市六_求购在先_悟者上架即对扫_点对点得利()
+    {
+        // 2026-12-23 拍板「没悟出来前，就一直有人求购，这样悟出来后，就能立马卖出交易」：
+        // 求购挂单在先（纯意向不锁金）——悟者上架那一刻对扫成交，对价点对点归悟者（市不经手）
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(43));
+        var chief = world.BirthMortal("陈守拙");
+        var buyer = world.BirthMortal("孟求购");
+        var discoverer = world.BirthMortal("石悟者");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        GiveStones(world, buyer, 30);
+
+        var bid = world.PlaceManualBuyOrder(market, buyer, "吐纳诀", 30); // 没悟出来前——一直有人求购
+
+        Assert.False(bid);                                   // 架上无书——求购单挂着等
+        Assert.Single(market.ManualBuyOrdersOf("吐纳诀"));
+        Assert.Equal(buyer, market.ManualBuyOrdersOf("吐纳诀")[0].Buyer);
+        Assert.Equal(30, buyer.Stones);                      // 不锁金——石还在身上
+        Assert.True(world.Audit().Passed);                   // 意向不入账
+
+        var (sold, earned) = world.ListManualForSale(market, discoverer, "吐纳诀", 30); // 悟出——立马卖出
+
+        Assert.True(sold);                                   // 上架即对扫——当场成交
+        Assert.Equal(30, earned);
+        Assert.Equal(30, discoverer.Stones);                 // 点对点——悟者从卖诀得利
+        Assert.Equal(0, buyer.Stones);
+        Assert.Equal(0, market.StoneStock);                  // 市不经手——钱袋分毫不动
+        Assert.Contains("吐纳诀", buyer.Manuals);            // 习得入册
+        Assert.Empty(market.Shelf);                          // 孤本卖了就没
+        Assert.Empty(market.ManualBuyOrdersOf("吐纳诀"));    // 成交即消费求购单
+        Assert.True(world.Audit().Passed);                   // 知识不入灵气账
+        var trade = world.DequeueEvents().OfType<ManualTraded>().Single();
+        Assert.Equal(buyer.Id, trade.Buyer);
+        Assert.Equal(discoverer.Id, trade.Seller);
+        Assert.Equal(30, trade.Stones);
+    }
+
+    [Fact]
+    public void 市六_求购付不起_意向不灭_攒够再挂当场扫架成交()
+    {
+        // 求购意向不灭（付不起就继续等——成交那一刻才付）；悟者上架后无人付得起——
+        // 孤本在架上等客（书不随人灭），求购人攒够对价重挂——挂出即对扫架上书、点对点归在世悟者
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(47));
+        var chief = world.BirthMortal("陈守拙");
+        var buyer = world.BirthMortal("孟求购");
+        var discoverer = world.BirthMortal("石悟者");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+        GiveStones(world, buyer, 5);                         // 身上只有 5 石——喊 30
+
+        Assert.False(world.PlaceManualBuyOrder(market, buyer, "吐纳诀", 30)); // 求购上簿（付不起也无妨——意向）
+        var (sold, earned) = world.ListManualForSale(market, discoverer, "吐纳诀", 30);
+
+        Assert.False(sold);                                  // 求购在先但付不起——跳过不删
+        Assert.Single(market.Shelf);                         // 孤本在架上等客（无人付得起）
+        Assert.Equal(discoverer, market.Shelf[0].Stocker);   // 在世悟者仍持对价权
+        Assert.Single(market.ManualBuyOrdersOf("吐纳诀"));   // 求购意向不灭
+        Assert.Equal(0, discoverer.Stones);                  // 悟者还没拿到钱
+
+        GiveStones(world, buyer, 25);                        // 攒够对价（5+25=30）
+        Assert.True(world.PlaceManualBuyOrder(market, buyer, "吐纳诀", 30)); // 重挂即对扫架上书
+
+        Assert.Contains("吐纳诀", buyer.Manuals);
+        Assert.Equal(30, discoverer.Stones);                 // 点对点归在世悟者
+        Assert.Empty(market.Shelf);                          // 孤本易主——架上再无此书
+        Assert.Empty(market.ManualBuyOrdersOf("吐纳诀"));    // 求购单消费
+        Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 市六_在架者撤架改价_归市孤本无人可撤()
+    {
+        // 撤架（市·六）：对价权在人在架时——只有架上书的 stocker 本人可撤、降价重挂
+        // （一书一位，改价＝撤架再上）；人殁归市之书（Stocker 空）无人可撤——等一口价直取
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(53));
+        var chief = world.BirthMortal("陈守拙");
+        var discoverer = world.BirthMortal("石悟者");
+        var outsider = world.BirthMortal("孟外人");
+        world.ClaimChief("青禾村", chief);
+        var market = world.MarketOf("青禾村")!;
+
+        market.StockManual(new ChiefManual("吐纳诀", 50, discoverer)); // 悟者上架——锚价等富客
+
+        Assert.False(market.WithdrawManual(outsider, "吐纳诀"));   // 非本人不可撤——对价权在 stocker
+        Assert.Single(market.Shelf);                                // 书还在架上
+        Assert.True(market.WithdrawManual(discoverer, "吐纳诀"));   // 本人在架——撤架收回孤本
+
+        Assert.Empty(market.Shelf);                                 // 撤干净——降价重挂有位
+        market.StockManual(new ChiefManual("吐纳诀", 25, discoverer)); // 看盘降价（50→25）
+        Assert.Equal(25, market.Shelf.Single(b => b.Name == "吐纳诀").StonePrice);
+
+        market.StockManual(new ChiefManual("灵农诀", 30));           // 归市之书（无 stocker）
+        Assert.False(market.WithdrawManual(discoverer, "灵农诀"));  // 归市之书无人可撤
+        Assert.False(market.WithdrawManual(chief, "灵农诀"));       // 市长也不行——书是市持的等客
+        Assert.Single(market.Shelf, b => b.Name == "灵农诀");       // 归市孤本留在架上
+        Assert.True(world.Audit().Passed);                          // 撤改价不动灵气账
     }
 
     [Fact]
