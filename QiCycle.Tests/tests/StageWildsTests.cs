@@ -170,7 +170,7 @@ public class StageWildsTests
         var rules = WildsRules.Standard with { WanderingBeastQiMin = 200, WanderingBeastQiMax = 200 };
         var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(31));
         var mortal = world.BirthMortal("孟小楼");
-        mortal.ReceiveStones(7); // 随身 7 枚（枚数账体外——持石封灵占盘）
+        world.MintStonesForTest(mortal, 7); // 随身 7 枚（封灵占盘走钱包——账才核得平）
 
         for (var t = 0; t < 42; t++)
         {

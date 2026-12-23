@@ -148,6 +148,9 @@ public sealed class Cultivator
     /// <summary>丹药入手（坊市售丹——丹易主归修士随身携带）。</summary>
     internal void ReceivePill(Pill pill) => _pills.Add(pill);
 
+    /// <summary>丹离手（死亡结算——随身实物打包储物袋；袋被拾/舔走时丹易主）。</summary>
+    internal bool TakePill(Pill pill) => _pills.Remove(pill);
+
     private readonly List<(Qi Amount, long DueAge)> _digesting = new();
 
     /// <summary>药力蕴藏（吃下未炼化——占盘但**不计战力、不计攒满**：修炼与闯门

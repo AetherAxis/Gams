@@ -28,14 +28,8 @@ public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, string Cr
 /// <summary>垦·一：年收成（田 → 人整季易主：种苗蕴灵＋年增益——增益自钱包，翻倍收成）。</summary>
 public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, string Crop, Qi Harvest) : IDomainEvent;
 
-/// <summary>垦·一 × 政·四：拒种（无契不种——地归村长，契是耕种权；种一块占一张）。</summary>
+/// <summary>垦·一：拒种（田已有主——下种即占、先占先得；要田去夺）。</summary>
 public sealed record FarmPlantRejected(long Tick, CultivatorId FarmerId, string Reason) : IDomainEvent;
-
-/// <summary>市·一：自立为市长——位子自带（谁都可以当，与村长/镇长同构；市长的市随位开）。</summary>
-public sealed record CityLordClaimed(long Tick, CultivatorId LordId, string Location) : IDomainEvent;
-
-/// <summary>市·二：镇→市上行（市长的市向镇长的市收一船货——货上行、石下行，两笔对价同刻皆平）。</summary>
-public sealed record CityTradeSettled(long Tick, string CityLocation, string TownLocation, Qi Goods, int Stones) : IDomainEvent;
 
 /// <summary>垦·二：一枚灵石投工下井（人持石 → 矿易主——投工是付出，不是收获）。</summary>
 public sealed record MineStoneInvested(long Tick, CultivatorId MinerId, Qi SealedQi) : IDomainEvent;
@@ -46,21 +40,8 @@ public sealed record MineLabourInvested(long Tick, CultivatorId MinerId, Qi Labo
 /// <summary>垦·二：年产出（矿 → 人整批易主：工石封灵＋年增益折枚——增益自钱包，翻倍产出）。</summary>
 public sealed record MineStonesHarvested(long Tick, CultivatorId MinerId, int Stones) : IDomainEvent;
 
-/// <summary>政·一：自立为王（聚落自然形成，名分自带——谁都可以当，位子立刻生效）。</summary>
-public sealed record ChiefClaimed(long Tick, CultivatorId ChiefId, string Location) : IDomainEvent;
-
-/// <summary>镇·一：自立为镇长（与村长同构——位子自带，镇长的市随位开）。</summary>
-public sealed record MayorClaimed(long Tick, CultivatorId MayorId, string Location) : IDomainEvent;
-
-/// <summary>镇·二：上行交易一船（镇长的市 ↔ 村长的市：货上行、石下行，两笔对价同刻皆平）。</summary>
-public sealed record TownTradeSettled(long Tick, string TownLocation, string VillageLocation, Qi Goods, int Stones) : IDomainEvent;
-
-/// <summary>政·一：兽波冲首领（额外一头直冲在位首领——位子是实的：领功法之权，也顶更强的兽祸）。</summary>
+/// <summary>田·四：兽波冲事实首领（额外一头直冲该地田最多者——枪打出头鸟，冲的是田账不是实力）。</summary>
 public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Location, Qi Qi) : IDomainEvent;
-
-/// <summary>政·二：决斗挑战（实力高者胜——败者身亡，随身全数归胜者；灵石实物随胜者拿走）。</summary>
-public sealed record ChiefChallengeSettled(long Tick, string Location, CultivatorId ChallengerId, CultivatorId ChiefId,
-    CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, Qi Overflow, int SpoilsStones) : IDomainEvent;
 
 /// <summary>修·一：小层炼化成（随身灵气炼入修为、层进一——稳步，同境之内无门）。</summary>
 public sealed record RealmLayerCultivated(long Tick, CultivatorId Id, string RealmName, int NewLayer, Qi Refined) : IDomainEvent;
@@ -85,6 +66,34 @@ public sealed record GatePillTaken(long Tick, CultivatorId Id, string PillName, 
 public sealed record WildsDigestSettled(long Tick, CultivatorId Id, Qi Settled) : IDomainEvent;
 
 /// <summary>
+/// 决斗（赌身家）：任何两人同地可斗——实力高者胜、败者身亡，随身尽归胜者
+/// （灵气＋修为＋灵石＋功法＋田——实物不经储物袋直拿；决斗是夺田的致死升级版）。
+/// </summary>
+public sealed record DuelSettled(long Tick, string Location, CultivatorId ChallengerId, CultivatorId DefenderId,
+    CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, int Stones) : IDomainEvent;
+
+/// <summary>
+/// 死则袋律：坐化袋落（储物袋掉落原地——灵石/丹药打包，12 息倒计时；归零消散全额归还钱包）。
+/// </summary>
+public sealed record DeathBagDropped(long Tick, CultivatorId OwnerId, string Location, int Stones, int Pills) : IDomainEvent;
+
+/// <summary>
+/// 死则袋律：整袋拾取（计时内任何到达者可整袋拾取——先到先得；袋内封灵/蕴灵随人走）。
+/// </summary>
+public sealed record DeathBagTaken(long Tick, CultivatorId PickerId, CultivatorId OwnerId, int Stones, int Pills) : IDomainEvent;
+
+/// <summary>
+/// 死则袋律：归零消散（倒计时归零无人捡——袋内封灵与蕴灵全额归还钱包，孤本湮灭；
+/// 消失即回归，不是立马回归）。
+/// </summary>
+public sealed record DeathBagDissolved(long Tick, CultivatorId OwnerId, Qi Returned) : IDomainEvent;
+
+/// <summary>
+/// 死则袋律：兽舔袋（兽杀——袋挂兽身不计时；毙兽者连袋尽得）。
+/// </summary>
+public sealed record DeathBagLicked(long Tick, CultivatorId OwnerId, int Stones, int Pills) : IDomainEvent;
+
+/// <summary>
 /// 市·六：挂单撮合成一笔（喊价坊市——来人对扫，按先挂方价格结算；货与石点对点易主，
 /// 市只是喊价簿与场地）。挂单是纯意向：不锁货不锁金、人殁单消零残留。
 /// </summary>
@@ -105,6 +114,26 @@ public sealed record ManualTraded(long Tick, CultivatorId Buyer, string ManualNa
 /// 谁到谁拿是后续拾遗规则的事）。
 /// </summary>
 public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft) : IDomainEvent;
+
+/// <summary>
+/// 田·一：下种即占（无主田上播种者成为持有者——占有即产权，先占先得）。
+/// </summary>
+public sealed record PlotClaimed(long Tick, CultivatorId ClaimantId, string PlotName, string Location) : IDomainEvent;
+
+/// <summary>
+/// 田·二：夺田易主（实力高者胜——连株带苗带佃约随田走；同田有冷却）。
+/// </summary>
+public sealed record PlotSeized(long Tick, CultivatorId WinnerId, string PlotName, string Location) : IDomainEvent;
+
+/// <summary>
+/// 田·三：人死田荒（持有者身死名下田归无主池——佃约随之消散；决斗败者例外随胜者不走此事件）。
+/// </summary>
+public sealed record PlotReverted(long Tick, CultivatorId DeceasedId, string PlotName, string Location) : IDomainEvent;
+
+/// <summary>
+/// 田·五：雇佃成约（持有者雇人耕种——佃不掏本钱，收成佃五主五；佃约随田走）。
+/// </summary>
+public sealed record PlotTenanted(long Tick, CultivatorId HolderId, CultivatorId TenantId, string PlotName, string Location) : IDomainEvent;
 
 /// <summary>
 /// 涌·一：痛点生技艺——知识涌现（矿死人石遗落→护矿阵 · 人被妖兽杀→炼器诀 ·

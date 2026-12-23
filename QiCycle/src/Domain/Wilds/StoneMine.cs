@@ -1,4 +1,5 @@
 using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Farming;
@@ -12,9 +13,8 @@ namespace QiCycle.Domain.Wilds;
 /// 垦·二【矿洞挖掘 · 按年产出灵石】规则（2026-12-22 拍板「挖掘了按年获取灵石」，
 /// 与垦·一灵田同构——劳动才有产出，矿不自吐）：
 /// 一年（12 息）一采；投工 1 枚灵石下井（一枚之量）；一个矿洞同时 2 枚工石；
-/// 年增益＝投工封灵×GainMultiple（2026-12-23 拍板「灵石可以产出快点……显得更合理点」：
-/// **三倍产出**——翻倍打平伙食（矿工吃 200 缕粮食=2 石才攒出 100 缕工本，翻倍恰是
-/// 打平买卖，挖矿养不了家），三倍才成产业——矿脉比田肥，灵气入石有汇）；
+/// 年增益＝投工封灵×GainMultiple（2026-12-23 拍板「灵石可以产出快点」：**三倍产出**——
+/// 翻倍打平伙食，三倍才成产业——矿脉比田肥，灵气入石有汇）；
 /// 增益自钱包，余额不足按实折（矿脉贫瘠歉收）。
 /// 产出是灵石（实物·每枚封灵 100 缕），不是灵气——落袋按封灵折枚，余缕抹零归矿。
 /// </summary>
@@ -41,9 +41,7 @@ public sealed class ShaftStone
 }
 
 /// <summary>
-/// 矿洞（地点工种·挖掘——地点名录里的石桥村/黑山村/黄泥村）：
-/// **矿不自凝**——没人投工，矿一缕不出；采掘期**不凝灵**
-/// （「挖掘了按年获取灵石」在矿上是字面事实，与旧矿脉的自凝根本不同）。
+/// 矿洞（地点工种·挖掘）：**矿不自凝**——没人投工，矿一缕不出；采掘期**不凝灵**。
 /// 到年才采：熟石整批易主归人，年增益自钱包 Draw（余额不足按实折——矿脉贫瘠歉收）。
 /// 产出是**灵石实物**：每枚恒封灵 100 缕，落袋按封灵折枚、余缕抹零归矿（矿不欠账）。
 ///
@@ -101,7 +99,7 @@ public sealed class StoneMine
     /// <summary>
     /// 徒手起挖（2026-12-23 拍板「灵石无初值——第一枚必从劳动挖出」）：
     /// 工本＝**百缕灵气**（与一枚灵石同构——都是 100 缕下井）。矿工体内灵气攒足 100 缕
-    /// 即可投工，年满同样翻倍折石（增益自钱包、余额不足按实折）——世界第一枚灵石
+    /// 即可投工，年满同样三倍折石（增益自钱包、余额不足按实折）——世界第一枚灵石
     /// 从劳动诞生，无需任何初值；灵草蕴灵经矿成石（灵草→灵气→灵石）。
     /// 账：人灵气 → 矿 的易主（缕账；枚数账不动——石尚未铸出）。
     /// </summary>
@@ -123,8 +121,7 @@ public sealed class StoneMine
     /// <summary>
     /// 年产出：采走全部熟石（未熟不采——一年一采，急不来）。每枚产出＝投工封灵＋年增益
     /// （增益＝投工封灵×GainMultiple，自钱包 Draw，余额不足按实折——矿脉贫瘠歉收）。
-    /// 落袋按封灵折枚
-    /// （每枚 100 缕——整枚成交，余缕是矿尘，随身归矿工灵气）；收后洞位腾出、可再投。
+    /// 落袋按封灵折枚（每枚 100 缕——整枚成交，余缕是矿尘，随身归矿工灵气）；收后洞位腾出、可再投。
     /// </summary>
     public int HarvestAll(Cultivator miner)
     {
@@ -134,7 +131,7 @@ public sealed class StoneMine
         {
             var shaftStone = _stones[i];
             if (Tick - shaftStone.InvestedTick < _rules.SeasonTicks) continue; // 未熟不采
-            var gain = Math.Min(shaftStone.SeedStrands * _rules.GainMultiple, _wallet.Balance.Strands); // 三倍增益（工本×2），钳钱包
+            var gain = Math.Min(shaftStone.SeedStrands * _rules.GainMultiple, _wallet.Balance.Strands); // 增益（工本×2），钳钱包
             if (gain > 0)
             {
                 _wallet.Withdraw(Qi.Of(gain));

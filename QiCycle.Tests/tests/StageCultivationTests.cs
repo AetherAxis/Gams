@@ -303,21 +303,23 @@ public class StageCultivationTests
     }
 
     [Fact]
-    public void 修四_寿尽坐化_全额归天_位子悬空()
+    public void 修四_寿尽坐化_全额归天_田归无主池()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(79));
-        var chief = world.BirthMortal("陈守拙", "青禾村", Root(1.0));
-        world.ClaimChief("青禾村", chief);
+        var chief = world.BirthMortal("陈守拙", "旷野", Root(1.0));
+        var market = world.OpenMarket("旷野"); // 常设市（拾取编织用——本测不涉）
+        var plot = world.OpenFarm("旷野灵田", "旷野");
         world.EndowForTest(chief, 500);              // 强过荒野诸兽——寿尽是唯一死法
+        plot.Plant(chief, Qi.Of(100));               // 下种即占（田·一）——名下有田
+        Assert.Equal(chief.Id, plot.Holder);
 
         for (var t = 0; t < 960; t++) world.EvolveOneTick(); // 80 年（凡人寿元）
 
         Assert.Equal(0, world.Cultivators.Count);    // 人不在了
         Assert.Equal(1, world.PassedAwayTotal);
-        Assert.False(world.Registry.SeatOf("青禾村").HasChief); // 位子悬空（位子不随人走）
+        Assert.Null(plot.Holder);                    // 人死田荒（田·三——名下田归无主池）
         var passed = world.DequeueEvents().OfType<WildsMortalPassedAway>().Single();
         Assert.Equal("陈守拙", passed.Name);
-        Assert.Equal("青禾村", passed.Location);
         Assert.True(passed.Returned.IsPositive);     // 灵气＋修为全额归还
         Assert.True(world.Audit().Passed);           // 一缕不灭
     }

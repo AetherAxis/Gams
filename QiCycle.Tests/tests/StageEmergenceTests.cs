@@ -43,7 +43,7 @@ public class StageEmergenceTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.5));
         var farmer = world.BirthMortal("孟小楼", null, Root(1.0));
-        var plot = world.OpenFarm("青禾村灵田", "灵谷");
+        var plot = world.OpenFarm("灵田", "旷野", "灵谷");
         world.EndowForTest(farmer, 100);
 
         Assert.Equal(100, plot.Plant(farmer, Qi.Of(100)).Strands);
@@ -70,11 +70,11 @@ public class StageEmergenceTests
     {
         var world = new WildsWorld(QuietWorld, Qi.Of(10_000), new ScriptedRng(0.5));
         var doomed = world.BirthMortal("王短命", null, Root(1.0));
-        doomed.ReceiveStones(2); // 带石之人——寿尽遗落原地（矿上死人的痛点显形）
+        world.MintStonesForTest(doomed, 2); // 带石之人——寿尽遗落原地（矿上死人的痛点显形）
         for (var t = 1L; t <= 900; t++) world.EvolveOneTick();    // 短命者先活 75 年
 
         var miner = world.BirthMortal("石大坚", null, Root(1.0)); // 后生（还年轻，活得过这一窗）
-        miner.ReceiveStones(5);                                   // 持石最多的幸存者——石最悬的人
+        world.MintStonesForTest(miner, 5);                                   // 持石最多的幸存者——石最悬的人
         for (var t = 0; t < 60; t++) world.EvolveOneTick();       // 再 5 年：短命者寿尽坐化、灵石遗落
 
         Assert.DoesNotContain(doomed, world.Cultivators);         // 坐化归天（石遗落原地）

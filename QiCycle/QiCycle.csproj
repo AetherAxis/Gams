@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="QiCycle.Tests" />
+    <InternalsVisibleTo Include="dbg" />
   </ItemGroup>
 
 </Project>
