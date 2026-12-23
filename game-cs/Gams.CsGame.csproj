@@ -1,8 +1,7 @@
 <Project Sdk="Godot.NET.Sdk/4.8.0">
-  <!-- 空壳：未来「直接依赖 Core 的新游戏」入口。
-       版本号 4.8.0 是预估——若还原失败，对齐 nuget.org 上与本机 .NET 版编辑器一致的最新 4.8.x。 -->
+  <!-- 未来「直接依赖 Core 的新游戏」入口：Godot 4.8 .NET 版（本机 godot-mono），TFM 对齐 QiCycle（net10.0）。 -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Gams.CsGame</RootNamespace>
   </PropertyGroup>

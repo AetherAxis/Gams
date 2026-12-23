@@ -9,6 +9,7 @@
 ```bash
 godot --path game         # 开玩（GDScript 版）
 godot -e --path game      # 用编辑器打开
+godot-mono --path game-cs # C# 版（试验场——验证 Core 引用链）
 ```
 
 ## 两个版本（GDScript 本体 + C# 试验场）
@@ -17,8 +18,8 @@ godot -e --path game      # 用编辑器打开
 | --- | --- | --- |
 | 引擎 | Godot 4.8 **标准版** | Godot 4.8 **.NET 版** |
 | 语言 | GDScript | C#（`Godot.NET.Sdk`，直接引用 [QiCycle/](QiCycle/) 规则核心） |
-| 现状 | **现役游戏本体**，玩法随规格实装 | **空壳试验场**，未激活（不进 sln、不构建；用 Godot .NET 版编辑器打开并挂上 WorldBridge 运行即验引用链） |
-| 本机开发 | 现装的标准版 `godot` 直接跑 | 需另装 Godot .NET 版编辑器（可与标准版并存） |
+| 现状 | **现役游戏本体**，玩法随规格实装 | **试验场已激活**（已进 Gams.sln；WorldBridge 节点打印 Core 程序集名——引用链验证通过，退出码 0） |
+| 本机开发 | 现装的标准版 `godot` 直接跑 | 已装 .NET 版（`godot-mono` 命令，与标准版并存） |
 
 **平台支持**（口径：[Godot 4.8 官方文档 · C#](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/)）：
 
