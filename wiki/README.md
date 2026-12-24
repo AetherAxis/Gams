@@ -24,7 +24,7 @@ wiki/
   growth/                     四 · 生存与成长（四子页）
   economy/                    五 · 流通与经济（market/orders/knowledge）
   society/                    六 · 社会组织（possession/vassal/duel/guilds）
-  catalog/                    世界目录：货品/配方/功法/境界/地点/参数
+  catalog/                    世界目录：货品（1→3 闭环，含配方）/功法/境界/地点/参数
   .vitepress/config.ts        导航、侧栏、本地搜索
   .vitepress/theme/custom.css 日/夜双主题（宣纸 × 墨玉）
   .vitepress/theme/data/      ★ 站内唯一数据源（镜像 DESIGN.md 附录A/B）

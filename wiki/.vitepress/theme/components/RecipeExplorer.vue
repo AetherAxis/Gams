@@ -15,15 +15,16 @@ import {
 } from '../data/recipes'
 import { qiFor, goodOf } from '../data/goods'
 
-type Tab = 'pills' | 'talismans' | 'crafts'
-// only＝锁定单艺（炼丹/炼器/制符子页用）；缺省出三标签全览
+type Tab = 'pills' | 'talismans' | 'crafts' | 'formations'
+// only＝锁定单艺（炼丹/炼器/制符/布阵子页用）；缺省出四标签全览
 const props = defineProps<{ only?: Tab }>()
 const tab = ref<Tab>(props.only ?? 'pills')
 
 const tabs: { key: Tab; label: string; desc: string }[] = [
   { key: 'pills', label: '丹方 · 合炼守恒', desc: '药味数＝丹阶，丹蕴灵＝各味之和；缺一味整笔不成' },
-  { key: 'talismans', label: '灵符 · 绘符引灵', desc: '符含灵气＝符身（纸/皮）＋引灵（天地直取）——储能消耗品' },
+  { key: 'talismans', label: '灵符 · 绘符引灵', desc: '符含灵气＝引灵（天地直取；符身之纸不含灵气、不入账）——储能消耗品' },
   { key: 'crafts', label: '器与笔 · 合炼守恒', desc: '器蕴灵＝各料之和，不增一缕；缺料不成器' },
+  { key: 'formations', label: '布阵 · 阵材组装', desc: '阵旗/阵盘照炼器守恒口径合炼（工艺在器坊、归属在布阵）；阵法＝组装成品——任何地方可布' },
 ]
 
 const pills = computed(() => pillRecipes.map(r => ({ ...r, qi: goodOf(r.product)!.qi, input: inputQiOf(r), price: pillPriceOf(r), fee: feeOf(r) })))
@@ -32,9 +33,15 @@ const talismans = computed(() =>
     .filter(r => r.kind === 'talisman')
     .map(r => ({ ...r, split: talismanSplit(r), price: craftPriceOf(r), fee: feeOf(r) }))
 )
+// 器与笔（craft=artifact——炼器面）；阵材/阵法（craft=formation——布阵面，2026-12-24 拍板分家）
 const crafts = computed(() =>
   craftRecipes
-    .filter(r => r.kind === 'craft')
+    .filter(r => r.kind === 'craft' && goodOf(r.product)!.craft !== 'formation')
+    .map(r => ({ ...r, qi: goodOf(r.product)!.qi, input: inputQiOf(r), price: craftPriceOf(r), fee: feeOf(r) }))
+)
+const formations = computed(() =>
+  craftRecipes
+    .filter(r => r.kind === 'craft' && goodOf(r.product)!.craft === 'formation')
     .map(r => ({ ...r, qi: goodOf(r.product)!.qi, input: inputQiOf(r), price: craftPriceOf(r), fee: feeOf(r) }))
 )
 </script>
@@ -56,7 +63,7 @@ const crafts = computed(() =>
       <div v-for="r in pills" :key="r.product" class="rx-card">
         <div class="rx-head">
           <span class="rx-product">{{ r.product }}</span>
-          <span class="rx-grade">{{ r.grade }} 阶 · {{ r.target }}</span>
+          <span class="rx-grade">{{ r.grade <= 0 ? '凡品' : `${r.grade} 阶` }} · {{ r.target }}</span>
         </div>
         <div class="rx-math">
           <template v-for="(ing, i) in r.ingredients" :key="ing.crop">
@@ -83,7 +90,8 @@ const crafts = computed(() =>
           <span class="rx-grade">{{ r.grade }} 阶 · 符</span>
         </div>
         <div class="rx-math">
-          <span class="rx-ing">符身：{{ r.ingredients[0].crop }} ×{{ r.ingredients[0].units }}<small>（{{ r.split.carrier }} 缕）</small></span>
+          <span v-if="r.ingredients.length" class="rx-ing">符身：{{ r.ingredients[0].crop }} ×{{ r.ingredients[0].units }}<small>（{{ r.split.carrier }} 缕）</small></span>
+          <span v-else class="rx-ing">符身：纸<small>（不含灵气 · 不入账）</small></span>
           <span class="rx-plus">＋</span>
           <span class="rx-draw">引灵：天地钱包直取<small>（{{ r.split.drawn.toLocaleString() }} 缕）</small></span>
           <span class="rx-eq">＝</span>
@@ -100,14 +108,14 @@ const crafts = computed(() =>
         </p>
       </div>
       <p class="rx-side">
-        符笔：器坊合造（灵墨/朱砂/妖筋/妖兽血各一＝550 缕），一支耐 {{ talismanRules.brushDurabilityDraws }} 画，磨废归天；
+        符笔：器坊合造（妖筋一条＝180 缕——2026-12-24 净方拍板，朱砂/兽血不用），一支耐 {{ talismanRules.brushDurabilityDraws }} 画，磨废归天；
         绘符引灵留 {{ talismanRules.walletReserve.toLocaleString() }} 缕底，不抽干天地活气。
       </p>
     </div>
 
-    <!-- 器与笔 -->
+    <!-- 器与笔 / 布阵（craft=artifact 在炼器面；craft=formation 在布阵面） -->
     <div v-else class="rx-list">
-      <div v-for="r in crafts" :key="r.product" class="rx-card">
+      <div v-for="r in (tab === 'formations' ? formations : crafts)" :key="r.product" class="rx-card">
         <div class="rx-head">
           <span class="rx-product">{{ r.product }}</span>
           <span class="rx-grade">{{ r.grade }} 阶 · {{ goodOf(r.product)!.family }}</span>
@@ -122,8 +130,8 @@ const crafts = computed(() =>
         </div>
         <div class="rx-meta">
           <span>溢价 {{ markupPercent(r.grade) }}%</span>
-          <span>器价 {{ r.price.toLocaleString() }} 石</span>
-          <span>工费 {{ r.fee.toLocaleString() }} 石（价−平价，市付匠人）</span>
+          <span>{{ tab === 'formations' ? '阵价' : '器价' }} {{ r.price.toLocaleString() }} 石</span>
+          <span>工费 {{ r.fee.toLocaleString() }} 石（价−平价，市付匠人{{ tab === 'formations' ? '/布阵者' : '' }}）</span>
         </div>
         <p v-if="r.note" class="rx-note">{{ r.note }}</p>
       </div>

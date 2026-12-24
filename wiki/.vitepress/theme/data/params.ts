@@ -22,7 +22,7 @@ export const paramGroups: ParamGroup[] = [
       { name: '温世档 Mild（节律 / 蕴灵 / 冷却）', value: '120 息 / 20~40 缕 / 90 息', location: 'Wilds/WildsRules.cs' },
       { name: '冲头鸟兽蕴灵（直冲田最多者）', value: '80~240 缕', location: 'Wilds/WildsRules.cs' },
       { name: '凡体血气', value: '5 缕', location: 'Wilds/WildsRules.cs' },
-      { name: '地点禀赋（田肥/矿丰与矿衰/承载/互保/兽压）', value: '见地点表', location: 'Wilds/WildsRules.cs（WildsSiteRules）' },
+      { name: '地理环境（矿丰 / 矿衰 / 洞容——统一收在 1.1 地理环境）', value: '150% / 每采衰 1%（下限 25%）/ 2 份', location: 'Wilds/WildsRules.cs（WildsSiteRules·实验室口径）' },
       { name: '储物袋消散倒计时', value: '12 息（实时口径约 6 分钟）', location: 'Wilds/WildsWorld.cs（DeathBagCountdown）' },
       { name: '生药转化率', value: '50%（余缕吃时散归天）', location: 'Wilds/WildsRules.cs（CultivationRules）' },
       { name: '药力炼化期', value: '丹 12 息全额 · 生药 24 息半额 · 兽躯 24 息全额（皆÷灵根倍率）', location: '同上' },

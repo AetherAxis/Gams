@@ -5,7 +5,6 @@ const nav = [
   { text: '天地法则', link: '/laws/' },
   { text: '灵气循环', link: '/qi-cycle/' },
   { text: '货品目录', link: '/catalog/goods' },
-  { text: '配方谱系', link: '/catalog/recipes' },
 ]
 
 const sidebar = [
@@ -35,7 +34,7 @@ const sidebar = [
         collapsed: false,
         items: [
           { text: '2.1 灵植培育', link: '/production/plant' },
-          { text: '2.2 妖兽养殖', link: '/production/beast' },
+          { text: '2.2 灵兽养殖', link: '/production/beast' },
           { text: '2.3 矿脉采掘', link: '/production/mine' },
         ],
       },
@@ -86,11 +85,9 @@ const sidebar = [
   {
     text: '世界目录',
     items: [
-      { text: '货品全表', link: '/catalog/goods' },
-      { text: '配方谱系', link: '/catalog/recipes' },
+      { text: '货品目录（1→3 闭环）', link: '/catalog/goods' },
       { text: '功法与技艺', link: '/catalog/manuals' },
       { text: '境界与灵根', link: '/catalog/realms' },
-      { text: '地点与禀赋', link: '/catalog/sites' },
       { text: '参数索引', link: '/catalog/params' },
     ],
   },
@@ -98,7 +95,7 @@ const sidebar = [
 
 export default defineConfig({
   title: '修仙录 · 世界百科',
-  description: '《修仙录》世界设定百科——天地法则、灵气循环、货品目录、配方谱系、境界天梯',
+  description: '《修仙录》世界设定百科——天地法则、灵气循环、货品目录（1→3 闭环）、境界天梯',
   head: [
     ['meta', { name: 'theme-color', content: '#0e1216' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],

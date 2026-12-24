@@ -28,10 +28,10 @@ export const manuals: ManualEntry[] = [
     effect: '季长 12→8 息（年化 ×1.5）',
   },
   {
-    name: '护矿阵',
+    name: '护山阵',
     pain: '矿上死人、灵石遗落（首次带石殒命）',
     discoverer: '持石最多的幸存者',
-    effect: '矿地守阵：兽威 ×75%',
+    effect: '守地：兽威 ×75%——任何地方可布（2026-12-24 更名通用化，原名护矿阵）',
   },
   {
     name: '炼器诀',

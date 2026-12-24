@@ -1,12 +1,16 @@
 /**
- * 配方谱系——丹方（4）＋百工器谱（16：灵符 4 / 符笔 1 / 仙剑 4 / 法器 7）。
- * 镜像 DESIGN.md「五章·层段丹谱」「附录A·百工器谱」与
- * QiCycle/src/Domain/Wilds/{AlchemyRules, CraftCatalog}（C# 为真源）。
+ * 配方谱系——**四艺首品已回**（2026-12-24 拍板：丹·辟谷丹，器·符笔，符·火球符，
+ * 阵·护山阵＋阵旗/阵盘；方随品走，品目回册时配方同步回来）。同日净方补拍：
+ * 符笔＝妖筋一条成笔（180 缕——朱砂/兽血出方）；护矿阵更名**护山阵**（通用防御阵，
+ * 任何地方可布），聚灵/困兽/驱兽拟阵撤，阵法/阵材归布阵艺（craft=formation）；
+ * 青锋剑入册（铁矿石×10——仙剑线放出，**与实验室 CraftCatalog 同方**）。数据真源 DESIGN.md「五章·层段丹谱」
+ * 「附录A·百工器谱」与 QiCycle/src/Domain/Wilds/{AlchemyRules, CraftCatalog}
+ * （实验室暂持全量 16 方，D-11 游戏侧镜像时统一——实验室无辟谷丹方、火球符方
+ * 与阵方，符笔方亦异（实验室 550 四料），镜像时统一）。
  *
- * 两套口径：
+ * 两套口径（规则照旧，与目录清空无关）：
  *  • 合炼守恒（丹/仙剑/法器/符笔）：成品含灵气＝各料「单位数×单位含灵气」之和，不增一缕；
- *  • 绘符引灵（灵符）：方上只记符身（纸/皮一单位），差额为引灵（天地钱包直取）——
- *    符含灵气＝符身＋引灵（见 TalismanRules）。
+ *  • 绘符引灵（灵符）：方上不记料（符身之纸不含灵气、不入账），符含灵气＝引灵（天地钱包直取）。
  *
  * 价：成品价＝含灵气平价 × (1＋品阶溢价)，四舍六入五成双（本表数值皆为整数，无歧义）。
  */
@@ -36,7 +40,7 @@ export const pillMarkupPercent = 50
 export const priceOf = (qi: number, markup: number): number =>
   Math.round((qi * (100 + markup)) / 100)
 
-/* ── 丹方（药味数＝丹阶；合炼守恒；丹溢价 50%）── */
+/* ── 丹方（药味数＝丹阶；合炼守恒；丹溢价 50%）——首方辟谷丹已入册，其余逐味拍板回册 ── */
 
 export interface PillRecipe {
   product: string
@@ -48,43 +52,85 @@ export interface PillRecipe {
 }
 
 export const pillRecipes: PillRecipe[] = [
-  { product: '凝元丹', grade: 1, ingredients: [{ crop: '碧穗参', units: 1 }], target: '练气中期', note: '一味成小丹——灵稻养不动中期，中期修士的饭' },
-  { product: '固元丹', grade: 2, ingredients: [{ crop: '垂柳芝', units: 1 }, { crop: '碧穗参', units: 1 }], target: '练气后期', note: '二味成中丹' },
-  { product: '筑基丹', grade: 3, ingredients: [{ crop: '寒泉莲', units: 1 }, { crop: '垂柳芝', units: 1 }, { crop: '碧穗参', units: 1 }], target: '门丹（闯筑基）', note: '三味合大门丹——底味/通脉/固基缺一不可' },
-  { product: '九转金丹', grade: 4, ingredients: [{ crop: '赤阳果', units: 1 }, { crop: '紫髓芝', units: 1 }, { crop: '玉髓莲', units: 1 }], target: '门丹（闯金丹）', note: '三味高阶好药；筑基三层卡点涌现丹方' },
+  // 辟谷丹（2026-12-24 拍板——清零重立后第一方）：口粮丹，凡品不冲层、不按药味数计阶
+  {
+    product: '辟谷丹',
+    grade: 0,
+    ingredients: [
+      { crop: '灵米', units: 1 },
+      { crop: '灵鱼肉', units: 1 },
+    ],
+    target: '口粮（不冲层——饭的丹形）',
+    note: '生食半损、丹食全额；三层起层段折扣同灵米（「中期无饭」的痛点不因它而解，仍归凝元丹方）——鱼骨＝兽骨见灵兽养殖',
+  },
 ]
 
-/* ── 百工器谱（16 方）── */
+/* ── 器谱（灵符 / 符笔 / 阵材 / 阵法 / 仙剑 / 法器）——四艺首品已入册，其余逐味拍板回册 ── */
 
 export const craftRecipes: Recipe[] = [
-  // 灵符（2026-12-24 重拍：符身一单位＋引灵封存——「电池外壳」＋天地直取的差额）
-  { product: '聚灵符', grade: 1, kind: 'talisman', ingredients: [{ crop: '符纸', units: 1 }], note: '聚灵入纸——用符做功归天，不是被吸收的' },
-  { product: '护身符', grade: 2, kind: 'talisman', ingredients: [{ crop: '妖兽皮', units: 1 }], note: '挡兽袭/挡拦路劫——符身报废灵气归天' },
-  { product: '破煞符', grade: 3, kind: 'talisman', ingredients: [{ crop: '蛟龙皮', units: 1 }], note: '破兽煞邪祟' },
-  { product: '天雷符', grade: 4, kind: 'talisman', ingredients: [{ crop: '火狐皮', units: 1 }], note: '轰击重创' },
-  // 符笔（工具：耐 24 画磨废归天）
-  { product: '符笔', grade: 1, kind: 'craft', ingredients: [{ crop: '灵墨', units: 1 }, { crop: '朱砂', units: 1 }, { crop: '妖筋', units: 1 }, { crop: '妖兽血', units: 1 }], note: '绘符之器——笔认主，主亡笔灭' },
-  // 仙剑（矿材为主）
-  { product: '青锋剑', grade: 1, kind: 'craft', ingredients: [{ crop: '铁矿石', units: 10 }] },
-  { product: '流光剑', grade: 2, kind: 'craft', ingredients: [{ crop: '灵铁矿', units: 7 }, { crop: '赤铜矿', units: 2 }] },
-  { product: '太虚仙剑', grade: 3, kind: 'craft', ingredients: [{ crop: '玄银矿', units: 3 }, { crop: '赤铜矿', units: 5 }, { crop: '灵铁矿', units: 5 }] },
-  { product: '诛仙剑', grade: 4, kind: 'craft', ingredients: [{ crop: '星陨铁', units: 2 }, { crop: '玄银矿', units: 5 }, { crop: '妖丹', units: 1 }, { crop: '赤铜矿', units: 5 }, { crop: '灵铁矿', units: 5 }] },
-  // 法器（矿材＋兽材）
-  { product: '护心镜', grade: 1, kind: 'craft', ingredients: [{ crop: '赤铜矿', units: 2 }, { crop: '灵铁矿', units: 2 }] },
-  { product: '缚妖索', grade: 2, kind: 'craft', ingredients: [{ crop: '妖筋', units: 1 }, { crop: '兽骨', units: 6 }] },
-  { product: '镇魂铃', grade: 2, kind: 'craft', ingredients: [{ crop: '玄银矿', units: 2 }, { crop: '兽骨', units: 5 }] },
-  { product: '玄光镜', grade: 3, kind: 'craft', ingredients: [{ crop: '玄银矿', units: 3 }, { crop: '朱砂', units: 5 }] },
-  { product: '混元伞', grade: 3, kind: 'craft', ingredients: [{ crop: '妖兽皮', units: 4 }, { crop: '灵竹', units: 6 }, { crop: '朱砂', units: 5 }] },
-  { product: '乾坤鼎', grade: 4, kind: 'craft', ingredients: [{ crop: '星陨铁', units: 1 }, { crop: '玄银矿', units: 3 }, { crop: '妖丹', units: 1 }, { crop: '赤铜矿', units: 5 }] },
-  // 鬼修本命法器
-  { product: '万魂幡', grade: 4, kind: 'craft', ingredients: [{ crop: '妖丹', units: 1 }, { crop: '火狐皮', units: 2 }, { crop: '兽骨', units: 4 }, { crop: '妖筋', units: 4 }, { crop: '铁矿石', units: 2 }], note: '摄魂载体——幡主杀生摄魂、鬼修炼魂化气' },
+  // 符笔（2026-12-24 拍板——炼器首品；同日净方补拍：妖筋一条成笔，朱砂/兽血出方）
+  {
+    product: '符笔',
+    grade: 1,
+    kind: 'craft',
+    ingredients: [{ crop: '妖筋', units: 1 }],
+    note: '绘符之器：一支耐 24 画、磨废归天；笔认主，主亡笔灭——炼器线产出、制符线消耗',
+  },
+  // 青锋剑（2026-12-24 拍板——仙剑线放出首品·攻击之器）：铁矿石×10 守恒合炼（与实验室同方）
+  {
+    product: '青锋剑',
+    grade: 1,
+    kind: 'craft',
+    ingredients: [{ crop: '铁矿石', units: 10 }],
+    note: '攻击之器（仙剑首品）——仙剑主攻、法器主守；决斗用剑不用符（公平斗）；流光 → 太虚 → 诛仙为未来续接（星陨铁为核）',
+  },
+  // 火球符（2026-12-24 拍板——制符首品）：纸身不入账，符含灵气＝引灵 850（同聚灵符基础档）
+  {
+    product: '火球符',
+    grade: 1,
+    kind: 'talisman',
+    ingredients: [],
+    note: '纸符第一击——攻击用符：掷出即轰（对兽/对人），做功归天；决斗不用符（公平斗）',
+  },
+  // 阵旗 / 阵盘（2026-12-24 拍板——布阵之料）：照炼器守恒口径合炼，器坊产出
+  {
+    product: '阵旗',
+    grade: 1,
+    kind: 'craft',
+    ingredients: [
+      { crop: '兽骨', units: 2 },
+      { crop: '灵铁矿', units: 1 },
+    ],
+    note: '阵之边界载体——布阵之料（器坊合炼，布阵者组装）',
+  },
+  {
+    product: '阵盘',
+    grade: 1,
+    kind: 'craft',
+    ingredients: [
+      { crop: '玄银矿', units: 1 },
+      { crop: '赤铜矿', units: 2 },
+    ],
+    note: '阵之基座——布阵的「地基」；拆阵可回收（阵眼已耗不退）',
+  },
+  // 护山阵（2026-12-24 拍板——布阵首品；原名护矿阵，同日更名通用化）：涌·一护山阵诀之工艺化
+  {
+    product: '护山阵',
+    grade: 1,
+    kind: 'craft',
+    ingredients: [
+      { crop: '阵旗', units: 2 },
+      { crop: '阵盘', units: 1 },
+    ],
+    note: '布阵时另嵌灵石×3 为阵眼（燃料——运阵做功归天、逐息耗散）；守地实效：兽威 ×75%——任何地方可布（守矿/守村/守田皆可）',
+  },
 ]
 
-/* ── 绘符律常量（TalismanRules）── */
+/* ── 绘符律常量（TalismanRules——机制常量，与目录清空无关）── */
 
 export const talismanRules = {
   lockTicks: 12,            // 锁灵时长（息）——「当天」的机制化身：世界局一年／实时口径六分钟
-  brushDurabilityDraws: 24, // 一支符笔可画张数（磨废 550 缕归天）
+  brushDurabilityDraws: 24, // 一支符笔可画张数（磨废归天）
   walletReserve: 3000,      // 绘符引灵留底（缕）——不抽干天地活气
 } as const
 
@@ -96,7 +142,7 @@ export const recipeProduct = (r: Recipe | PillRecipe) => goodOf(r.product)!
 export const inputQiOf = (r: Recipe | PillRecipe): number =>
   r.ingredients.reduce((sum, i) => sum + qiFor(i.crop, i.units), 0)
 
-/** 灵符封存拆分：符身（方上用料之和）＋引灵（成品含灵气−符身）。 */
+/** 灵符封存拆分：符身（方上记料之和——纸身不计）＋引灵（成品含灵气−符身）。 */
 export const talismanSplit = (r: Recipe) => {
   const total = recipeProduct(r).qi
   const carrier = inputQiOf(r)

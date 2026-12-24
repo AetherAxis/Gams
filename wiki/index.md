@@ -24,7 +24,7 @@ features:
     link: /production/
   - icon: 🜁
     title: 三 · 专业加工
-    details: 丹药合炼守恒、灵符引灵封存、百工十六方器谱。
+    details: 丹药合炼守恒、灵符引灵封存、器谱合造。
     link: /crafting/
   - icon: 🜃
     title: 四 · 生存与成长
@@ -43,7 +43,7 @@ features:
 <QiCycleDiagram />
 
 > 任意时刻恒等式可核：**立账之盘 == 钱包余额 + 全部载体持有 + 全部修士持有（灵气＋修为）**。
-> 全表 43 品种 · 16 方器谱 · 7 诀 · 3 境 15 层 · 9 地禀赋——数字见[世界目录](/catalog/goods)。
+> 货品目录逐味重立（已入册 14 味 · 四艺首品俱通：辟谷丹/符笔/火球符/护山阵；实验室全量 43 品种 · 16 方）· 7 诀 · 3 境 15 层 · 一地聚居——见[世界目录](/catalog/goods)。
 
 <SystemMapDiagram />
 

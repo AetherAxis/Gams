@@ -3,7 +3,7 @@
 const crafts = [
   { name: '炼丹', material: '灵草 · 妖兽材料', output: '→ 丹药', cls: 'dan' },
   { name: '炼器', material: '矿石 · 妖兽材料', output: '→ 仙剑 法器', cls: 'qi' },
-  { name: '制符', material: '符纸 · 兽皮 · 符笔', output: '→ 符箓', cls: 'fu' },
+  { name: '制符', material: '符笔（纸身不含灵气）', output: '→ 符箓', cls: 'fu' },
   { name: '布阵', material: '阵旗 · 阵盘 · 灵石', output: '→ 阵法', cls: 'zhen' },
 ]
 </script>
@@ -56,7 +56,7 @@ const crafts = [
 
     <!-- 账脚 -->
     <text x="380" y="536" class="cp-law">合炼守恒：产物蕴灵 ＝ 各料之和（不增一缕）</text>
-    <text x="380" y="560" class="cp-law">灵符例外：符含灵气 ＝ 符身 ＋ 引灵（天地直取）</text>
+    <text x="380" y="560" class="cp-law">灵符例外：符含灵气 ＝ 引灵（天地直取；纸身不计）</text>
     <text x="380" y="584" class="cp-law">做功归天：用符 · 运阵 · 盖房（材料成器，灵气归天）</text>
     <text x="380" y="622" class="cp-cap">附加值在形态不在灵气——生药吃下半损，丹全额可得</text>
   </svg>
