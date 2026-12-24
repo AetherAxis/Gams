@@ -60,7 +60,7 @@ public static class WildsSteadySim
         // ============ D · 诸地生态（2026-12-23 世界局：几个带禀赋的地点） ============
         // 先仿真口径：每地自带野草容量/生发、游兽上限/来律/兽压、田肥、矿丰与衰退、
         // 人口承载与聚落互保；药田三味按地分置（一地一业，种什么由地点禀赋定）。
-        // 促进环：丹道（凝元/固元/筑基/九转金丹＋丹师工费）、炼器诀、护矿阵、聚落互保、灵农诀；
+        // 促进环：丹道（凝元/固元/筑基/九转金丹＋丹师工费）、炼器诀、护山阵、聚落互保、灵农诀；
         // 抑制环：野草限株、游兽上限、人口承载（不增人）、超载兽压、矿脉越采越薄。
         var world = new WildsWorld(WildsRules.Mild, Qi.Of(Pool), new SeededRng(seed));
         var robberyRng = new SeededRng(seed ^ 0x52_4F_42_42_59UL); // 劫修事件骰（与天机骰分开，可复现）
@@ -1126,7 +1126,7 @@ public static class WildsSteadySim
     private static void Increment(Dictionary<string, long> counter, string key, long by = 1)
         => counter[key] = counter.GetValueOrDefault(key) + by;
 
-    /// <summary>角色要诀：吐纳诀人人要（无诀不炼），再各有本业诀（农夫灵农、矿工护矿、猎户炼器、丹师丹方）。</summary>
+    /// <summary>角色要诀：吐纳诀人人要（无诀不炼），再各有本业诀（农夫灵农、矿工护山、猎户炼器、丹师丹方）。</summary>
     private static string[] NeededManuals(Endeavor role)
     {
         var list = new List<string> { ChiefManual.BreathingName };

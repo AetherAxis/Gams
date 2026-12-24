@@ -170,8 +170,8 @@ public static class EmergenceCatalog
     /// <summary>灵农诀：灵田之苦（一年才一熟——产出慢）。首次丰收时**收获者**悟——实效已落地（季长 12→8，年化 ×1.5）。</summary>
     public const string FarmingManual = "灵农诀";
 
-    /// <summary>护矿阵（低阶阵法）：矿上死人、灵石遗落。首次带石殒命时**持石最多的幸存者**悟（石最悬的人）——实效已接线：矿地守阵，兽威 ×75%。</summary>
-    public const string MineGuardArray = "护矿阵";
+    /// <summary>护山阵（低阶阵法）：矿上死人、灵石遗落。首次带石殒命时**持石最多的幸存者**悟（石最悬的人）——实效已接线：矿地守阵，兽威 ×75%（2026-12-24 拍板统一更名，原名护矿阵——守地之阵任何地方可布；实验室现行接线为矿地实例，通用化随 D-11 镜像）。</summary>
+    public const string MineGuardArray = "护山阵";
 
     /// <summary>炼器诀：人被妖兽杀。首次兽杀人时**最强幸存者**悟（扛事的人找武器）——实效已接线：对兽战力 +25%（至少 +30）。</summary>
     public const string SmithingManual = "炼器诀";

@@ -166,7 +166,7 @@ public sealed record PlotReverted(long Tick, CultivatorId DeceasedId, string Plo
 public sealed record PlotTenanted(long Tick, CultivatorId HolderId, CultivatorId TenantId, string PlotName, string Location) : IDomainEvent;
 
 /// <summary>
-/// 涌·一：痛点生技艺——知识涌现（矿死人石遗落→护矿阵 · 人被妖兽杀→炼器诀 ·
+/// 涌·一：痛点生技艺——知识涌现（矿死人石遗落→护山阵 · 人被妖兽杀→炼器诀 ·
 /// 灵田之慢→灵农诀 · 练气三层卡→凝元丹方）。悟出记**一人**名册（知识不白给，
 /// 扩散靠上架售诀/传授）；一技一悟（技艺已在世，第二次痛点不再生）。
 /// </summary>

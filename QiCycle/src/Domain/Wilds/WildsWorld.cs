@@ -118,7 +118,7 @@ public sealed class WildsWorld
     public IReadOnlyList<WildsCarrier> BeastsAt(string location)
         => _beasts.Where(b => b.Location == location).ToList();
 
-    /// <summary>某地有无矿洞（护矿阵实效的落点：守矿之阵只在矿地生效）。</summary>
+    /// <summary>某地有无矿洞（护山阵实效的落点：实验室现行口径——守地之阵只在矿地生效）。</summary>
     public bool HasMineAt(string? location)
         => location != null && _mines.Any(m => m.Location == location);
 
@@ -340,7 +340,7 @@ public sealed class WildsWorld
         _events.Add(new KnowledgeEmerged(Tick, learner.Id, manualName, pain));
     }
 
-    /// <summary>护矿阵的悟者：持石最多的幸存者（石最悬的人——矿上死人他最疼）。</summary>
+    /// <summary>护山阵的悟者：持石最多的幸存者（石最悬的人——矿上死人他最疼）。</summary>
     private Cultivator? RichestAlive()
         => _mortals.Count == 0 ? null : _mortals.OrderByDescending(m => m.Stones).First();
 
@@ -1186,7 +1186,7 @@ public sealed class WildsWorld
             _bags.Add(new DeathBag(mortal.Id, home, stonesLeft, pillsLeft, pillQi, DeathBagCountdown));
             _events.Add(new DeathBagDropped(Tick, mortal.Id, home, stonesLeft, pillsLeft.Count));
         }
-        if (stonesLeft > 0) // 涌·一：矿上死人、灵石遗落——持石最多的幸存者憋出护矿阵
+        if (stonesLeft > 0) // 涌·一：矿上死人、灵石遗落——持石最多的幸存者憋出护山阵
             EmergeKnowledge(EmergenceCatalog.MineGuardArray, "矿上死人，灵石遗落原地", RichestAlive());
     }
 
@@ -1313,7 +1313,7 @@ public sealed class WildsWorld
     /// <summary>
     /// 兽袭指定的人（田·四：冲头鸟的兽不挑最弱——被冲者恒为该地田最多者；
     /// 荒·二：普通游兽袭当前最弱）。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵。
-    /// 功法实效：炼器诀（对兽战力 +25%，至少 +30）· 护矿阵（在矿地守阵，兽威 ×75%）；
+    /// 功法实效：炼器诀（对兽战力 +25%，至少 +30）· 护山阵（在矿地守阵，兽威 ×75%）；
     /// 聚落互保（地点禀赋：同地最强邻里按比例援护——有人烟的地方兽难逞凶）。
     /// </summary>
     private void AttackTarget(WildsCarrier beast, Cultivator target)
@@ -1342,7 +1342,7 @@ public sealed class WildsWorld
             targetPower += Math.Max(30, targetPower * 25 / 100); // 炼器诀实效：法器在手，兽斗更狠
         if (beast.Location != null && HasMineAt(beast.Location)
             && target.Manuals.Contains(EmergenceCatalog.MineGuardArray))
-            beastPower = beastPower * 75 / 100; // 护矿阵实效：矿地守阵，兽威三尺
+            beastPower = beastPower * 75 / 100; // 护山阵实效：矿地守阵，兽威三尺
         if (beast.Location != null && SiteOf(beast.Location) is { SettlementAidPercent: > 0 } site)
         {
             long strongestAlly = 0;
@@ -1424,7 +1424,7 @@ public sealed class WildsWorld
             }
             _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft));
             EmergeKnowledge(EmergenceCatalog.SmithingManual, "人被妖兽杀——血债逼出武器", StrongestAlive()); // 涌·一：兽杀人→炼器
-            if (stonesLeft > 0) // 涌·一：带石殒命——遗落之痛同刻也催护矿阵
+            if (stonesLeft > 0) // 涌·一：带石殒命——遗落之痛同刻也催护山阵
                 EmergeKnowledge(EmergenceCatalog.MineGuardArray, "矿上死人，灵石遗落原地", RichestAlive());
         }
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却

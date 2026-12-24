@@ -66,7 +66,7 @@ public class StageEmergenceTests
     }
 
     [Fact]
-    public void 涌一_矿死人灵石遗落_持石最多幸存者悟护矿阵()
+    public void 涌一_矿死人灵石遗落_持石最多幸存者悟护山阵()
     {
         var world = new WildsWorld(QuietWorld, Qi.Of(10_000), new ScriptedRng(0.5));
         var doomed = world.BirthMortal("王短命", null, Root(1.0));
@@ -78,7 +78,7 @@ public class StageEmergenceTests
         for (var t = 0; t < 60; t++) world.EvolveOneTick();       // 再 5 年：短命者寿尽坐化、灵石遗落
 
         Assert.DoesNotContain(doomed, world.Cultivators);         // 坐化归天（石遗落原地）
-        Assert.Contains(EmergenceCatalog.MineGuardArray, miner.Manuals); // 谁疼谁悟——石最悬的人憋出护矿阵
+        Assert.Contains(EmergenceCatalog.MineGuardArray, miner.Manuals); // 谁疼谁悟——石最悬的人憋出护山阵
         var e = world.DequeueEvents().OfType<KnowledgeEmerged>().Single();
         Assert.Equal(EmergenceCatalog.MineGuardArray, e.ManualName);
         Assert.Equal(miner.Id, e.Id);
@@ -91,7 +91,7 @@ public class StageEmergenceTests
         // 首波饿兽加重（50 缕——凡体血气 5 挡不住）：杀人显形，逼出武器
         var rules = WildsRules.Standard with { FirstBeastQi = 50, MaxWildBeasts = 0, MaxWildHerbs = 0 };
         var world = new WildsWorld(rules, Qi.Of(10_000), new ScriptedRng(0.5));
-        var weak = world.BirthMortal("孟弱", null, Root(1.0));    // 零灵气零石——被兽杀（无遗石，不触发护矿阵）
+        var weak = world.BirthMortal("孟弱", null, Root(1.0));    // 零灵气零石——被兽杀（无遗石，不触发护山阵）
         var strong = world.BirthMortal("石强", null, Root(1.0));
         world.EndowForTest(strong, 500);                          // 最强幸存者——扛事的人
 

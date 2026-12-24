@@ -11,7 +11,7 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 世界局 D 组（诸地生态·带禀赋地点·稳态长局）验收：
 ///   地点禀赋（田肥/矿丰/矿衰底线）、城市场外回流（市惠总闸）、荒年碎石底牌（石销缕存）、
-///   九转金丹无方不炼与丹师工费、护矿阵/炼器诀/聚落互保的兽斗实效。
+///   九转金丹无方不炼与丹师工费、护山阵/炼器诀/聚落互保的兽斗实效。
 /// </summary>
 public class StageDGroupEcologyTests
 {
@@ -152,7 +152,7 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
-    public void 兽斗实效_聚落互保救弱邻_炼器诀与护矿阵各展其长()
+    public void 兽斗实效_聚落互保救弱邻_炼器诀与护山阵各展其长()
     {
         // 聚落互保：同地最强邻里按 100% 援护——弱邻（血气 5）面对 200 缕游兽也能靠乡邻活下来
         var world = NewWorld(7);
@@ -184,7 +184,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(1, smithWorld.BeastsSlainTotal);
         Assert.True(smithWorld.Audit().Passed, smithWorld.Audit().ToString());
 
-        // 护矿阵：矿地守阵，兽威 ×75%——80 缕修士胜 100 缕游兽（无阵 80＜100 必死）
+        // 护山阵：矿地守阵，兽威 ×75%——80 缕修士胜 100 缕游兽（无阵 80＜100 必死）
         var mineWorld = NewWorld(13);
         mineWorld.RegisterSite(new WildsSiteRules("矿地", "测试",
             MaxWildHerbs: 0, HerbSproutEveryTicks: 99999,
@@ -195,7 +195,7 @@ public class StageDGroupEcologyTests
         mineWorld.EndowForTest(miner, 75); // 气 75 ＋ 血气 5 ＝ 80
         miner.LearnManual(EmergenceCatalog.MineGuardArray);
         mineWorld.EvolveOneTick(); // 兽至窥一息
-        mineWorld.EvolveOneTick(); // 次息袭——护矿阵削威毙之
+        mineWorld.EvolveOneTick(); // 次息袭——护山阵削威毙之
         Assert.Contains(miner, mineWorld.Cultivators);
         Assert.Equal(1, mineWorld.BeastsSlainTotal);
         Assert.True(mineWorld.Audit().Passed, mineWorld.Audit().ToString());
