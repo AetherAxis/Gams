@@ -179,8 +179,8 @@ const rows = computed(() =>
   vertical-align: 1px;
 }
 .gt-chip.raw {
-  background: rgba(216, 178, 106, 0.12);
-  color: #d8b26a;
+  background: var(--wiki-accent-gold-soft);
+  color: var(--wiki-accent-gold);
 }
 .gt-note {
   color: var(--vp-c-text-2);

@@ -197,8 +197,8 @@ const crafts = computed(() =>
   line-height: 1.8;
 }
 .rx-ing {
-  background: rgba(216, 178, 106, 0.1);
-  color: #d8b26a;
+  background: var(--wiki-accent-gold-soft);
+  color: var(--wiki-accent-gold);
   border-radius: 6px;
   padding: 2px 8px;
 }

@@ -34,7 +34,7 @@ const ringArrows = systems.map((s, i) => {
   <svg viewBox="0 0 940 620" class="sm" role="img" aria-label="六大系统架构图">
     <defs>
       <marker id="sm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--vp-c-brand-1)" />
+        <path d="M 0 0 L 10 5 L 0 10 z" class="sm-arrowhead" />
       </marker>
     </defs>
 
@@ -79,16 +79,19 @@ const ringArrows = systems.map((s, i) => {
   stroke-dasharray: 5 5;
 }
 .sm-core {
-  fill: rgba(216, 178, 106, 0.08);
-  stroke: #d8b26a;
+  fill: var(--wiki-accent-gold-soft);
+  stroke: var(--wiki-accent-gold);
   stroke-width: 1.8;
 }
 .sm-core-title {
   text-anchor: middle;
   font-size: 17px;
   font-weight: 700;
-  fill: #d8b26a;
+  fill: var(--wiki-accent-gold);
   font-family: 'Noto Serif SC', 'Songti SC', serif;
+}
+.sm-arrowhead {
+  fill: var(--vp-c-brand-1);
 }
 .sm-core-sub {
   text-anchor: middle;

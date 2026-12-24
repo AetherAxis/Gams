@@ -46,16 +46,21 @@ const sidebar = [
 export default defineConfig({
   title: '修仙录 · 世界百科',
   description: '《修仙录》世界设定百科——天地法则、灵气循环、货品目录、配方谱系、境界天梯',
-  head: [['meta', { name: 'theme-color', content: '#0e1216' }]],
+  head: [
+    ['meta', { name: 'theme-color', content: '#0e1216' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+  ],
   themeConfig: {
     siteTitle: '修仙录 · 世界百科',
-    appearance: false,
     nav,
     sidebar,
     outline: { level: [2, 3], label: '本页导航' },
     docFooter: { prevPage: '上一页', nextPage: '下一页' },
     returnToTopLabel: '回到顶部',
     sidebarMenuLabel: '目录',
+    darkModeSwitchLabel: '日/夜主题',
+    lightModeSwitchTitle: '切换到宣纸（日间）',
+    darkModeSwitchTitle: '切换到墨玉（夜间）',
     externalLinkIcon: false,
     lastUpdated: { text: '最后更新' },
     search: {

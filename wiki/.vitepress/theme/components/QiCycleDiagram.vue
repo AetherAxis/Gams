@@ -96,14 +96,16 @@
   stroke-width: 1.4;
 }
 .qc-wallet {
-  stroke: #d8b26a;
+  stroke: var(--wiki-accent-gold);
   stroke-width: 1.8;
 }
 .qc-craft {
-  stroke: rgba(216, 178, 106, 0.7);
+  stroke: var(--wiki-accent-gold);
+  stroke-opacity: 0.75;
 }
 .qc-return {
-  stroke: rgba(70, 200, 165, 0.55);
+  stroke: var(--vp-c-brand-3);
+  stroke-opacity: 0.6;
 }
 .qc-title {
   text-anchor: middle;
@@ -131,7 +133,8 @@
   fill: var(--vp-c-brand-1);
 }
 .qc-return-flow {
-  stroke: rgba(216, 178, 106, 0.8);
+  stroke: var(--wiki-accent-gold);
+  stroke-opacity: 0.85;
   stroke-width: 1.6;
   stroke-dasharray: 6 4;
 }
@@ -141,11 +144,11 @@
   fill: var(--vp-c-brand-1);
 }
 .qc-return-label {
-  fill: #d8b26a;
+  fill: var(--wiki-accent-gold);
 }
 .qc-identity {
   font-size: 14px;
-  fill: #d8b26a;
+  fill: var(--wiki-accent-gold);
   font-family: var(--vp-font-family-mono);
 }
 .qc-identity-small {

@@ -24,18 +24,19 @@ const groups = realms.map(r => {
 
 const yTicks = [100, 1000, 10000].map(v => ({ v, py: y(v), label: v >= 1000 ? `${v / 1000}千` : `${v}` }))
 
-const realmColors: Record<string, string> = {
-  炼气: '#46c8a5',
-  筑基: '#d8b26a',
-  金丹: '#c07ad4',
+// 境界段色：走 CSS 变量（类驱动——属性值里 var() 无效），双主题各自定义 --chart-*
+const realmClass: Record<string, string> = {
+  炼气: 'qi',
+  筑基: 'zhu',
+  金丹: 'jin',
 }
 
 // 三段背景带
 const bands = groups.map(g => ({
   name: g.name,
+  cls: realmClass[g.name],
   x1: g.seg[0].px - 14,
   x2: g.seg[g.seg.length - 1].px + 14,
-  color: realmColors[g.name],
 }))
 
 const xLabel = (p: { realm: string; layer: number }) =>
@@ -49,12 +50,11 @@ const xLabel = (p: { realm: string; layer: number }) =>
       <rect
         v-for="b in bands"
         :key="b.name"
+        :class="`rc-band rc-band-${b.cls}`"
         :x="b.x1"
         :y="MT"
         :width="b.x2 - b.x1"
         :height="H - MT - MB"
-        :fill="b.color"
-        opacity="0.06"
       />
 
       <!-- 网格与 y 轴 -->
@@ -66,20 +66,18 @@ const xLabel = (p: { realm: string; layer: number }) =>
       <polyline
         v-for="g in groups"
         :key="g.name"
+        :class="`rc-line rc-line-${realmClass[g.name]}`"
         :points="g.path"
-        fill="none"
-        :stroke="realmColors[g.name]"
-        stroke-width="2.2"
       />
 
       <!-- 数据点 -->
       <circle
         v-for="p in points"
         :key="'pt' + p.i"
+        :class="`rc-dot rc-dot-${realmClass[p.realm]}`"
         :cx="p.px"
         :cy="p.py"
         r="4"
-        :fill="realmColors[p.realm]"
       />
       <!-- 关键数值标注（每境末层） -->
       <text
@@ -115,6 +113,22 @@ const xLabel = (p: { realm: string; layer: number }) =>
   stroke-dasharray: 3 5;
   stroke-width: 0.8;
 }
+.rc-band {
+  fill-opacity: 0.06;
+}
+.rc-band-qi { fill: var(--chart-qi); }
+.rc-band-zhu { fill: var(--chart-zhu); }
+.rc-band-jin { fill: var(--chart-jin); }
+.rc-line {
+  fill: none;
+  stroke-width: 2.2;
+}
+.rc-line-qi { stroke: var(--chart-qi); }
+.rc-line-zhu { stroke: var(--chart-zhu); }
+.rc-line-jin { stroke: var(--chart-jin); }
+.rc-dot-qi { fill: var(--chart-qi); }
+.rc-dot-zhu { fill: var(--chart-zhu); }
+.rc-dot-jin { fill: var(--chart-jin); }
 .rc-axis {
   stroke: var(--vp-c-border);
   stroke-width: 1;
