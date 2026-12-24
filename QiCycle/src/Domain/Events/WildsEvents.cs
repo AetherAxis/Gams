@@ -171,3 +171,22 @@ public sealed record PlotTenanted(long Tick, CultivatorId HolderId, CultivatorId
 /// 扩散靠上架售诀/传授）；一技一悟（技艺已在世，第二次痛点不再生）。
 /// </summary>
 public sealed record KnowledgeEmerged(long Tick, CultivatorId Id, string ManualName, string Pain) : IDomainEvent;
+
+/// <summary>
+/// 社·附庸：投靠成契（2026-12-24 自主拍板「直接全部干完」）——同地自愿投一主：
+/// 一人一主、链各连各（非传递）、不互投。名分私契不立册，零对价零仪式。
+/// </summary>
+public sealed record VassalSworn(long Tick, CultivatorId VassalId, CultivatorId LiegeId) : IDomainEvent;
+
+/// <summary>
+/// 社·附庸：岁贡一成（每年岁首——身家一成取整点对点移石，枚数账；
+/// 身家不足 10 石免贡：穷附庸不掏）。
+/// </summary>
+public sealed record VassalTributePaid(long Tick, CultivatorId VassalId, CultivatorId LiegeId, int Stones) : IDomainEvent;
+
+/// <summary>
+/// 市·六：传授（受业入册）——**自悟者**收徒：对价点对点（枚数账），书不出手
+/// （孤本照旧在架/在身）；习者入名册（学会不会忘）。受业者**不可再教**（学生不成师）——
+/// 教权只在自悟名册。成交即记买卖标记（收学费的老师是劫修眼里的肥羊）。
+/// </summary>
+public sealed record ManualTaught(long Tick, CultivatorId Teacher, CultivatorId Student, string ManualName, int Stones) : IDomainEvent;

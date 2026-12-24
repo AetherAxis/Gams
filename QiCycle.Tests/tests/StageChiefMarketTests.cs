@@ -2,6 +2,7 @@ using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
+using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wilds;
 using Xunit;
 
@@ -412,5 +413,77 @@ public class StageChiefMarketTests
         Assert.Equal(0, bought.Strands);                   // 死人的喊价不再是市场供给
         Assert.Equal(5, miner.Stones);
         Assert.True(world.Audit().Passed);                 // 账零残留
+    }
+
+    [Fact]
+    public void 市六_作物挂单明撤_撤单零残留_非本人不可撤_改价重挂()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(71));
+        var a = world.BirthMortal("挂单人甲", "旷野");
+        var b = world.BirthMortal("挂单人乙", "旷野");
+        var market = world.OpenMarket("旷野");
+
+        // 双方各挂卖单（纯意向不锁货——甲手上没有货也挂得上）
+        world.PlaceSellOrderInUnits(market, a, 2, "碧穗参");              // 甲 2 株 @平价 100
+        world.PlaceSellOrderInUnits(market, b, 1, "碧穗参");              // 乙 1 株 @平价 100
+        world.PlaceBuyOrderInUnits(market, a, 2, "碧穗参", stonesPerUnit: 50); // 甲喊买 2 株 @50（不交叉）
+
+        // 明撤：本人整侧清簿——甲的卖单买单全撤，乙的单一根不动
+        var (sellW, buyW) = world.WithdrawCropOrders(market, a, "碧穗参");
+
+        Assert.Equal(2, sellW);
+        Assert.Equal(2, buyW);
+        Assert.Single(market.SellOrdersOf("碧穗参"));            // 只剩乙的单
+        Assert.Equal(b, market.SellOrdersOf("碧穗参")[0].Seller);
+        Assert.Empty(market.BuyOrdersOf("碧穗参"));              // 买单簿清空
+        Assert.Equal(0, a.Qi.Strands);                           // 撤单零残留——货与石本就没动过
+
+        // 改价＝撤了重挂：甲降价重挂 1 株 @80，簿上按新价等客
+        world.PlaceSellOrderInUnits(market, a, 1, "碧穗参", stonesPerUnit: 80);
+        Assert.Equal(2, market.SellOrdersOf("碧穗参").Count);
+        Assert.Equal(80, market.SellOrdersOf("碧穗参").Single(o => o.Seller == a).PricePerUnit);
+        Assert.True(world.Audit().Passed);                       // 挂单/撤单全不入账——恒等式分毫不动
+    }
+
+    [Fact]
+    public void 市六_传授_自悟者可教_受业者不可再教_书不出手_成交可劫()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(83));
+        var teacher = world.BirthMortal("石悟者", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
+        var student = world.BirthMortal("后学者", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
+        var latecomer = world.BirthMortal("再后来者", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
+        var market = world.OpenMarket("旷野");
+
+        // 涌·一：气满压不成修——世上第一个攒满者憋出吐纳诀（自悟：既会也可教）
+        world.EndowForTest(teacher, 200); // 炼气一层需 160
+        Assert.Equal(CultivateResult.NoManual, world.Cultivate(teacher));
+        Assert.Contains(ChiefManual.BreathingName, teacher.AuthoredManuals);
+        world.DequeueEvents();
+
+        // 买不起架上的书（架无书），同地自悟老师收徒：学费点对点，书不出手
+        world.MintStonesForTest(student, 600);
+        Assert.True(world.TeachManual(teacher, student, ChiefManual.BreathingName, 500));
+        Assert.Contains(ChiefManual.BreathingName, student.Manuals);   // 习者入名册
+        Assert.Equal(100, student.Stones);                             // 学费 500 已付
+        Assert.Equal(500, teacher.Stones);                             // 老师点对点得学费
+        Assert.Empty(market.Shelf);                                    // 书不出手——书架从始至终空
+        Assert.Empty(student.AuthoredManuals);                         // 受业者不自悟——不可再教
+
+        // 学生不成师：受业者教第三人是整笔不成（教权只在自悟名册）
+        world.MintStonesForTest(latecomer, 600);
+        Assert.False(world.TeachManual(student, latecomer, ChiefManual.BreathingName, 100));
+
+        // 自悟者可再传多人（书还不出手）；付不起的学生不传
+        Assert.True(world.TeachManual(teacher, latecomer, ChiefManual.BreathingName, 500));
+        var poor = world.BirthMortal("穷学生", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
+        world.MintStonesForTest(poor, 100);
+        Assert.False(world.TeachManual(teacher, poor, ChiefManual.BreathingName, 500));
+
+        // 成交即记买卖标记——收学费的老师是劫修眼里的肥羊（拦路劫结算口径）
+        Assert.NotEqual(-1, teacher.LastTradeAge);
+        Assert.NotEqual(-1, student.LastTradeAge);
+
+        Assert.Equal(2, world.DequeueEvents().OfType<ManualTaught>().Count());
+        Assert.True(world.Audit().Passed); // 传授只动灵石枚数账——知识不入灵气账
     }
 }

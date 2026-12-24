@@ -148,6 +148,18 @@ public sealed class Cultivator
     /// 名册供技能实效查证：灵农诀在手，种田真的变快）。</summary>
     public IReadOnlyList<string> Manuals => _manuals;
 
+    private readonly List<string> _authoredManuals = new();
+
+    /// <summary>自悟名册（涌·一涌现的技艺——**教权**所在：只有自悟者可传授；
+    /// 买书/受业者可转用不可教——学生不成师，防链式传播稀释知识稀缺）。不入任何账。</summary>
+    public IReadOnlyList<string> AuthoredManuals => _authoredManuals;
+
+    /// <summary>自悟入册（涌·一涌现时刻记——与 LearnManual 同刻：悟出者既会也可教）。</summary>
+    internal void AuthorManual(string name)
+    {
+        if (!_authoredManuals.Contains(name)) _authoredManuals.Add(name);
+    }
+
     /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
     /// <summary>鬼修诀名（学得此诀即入鬼修一途——炼魂的前提；知识不入灵气账）。</summary>
     public const string GhostPathManualName = "鬼修诀";

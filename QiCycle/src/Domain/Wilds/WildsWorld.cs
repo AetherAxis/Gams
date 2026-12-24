@@ -49,6 +49,7 @@ public sealed class WildsWorld
     private readonly HashSet<string> _emergedKnowledge = new(); // 涌·一：已入世的技艺（一技一悟）
     private readonly List<WildsSiteRules> _sites = new(); // 地点禀赋（空＝旧版单一旷野）
     private readonly Dictionary<string, WildsSiteRules> _siteByName = new();
+    private readonly Dictionary<long, long> _liegeOf = new(); // 社·附庸：附庸 Serial → 主 Serial（一人一主，链各连各）
     private long _nextId = 1;
 
     /// <summary>一枚灵石封灵（缕）——2026-12-24 起 1 石＝1 灵气，整枚结算更细。</summary>
@@ -323,12 +324,14 @@ public sealed class WildsWorld
         return plot;
     }
 
-    /// <summary>涌·一：痛点生技艺——谁疼谁悟。悟出记**一人**名册；一技一悟；知识不入灵气账。</summary>
+    /// <summary>涌·一：痛点生技艺——谁疼谁悟。悟出记**一人**名册（并记**自悟名册**——教权所在，
+    /// 只有自悟者可传授）；一技一悟；知识不入灵气账。</summary>
     private void EmergeKnowledge(string manualName, string pain, Cultivator? learner)
     {
         if (learner == null || _emergedKnowledge.Contains(manualName)) return;
         _emergedKnowledge.Add(manualName);
         learner.LearnManual(manualName);
+        learner.AuthorManual(manualName);
         _events.Add(new KnowledgeEmerged(Tick, learner.Id, manualName, pain));
     }
 
@@ -802,6 +805,7 @@ public sealed class WildsWorld
         _mortals.Remove(loser);
         foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(loser); // 市·六：人殁单消
         _homeOf.Remove(loser.Id.Serial);
+        ReleaseVassalLinks(loser); // 社·附庸：败者之约随人灭（主亡自散/自身之约清）
         DuelsTotal++;
         // 鬼修·万魂幡：杀人摄魂——幡主从败者残灵中截取一魂入幡（不增一缕，只在亡者与幡之间易主）
         var soulCarrier = CaptureSoulIfBanner(winner, loser.LedgerName, totalSpoils);
@@ -838,7 +842,7 @@ public sealed class WildsWorld
             return new RobberyResult(true, false, 0, 0) { Warded = true };
         }
         var robberPower = PowerOf(robber);
-        var victimPower = PowerOf(victim);
+        var victimPower = PowerOf(victim) + GuardAlliancePowerOf(victim); // 社·附庸：人祸互保——同地主/附庸三成实力入苦主一侧
         var robberWins = robberPower >= victimPower;
         var winner = robberWins ? robber : victim;
         var loser = robberWins ? victim : robber;
@@ -855,6 +859,142 @@ public sealed class WildsWorld
         }
         _events.Add(new RobberyResolved(Tick, robber.Id, victim.Id, loc, robberWins, lootStones, lootPills));
         return new RobberyResult(true, robberWins, lootStones, lootPills);
+    }
+
+    // ── 社·附庸（2026-12-24 自主拍板「直接全部干完」）──────────────────────────
+
+    /// <summary>某人的主（未投靠返回 null）。</summary>
+    public Cultivator? LiegeOf(Cultivator vassal)
+        => _liegeOf.TryGetValue(vassal.Id.Serial, out var liegeSerial)
+            ? _mortals.FirstOrDefault(m => m.Id.Serial == liegeSerial)
+            : null;
+
+    /// <summary>某人的全体直接附庸（非传递——附庸的附庸不算）。</summary>
+    public IReadOnlyList<Cultivator> VassalsOf(Cultivator liege)
+        => _liegeOf.Where(kv => kv.Value == liege.Id.Serial)
+            .Select(kv => _mortals.FirstOrDefault(m => m.Id.Serial == kv.Key))
+            .Where(m => m != null).Cast<Cultivator>().ToList();
+
+    /// <summary>
+    /// 附庸·投靠（自愿）：同地修士投一主——一人一主（已投者整笔不成）、链各连各、
+    /// 不互投（A 已投 B，B 不可反投 A）。名分私契：零对价零仪式，不立册不入账。
+    /// </summary>
+    public bool SwearVassal(Cultivator vassal, Cultivator liege)
+    {
+        if (vassal.Id == liege.Id) return false;
+        if (!_mortals.Contains(vassal) || !_mortals.Contains(liege)) return false;
+        if (_liegeOf.ContainsKey(vassal.Id.Serial)) return false;                    // 一人一主
+        if (_liegeOf.TryGetValue(liege.Id.Serial, out var liegesLiege) && liegesLiege == vassal.Id.Serial)
+            return false;                                                            // 不互投
+        _liegeOf[vassal.Id.Serial] = liege.Id.Serial;
+        _events.Add(new VassalSworn(Tick, vassal.Id, liege.Id));
+        return true;
+    }
+
+    /// <summary>附庸·请辞（去留自由——名分不锁人）：零残留，主无追索。</summary>
+    public bool LeaveLiege(Cultivator vassal)
+        => _liegeOf.Remove(vassal.Id.Serial);
+
+    /// <summary>
+    /// 附庸·岁贡（每年岁首行一次）：身家一成取整点对点移石（枚数账——只移不增）；
+    /// 身家不足 <see cref="VassalRules.PoorTributeExemptStones"/> 石免贡（穷附庸不掏）。
+    /// 主殁的约已随主散，不会走到这里。
+    /// </summary>
+    public int CollectVassalTributes()
+    {
+        var total = 0;
+        foreach (var (vassalSerial, liegeSerial) in _liegeOf.ToList())
+        {
+            var vassal = _mortals.FirstOrDefault(m => m.Id.Serial == vassalSerial);
+            var liege = _mortals.FirstOrDefault(m => m.Id.Serial == liegeSerial);
+            if (vassal == null || liege == null)
+            {
+                _liegeOf.Remove(vassalSerial); // 约中有人已殁——散约（主亡自散/附庸身死）
+                continue;
+            }
+            if (vassal.Stones < VassalRules.PoorTributeExemptStones) continue; // 免贡
+            var tribute = vassal.Stones * VassalRules.TributePercent / 100;
+            if (tribute <= 0) continue;
+            vassal.SpendStones(tribute);
+            liege.ReceiveStones(tribute);
+            total += tribute;
+            _events.Add(new VassalTributePaid(Tick, vassal.Id, liege.Id, tribute));
+        }
+        return total;
+    }
+
+    /// <summary>
+    /// 附庸·人祸互保出力（拦路劫专用）：同地互保——苦主的同地主与同地直接附庸各以
+    /// <see cref="VassalRules.GuardAidPercent"/> 成实力计入苦主一侧（劫修作案无同伙，一侧独算）。
+    /// 天灾（兽袭）走聚落互保（地点禀赋）；决斗/夺田是私约——附庸不插手。
+    /// </summary>
+    private long GuardAlliancePowerOf(Cultivator victim)
+    {
+        var aid = 0L;
+        foreach (var m in _mortals)
+        {
+            if (m == victim) continue;
+            if (LocationOf(m) != LocationOf(victim)) continue; // 同地才出力
+            var isLiegeOfVictim = _liegeOf.TryGetValue(victim.Id.Serial, out var liegeSerial) && liegeSerial == m.Id.Serial;
+            var isVassalOfVictim = _liegeOf.TryGetValue(m.Id.Serial, out var vassalSerial) && vassalSerial == victim.Id.Serial;
+            if (!isLiegeOfVictim && !isVassalOfVictim) continue;
+            aid += PowerOf(m) * VassalRules.GuardAidPercent / 100;
+        }
+        return aid;
+    }
+
+    /// <summary>附庸之约随人灭（主亡自散/附庸身死——名分不落账，散约零残留）。</summary>
+    private void ReleaseVassalLinks(Cultivator mortal)
+    {
+        _liegeOf.Remove(mortal.Id.Serial); // 自身之约随灭
+        foreach (var vassalSerial in _liegeOf.Where(kv => kv.Value == mortal.Id.Serial).Select(kv => kv.Key).ToList())
+            _liegeOf.Remove(vassalSerial); // 主亡自散
+    }
+
+    /// <summary>
+    /// 市·六：传授（受业入册）——**自悟者**收徒：师徒同地、对价点对点（枚数账），
+    /// **书不出手**（孤本照旧在架/在身）；习者入名册（学会不会忘）。
+    /// **受业者不可再教**（教权只在自悟名册——由 AuthoredManuals 天然把关）；
+    /// 成交即记买卖标记（双方 MarkTrade——收学费的老师是劫修眼里的肥羊）。
+    /// </summary>
+    public bool TeachManual(Cultivator teacher, Cultivator student, string manualName, int stones)
+    {
+        if (teacher.Id == student.Id || stones <= 0) return false;
+        if (!_mortals.Contains(teacher) || !_mortals.Contains(student)) return false;
+        if (LocationOf(teacher) != LocationOf(student)) return false;   // 传授要见面——同地
+        if (!teacher.AuthoredManuals.Contains(manualName)) return false; // 只有自悟者可教
+        if (student.Manuals.Contains(manualName)) return false;          // 学过不重学
+        if (student.Stones < stones) return false;                       // 付不起不传
+        student.SpendStones(stones);
+        teacher.ReceiveStones(stones);
+        student.LearnManual(manualName);
+        teacher.MarkTrade();
+        student.MarkTrade();
+        _events.Add(new ManualTaught(Tick, teacher.Id, student.Id, manualName, stones));
+        return true;
+    }
+
+    /// <summary>
+    /// 市·六：挂单明撤（作物侧——撤单零残留：挂单纯意向本就不锁货不锁金，
+    /// 撤即清簿零残留；**改价＝撤了重挂**，同功法侧口径）。非本人挂单一根不动。
+    /// </summary>
+    public (long SellUnitsWithdrawn, long BuyUnitsWithdrawn) WithdrawCropOrders(
+        ChiefMarket market, Cultivator owner, string crop)
+        => (market.CancelSellOrdersOf(owner, crop), market.CancelBuyOrdersOf(owner, crop));
+
+    /// <summary>
+    /// 田·六 岁首夺田（世界局例行洗牌）：同地散修实力**高于田主两成**（marginPercent）
+    /// 才可夺——不足两成整笔不成（与田·二随时挑战并行：岁首是例行、田·二是即时）。
+    /// 夺成连株带苗随田走，同田冷却由 LandRules 管。
+    /// </summary>
+    public bool SeizeLandIfOutmatches(FarmPlot plot, Cultivator challenger, int marginPercent)
+    {
+        if (plot.Holder is not { } holderId) return SeizeLand(plot, challenger); // 无主田直接占
+        if (holderId == challenger.Id) return false;
+        var holder = _mortals.FirstOrDefault(m => m.Id == holderId);
+        if (holder == null) return SeizeLand(plot, challenger);
+        if (PowerOf(challenger) * 100 < PowerOf(holder) * (100 + marginPercent)) return false; // 不足两成整笔不成
+        return SeizeLand(plot, challenger);
     }
 
     /// <summary>
@@ -1008,6 +1148,7 @@ public sealed class WildsWorld
         _mortals.Remove(mortal);
         foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(mortal); // 市·六：人殁单消
         _homeOf.Remove(mortal.Id.Serial);
+        ReleaseVassalLinks(mortal); // 社·附庸：主亡自散（其附庸之约尽数解除）、自身之约随灭
         // 田·三：人死田荒（决斗败者例外——决斗已先 TransferIfHolder，此处 Holder 已不是死者）
         foreach (var plot in _farms)
         {

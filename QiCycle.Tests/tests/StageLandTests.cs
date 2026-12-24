@@ -268,4 +268,28 @@ public class StageLandTests
         Assert.Equal(1, world.MarketOf("旷野")!.StoneStock); // 市的钱袋不随人走
         Assert.True(world.Audit().Passed);
     }
+
+    [Fact]
+    public void 田六_岁首夺田_强两成可夺_不足两成整笔不成()
+    {
+        var world = NewWorld();
+        var plot = world.OpenFarm("旷野灵田", "旷野");
+        var holder = NewMan(world, "旧田主");
+        var weak = NewMan(world, "刚过线的散修");
+        var strong = NewMan(world, "强两成的散修");
+        world.EndowForTest(holder, 500);
+        world.EndowForTest(weak, 450);
+        world.EndowForTest(strong, 700);
+        plot.Plant(holder, Qi.Of(100)); // 旧主占田（余气 400——实力 405）
+
+        // 不足两成：450＋5 ＝ 455 ＜ 405×1.2 ＝ 486——岁首门槛整笔不成，名分不动
+        Assert.False(world.SeizeLandIfOutmatches(plot, weak, marginPercent: 20));
+        Assert.Equal(holder.Id, plot.Holder);
+
+        // 强两成：705 ≥ 486——夺成，连株带苗随田走
+        Assert.True(world.SeizeLandIfOutmatches(plot, strong, marginPercent: 20));
+        Assert.Equal(strong.Id, plot.Holder);
+        Assert.Single(plot.DequeueEvents().OfType<PlotSeized>());
+        Assert.True(world.Audit().Passed); // 岁首夺田与田·二同口径——只动名分账，灵气账分毫不动
+    }
 }

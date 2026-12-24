@@ -212,6 +212,27 @@ public static class SoulRules
 }
 
 /// <summary>
+/// 社·附庸（2026-12-24 自主拍板「直接全部干完」）：
+///   • 投靠自愿——同地修士可投一主：一人一主（主可多附庸）、链各连各（非传递）、不互投；
+///   • 岁贡一成（义务·负向）——每年岁首附庸向主贡身家一成（<see cref="PoorTributeExemptStones"/>
+///     石以下免贡：穷附庸不掏）；点对点移石，枚数账；
+///   • 人祸互保（正向）——拦路劫结算时苦主一侧计入同地主/附庸 <see cref="GuardAidPercent"/> 成实力
+///     （天灾兽袭走聚落互保，不叠不混；决斗/夺田是私约名分之争，附庸不插手——弱者翻盘的路不能堵）；
+///   • 去留自由（请辞零残留）；主亡自散（附庸之约随主灭——名分随人灭）。
+/// </summary>
+public static class VassalRules
+{
+    /// <summary>岁贡比例（%——身家一成）。</summary>
+    public const int TributePercent = 10;
+
+    /// <summary>免贡线（石）——身家不足此数不贡：穷附庸不掏。</summary>
+    public const int PoorTributeExemptStones = 10;
+
+    /// <summary>人祸互保出力比例（%）——同地主/附庸各以三成实力入苦主一侧。</summary>
+    public const int GuardAidPercent = 30;
+}
+
+/// <summary>
 /// 挂卖单（喊价——「我有货，这个价卖」）：**纯意向，不锁货不锁金**（知识不是灵气、
 /// 意向不入任何账）；货还在挂单人身上，成交那一刻才点对点易主（撮合见 WildsWorld——
 /// 来人对扫，按先挂方价格结算）。挂单人殁则意向作废单消（货随死亡结算走，零残留）。
@@ -351,6 +372,25 @@ public sealed class ChiefMarket
     internal void RemoveBuyOrder(BuyOrder order, string crop)
     {
         if (_buyBook.TryGetValue(crop, out var list)) list.Remove(order);
+    }
+
+    /// <summary>市·六：明撤卖单（挂单人本人整侧清簿——撤单零残留：挂单本就不锁货，
+    /// 意向作废即零；改价＝撤了重挂）。非本人挂单一根不动。返回撤掉单位量。</summary>
+    internal long CancelSellOrdersOf(Cultivator seller, string crop)
+    {
+        if (!_sellBook.TryGetValue(crop, out var list)) return 0;
+        var units = list.Where(o => o.Seller == seller).Sum(o => o.Units);
+        list.RemoveAll(o => o.Seller == seller);
+        return units;
+    }
+
+    /// <summary>市·六：明撤买单（同撤卖单口径——本人整侧清簿，零残留）。返回撤掉单位量。</summary>
+    internal long CancelBuyOrdersOf(Cultivator buyer, string crop)
+    {
+        if (!_buyBook.TryGetValue(crop, out var list)) return 0;
+        var units = list.Where(o => o.Buyer == buyer).Sum(o => o.Units);
+        list.RemoveAll(o => o.Buyer == buyer);
+        return units;
     }
 
     public string Location { get; }

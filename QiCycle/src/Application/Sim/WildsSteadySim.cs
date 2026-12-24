@@ -24,6 +24,7 @@ public static class WildsSteadySim
     private const int WindowTicks = 1_200;  // 一窗 = 1200 息 = 100 年
     private const double ParityPerStrand = 1.0;  // 平价：1 石=1 缕灵气（2026-12-24 改币值——整枚结算更细）
     private const int ManualAskStones = 1000;    // 孤本上价（新币值：1000 石＝旧 10 石；按年入约 100~300 石可负担）
+    private const int TuitionStones = 500;       // 传授学费＝锚价之半（书市买不起时的受业来路；学生留 300 石活命本）
     private const long MoneySupplyTarget = 120_000; // 世界局货币供给目标（枚）：1 石=1 灵气，82 人口人均约 1460 石
     private const double RobberyChancePerTick = 0.005; // 每名在册劫修每息对买卖人下手的概率（仅当本息有成交可劫）
     private const int RawIngestPercent = 50; // 生食转化率（灵谷/灵草直接服用半损——形态损耗非税；
@@ -209,6 +210,7 @@ public static class WildsSteadySim
         long soulsCaptured = 0, soulsRefined = 0, soulQiRefined = 0;
         long hunterKillsCredited = 0;
         long landSeized = 0;
+        long vassalsSworn = 0, vassalTributeStones = 0, tuitionTaught = 0;
 
         for (var t = 1L; t <= ticks; t++)
         {
@@ -247,9 +249,22 @@ public static class WildsSteadySim
                 }
             }
 
-            // 田·二 夺田：每年岁首，力强者（同地散修，实力高旧主两成）可夺弱主之田——
+            // 田·六 岁首夺田：每年岁首，力强者（同地散修，实力高旧主两成）可夺弱主之田——
             // 名分与席位对调（强者入农席得田、连株带苗随田走；旧主转散修仍可采集谋生），不动灵气账
             if (t % 12 == 0) landSeized += TrySeizePlots(world, slots);
+
+            // 社·附庸（岁首）：寒门散修自愿投同地最强产业主（一人一主——岁贡一成换人祸互保）；
+            // 岁贡随即收（身家一成点对点移石，不足 10 石免贡）
+            if (t % 12 == 0)
+            {
+                vassalsSworn += TrySwearVassals(world, slots);
+                vassalTributeStones += world.CollectVassalTributes();
+            }
+
+            // 市·六 传授（受业）：首诀（吐纳诀）先开受业——书市买得起的先走书市（求购在先照旧），
+            // 书市无望（无书/买不起）而同地有自悟老师在世，学费＝锚价之半（留 300 石活命本才收徒）；
+            // 余诀暂只走书市——扩散速度留观察（逐项放开的涌现口径）
+            tuitionTaught += TryTeachManuals(world, market);
 
             // 势力：三社各自成社——条件成熟即涌现；此后每年行「义仓」：富余者纳会费、寒门者得周济（点对点移石、不设账外库）
             ProcessFactions(factions, slots, world, t, huntKills);
@@ -423,7 +438,7 @@ public static class WildsSteadySim
         var liveStones = StonesLive(world, market);
         Console.WriteLine($"  灵石分布：{roleStones} ｜ 市钱袋 {market.StoneStock} 石 · 在册 {liveStones} 枚"
             + $" · 最多一人 {(maxHolder?.Stones ?? 0)} 石（{(liveStones > 0 ? (maxHolder?.Stones ?? 0) * 100.0 / liveStones : 0):0.0}%）");
-        Console.WriteLine($"  灵石消费：百工成品祭炼 {luxuryBought} 件 · 买符护身 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册上限 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次");
+        Console.WriteLine($"  灵石消费：百工成品祭炼 {luxuryBought} 件 · 买符护身 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册上限 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次 · 传授受业 {tuitionTaught} 人次 · 附庸投靠 {vassalsSworn} 人次/岁贡 {vassalTributeStones} 石");
         Console.WriteLine($"  劫修劫案：共 {robberyTotal} 起 · 劫修得手 {robberyWon} 起（夺袋 {robberyStones} 石/{robberyPills} 丹）· 劫修伏诛 {robbersSlain} 人 · 灵符挡劫 {robberyWarded} 起");
         Console.WriteLine($"  鬼修万魂幡：擒魂 {soulsCaptured} 魂 · 炼魂 {soulsRefined} 次（化气 {soulQiRefined} 缕） · 猎户记功 {hunterKillsCredited} 头");
         foreach (var f in factions)
@@ -469,8 +484,9 @@ public static class WildsSteadySim
         { Name = name; Creed = creed; Key = key; MinMembers = minMembers; }
     }
 
-    /// <summary>田·二 夺田（岁首行一次）：同地散修若比田主强两成，可夺其田——
-    /// 强者入农席、旧主转散修（席位对调，人口与产业不空）；连株带苗随田走，同田冷却由 LandRules 管。</summary>
+    /// <summary>田·六 岁首夺田（岁首行一次）：同地散修若比田主强两成，可夺其田——
+    /// 强者入农席、旧主转散修（席位对调，人口与产业不空）；连株带苗随田走，同田冷却由 LandRules 管。
+    /// 两成门槛与夺成判定走领域 <see cref="WildsWorld.SeizeLandIfOutmatches"/>（一条一测）。</summary>
     private static long TrySeizePlots(WildsWorld world, List<RoleSlot> slots)
     {
         long seized = 0;
@@ -479,22 +495,70 @@ public static class WildsSteadySim
             var plot = farmerSlot.Plot!;
             var holder = farmerSlot.Holder;
             if (holder == null || !world.Cultivators.Contains(holder)) continue;
-            var holderPower = world.StrengthOf(holder);
             var challengerSlot = slots
                 .Where(s => s.Role == Endeavor.Forager && s.Site == plot.Location
                     && s.Holder != null && world.Cultivators.Contains(s.Holder)
-                    && world.StrengthOf(s.Holder) > holderPower * 6 / 5)
+                    && s.Holder!.Id != plot.Holder)
                 .OrderByDescending(s => world.StrengthOf(s.Holder!))
                 .ThenBy(s => s.Holder!.Id.Serial)
                 .FirstOrDefault();
             if (challengerSlot == null) continue;
             var challenger = challengerSlot.Holder!;
-            if (!world.SeizeLand(plot, challenger)) continue;
+            if (!world.SeizeLandIfOutmatches(plot, challenger, marginPercent: 20)) continue;
             farmerSlot.Holder = challenger;   // 强者入农席得田
             challengerSlot.Holder = holder;   // 旧主转散修
             seized++;
         }
         return seized;
+    }
+
+    /// <summary>社·附庸（岁首）：寒门散修（&lt;300 石、未投靠）自愿投同地最强产业主
+    /// （农/矿/猎/丹/器——劫修鬼修是邪途不可投）；一人一主，主可多附庸。投靠零对价。</summary>
+    private static long TrySwearVassals(WildsWorld world, List<RoleSlot> slots)
+    {
+        long sworn = 0;
+        foreach (var foragerSlot in slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null))
+        {
+            var forager = foragerSlot.Holder!;
+            if (!world.Cultivators.Contains(forager)) continue;
+            if (forager.Stones >= 300) continue;          // 寒门才投靠（有钱的散修自立）
+            if (world.LiegeOf(forager) != null) continue; // 一人一主
+            var liege = slots
+                .Where(s => s.Site == foragerSlot.Site
+                    && s.Role is not (Endeavor.Robber or Endeavor.Ghost or Endeavor.Forager)
+                    && s.Holder != null && world.Cultivators.Contains(s.Holder!)
+                    && s.Holder!.Id != forager.Id)
+                .Select(s => s.Holder!)
+                .Distinct()
+                .OrderByDescending(h => world.StrengthOf(h))
+                .FirstOrDefault();
+            if (liege == null) continue;
+            if (world.SwearVassal(forager, liege)) sworn++;
+        }
+        return sworn;
+    }
+
+    /// <summary>市·六 传授（受业）：首诀（吐纳诀）——书市买得起的先走书市（求购在先照旧）；
+    /// 书市无望（无书/买不起）而同地有自悟老师在世，学费＝锚价之半（学生留 300 石活命本才收徒）。
+    /// 受业者不可再教（教权只在自悟名册）；老师殁则此路断——学费通道随老师生灭。</summary>
+    private static long TryTeachManuals(WildsWorld world, ChiefMarket market)
+    {
+        long taught = 0;
+        var name = ChiefManual.BreathingName;
+        var book = market.Shelf.FirstOrDefault(b => b.Name == name);
+        foreach (var student in world.Cultivators
+                     .Where(m => !m.Manuals.Contains(name) && m.Stones >= TuitionStones + 300)
+                     .ToList())
+        {
+            if (book != null && book.StonePrice <= student.Stones) continue; // 书市买得起——先走书市
+            var teacher = world.Cultivators
+                .Where(t => t != student && t.AuthoredManuals.Contains(name)
+                    && world.LocationOf(t) == world.LocationOf(student))
+                .FirstOrDefault();
+            if (teacher == null) continue;
+            if (world.TeachManual(teacher, student, name, TuitionStones)) taught++;
+        }
+        return taught;
     }
 
     private static bool IsFarmSite(string site) => site is "青禾原" or "垂柳泽" or "寒泉涧"
@@ -510,9 +574,11 @@ public static class WildsSteadySim
 
     /// <summary>
     /// 势力自治：三大生产群落（青禾农社＝灵农＋农地散修；百工行会＝矿/丹/器＋工坊散修；
-    /// 猎妖队＝猎户＋猎林散修）条件成熟即立社；每年义仓周转——富余者按身家纳会费（留 30 石底子，最多 10 石/年），
-    /// 先补寒门买诀（差多少补多少、每人至多 3 石）；猎妖队另发除妖悬赏（本年每毙一头妖 1 石，多杀多得）；
-    /// 余石按贫富次序逐石周济（点对点移石，无账外库、不增不减）。
+    /// 猎妖队＝猎户＋猎林散修）条件成熟即立社；每年义仓周转——殷实者按身家纳会费
+    /// （农社/百工：≥3000 石纳 100＋(身家−3000)/5 封顶 1000、留 3000 石底；猎队赏金行会口径：
+    /// ≥200 石纳 20＋(身家−200)/5 封顶 200、留 200 石底），先补寒门买诀（差多少补多少、每人至多 300 石）；
+    /// 猎妖队先兑除妖悬赏（每毙一头 100 石、每人每年至多 3 头、未兑跨年累计）；
+    /// 余石按贫富次序以 100 石一手逐石周济（点对点移石，无账外库、不增不减）。
     /// </summary>
     private static void ProcessFactions(List<Faction> factions, List<RoleSlot> slots, WildsWorld world,
         long tick, Dictionary<Cultivator, long> huntKills)
