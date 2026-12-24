@@ -19,15 +19,68 @@ const sidebar = [
   {
     text: '六大系统',
     items: [
-      { text: '二 · 自然生态', link: '/ecosystem/' },
-      { text: '三 · 资源生产', link: '/production/' },
-      { text: '四 · 专业加工', link: '/crafting/' },
-      { text: '五 · 修炼与丹药', link: '/growth/cultivation' },
-      { text: '五 · 境界之门与灵根', link: '/growth/breakthrough' },
-      { text: '五 · 知识涌现', link: '/growth/emergence' },
-      { text: '五 · 生死', link: '/growth/life-death' },
-      { text: '六 · 流通与经济', link: '/economy/' },
-      { text: '七 · 社会组织', link: '/society/' },
+      {
+        text: '一 · 自然生态',
+        link: '/ecosystem/',
+        collapsed: false,
+        items: [
+          { text: '1.1 地理环境', link: '/ecosystem/geography' },
+          { text: '1.2 自然植物生态', link: '/ecosystem/flora' },
+          { text: '1.3 自然动物生态', link: '/ecosystem/fauna' },
+        ],
+      },
+      {
+        text: '二 · 资源生产',
+        link: '/production/',
+        collapsed: false,
+        items: [
+          { text: '2.1 灵植培育', link: '/production/plant' },
+          { text: '2.2 妖兽养殖', link: '/production/beast' },
+          { text: '2.3 矿脉采掘', link: '/production/mine' },
+        ],
+      },
+      {
+        text: '三 · 专业加工',
+        link: '/crafting/',
+        collapsed: false,
+        items: [
+          { text: '3.1 炼丹', link: '/crafting/alchemy' },
+          { text: '3.2 炼器', link: '/crafting/artifact' },
+          { text: '3.3 制符', link: '/crafting/talisman' },
+          { text: '3.4 布阵', link: '/crafting/formation' },
+        ],
+      },
+      {
+        text: '四 · 生存与成长',
+        collapsed: false,
+        items: [
+          { text: '4.1 修炼与丹药', link: '/growth/cultivation' },
+          { text: '4.2 境界之门与灵根', link: '/growth/breakthrough' },
+          { text: '4.3 知识涌现', link: '/growth/emergence' },
+          { text: '4.4 生死', link: '/growth/life-death' },
+        ],
+      },
+      {
+        text: '五 · 流通与经济',
+        link: '/economy/',
+        collapsed: false,
+        items: [
+          { text: '5.1 坊市经营', link: '/economy/market' },
+          { text: '5.2 挂单撮合', link: '/economy/orders' },
+          { text: '5.3 知识交易', link: '/economy/knowledge' },
+        ],
+      },
+      {
+        text: '六 · 社会组织',
+        link: '/society/',
+        collapsed: false,
+        items: [
+          { text: '6.1 占有与名分', link: '/society/possession' },
+          { text: '6.2 附庸制', link: '/society/vassal' },
+          { text: '6.3 决斗', link: '/society/duel' },
+          { text: '6.4 三社义仓', link: '/society/guilds' },
+        ],
+      },
     ],
   },
   {

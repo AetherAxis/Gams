@@ -15,27 +15,27 @@ hero:
 
 features:
   - icon: 🜂
-    title: 二 · 自然生态
+    title: 一 · 自然生态
     details: 野草自生、游兽噬人——冷启动的活路与威胁的需求引擎。
     link: /ecosystem/
   - icon: 🜄
-    title: 三 · 资源生产
+    title: 二 · 资源生产
     details: 灵田一年一熟、矿洞三倍出石、兽栏灵肥改土——田不自启，矿不自凝。
     link: /production/
   - icon: 🜁
-    title: 四 · 专业加工
+    title: 三 · 专业加工
     details: 丹药合炼守恒、灵符引灵封存、百工十六方器谱。
     link: /crafting/
   - icon: 🜃
-    title: 五 · 生存与成长
+    title: 四 · 生存与成长
     details: 三境天梯、丹药两段式突破、知识涌现、生死与袋律。
     link: /growth/cultivation
   - icon: 🪙
-    title: 六 · 流通与经济
+    title: 五 · 流通与经济
     details: 坊市收货卖货、挂单喊价撮合、孤本知识交易——不立税。
     link: /economy/
   - icon: ⚔️
-    title: 七 · 社会组织
+    title: 六 · 社会组织
     details: 占有五条、附庸岁贡、决斗赌身家、三社义仓——没有村长，全部涌现。
     link: /society/
 ---

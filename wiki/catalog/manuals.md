@@ -1,7 +1,7 @@
 # 功法与技艺
 
 > 涌·一目录（七诀）——技艺进世界的唯一来路是[痛点涌现](/growth/emergence)
-> （谁疼谁悟、一技一悟）；扩散靠[孤本交易与传授](/economy)。
+> （谁疼谁悟、一技一悟）；扩散靠[孤本交易与传授](/economy/knowledge)。
 
 <ManualsTable />
 

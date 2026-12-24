@@ -16,7 +16,9 @@ import {
 import { qiFor, goodOf } from '../data/goods'
 
 type Tab = 'pills' | 'talismans' | 'crafts'
-const tab = ref<Tab>('pills')
+// only＝锁定单艺（炼丹/炼器/制符子页用）；缺省出三标签全览
+const props = defineProps<{ only?: Tab }>()
+const tab = ref<Tab>(props.only ?? 'pills')
 
 const tabs: { key: Tab; label: string; desc: string }[] = [
   { key: 'pills', label: '丹方 · 合炼守恒', desc: '药味数＝丹阶，丹蕴灵＝各味之和；缺一味整笔不成' },
@@ -39,7 +41,7 @@ const crafts = computed(() =>
 
 <template>
   <div class="rx">
-    <div class="rx-tabs">
+    <div v-if="!only" class="rx-tabs">
       <button
         v-for="t in tabs"
         :key="t.key"
