@@ -31,7 +31,7 @@ dotnet run --project QiCycle.SimRunner -- --stage wilds   # 世界局模拟
 godot --path game                     # 开玩（游戏侧）
 ```
 
-实测记录见 [DESIGN.md](DESIGN.md)「八、实测录」——测试名即规则名，恒等式逐息断言为零。
+实测记录见 [DESIGN.md](DESIGN.md)「附录E·实测录」——测试名即规则名，恒等式逐息断言为零。DESIGN 按〇~九系统章＋附录组织：货品/技艺目录入附录A/B、常量位置入C、待拍板清单与迁移记录入D（大类逐个确认的操作面板）。
 
 ## 漂移纪律（双实现不漂的办法）
 
