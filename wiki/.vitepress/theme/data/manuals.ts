@@ -2,6 +2,8 @@
  * 涌·一目录（七诀）——镜像 DESIGN.md「附录B·功法与技艺目录」
  * 与 QiCycle/src/Domain/Wilds/WildsRules.cs（EmergenceCatalog）。
  * 涌现机制：痛点显形、谁疼谁悟、一技一悟（首次触发后不再生）；扩散靠孤本交易/传授。
+ * 聚灵阵＝原「灵农诀」改阵（2026-12-24 拍板：灵田布阵取同效，增益在田不在人）——
+ * 实验室暂持灵农诀名（FarmingManual），D-11 镜像时统一。
  */
 
 export interface ManualEntry {
@@ -22,10 +24,10 @@ export const manuals: ManualEntry[] = [
     effect: '无诀不炼的解钥——悟出即解封，下一息可掷',
   },
   {
-    name: '灵农诀',
+    name: '聚灵阵',
     pain: '灵田之苦——首次丰收（一年才一熟，产出慢）',
     discoverer: '收获者本人',
-    effect: '季长 12→8 息（年化 ×1.5）',
+    effect: '布于灵田：季长 12→8 息（年化 ×1.5）——原「灵农诀」改阵（2026-12-24 拍板：增益在田不在人，布上即生效）',
   },
   {
     name: '护山阵',

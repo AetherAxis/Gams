@@ -35,7 +35,7 @@ export const paramGroups: ParamGroup[] = [
     group: '产业与市',
     rows: [
       { name: '灵田（季长 / 同田株数 / 种苗上限）', value: '12 息 / 3 株 / 1000 缕（三品 1000/2000/3000）', location: 'Wilds/FarmRules.cs' },
-      { name: '灵农诀季长', value: '12→8 息（年化 ×1.5）', location: 'Wilds/FarmRules.cs（SkilledSeasonTicks）' },
+      { name: '聚灵阵季长', value: '12→8 息（年化 ×1.5）', location: 'Wilds/FarmRules.cs（SkilledSeasonTicks·实验室暂名灵农诀）' },
       { name: '矿洞（季长 / 洞容 / 矿种 / 增益）', value: '12 息 / 2 份 / 100 石 / ×2（三倍产出）', location: 'Wilds/StoneMine.cs（MineRules）' },
       { name: '灵石含灵', value: '1 枚＝1 缕（StoneSealedQi=1，整枚结算）', location: 'Wilds/WildsWorld.cs' },
       { name: '兽栏（吸灵 / 灵肥 / 栏容）', value: '6 缕/头·息 / 2 缕/头·息 / 4 头', location: 'Farming/BeastPen.cs（BeastPenRules）' },
