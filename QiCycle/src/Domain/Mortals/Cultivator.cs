@@ -1,4 +1,4 @@
-using QiCycle.Domain.Common;
+﻿using QiCycle.Domain.Common;
 using QiCycle.Domain.Rules;
 
 
@@ -51,6 +51,12 @@ public sealed class Cultivator
     public bool IsCapped { get; private set; }
 
     public long AgeInTicks { get; private set; }
+
+    /// <summary>最近一次成交时的年龄（买卖触发劫修事件用——同息多笔只算一次）。</summary>
+    public long LastTradeAge { get; private set; } = -1;
+
+    /// <summary>聚合根标记：本息完成了一笔买卖（买货/卖货/买丹/买诀/挂单成交）。</summary>
+    internal void MarkTrade() => LastTradeAge = AgeInTicks;
 
     /// <summary>寿元（息，觉醒时掷定；大境界一成随之而宽）。</summary>
     public long LifespanInTicks { get; private set; }
@@ -135,9 +141,13 @@ public sealed class Cultivator
     public IReadOnlyList<string> Manuals => _manuals;
 
     /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
+    /// <summary>鬼修诀名（学得此诀即入鬼修一途——炼魂的前提；知识不入灵气账）。</summary>
+    public const string GhostPathManualName = "鬼修诀";
+
     internal void LearnManual(string name)
     {
         if (!_manuals.Contains(name)) _manuals.Add(name);
+        if (name == GhostPathManualName) IsGhostCultivator = true;
     }
 
     private readonly List<Pill> _pills = new();

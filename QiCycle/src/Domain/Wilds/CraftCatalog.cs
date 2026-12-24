@@ -1,11 +1,11 @@
-namespace QiCycle.Domain.Wilds;
+﻿namespace QiCycle.Domain.Wilds;
 
 /// <summary>百工方：成品（灵符/仙剑/法器）＋用料（各品种单位）＋品阶。合炼与丹同口径：成品含灵气＝各料含灵气之和。</summary>
 public sealed record CraftRecipe(string Product, int Grade, IReadOnlyList<PillIngredient> Ingredients);
 
 /// <summary>
 /// 百工谱（2026-12-24「灵符/仙剑/法器/矿石/符材/兽材都要用上」）：
-/// 把原料部类的矿石（5）、符材（4）、兽材（7）全量接进成品部类（灵符4/仙剑4/法器6，万魂幡属鬼修另门）。
+/// 把原料部类的矿石（5）、符材（4）、兽材（7）全量接进成品部类（灵符4/仙剑4/法器7，含鬼修本命法器万魂幡）。
 /// 每方用料含灵气之和恒等于成品单位含灵气（加工不增一缕）；品阶越高工费溢价越高（价差＝阶差）。
 /// </summary>
 public static class CraftCatalog
@@ -29,6 +29,8 @@ public static class CraftCatalog
         new CraftRecipe("玄光镜", 3, new[] { new PillIngredient("玄银矿", 3), new PillIngredient("朱砂", 5) }),
         new CraftRecipe("混元伞", 3, new[] { new PillIngredient("妖兽皮", 4), new PillIngredient("灵竹", 6), new PillIngredient("朱砂", 5) }),
         new CraftRecipe("乾坤鼎", 4, new[] { new PillIngredient("星陨铁", 1), new PillIngredient("玄银矿", 3), new PillIngredient("妖丹", 1), new PillIngredient("赤铜矿", 5) }),
+        // ── 鬼修本命法器（兽材为主：妖丹为核、狐皮为面、兽骨为杆、妖筋为索、铁矿石为坠——合计 2400 缕）──
+        new CraftRecipe("万魂幡", 4, new[] { new PillIngredient("妖丹", 1), new PillIngredient("火狐皮", 2), new PillIngredient("兽骨", 4), new PillIngredient("妖筋", 4), new PillIngredient("铁矿石", 2) }),
     };
 
     private static readonly Dictionary<string, CraftRecipe> ByProduct = All.ToDictionary(r => r.Product);
@@ -45,7 +47,7 @@ public static class CraftCatalog
         _ => 160,
     };
 
-    /// <summary>成品价（石）：单位含灵气 × (1＋品阶溢价) ÷ 100，四舍六入五成双。</summary>
+    /// <summary>成品价（石）：单位含灵气（1 石＝1 灵气） × (1＋品阶溢价) ÷ 100，四舍六入五成双。</summary>
     public static int PriceOf(CraftRecipe recipe, long qiStrands)
-        => (int)Math.Round(qiStrands * (100 + MarkupPercent(recipe.Grade)) / 10000.0, MidpointRounding.ToEven);
+        => (int)Math.Round(qiStrands * (100 + MarkupPercent(recipe.Grade)) / 100.0, MidpointRounding.ToEven);
 }

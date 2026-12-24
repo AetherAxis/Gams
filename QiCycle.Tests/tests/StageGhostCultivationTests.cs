@@ -1,4 +1,4 @@
-using QiCycle.Application.Rng;
+﻿using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
@@ -54,7 +54,7 @@ public class StageGhostCultivationTests
     }
 
     [Fact]
-    public void 万魂幡_猎兽摄魂_无幡不摄_非鬼修不炼()
+    public void 万魂幡_猎兽摄魂_无幡不摄_首例摄魂自悟鬼修诀()
     {
         // 持幡＋鬼修诀：猎杀妖兽摄魂，兽躯余灵仍按杀兽即吞入蕴藏
         var rules = WildsRules.Standard with { FirstBeastQi = 60 };
@@ -83,17 +83,17 @@ public class StageGhostCultivationTests
         Assert.Empty(world2.DequeueEvents().OfType<SoulCaptured>());
         Assert.True(world2.Audit().Passed, world2.Audit().ToString());
 
-        // 有幡而无鬼修诀：摄魂照成（幡自摄魂），但炼魂不成；授鬼修诀后方可炼
+        // 有幡而无鬼修诀：摄魂照成（幡自摄魂）；首例摄魂即自悟鬼修诀（涌·一），入鬼修道后可炼魂
         var world3 = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(17));
         var bannerOwner = world3.BirthMortal("幡主");
         Assert.True(world3.GiveSoulBanner(bannerOwner));
+        Assert.False(bannerOwner.IsGhostCultivator);
         world3.EndowForTest(bannerOwner, 200);
         world3.EvolveOneTick();
         Assert.Equal(1, bannerOwner.Souls);
-        Assert.False(bannerOwner.IsGhostCultivator);
-        Assert.Equal(0, world3.RefineSoul(bannerOwner).Strands); // 非鬼修不炼
-        Assert.Equal(1, bannerOwner.Souls);
-        Assert.True(world3.TeachGhostCultivation(bannerOwner));
+        Assert.True(bannerOwner.IsGhostCultivator); // 怨魂入幡，自悟鬼修诀
+        var emerged = world3.DequeueEvents().OfType<KnowledgeEmerged>().Single();
+        Assert.Equal(EmergenceCatalog.GhostManualName, emerged.ManualName);
         Assert.Equal(50, world3.RefineSoul(bannerOwner).Strands);
         Assert.Equal(0, bannerOwner.Souls);
         Assert.True(world3.Audit().Passed, world3.Audit().ToString());

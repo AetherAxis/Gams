@@ -15,8 +15,8 @@ public sealed record GoodUnit(
     string Crop, string Unit, long QiPerUnit, int Grade = 0,
     GoodKind Kind = GoodKind.Raw, string Family = "药材")
 {
-    /// <summary>按域内平价（一枚灵石含灵气 100）折：一单位值多少灵石。</summary>
-    public double ParityStonesPerUnit => QiPerUnit / 100.0;
+    /// <summary>按域内平价（一枚灵石含灵气 1）折：一单位值多少灵石（单位含灵气即灵石数）。</summary>
+    public double ParityStonesPerUnit => QiPerUnit;
 
     public override string ToString() => $"{Crop}（{Family}·{Grade}阶·1{Unit}含灵气{QiPerUnit}）";
 }

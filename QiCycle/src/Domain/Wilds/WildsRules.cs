@@ -1,4 +1,4 @@
-using QiCycle.Domain.Common;
+﻿using QiCycle.Domain.Common;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 
@@ -184,8 +184,9 @@ public static class EmergenceCatalog
     /// 一技一悟：此后气满者再无涌现，后来者只能靠交易（孤本/受业）得诀。</summary>
     public const string BreathingManual = "吐纳诀";
 
-    /// <summary>鬼修诀：鬼修一途的入门法诀（万魂幡在手、杀人摄魂、炼魂为气）。</summary>
-    public const string GhostManualName = "鬼修诀";
+    /// <summary>鬼修诀：鬼修一途的入门法诀（万魂幡在手、杀人摄魂、炼魂为气）。
+    /// 首例摄魂（幡主杀生、怨魂入幡）时由幡主自悟；学得此诀即入鬼修一途（见 Cultivator.GhostPathManualName）。</summary>
+    public const string GhostManualName = Cultivator.GhostPathManualName;
 
     /// <summary>九转金丹方：筑基三层卡住（金丹之门的四阶门丹——三味各三料）。
     /// **首个走到筑基三层者本人**悟（卡在金丹门前，方显形）；丹谱已落地（三味各三料成丹），
@@ -428,6 +429,8 @@ public sealed class ChiefMarket
         if (book.Stocker != null) book.Stocker.ReceiveStones(stones); // 点对点——悟者得利（市不经手）
         else StoneStock += stones;                                    // 人殁书留架——对价回收（死亡那条线）
         ManualsSoldTotal++;
+        buyer.MarkTrade();
+        if (book.Stocker != null) book.Stocker.MarkTrade();
         _shelf.Remove(book);          // 孤本卖出即易主——架上再无此书（一人一本，卖了就没）
         buyer.LearnManual(book.Name); // 习得永在（名册不随书走——学会不会忘）
         return true;
@@ -435,7 +438,7 @@ public sealed class ChiefMarket
 
     /// <summary>
     /// 按品种单位卖货给市：<paramref name="units"/> 个单位（如 2 株碧穗参），每单位灵石价缺省按平价
-    /// （1 石＝100 含灵气；100 含灵气/株 → 1 石/株）。返回实收单位与实付灵石。
+    /// （1 石＝1 灵气；100 含灵气/株 → 100 石/株）。返回实收单位与实付灵石。
     /// </summary>
     public (long Units, int PaidStones) SellGoodsInUnits(Cultivator seller, long units, string crop = MiscCrop,
         double? stonesPerUnit = null)
@@ -479,6 +482,7 @@ public sealed class ChiefMarket
         var paid = (int)(affordable * stonesPerStrand);
         StoneStock -= paid;
         seller.ReceiveStones(paid);    // 对价灵石归卖家——供养的回流形态
+        seller.MarkTrade();
         return (taken, paid);
     }
 
@@ -507,6 +511,7 @@ public sealed class ChiefMarket
         _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + accept;
         if (!_consignments.TryGetValue(crop, out var lots)) _consignments[crop] = lots = new();
         lots.Add(new ConsignmentLot { Seller = seller, Strands = accept, PricePerStrand = stonesPerStrand });
+        seller.MarkTrade();
         return (Qi.Of(received.Strands + accept), paid);
     }
 
@@ -567,6 +572,7 @@ public sealed class ChiefMarket
         StoneStock += paid;                  // 石入市的钱袋——收付两清
         ConsumeConsignments(crop, affordable); // 若此货是寄售代卖，转应付
         PayDues();                             // 买主刚付的石转付寄售人（不垫不铸）
+        buyer.MarkTrade();
         return (sold, paid);
     }
 
@@ -737,7 +743,7 @@ public sealed class ChiefMarket
         if (crafter != null)
         {
             var price = CraftCatalog.PriceOf(recipe, totalQi);
-            var rawCost = (int)(totalQi / 100);
+            var rawCost = (int)(totalQi / 1); // 1 石＝1 灵气：原料平价即含灵气缕数
             var fee = Math.Max(0, price - rawCost);
             if (fee > 0 && StoneStock >= fee)
             {
@@ -754,7 +760,7 @@ public sealed class ChiefMarket
             ? CraftCatalog.PriceOf(recipe, pill.Qi.Strands)
             : PillPrice(r, pill);
 
-    /// <summary>丹价：蕴灵平价折石 ×(1＋溢价)，四舍六入五成双（100 含灵气→2 石、250→4、450→7、1350→20）。</summary>
+    /// <summary>丹价：蕴灵平价折石 ×(1＋溢价)，四舍六入五成双（1 石＝1 灵气：100→150 石、250→375、450→675、1350→2025）。</summary>
     public static int PillPrice(AlchemyRules r, Pill pill)
         => (int)Math.Round((double)pill.Qi.Strands * (100 + r.PillMarkupPercent)
             / (100.0 * r.StoneSealedQi), MidpointRounding.ToEven);
@@ -776,6 +782,7 @@ public sealed class ChiefMarket
         PayDues();                       // 丹款入市先结寄售料款
         _pillShelf.RemoveAt(index);
         buyer.ReceivePill(pill); // 丹易主——修士随身携带
+        buyer.MarkTrade();
         return pill;
     }
 }
@@ -801,7 +808,7 @@ public sealed record AlchemyRules(
     string Tier2PillName = "固元丹",
     string CorePillName = "九转金丹",
     int PillMarkupPercent = 50,
-    int StoneSealedQi = 100)
+    int StoneSealedQi = 1)
 {
     public static AlchemyRules Standard => new();
 

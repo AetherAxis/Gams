@@ -73,6 +73,13 @@ public sealed record DuelSettled(long Tick, string Location, CultivatorId Challe
     CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, int Stones) : IDomainEvent;
 
 /// <summary>
+/// 劫修拦路：买卖成交后触发劫修事件——实力高者胜，败者身亡，胜者当场拾走败者储物袋
+/// （灵石/丹药；不夺功法不夺田）；败者灵气修为归还天地。RobberWon＝劫修得手。
+/// </summary>
+public sealed record RobberyResolved(long Tick, CultivatorId RobberId, CultivatorId VictimId, string Location,
+    bool RobberWon, int StonesLooted, int PillsLooted) : IDomainEvent;
+
+/// <summary>
 /// 鬼修·万魂幡：杀人/猎兽摄魂（幡主截取亡者一魂，带残灵入幡——自死者灵气划入，不增一缕）。
 /// </summary>
 public sealed record SoulCaptured(long Tick, CultivatorId KillerId, string Victim, Qi CarrierQi) : IDomainEvent;

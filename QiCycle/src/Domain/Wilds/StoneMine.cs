@@ -12,17 +12,19 @@ namespace QiCycle.Domain.Wilds;
 /// <summary>
 /// 垦·二【矿洞挖掘 · 按年产出灵石】规则（2026-12-22 拍板「挖掘了按年获取灵石」，
 /// 与垦·一灵田同构——劳动才有产出，矿不自吐）：
-/// 一年（12 息）一采；投工 1 枚灵石下井（一枚之量）；一个矿洞同时 2 枚工石；
-/// 年增益＝投工封灵×GainMultiple（2026-12-23 拍板「灵石可以产出快点」：**三倍产出**——
-/// 翻倍打平伙食，三倍才成产业——矿脉比田肥，灵气入石有汇）；
+/// 一年（12 息）一采；投工下一份矿种（SeedQi 灵气，可折成等值灵石投石或徒手以灵气投工）；
+/// 一个矿洞同时 2 枚工石；年增益＝投工封灵×GainMultiple×矿脉丰度；
 /// 增益自钱包，余额不足按实折（矿脉贫瘠歉收）。
-/// 产出是灵石（实物·每枚封灵 100 缕），不是灵气——落袋按封灵折枚，余缕抹零归矿。
+/// 2026-12-24 改币值：**一枚灵石含灵气 1**（整枚结算更细，物价按灵气差异化定价）；
+/// 投工工本仍为 100 灵气（SeedQi），投石＝100 枚灵石、投工＝100 缕灵气，两者同构。
+/// 产出是灵石（实物·每枚封灵 1 缕），落袋按封灵折枚。
 /// </summary>
 public sealed record MineRules(
     int SeasonTicks = 12,
     int ShaftCapacity = 2,
-    int StoneSealedQi = 100,
-    int GainMultiple = 2)
+    int StoneSealedQi = 1,
+    int GainMultiple = 2,
+    int SeedQi = 100)
 {
     public static MineRules Standard => new();
 }
@@ -103,9 +105,10 @@ public sealed class StoneMine
     public long InvestStone(Cultivator miner)
     {
         if (_stones.Count >= _rules.ShaftCapacity) return 0;   // 一洞同时两枚
-        if (miner.Stones < 1) return 0;                        // 手里没石——空手下不了井
-        miner.SpendStones(1);
-        var sealedQi = Qi.Of(_rules.StoneSealedQi);
+        var seedStones = Math.Max(1, _rules.SeedQi / _rules.StoneSealedQi); // 一份矿种＝SeedQi 灵气折成整枚石
+        if (miner.Stones < seedStones) return 0;               // 手里石不够——空手下不了井
+        miner.SpendStones(seedStones);
+        var sealedQi = Qi.Of(_rules.SeedQi);
         _stones.Add(new ShaftStone(sealedQi.Strands, Tick));
         _ledger.RecordTransfer(Tick, miner.LedgerName, Name, sealedQi);
         _events.Add(new MineStoneInvested(Tick, miner.Id, sealedQi));
@@ -122,7 +125,7 @@ public sealed class StoneMine
     public long InvestLabour(Cultivator miner)
     {
         if (_stones.Count >= _rules.ShaftCapacity) return 0;   // 一洞同时两枚
-        var labour = Qi.Of(_rules.StoneSealedQi);
+        var labour = Qi.Of(_rules.SeedQi);
         if (miner.Qi.Strands < labour.Strands) return 0;       // 灵气不足——下不了井
         miner.Spend(labour);
         _stones.Add(new ShaftStone(labour.Strands, Tick));
@@ -178,7 +181,7 @@ public sealed class StoneMine
         foreach (var p in people)
         {
             mortalHold += p.Qi.Strands + p.Invested.Strands;
-            mortalHold += p.Stones * _rules.StoneSealedQi;    // 持石占盘（每枚封灵 100——灵石是载体）
+            mortalHold += p.Stones * _rules.StoneSealedQi;    // 持石占盘（每枚封灵 1——灵石是载体）
         }
         var error = initialPool.Strands
                     - _wallet.Balance.Strands

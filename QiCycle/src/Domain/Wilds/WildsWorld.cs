@@ -1,4 +1,4 @@
-using QiCycle.Domain.Accounting;
+﻿using QiCycle.Domain.Accounting;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Farming;
@@ -50,6 +50,9 @@ public sealed class WildsWorld
     private readonly List<WildsSiteRules> _sites = new(); // 地点禀赋（空＝旧版单一旷野）
     private readonly Dictionary<string, WildsSiteRules> _siteByName = new();
     private long _nextId = 1;
+
+    /// <summary>一枚灵石封灵（缕）——2026-12-24 起 1 石＝1 灵气，整枚结算更细。</summary>
+    public const int StoneSealedQi = 1;
 
     public Qi InitialPool { get; }
     public long Tick { get; private set; }
@@ -162,8 +165,8 @@ public sealed class WildsWorld
         if (count <= 0 || !_mortals.Contains(mortal)) return Qi.Zero;
         var actual = Math.Min(count, mortal.Stones);
         if (actual <= 0) return Qi.Zero;
-        var released = Qi.Of(actual * 100);
-        mortal.CrushStones(actual, Qi.Of(100)); // Cultivator 口径：每枚封灵 100 缕（按枚乘）
+        var released = Qi.Of(actual * StoneSealedQi);
+        mortal.CrushStones(actual, Qi.Of(StoneSealedQi)); // Cultivator 口径：每枚封灵 1 缕（按枚乘）
         _ledger.RecordCrush(Tick, mortal.LedgerName, released);
         _events.Add(new StonesCrushed(Tick, mortal.LedgerName, actual, released));
         return released;
@@ -191,7 +194,7 @@ public sealed class WildsWorld
     /// 真世界石头只从矿里劳动铸出，测试没有矿时由此造局）。</summary>
     public void MintStonesForTest(Cultivator mortal, int count)
     {
-        var sealedQi = Qi.Of(count * 100);
+        var sealedQi = Qi.Of(count * StoneSealedQi);
         if (count <= 0 || _wallet.Balance.Strands < sealedQi.Strands) return;
         _wallet.Withdraw(sealedQi);
         mortal.ReceiveStones(count);
@@ -213,7 +216,7 @@ public sealed class WildsWorld
     /// 需要有现石库存的场景；真世界市石只从买卖货款里来，不预铸）。</summary>
     public void EndowMarketForTest(ChiefMarket market, int count)
     {
-        var sealedQi = Qi.Of(count * 100);
+        var sealedQi = Qi.Of(count * StoneSealedQi);
         if (count <= 0 || _wallet.Balance.Strands < sealedQi.Strands) return;
         _wallet.Withdraw(sealedQi);
         market.ReceiveStonesForTest(count);
@@ -329,7 +332,7 @@ public sealed class WildsWorld
             bag.Countdown--;
             if (bag.Countdown > 0) continue;
             _bags.RemoveAt(i);
-            var returned = Qi.Of(bag.Stones * 100 + bag.PillQi);
+            var returned = Qi.Of(bag.Stones * StoneSealedQi + bag.PillQi);
             if (returned.IsPositive)
             {
                 _wallet.Receive(returned);
@@ -548,6 +551,8 @@ public sealed class WildsWorld
             _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, goodsQi);
             _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, take, stones,
                 order.PricePerUnit, goodsQi, order.PricePerStrand));
+            buyer.MarkTrade();
+            seller.MarkTrade();
             remain -= take;
             sold += take;
             earned += stones;
@@ -612,6 +617,8 @@ public sealed class WildsWorld
             _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, goodsQi);
             _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, take, stones,
                 order.PricePerUnit, goodsQi, order.PricePerStrand));
+            buyer.MarkTrade();
+            seller.MarkTrade();
             remain -= take;
             bought += take;
             spent += stones;
@@ -698,6 +705,9 @@ public sealed class WildsWorld
     /// <summary>实力（决斗/夺田口径）：灵气＋修为＋凡体血气——蕴藏药力不计（未化等于没有）。</summary>
     private long PowerOf(Cultivator m) => m.Qi.Strands + m.Invested.Strands + _rules.MortalBloodPower;
 
+    /// <summary>公开实力读数（劫修挑目标/测试用——同一 PowerOf 口径）。</summary>
+    public long StrengthOf(Cultivator m) => PowerOf(m);
+
     /// <summary>
     /// 田·五：雇佃——持有者雇人耕种（佃不掏本钱，收成佃五主五；佃约随田走）。
     /// </summary>
@@ -741,6 +751,37 @@ public sealed class WildsWorld
         var settled = new DuelSettled(Tick, LocationOf(winner) ?? "", a.Id, b.Id, winner.Id, loser.Id, spoils, spoilsStones);
         _events.Add(settled);
         return settled;
+    }
+
+    /// <summary>
+    /// 劫修·拦路劫袋（2026-12-24 拍板「买卖东西时，有概率触发劫修事件；干掉了可以抢储物袋；
+    /// 劫修继续提升修为继续干」）：同地点/任意地点的劫修与刚成交的买卖人火并——
+    /// **实力高者胜**（灵气＋修为＋凡体血气，无骰）；败者身死，**只抢储物袋**（随身灵石/丹药），
+    /// 不夺功法、不夺田、不吸修为：败者灵气修为照常归还天地钱包；胜者当场拾走败者落地的储物袋。
+    /// 劫修或苦主殁后由各自席位补人；劫修胜了继续修炼、继续劫，败了苦主拿走劫修袋。
+    /// </summary>
+    public RobberyResult Ambush(Cultivator robber, Cultivator victim)
+    {
+        if (robber.Id == victim.Id) return RobberyResult.None;
+        if (!_mortals.Contains(robber) || !_mortals.Contains(victim)) return RobberyResult.None;
+        var robberPower = PowerOf(robber);
+        var victimPower = PowerOf(victim);
+        var robberWins = robberPower >= victimPower;
+        var winner = robberWins ? robber : victim;
+        var loser = robberWins ? victim : robber;
+        var loc = LocationOf(loser) ?? "";
+        PassAway(loser, "劫杀", winner);
+        var bag = _bags.FirstOrDefault(b => b.Owner == loser.Id && b.Location == loc);
+        var lootStones = 0;
+        var lootPills = 0;
+        if (bag != null)
+        {
+            lootStones = bag.Stones;
+            lootPills = bag.Pills.Count;
+            TakeBag(bag, winner);
+        }
+        _events.Add(new RobberyResolved(Tick, robber.Id, victim.Id, loc, robberWins, lootStones, lootPills));
+        return new RobberyResult(true, robberWins, lootStones, lootPills);
     }
 
     /// <summary>
@@ -872,9 +913,15 @@ public sealed class WildsWorld
     /// 随身实物（灵石/丹药）打包**储物袋**掉落（死则袋律：12 息倒计时，归零消散全额归还钱包）；
     /// 名下田回归无主池（田·三）。
     /// </summary>
-    private void PassAway(Cultivator mortal, string deathBy)
+    private void PassAway(Cultivator mortal, string deathBy, Cultivator? killer = null)
     {
         var returned = mortal.TakeAll();
+        // 鬼修·万魂幡：劫杀摄魂——持幡胜者自亡者残灵截取一魂入幡（不增一缕，只在亡者与幡之间易主）
+        if (killer != null && _mortals.Contains(killer))
+        {
+            var carrier = CaptureSoulIfBanner(killer, mortal.LedgerName, returned);
+            returned = Qi.Of(returned.Strands - carrier.Strands);
+        }
         if (returned.IsPositive)
         {
             _wallet.Receive(returned);
@@ -895,8 +942,8 @@ public sealed class WildsWorld
         }
         PassedAwayTotal++;
         _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft));
-        // 死则袋律：袋落原地走钟（坐化——灵石/丹药打包，倒计时 12 息；兽杀走兽舔袋）
-        if (deathBy == "坐化" && (stonesLeft > 0 || pillsLeft.Count > 0))
+        // 死则袋律：袋落原地（坐化/劫杀——灵石/丹药打包，倒计时 12 息；兽杀走兽舔袋）
+        if ((deathBy == "坐化" || deathBy == "劫杀") && (stonesLeft > 0 || pillsLeft.Count > 0))
         {
             long pillQi = 0;
             foreach (var p in pillsLeft) pillQi += p.Qi.Strands;
@@ -946,6 +993,8 @@ public sealed class WildsWorld
         var carrier = Qi.Of(Math.Min(victimQi.Strands, SoulRules.CarrierQiPerSoul));
         killer.CaptureSoul(carrier);
         _events.Add(new SoulCaptured(Tick, killer.Id, victim, carrier));
+        // 涌·一：幡主杀生摄魂——怨魂入幡，首例幡主自悟鬼修诀（一技一悟）
+        EmergeKnowledge(EmergenceCatalog.GhostManualName, "幡主杀生摄魂——怨魂入幡，自悟鬼修诀", killer);
         return carrier;
     }
 
@@ -1148,7 +1197,7 @@ public sealed class WildsWorld
         foreach (var b in _beasts)
         {
             beastHold += b.Stored.Strands;
-            if (b.CarriedBag is { } licked) beastHold += licked.Stones * 100 + licked.PillQi; // 兽舔袋——袋是躺着的载体（挂兽身）
+            if (b.CarriedBag is { } licked) beastHold += licked.Stones * StoneSealedQi + licked.PillQi; // 兽舔袋——袋是躺着的载体（挂兽身）
         }
         long mortalHold = 0;
         foreach (var m in _mortals)
@@ -1156,7 +1205,7 @@ public sealed class WildsWorld
             mortalHold += m.Qi.Strands + m.Invested.Strands + m.Digesting.Strands; // 蕴藏药力占盘
             mortalHold += m.BannerQi.Strands; // 万魂幡中残魂残灵——载体占盘（不增一缕）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
-            mortalHold += m.Stones * 100; // 随身灵石——每枚封灵 100 缕（灵石是载体，占盘）
+            mortalHold += m.Stones * StoneSealedQi; // 随身灵石——每枚封灵 1 缕（灵石是载体，占盘）
         }
         // 常设坊市：收的货（坊市本质是修士——粮仓＋丹架＋钱库存石计入市持有）
         long granaryHold = 0;
@@ -1164,11 +1213,11 @@ public sealed class WildsWorld
         {
             granaryHold += mkt.Granary.Strands;
             foreach (var pill in mkt.PillShelf) granaryHold += pill.Qi.Strands; // 丹架——成品亦载体
-            granaryHold += mkt.StoneStock * 100; // 市的钱库存石——每枚封灵 100（石是载体，占盘）
+            granaryHold += mkt.StoneStock * StoneSealedQi; // 市的钱库存石——每枚封灵 1（石是载体，占盘）
         }
         // 死则袋律：地面袋是第四格口袋（袋内封灵计入载体持有——袋是躺着的载体）
         long bagHold = 0;
-        foreach (var bag in _bags) bagHold += bag.Stones * 100 + bag.PillQi;
+        foreach (var bag in _bags) bagHold += bag.Stones * StoneSealedQi + bag.PillQi;
         // 产：田株蕴灵＋洞内工石封灵（生长期不吸灵——但占盘，与野草同族）
         long farmSeed = 0;
         foreach (var f in _farms) farmSeed += f.SeedHoldings;
@@ -1187,6 +1236,12 @@ public sealed class WildsWorld
         _events.Clear();
         return snapshot;
     }
+}
+
+/// <summary>劫修拦路结果：是否成事、劫修是否得手、所夺灵石/丹药数。</summary>
+public sealed record RobberyResult(bool Resolved, bool RobberWon, int StonesLooted, int PillsLooted)
+{
+    public static RobberyResult None => new(false, false, 0, 0);
 }
 
 /// <summary>

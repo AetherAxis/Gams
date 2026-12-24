@@ -70,12 +70,12 @@ public class StageBagTests
         world.EndowForTest(owner, 600);
         owner.Spend(Qi.Of(100));                                  // 丹的来路（丹不凭空生——账才平）
         owner.ReceivePill(new Pill("凝元丹", Qi.Of(100), 1));      // 丹蕴灵 100
-        GiveStones(world, owner, 7);                              // 7 枚封灵 700 缕
+        GiveStones(world, owner, 7);                              // 7 枚封灵 7 缕（1 石＝1 灵气）
         var walletAfterDeath = 0L;
 
         owner.AgeOneTick();
         while (owner.AgeInTicks < owner.LifespanInTicks - 1) owner.AgeOneTick();
-        world.EvolveOneTick(); // 坐化——袋落（灵气 500 已归还，袋在地面：700＋100 缕封灵占盘）
+        world.EvolveOneTick(); // 坐化——袋落（灵气 500 已归还，袋在地面：7＋100 缕封灵占盘）
         Assert.Single(world.GroundBags);
         world.DequeueEvents();
         walletAfterDeath = world.WalletBalance.Strands;
@@ -87,9 +87,9 @@ public class StageBagTests
         world.EvolveOneTick(); // 倒计时走完——袋消散
 
         Assert.Empty(world.GroundBags);
-        Assert.Equal(walletAfterDeath + 800, world.WalletBalance.Strands); // 封灵 800 缕全额归还（消失即回归——不是立马回归）
+        Assert.Equal(walletAfterDeath + 107, world.WalletBalance.Strands); // 封灵 107 缕全额归还（7 石＋100 丹；消失即回归——不是立马回归）
         var dissolved = world.DequeueEvents().OfType<DeathBagDissolved>().Single();
-        Assert.Equal(800, dissolved.Returned.Strands);
+        Assert.Equal(107, dissolved.Returned.Strands);
         Assert.True(world.Audit().Passed);
     }
 

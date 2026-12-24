@@ -1,4 +1,4 @@
-using QiCycle.Application.Rng;
+﻿using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
@@ -39,25 +39,20 @@ public class StageAlchemyTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(41));
         var townMarket = world.OpenMarket("炼制地");
 
-        // 三味药各一单位卖入市（分仓收货——品种是地点的第二层禀赋；按品种单位计价，市以现有灵石付对价）
+        // 三味药各一单位卖入市（分仓收货——品种是地点的第二层禀赋；1 石＝1 灵气：碧穗参 100 石/株、垂柳芝 150、寒泉莲 200）
+        world.EndowMarketForTest(townMarket, 450); // 市备 450 石现钱（来路：钱包封灵→市）
         var farmerA = world.BirthMortal("孟小楼");
         world.EndowForTest(farmerA, 100);
-        world.MintStonesForTest(farmerA, 1);
-        farmerA.SpendStones(1);
-        townMarket.ReceiveStonesForTest(1);
         Assert.Equal(1, townMarket.SellGoodsInUnits(farmerA, 1, "碧穗参").Units);
         var farmerB = world.BirthMortal("柳下客");
         world.EndowForTest(farmerB, 150);
-        world.MintStonesForTest(farmerB, 2);
-        farmerB.SpendStones(2);
-        townMarket.ReceiveStonesForTest(2);
         Assert.Equal(1, townMarket.SellGoodsInUnits(farmerB, 1, "垂柳芝").Units);
         var farmerC = world.BirthMortal("泉边人");
         world.EndowForTest(farmerC, 200);
-        world.MintStonesForTest(farmerC, 2);
-        farmerC.SpendStones(2);
-        townMarket.ReceiveStonesForTest(2);
         Assert.Equal(1, townMarket.SellGoodsInUnits(farmerC, 1, "寒泉莲").Units);
+        Assert.Equal(100, farmerA.Stones);                   // 1 株碧穗参 100 灵石
+        Assert.Equal(150, farmerB.Stones);
+        Assert.Equal(200, farmerC.Stones);
         Assert.Equal(100, townMarket.GranaryOf("碧穗参").Strands); // 三味各自成仓
         Assert.Equal(150, townMarket.GranaryOf("垂柳芝").Strands);
         Assert.Equal(200, townMarket.GranaryOf("寒泉莲").Strands);
@@ -119,24 +114,24 @@ public class StageAlchemyTests
         CraftOne(world, townMarket); // 架上一粒筑基丹（蕴灵 450）
 
         var buyer = world.BirthMortal("孟小楼");
-        world.MintStonesForTest(buyer, 7); // 平价 4.5 石 × 1.5 溢价 ＝ 6.75 → 四舍六入五成双 7 石（封灵占盘走钱包）
+        world.MintStonesForTest(buyer, 675); // 1 石＝1 灵气：平价 450 × 1.5 溢价 ＝ 675 石（封灵占盘走钱包）
         var bought = townMarket.BuyPill(buyer, "筑基丹");
 
         Assert.NotNull(bought);
-        Assert.Equal(0, buyer.Stones);                     // 7 石整付
+        Assert.Equal(0, buyer.Stones);                     // 675 石整付
         Assert.Single(buyer.Pills);                        // 丹易主——修士随身携带
         Assert.Equal("筑基丹", buyer.Pills[0].Name);
         Assert.Empty(townMarket.PillShelf);                // 架上出清
-        Assert.Equal(7, townMarket.StoneStock);            // 丹钱入市
+        Assert.Equal(675, townMarket.StoneStock);          // 丹钱入市
         Assert.True(world.Audit().Passed);                 // 丹从市架到人袋——持有合计不变
 
         // 无此丹或石不足：整笔不成（丹留架上）
         CraftOne(world, townMarket);
         var poor = world.BirthMortal("穷小子");
-        world.MintStonesForTest(poor, 6); // 差一石
+        world.MintStonesForTest(poor, 674); // 差一石
         Assert.Null(townMarket.BuyPill(poor, "九转金丹")); // 架上无此丹
-        Assert.Null(townMarket.BuyPill(poor, "筑基丹"));   // 6 < 7 石不足
-        Assert.Equal(6, poor.Stones);                      // 分文未动
+        Assert.Null(townMarket.BuyPill(poor, "筑基丹"));   // 674 < 675 石不足
+        Assert.Equal(674, poor.Stones);                    // 分文未动
         Assert.Single(townMarket.PillShelf);               // 丹还在架上
         Assert.True(world.Audit().Passed);
     }
@@ -381,12 +376,12 @@ public class StageAlchemyTests
         Assert.Equal(100, tier1!.Qi.Strands);
         Assert.Equal(150, market.GranaryOf("垂柳芝").Strands);
 
-        // 丹价按各丹蕴灵折石×1.5：凝元 2 石、固元 4 石、筑基 7 石、九转 20 石
+        // 丹价按各丹蕴灵折石×1.5（1 石＝1 灵气）：凝元 150 石、固元 375 石、筑基 675 石、九转 2025 石
         var r = AlchemyRules.Standard;
-        Assert.Equal(2, ChiefMarket.PillPrice(r, new Pill("凝元丹", Qi.Of(100), 1)));
-        Assert.Equal(4, ChiefMarket.PillPrice(r, new Pill("固元丹", Qi.Of(250), 2)));
-        Assert.Equal(7, ChiefMarket.PillPrice(r, new Pill("筑基丹", Qi.Of(450), 3)));
-        Assert.Equal(20, ChiefMarket.PillPrice(r, core));
+        Assert.Equal(150, ChiefMarket.PillPrice(r, new Pill("凝元丹", Qi.Of(100), 1)));
+        Assert.Equal(375, ChiefMarket.PillPrice(r, new Pill("固元丹", Qi.Of(250), 2)));
+        Assert.Equal(675, ChiefMarket.PillPrice(r, new Pill("筑基丹", Qi.Of(450), 3)));
+        Assert.Equal(2025, ChiefMarket.PillPrice(r, core));
         Assert.Equal(1, r.IngredientsOf("凝元丹").Count); // 一味
         Assert.Equal(2, r.IngredientsOf("固元丹").Count); // 二味
         Assert.Equal(3, r.IngredientsOf("筑基丹").Count); // 三味
@@ -395,11 +390,11 @@ public class StageAlchemyTests
     }
 
     [Fact]
-    public void 百工谱_十四方用料守恒_品阶价差_炼器入架点对点付工费()
+    public void 百工谱_十五方用料守恒_品阶价差_炼器入架点对点付工费()
     {
         // 2026-12-24「矿石/符材/兽材全量接进灵符/仙剑/法器，最好能用的都用上」：
-        // 十四方成品＝合炼同口径（器蕴灵＝各料之和，不增一缕）；品阶越高溢价越高（70/90/120/160%）。
-        Assert.Equal(14, CraftCatalog.All.Count);
+        // 十五方成品（含鬼修本命法器万魂幡）＝合炼同口径（器蕴灵＝各料之和，不增一缕）；品阶越高溢价越高（70/90/120/160%）。
+        Assert.Equal(15, CraftCatalog.All.Count);
         foreach (var recipe in CraftCatalog.All)
         {
             var unit = GoodCatalog.Of(recipe.Product);
@@ -416,10 +411,11 @@ public class StageAlchemyTests
             Assert.Equal(unit.QiPerUnit, inputQi); // 加工不增一缕
         }
         // 品阶溢价：一阶 70%、二阶 90%、三阶 120%、四阶 160%
-        Assert.Equal(15, CraftCatalog.PriceOf(CraftCatalog.Of("聚灵符")!, 900));   // 15.3 → 15
-        Assert.Equal(23, CraftCatalog.PriceOf(CraftCatalog.Of("护身符")!, 1200));  // 22.8 → 23
-        Assert.Equal(40, CraftCatalog.PriceOf(CraftCatalog.Of("破煞符")!, 1800));  // 39.6 → 40
-        Assert.Equal(125, CraftCatalog.PriceOf(CraftCatalog.Of("诛仙剑")!, 4800)); // 124.8 → 125
+        Assert.Equal(1530, CraftCatalog.PriceOf(CraftCatalog.Of("聚灵符")!, 900));   // 900×1.7＝1530 石
+        Assert.Equal(2280, CraftCatalog.PriceOf(CraftCatalog.Of("护身符")!, 1200));  // 1200×1.9＝2280
+        Assert.Equal(3960, CraftCatalog.PriceOf(CraftCatalog.Of("破煞符")!, 1800));  // 1800×2.2＝3960
+        Assert.Equal(12480, CraftCatalog.PriceOf(CraftCatalog.Of("诛仙剑")!, 4800)); // 4800×2.6＝12480
+        Assert.Equal(6240, CraftCatalog.PriceOf(CraftCatalog.Of("万魂幡")!, 2400));  // 2400×2.6＝6240
 
         // 聚灵符一方：符纸 6 张＋灵竹 3 根＋灵墨 2 份（300＋300＋300＝900 缕）→ 聚灵符 1 张 900 缕
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(73));
@@ -434,7 +430,7 @@ public class StageAlchemyTests
         Assert.True(market.HasCraftIngredientsFor("聚灵符"));
         Assert.False(market.HasCraftIngredientsFor("乾坤鼎")); // 缺星陨铁/玄银矿/妖丹/赤铜矿
 
-        world.EndowMarketForTest(market, 6); // 市备 6 石现钱付工费（来路：钱包封灵→市）
+        world.EndowMarketForTest(market, 630); // 市备 630 石现钱付工费（来路：钱包封灵→市）
         var made = market.CraftGood(artisan, "聚灵符");
         Assert.NotNull(made);
         Assert.Equal(900, made!.Qi.Strands);
@@ -442,18 +438,18 @@ public class StageAlchemyTests
         Assert.Equal(0, market.GranaryUnitsOf("符纸"));
         Assert.Equal(0, market.GranaryUnitsOf("灵竹"));
         Assert.Equal(0, market.GranaryUnitsOf("灵墨"));
-        Assert.Equal(6, artisan.Stones);     // 工费＝成品价 15 − 原料平价 9 ＝ 6 石，市→器师点对点
+        Assert.Equal(630, artisan.Stones);   // 工费＝成品价 1530 − 原料平价 900 ＝ 630 石，市→器师点对点
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(1, market.GoodsCraftedTotal);
         Assert.Single(market.PillShelf);     // 成品上架待售
-        Assert.Equal(15, ChiefMarket.PriceOfPill(AlchemyRules.Standard, made)); // 成品价按阶差，不是丹价 50%
+        Assert.Equal(1530, ChiefMarket.PriceOfPill(AlchemyRules.Standard, made)); // 成品价按阶差，不是丹价 50%
 
         var buyer = world.BirthMortal("买家");
-        world.MintStonesForTest(buyer, 15);
+        world.MintStonesForTest(buyer, 1530);
         var bought = market.BuyPill(buyer, "聚灵符");
         Assert.NotNull(bought);
         Assert.Equal(0, buyer.Stones);
-        Assert.Equal(15, market.StoneStock); // 货款入市
+        Assert.Equal(1530, market.StoneStock); // 货款入市
         Assert.Empty(market.PillShelf);
         Assert.Single(buyer.Pills);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
