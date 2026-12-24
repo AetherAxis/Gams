@@ -8,3 +8,8 @@ obj/
 
 # Godot 引擎缓存（游戏本体在仓库根，.godot/ 为编辑器缓存）
 .godot/
+
+# VitePress 世界百科（wiki/）构建产物与缓存
+wiki/.vitepress/dist/
+wiki/.vitepress/cache/
+wiki/node_modules/
