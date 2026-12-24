@@ -19,6 +19,10 @@
  * 聚灵/困兽/驱兽三拟阵撤；阵旗/阵盘/护山阵（craft）归 **formation**——炼器面只留符笔。
  * ⑱ 青锋剑入册（同日）——「炼器里面加一个攻击的剑」：**仙剑线放出首品**（柄·600·1 阶，
  * 铁矿石×10 守恒）；铁矿石随入（前待仙剑线放出——此其时也）——目录 16 味。
+ * ⑲ 皮丹入册（同日）——「妖兽的皮和妖丹也需要入册呀」：火狐皮（张·240·3）/蛟龙皮
+ * （张·480·4——分解专属材）/妖丹（枚·600·5——概率位）三味野生料入册，掉落表合计
+ * 与蕴灵对齐（700/1300）；通名妖兽皮（张·150）无游戏侧掉落源仍出册（实验室兽皮符线
+ * 之料——D-11）——目录 19 味。
  *
  * 数据真源为 DESIGN.md「附录A·货品目录」与 QiCycle/src/Domain/Wilds/GoodsCatalog.cs
  * （实验室暂持全量 43 品种，D-11 游戏侧镜像时统一）。
@@ -54,7 +58,7 @@ export interface Good {
   craft?: 'alchemy' | 'artifact' | 'talisman' | 'formation'
 }
 
-/** 逐味重立中（2026-12-24 拍板）——已入册 16 味，其后一味一拍板逐条填回 */
+/** 逐味重立中（2026-12-24 拍板）——已入册 19 味，其后一味一拍板逐条填回 */
 export const goods: Good[] = [
   // ── 原料 · 谷米（灵田第一作物灵稻之实）──
   { name: '灵米', unit: '束', qi: 100, grade: 0, kind: 'raw', family: '谷米', origin: '灵田（灵稻秋收入仓）', note: '灵稻之实——练气 3 层前必须的修行之食（凡品：三层起层段折扣显形、养不动中期）', source: 'manmade' },
@@ -66,11 +70,15 @@ export const goods: Good[] = [
   { name: '妖兽血', unit: '瓶', qi: 100, grade: 1, kind: 'raw', family: '兽材', origin: '旷野（妖兽自动分解 · 每兽 1 瓶）', note: '兽血——分解必出（火狐/蛟龙掉落表 2026-12-24 拍板增入）；符笔不用它，备未来方剂', source: 'wild' },
   { name: '妖筋', unit: '条', qi: 180, grade: 2, kind: 'raw', family: '兽材', origin: '旷野（妖兽自动分解 · 通用材）', note: '跨物种大宗兽材（火狐出 2、蛟龙出 4）——符笔之身（净方唯一用料）', source: 'wild' },
   { name: '兽骨', unit: '根', qi: 120, grade: 1, kind: 'raw', family: '兽材', origin: '旷野（妖兽自动分解 · 通用材）', note: '跨物种大宗兽材；鱼骨＝兽骨（灵鱼宰取同味）——阵旗之杆', source: 'wild' },
+  // ── 原料 · 兽材（分解专属材与概率位——皮丹入册 2026-12-24）──
+  { name: '火狐皮', unit: '张', qi: 240, grade: 3, kind: 'raw', family: '兽材', origin: '猎林（火狐自动分解 · 每狐 1 张）', note: '火狐专属材——未来高阶符符身（天雷符）/万魂幡之面（实验室口径，符器放出时启用）', source: 'wild' },
+  { name: '蛟龙皮', unit: '张', qi: 480, grade: 4, kind: 'raw', family: '兽材', origin: '泽地深潭（蛟龙自动分解 · 每龙 1 张）', note: '蛟龙专属材——未来高阶符符身（破煞符·实验室口径，符放出时启用）', source: 'wild' },
+  { name: '妖丹', unit: '枚', qi: 600, grade: 5, kind: 'raw', family: '兽材', origin: '旷野（妖兽自动分解 · 概率位——强兽方有机缘）', note: '兽之丹——分解概率出（不计入蕴灵合计）；万魂幡之核/高阶剑器之料（放出时启用）', source: 'wild' },
   // ── 原料 · 矿石（矿脉副产——开采产出）──
   { name: '铁矿石', unit: '块', qi: 60, grade: 0, kind: 'raw', family: '矿石', origin: '矿脉（矿洞副产）', note: '凡品矿——仙剑谱底料（青锋剑十块成锋）', source: 'manmade' },
   { name: '灵铁矿', unit: '块', qi: 120, grade: 1, kind: 'raw', family: '矿石', origin: '矿脉（矿洞副产）', note: '炼器之料——阵旗之骨（见矿脉 · 开采产出）', source: 'manmade' },
   { name: '赤铜矿', unit: '块', qi: 180, grade: 2, kind: 'raw', family: '矿石', origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之面', source: 'manmade' },
-  { name: '玄银矿', unit: '块', qi: 300, grade: 3, kind: 'raw', family: '矿石', origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之芯（护山阵按补链律带入；铁矿石待仙剑线放出时入册）', source: 'manmade' },
+  { name: '玄银矿', unit: '块', qi: 300, grade: 3, kind: 'raw', family: '矿石', origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之芯（护山阵按补链律带入）', source: 'manmade' },
   // ── 成品 · 符笔（炼器线产出、制符线消耗——净方：妖筋一条成笔）──
   { name: '符笔', unit: '支', qi: 180, grade: 1, kind: 'processed', family: '符笔', origin: '工坊（妖筋×1 合炼）', note: '绘符之器：一支耐 24 画、磨废归天；笔认主，主亡笔灭（朱砂/兽血不用——2026-12-24 拍板，无源之料不上配方）', source: 'manmade', craft: 'artifact' },
   // ── 成品 · 仙剑（仙剑线首品——攻击之器，2026-12-24 拍板放出）──
