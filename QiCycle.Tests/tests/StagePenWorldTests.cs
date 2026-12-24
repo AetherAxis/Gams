@@ -132,7 +132,7 @@ public class StagePenWorldTests
         var farmer = NewMan(world, "农人");                 // 农人生在长跑后（1100 息＝91 岁——凡人熬不过）
         world.EndowForTest(farmer, 2_500);
 
-        var plot = world.OpenFarm("旷野药田", "旷野", "碧穗参");
+        var plot = world.OpenFarm("旷野灵稻田", "旷野", "灵米");
         Assert.Equal(0, plot.SoilGrade);                    // 初始皆下品
         Assert.True(world.ImproveSoilWithPen(plot));        // 改土成：下→中（1000 缕）
         Assert.Equal(1, plot.SoilGrade);

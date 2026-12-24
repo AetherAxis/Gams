@@ -424,24 +424,24 @@ public class StageChiefMarketTests
         var market = world.OpenMarket("旷野");
 
         // 双方各挂卖单（纯意向不锁货——甲手上没有货也挂得上）
-        world.PlaceSellOrderInUnits(market, a, 2, "碧穗参");              // 甲 2 株 @平价 100
-        world.PlaceSellOrderInUnits(market, b, 1, "碧穗参");              // 乙 1 株 @平价 100
-        world.PlaceBuyOrderInUnits(market, a, 2, "碧穗参", stonesPerUnit: 50); // 甲喊买 2 株 @50（不交叉）
+        world.PlaceSellOrderInUnits(market, a, 2, "灵米");              // 甲 2 束 @平价 100
+        world.PlaceSellOrderInUnits(market, b, 1, "灵米");              // 乙 1 束 @平价 100
+        world.PlaceBuyOrderInUnits(market, a, 2, "灵米", stonesPerUnit: 50); // 甲喊买 2 束 @50（不交叉）
 
         // 明撤：本人整侧清簿——甲的卖单买单全撤，乙的单一根不动
-        var (sellW, buyW) = world.WithdrawCropOrders(market, a, "碧穗参");
+        var (sellW, buyW) = world.WithdrawCropOrders(market, a, "灵米");
 
         Assert.Equal(2, sellW);
         Assert.Equal(2, buyW);
-        Assert.Single(market.SellOrdersOf("碧穗参"));            // 只剩乙的单
-        Assert.Equal(b, market.SellOrdersOf("碧穗参")[0].Seller);
-        Assert.Empty(market.BuyOrdersOf("碧穗参"));              // 买单簿清空
+        Assert.Single(market.SellOrdersOf("灵米"));            // 只剩乙的单
+        Assert.Equal(b, market.SellOrdersOf("灵米")[0].Seller);
+        Assert.Empty(market.BuyOrdersOf("灵米"));              // 买单簿清空
         Assert.Equal(0, a.Qi.Strands);                           // 撤单零残留——货与石本就没动过
 
-        // 改价＝撤了重挂：甲降价重挂 1 株 @80，簿上按新价等客
-        world.PlaceSellOrderInUnits(market, a, 1, "碧穗参", stonesPerUnit: 80);
-        Assert.Equal(2, market.SellOrdersOf("碧穗参").Count);
-        Assert.Equal(80, market.SellOrdersOf("碧穗参").Single(o => o.Seller == a).PricePerUnit);
+        // 改价＝撤了重挂：甲降价重挂 1 束 @80，簿上按新价等客
+        world.PlaceSellOrderInUnits(market, a, 1, "灵米", stonesPerUnit: 80);
+        Assert.Equal(2, market.SellOrdersOf("灵米").Count);
+        Assert.Equal(80, market.SellOrdersOf("灵米").Single(o => o.Seller == a).PricePerUnit);
         Assert.True(world.Audit().Passed);                       // 挂单/撤单全不入账——恒等式分毫不动
     }
 

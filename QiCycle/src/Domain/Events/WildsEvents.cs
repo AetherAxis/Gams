@@ -93,16 +93,6 @@ public sealed record TalismanDrawn(long Tick, CultivatorId DrawerId, string Prod
 public sealed record TalismanUsed(long Tick, CultivatorId UserId, string Product, Qi ReleasedQi, string Warded) : IDomainEvent;
 
 /// <summary>
-/// 鬼修·万魂幡：杀人/猎兽摄魂（幡主截取亡者一魂，带残灵入幡——自死者灵气划入，不增一缕）。
-/// </summary>
-public sealed record SoulCaptured(long Tick, CultivatorId KillerId, string Victim, Qi CarrierQi) : IDomainEvent;
-
-/// <summary>
-/// 鬼修·炼魂：鬼修化去幡中一魂，残灵全额入体（幡中灵气 → 鬼修随身灵气，账内易主）。
-/// </summary>
-public sealed record SoulRefined(long Tick, CultivatorId GhostId, Qi ReleasedQi) : IDomainEvent;
-
-/// <summary>
 /// 死则袋律：坐化袋落（储物袋掉落原地——灵石/丹药打包，12 息倒计时；归零消散全额归还钱包）。
 /// </summary>
 public sealed record DeathBagDropped(long Tick, CultivatorId OwnerId, string Location, int Stones, int Pills) : IDomainEvent;

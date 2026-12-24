@@ -213,7 +213,8 @@ public sealed class WildsWorld
         if (recipe == null || !CraftCatalog.IsTalisman(product)) return null;
         if (drawer.QiLockedUntil > Tick) return null;                  // 锁灵期不画（一天一画的节奏闸）
         if (drawer.BrushDurability <= 0) return null;                  // 无笔不画（百工无诀门槛同旧口径——符的门槛在笔与符身）
-        if (!market.HasCraftIngredientsFor(product)) return null;      // 缺符身——不成符
+        if (recipe.Ingredients.Count > 0 && !market.HasCraftIngredientsFor(product))
+            return null;                                                // 有符身方需符身在仓——缺符身不成符（净方符如火球符无料，天地直取）
         var drawn = CraftCatalog.DrawnStrandsOf(recipe);
         if (drawn <= 0 || _wallet.Balance.Strands < drawn + TalismanRules.WalletReserveStrands)
             return null;                                                // 引灵留底——不抽干天地活气
@@ -828,9 +829,7 @@ public sealed class WildsWorld
         _homeOf.Remove(loser.Id.Serial);
         ReleaseVassalLinks(loser); // 社·附庸：败者之约随人灭（主亡自散/自身之约清）
         DuelsTotal++;
-        // 鬼修·万魂幡：杀人摄魂——幡主从败者残灵中截取一魂入幡（不增一缕，只在亡者与幡之间易主）
-        var soulCarrier = CaptureSoulIfBanner(winner, loser.LedgerName, totalSpoils);
-        var spoils = Qi.Of(totalSpoils.Strands - soulCarrier.Strands);
+        var spoils = totalSpoils;
         if (spoils.IsPositive) winner.Receive(spoils);
         if (spoilsStones > 0) winner.ReceiveStones(spoilsStones);
         foreach (var p in spoilsPills) winner.ReceivePill(p); // 丹易主——随身尽归胜者
@@ -1151,12 +1150,6 @@ public sealed class WildsWorld
     private void PassAway(Cultivator mortal, string deathBy, Cultivator? killer = null)
     {
         var returned = mortal.TakeAll();
-        // 鬼修·万魂幡：劫杀摄魂——持幡胜者自亡者残灵截取一魂入幡（不增一缕，只在亡者与幡之间易主）
-        if (killer != null && _mortals.Contains(killer))
-        {
-            var carrier = CaptureSoulIfBanner(killer, mortal.LedgerName, returned);
-            returned = Qi.Of(returned.Strands - carrier.Strands);
-        }
         if (returned.IsPositive)
         {
             _wallet.Receive(returned);
@@ -1264,52 +1257,6 @@ public sealed class WildsWorld
         return plot.ImproveSoil(applied);
     }
 
-    /// <summary>鬼修·万魂幡：幡主杀人/猎兽时从亡者残灵截取一魂入幡（不增一缕——自死者灵气划入幡中）。</summary>
-    private Qi CaptureSoulIfBanner(Cultivator killer, string victim, Qi victimQi)
-    {
-        if (!killer.HasSoulBanner) return Qi.Zero;
-        var carrier = Qi.Of(Math.Min(victimQi.Strands, SoulRules.CarrierQiPerSoul));
-        killer.CaptureSoul(carrier);
-        _events.Add(new SoulCaptured(Tick, killer.Id, victim, carrier));
-        // 涌·一：幡主杀生摄魂——怨魂入幡，首例幡主自悟鬼修诀（一技一悟）
-        EmergeKnowledge(EmergenceCatalog.GhostManualName, "幡主杀生摄魂——怨魂入幡，自悟鬼修诀", killer);
-        return carrier;
-    }
-
-    /// <summary>授万魂幡（法器入手——摄魂的前提；不搬灵气、只记持有）。</summary>
-    public bool GiveSoulBanner(Cultivator mortal)
-    {
-        if (!_mortals.Contains(mortal)) return false;
-        mortal.EquipSoulBanner();
-        return true;
-    }
-
-    /// <summary>授鬼修诀（入鬼修一途——炼魂的前提；知识不入灵气账）。</summary>
-    public bool TeachGhostCultivation(Cultivator mortal)
-    {
-        if (!_mortals.Contains(mortal)) return false;
-        mortal.LearnManual(EmergenceCatalog.GhostManualName);
-        mortal.EnableGhostPath();
-        return true;
-    }
-
-    /// <summary>一步入鬼修：授万魂幡＋鬼修诀（供世界局/测试立项；寻常来路是器成入手＋得诀）。</summary>
-    public bool AwakenGhostCultivator(Cultivator mortal)
-        => GiveSoulBanner(mortal) && TeachGhostCultivation(mortal);
-
-    /// <summary>
-    /// 鬼修·炼魂：化去幡中最早一魂，残灵全额转入鬼修随身灵气。
-    /// 非鬼修/无幡/幡中无魂皆不成（返回零，账分毫不动）。
-    /// </summary>
-    public Qi RefineSoul(Cultivator ghost)
-    {
-        if (!_mortals.Contains(ghost) || !ghost.IsGhostCultivator || !ghost.HasSoulBanner) return Qi.Zero;
-        if (ghost.Souls <= 0) return Qi.Zero;
-        var released = ghost.RefineOneSoul();
-        _events.Add(new SoulRefined(Tick, ghost.Id, released));
-        return released;
-    }
-
     /// <summary>
     /// 兽袭指定的人（田·四：冲头鸟的兽不挑最弱——被冲者恒为该地田最多者；
     /// 荒·二：普通游兽袭当前最弱）。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵。
@@ -1360,10 +1307,7 @@ public sealed class WildsWorld
             var loot = beast.TakeAll();
             _beasts.Remove(beast);
             BeastsSlainTotal++;
-            // 鬼修·万魂幡：猎兽摄魂——幡主从兽躯残灵中截取一魂入幡（不增一缕）
-            var soulCarrier = CaptureSoulIfBanner(target, $"妖兽{beast.Grade}阶", loot);
-            var afterSoul = Qi.Of(loot.Strands - soulCarrier.Strands);
-            var (ingested, wastedLoot) = target.Absorb(afterSoul, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
+            var (ingested, wastedLoot) = target.Absorb(loot, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
             _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
             if (wastedLoot.IsPositive)
             {
@@ -1500,7 +1444,6 @@ public sealed class WildsWorld
         foreach (var m in _mortals)
         {
             mortalHold += m.Qi.Strands + m.Invested.Strands + m.Digesting.Strands; // 蕴藏药力占盘
-            mortalHold += m.BannerQi.Strands; // 万魂幡中残魂残灵——载体占盘（不增一缕）
             mortalHold += m.BrushQi.Strands;  // 符笔之灵气——工具实物占盘（磨废/人亡归天）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
             mortalHold += m.Stones * StoneSealedQi; // 随身灵石——每枚封灵 1 缕（灵石是载体，占盘）

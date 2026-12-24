@@ -160,10 +160,11 @@ public sealed class Cultivator
         if (!_authoredManuals.Contains(name)) _authoredManuals.Add(name);
     }
 
-    /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
-    /// <summary>鬼修诀名（学得此诀即入鬼修一途——炼魂的前提；知识不入灵气账）。</summary>
+    /// <summary>鬼修诀名（学得此诀即入鬼修一途——炼魂的前提；知识不入灵气账）。
+    /// 万魂幡未入册（2026-12-24 裁至 wiki 目录）——此诀悬而不出，幡线回册时重接。</summary>
     public const string GhostPathManualName = "鬼修诀";
 
+    /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
     internal void LearnManual(string name)
     {
         if (!_manuals.Contains(name)) _manuals.Add(name);
@@ -205,43 +206,11 @@ public sealed class Cultivator
         return worn;
     }
 
-    // ── 鬼修 · 万魂幡（2026-12-24 拍板「万魂幡，鬼修。杀人吸取魂魄」）──
-    private readonly List<Qi> _soulQi = new();
+    // ── 鬼修（万魂幡未入册——2026-12-24 裁至 wiki 目录：幡/摄魂/炼魂机制随撤，
+    //    鬼修诀仍在七诀名册悬而不出，幡线回册时重接）──
 
-    /// <summary>是否持有万魂幡（摄魂载体——无幡不摄）。</summary>
-    public bool HasSoulBanner { get; private set; }
-
-    /// <summary>是否鬼修（习得鬼修诀——非鬼修不炼魂）。</summary>
+    /// <summary>是否鬼修（习得鬼修诀——名册记号；幡线未回册前无实效）。</summary>
     public bool IsGhostCultivator { get; private set; }
-
-    /// <summary>幡中魂魄数（一魂一条；独立于灵气缕数的魂数账）。</summary>
-    public int Souls => _soulQi.Count;
-
-    /// <summary>幡中残灵合计（占盘——计入灵气恒等式，不增一缕）。</summary>
-    public Qi BannerQi => Qi.Of(_soulQi.Sum(q => q.Strands));
-
-    /// <summary>得万魂幡（法器入手——摄魂的前提）。</summary>
-    internal void EquipSoulBanner() => HasSoulBanner = true;
-
-    /// <summary>入鬼修一途（习得鬼修诀——炼魂的前提）。</summary>
-    internal void EnableGhostPath() => IsGhostCultivator = true;
-
-    /// <summary>摄魂：从亡者截取的一魂（连同其残灵）入幡——需持幡；一魂记一笔。</summary>
-    internal void CaptureSoul(Qi carrierQi)
-    {
-        if (!HasSoulBanner) return;
-        _soulQi.Add(carrierQi);
-    }
-
-    /// <summary>炼魂：化去幡中最早一魂，残灵全额转入随身灵气（账内易主，不增一缕）。</summary>
-    internal Qi RefineOneSoul()
-    {
-        if (_soulQi.Count == 0) return Qi.Zero;
-        var released = _soulQi[0];
-        _soulQi.RemoveAt(0);
-        Qi += released;
-        return released;
-    }
 
     private readonly List<(Qi Amount, long DueAge)> _digesting = new();
 
@@ -348,11 +317,10 @@ public sealed class Cultivator
     /// 持石不在此列——实物随身传承。药力未化不灭，只是人没了。笔认主，主亡笔灭——灵气并入随身结算）。</summary>
     internal Qi TakeAll()
     {
-        var total = Qi + Invested + Digesting + BannerQi + BrushQi;
+        var total = Qi + Invested + Digesting + BrushQi;
         Qi = Qi.Zero;
         Invested = Qi.Zero;
         _digesting.Clear();
-        _soulQi.Clear();
         BrushQi = Qi.Zero;
         BrushDurability = 0;
         QiLockedUntil = 0;
@@ -399,7 +367,6 @@ public sealed class Cultivator
         GateAttempts = 0;   // 转世重修：新的命，新的门
         GateCooldown = 0;
         _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
-        _soulQi.Clear();     // 幡中残魂不随转世（魂散归天）
         BrushQi = Qi.Zero;  // 笔认主，主亡笔灭（转世不带旧笔）
         BrushDurability = 0;
         QiLockedUntil = 0;

@@ -176,7 +176,9 @@ public static class EmergenceCatalog
     /// <summary>炼器诀：人被妖兽杀。首次兽杀人时**最强幸存者**悟（扛事的人找武器）——实效已接线：对兽战力 +25%（至少 +30）。</summary>
     public const string SmithingManual = "炼器诀";
 
-    /// <summary>凝元丹方：练气三层卡住（层段折扣——灵稻半效显形，中期无饭）。**首个到三层者本人**悟——丹谱已落地（一味碧穗参成凝元丹），**无方不炼**（2026-12-23 接线：无凝元丹方在手，凝元丹炼不出）。</summary>
+    /// <summary>凝元丹方：练气三层卡住（层段折扣——灵稻半效显形，中期无饭）。**首个到三层者本人**悟
+    /// ——**方悬而不用**：碧穗参未入册（2026-12-24 裁至 wiki 目录），无料可炼、凝元丹炼不出
+    /// （「卡练气三层」正是 wiki 1~3 章的设计卡点；层段丹线未来拍板回册）。</summary>
     public const string Tier1PillRecipe = "凝元丹方";
 
     /// <summary>吐纳诀：气满压不成修（攒满本层需求却压不动——无诀不炼的封门之疼）。
@@ -185,30 +187,15 @@ public static class EmergenceCatalog
     public const string BreathingManual = "吐纳诀";
 
     /// <summary>鬼修诀：鬼修一途的入门法诀（万魂幡在手、杀人摄魂、炼魂为气）。
-    /// 首例摄魂（幡主杀生、怨魂入幡）时由幡主自悟；学得此诀即入鬼修一途（见 Cultivator.GhostPathManualName）。</summary>
+    /// 学得此诀即入鬼修一途（见 Cultivator.GhostPathManualName）。**万魂幡未入册（2026-12-24 裁至
+    /// wiki 目录）——鬼修线随幡撤出世界局：首例摄魂不触发，此诀悬而不出**（幡线未来拍板回册时按原口径
+    /// 重接：幡主杀生截一魂〔残灵 50 缕〕、鬼修炼魂全额入体、幡中残灵随 TakeAll 归天——账平口径不变）。</summary>
     public const string GhostManualName = Cultivator.GhostPathManualName;
 
     /// <summary>九转金丹方：筑基三层卡住（金丹之门的四阶门丹——三味各三料）。
-    /// **首个走到筑基三层者本人**悟（卡在金丹门前，方显形）；丹谱已落地（三味各三料成丹），
-    /// **无方不炼**（同凝元丹方口径）。</summary>
+    /// **首个走到筑基三层者本人**悟（卡在金丹门前，方显形）；**无方不炼**（同凝元丹方口径）。
+    /// 筑基/九转金丹未入册——丹房只有辟谷丹一方，此诀悬而不用（层段丹线未来拍板回册）。</summary>
     public const string CorePillRecipe = "九转金丹方";
-}
-
-/// <summary>
-/// 鬼修 · 万魂幡（2026-12-24 拍板「修仙小说最经典的万魂幡，鬼修。杀人吸取魂魄」）：
-///   • 万魂幡（法器·杆·2400 含灵气）是摄魂载体：幡主杀生（决斗胜出/猎杀妖兽）时，
-///     从亡者/妖兽的残灵中截取一魂；每魂自带 <see cref="CarrierQiPerSoul"/> 含灵气（自死者灵气划入，
-///     不增一缕——只在「人/兽 → 幡」之间易主）；
-///   • 只有习得【鬼修诀】的鬼修才能炼魂：<see cref="WildsWorld.RefineSoul"/> 化去一魂，残灵全额入体；
-///   • 无幡不摄、非鬼修不炼；幡主坐化/被噬，幡中残灵随 TakeAll 一并归天（魂散），账仍平。
-/// </summary>
-public static class SoulRules
-{
-    /// <summary>一魂所携残灵（含灵气）：摄魂时自死者/妖兽灵气中划入幡中，炼魂时全额归鬼修。</summary>
-    public const long CarrierQiPerSoul = 50;
-
-    /// <summary>万魂幡名（GoodCatalog 已登记：法器·杆·2400·四阶）。</summary>
-    public const string BannerName = "万魂幡";
 }
 
 /// <summary>
@@ -689,35 +676,20 @@ public sealed class ChiefMarket
     }
 
     /// <summary>
-    /// 炼制【丹房 · 丹谱按方】（2026-12-24 拍板「不同等级要用不同的丹，自然需要不同的材料，多一些材料」）：
-    /// 丹阶与用料同步升级——低阶丹用低阶药，高阶丹用高阶好药：
-    ///   • 凝元丹（一阶）：碧穗参 1 株（1 株含灵气 100）；
-    ///   • 固元丹（二阶）：垂柳芝 1 朵（含灵气 150）＋碧穗参 1 株（100）；
-    ///   • 筑基丹（三阶·门丹）：寒泉莲 1 朵（含灵气 200）＋垂柳芝 1 朵（150）＋碧穗参 1 株（100）；
-    ///   • 九转金丹（四阶·门丹）：赤阳果 1 枚（含灵气 300）＋紫髓芝 1 株（450）＋玉髓莲 1 朵（600）。
+    /// 炼制【丹房 · 口粮丹方】（2026-12-24 拍板裁至 wiki 目录——**丹房只此一方**）：
+    /// 辟谷丹（凡品·0 阶）＝灵米 1 束（100）＋灵鱼肉 1 份（100）＝200 缕守恒。
+    /// 口粮丹是**公开方**（无需诀——饭的丹形）；生食半损、丹食全额（初段同阶不折）。
     /// 合炼守恒：丹蕴灵＝各味之和（按各品种单位含灵气计），加工不增一分；缺味不成丹。丹上成品架。
+    /// 四阶层段/门丹（凝元/固元/筑基/九转）未入册：凝元丹方虽可悟（涌·一），碧穗参无册无料——炼不出。
     /// </summary>
     public Pill? CraftPill(Cultivator? crafter, string pillName, AlchemyRules? rules = null)
     {
         var r = rules ?? AlchemyRules.Standard;
-        if (pillName == r.Tier1PillName)
-        {
-            if (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe))
-                return null; // 无方不炼——凝元丹方不在手，一味也炼不出
-            return CraftByRecipe(r, crafter, r.Tier1PillName, 1);
-        }
-        if (pillName == r.Tier2PillName) return CraftByRecipe(r, crafter, r.Tier2PillName, 2);
-        if (pillName == r.PillName) return CraftByRecipe(r, crafter, r.PillName, 3);
-        if (pillName == r.CorePillName)
-        {
-            if (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.CorePillRecipe))
-                return null; // 九转金丹方不在手——四阶门丹也炼不出（无方不炼同口径）
-            return CraftByRecipe(r, crafter, r.CorePillName, 4);
-        }
-        return null; // 无此丹方
+        if (pillName != r.RationPillName) return null; // 丹房只此一方（四阶丹未落地）
+        return CraftByRecipe(r, crafter, r.RationPillName, 0);
     }
 
-    /// <summary>向后兼容：无丹师口径的合炼（测试造丹用——凝元丹仍需方，传 null 则不出）。</summary>
+    /// <summary>向后兼容：无丹师口径的合炼（测试造丹用——口粮丹为公开方，无需诀）。</summary>
     public Pill? CraftPill(string pillName, AlchemyRules? rules = null)
         => CraftPill(null, pillName, rules);
 
@@ -869,54 +841,32 @@ public sealed class ChiefMarket
     }
 }
 
-/// <summary>丹方的一味料：品种 + 几单位（按该品种自己的单位计：株/朵/枚）。</summary>
+/// <summary>丹方的一味料：品种 + 几单位（按该品种自己的单位计：束/份/枚）。</summary>
 public sealed record PillIngredient(string Crop, long Units);
 
 /// <summary>
-/// 炼制【丹房 · 丹谱】规则参数（DESIGN 修士章「药材六品 · 丹方四阶」）：
-///   • 药材按品阶有别（见 GoodCatalog）：碧穗参 1 株含灵气 100 → 垂柳芝 1 朵 150 →
-///     寒泉莲 1 朵 200 → 赤阳果 1 枚 300 → 紫髓芝 1 株 450 → 玉髓莲 1 朵 600；
-///   • 丹方按丹阶升级、各用各的料：
-///     凝元丹（一阶）＝碧穗参 1 株；
-///     固元丹（二阶）＝垂柳芝 1 朵＋碧穗参 1 株；
-///     筑基丹（三阶·门丹）＝寒泉莲 1 朵＋垂柳芝 1 朵＋碧穗参 1 株；
-///     九转金丹（四阶·门丹）＝赤阳果 1 枚＋紫髓芝 1 株＋玉髓莲 1 朵；
+/// 炼制【丹房 · 口粮丹方】规则参数（2026-12-24 拍板裁至 wiki 目录——丹房只此一方）：
+///   • 辟谷丹（凡品·0 阶）＝灵米 1 束（100）＋灵鱼肉 1 份（100）＝200 缕守恒；
+///   • 口粮丹是公开方（无需诀）：生食半损、丹食全额——凡品与初段同阶不折（「所有前三层，辟谷丹也有用」）；
 ///   • 合炼守恒：丹蕴灵＝各味「单位数×单位含灵气」之和（加工不增不减——丹是包装，附加值在形态不在灵气）；
 ///   • 丹价：蕴灵平价折石 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
+/// 四阶层段/门丹未入册（凝元/固元/筑基/九转——碧穗参等六味灵药无册无料，丹线未来拍板回册）。
 /// </summary>
 public sealed record AlchemyRules(
-    string PillName = "筑基丹",
-    string Tier1PillName = "凝元丹",
-    string Tier2PillName = "固元丹",
-    string CorePillName = "九转金丹",
+    string RationPillName = "辟谷丹",
     int PillMarkupPercent = 50,
     int StoneSealedQi = 1)
 {
     public static AlchemyRules Standard => new();
 
-    private static readonly IReadOnlyList<PillIngredient> Tier1Recipe = new[] { new PillIngredient("碧穗参", 1) };
-    private static readonly IReadOnlyList<PillIngredient> Tier2Recipe = new[]
+    private static readonly IReadOnlyList<PillIngredient> RationRecipe = new[]
     {
-        new PillIngredient("垂柳芝", 1), new PillIngredient("碧穗参", 1),
-    };
-    private static readonly IReadOnlyList<PillIngredient> FoundationRecipe = new[]
-    {
-        new PillIngredient("寒泉莲", 1), new PillIngredient("垂柳芝", 1), new PillIngredient("碧穗参", 1),
-    };
-    private static readonly IReadOnlyList<PillIngredient> CoreRecipe = new[]
-    {
-        new PillIngredient("赤阳果", 1), new PillIngredient("紫髓芝", 1), new PillIngredient("玉髓莲", 1),
+        new PillIngredient("灵米", 1), new PillIngredient("灵鱼肉", 1),
     };
 
-    /// <summary>某丹方的用料（按品种单位）；无此丹方返回空表。</summary>
+    /// <summary>口粮丹方的用料（按品种单位）；无此丹方返回空表。</summary>
     public IReadOnlyList<PillIngredient> IngredientsOf(string pillName)
-    {
-        if (pillName == Tier1PillName) return Tier1Recipe;
-        if (pillName == Tier2PillName) return Tier2Recipe;
-        if (pillName == PillName) return FoundationRecipe;
-        if (pillName == CorePillName) return CoreRecipe;
-        return Array.Empty<PillIngredient>();
-    }
+        => pillName == RationPillName ? RationRecipe : Array.Empty<PillIngredient>();
 }
 
 /// <summary>

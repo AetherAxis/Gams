@@ -59,39 +59,39 @@ public static class WildsSteadySim
     {
         // ============ D · 诸地生态（2026-12-23 世界局：几个带禀赋的地点） ============
         // 先仿真口径：每地自带野草容量/生发、游兽上限/来律/兽压、田肥、矿丰与衰退、
-        // 人口承载与聚落互保；药田三味按地分置（一地一业，种什么由地点禀赋定）。
-        // 促进环：丹道（凝元/固元/筑基/九转金丹＋丹师工费）、炼器诀、护山阵、聚落互保、灵农诀；
+        // 人口承载与聚落互保；灵稻一作按地分置（一地一业，肥瘠由地点禀赋定——2026-12-24 裁至 wiki 镜像）。
+        // 促进环：丹道（辟谷丹＋丹师工费）、炼器、护山阵、聚灵阵、聚落互保；
         // 抑制环：野草限株、游兽上限、人口承载（不增人）、超载兽压、矿脉越采越薄。
         var world = new WildsWorld(WildsRules.Mild, Qi.Of(Pool), new SeededRng(seed));
         var robberyRng = new SeededRng(seed ^ 0x52_4F_42_42_59UL); // 劫修事件骰（与天机骰分开，可复现）
         var sites = new[]
         {
-            new WildsSiteRules("青禾原", "沃土·碧穗参田",
+            new WildsSiteRules("青禾原", "沃土·灵稻田",
                 MaxWildHerbs: 4, HerbSproutEveryTicks: 18, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 1, BeastArriveEveryTicks: 150, WanderingBeastQiMin: 15, WanderingBeastQiMax: 30,
                 BeastAttackCooldownTicks: 90, OpeningBeastQi: 3, FarmYieldPercent: 125,
                 MortalCapacity: 14, SettlementAidPercent: 45, ExcessBeastPressurePercent: 50),
-            new WildsSiteRules("垂柳泽", "灵泽·垂柳芝田",
+            new WildsSiteRules("垂柳泽", "水泽·灵稻田·鱼泽",
                 MaxWildHerbs: 4, HerbSproutEveryTicks: 20, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 1, BeastArriveEveryTicks: 160, WanderingBeastQiMin: 15, WanderingBeastQiMax: 30,
                 BeastAttackCooldownTicks: 90, FarmYieldPercent: 110,
                 MortalCapacity: 8, SettlementAidPercent: 45, ExcessBeastPressurePercent: 50),
-            new WildsSiteRules("寒泉涧", "寒泉·寒泉莲田",
+            new WildsSiteRules("寒泉涧", "寒泉·灵稻田",
                 MaxWildHerbs: 3, HerbSproutEveryTicks: 24, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 1, BeastArriveEveryTicks: 180, WanderingBeastQiMin: 15, WanderingBeastQiMax: 30,
                 BeastAttackCooldownTicks: 90, FarmYieldPercent: 100,
                 MortalCapacity: 9, SettlementAidPercent: 45, ExcessBeastPressurePercent: 50),
-            new WildsSiteRules("赤阳坡", "灵坡·赤阳果田",
+            new WildsSiteRules("赤阳坡", "缓坡·灵稻田",
                 MaxWildHerbs: 3, HerbSproutEveryTicks: 28, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 1, BeastArriveEveryTicks: 170, WanderingBeastQiMin: 18, WanderingBeastQiMax: 34,
                 BeastAttackCooldownTicks: 90, FarmYieldPercent: 100,
                 MortalCapacity: 8, SettlementAidPercent: 45, ExcessBeastPressurePercent: 50),
-            new WildsSiteRules("紫髓谷", "灵谷·紫髓芝田",
+            new WildsSiteRules("紫髓谷", "山谷·灵稻田",
                 MaxWildHerbs: 3, HerbSproutEveryTicks: 32, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 1, BeastArriveEveryTicks: 190, WanderingBeastQiMin: 20, WanderingBeastQiMax: 36,
                 BeastAttackCooldownTicks: 90, FarmYieldPercent: 100,
                 MortalCapacity: 8, SettlementAidPercent: 45, ExcessBeastPressurePercent: 50),
-            new WildsSiteRules("玉髓潭", "灵潭·玉髓莲田",
+            new WildsSiteRules("玉髓潭", "潭畔·灵稻田·鱼泽",
                 MaxWildHerbs: 3, HerbSproutEveryTicks: 36, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 1, BeastArriveEveryTicks: 210, WanderingBeastQiMin: 20, WanderingBeastQiMax: 38,
                 BeastAttackCooldownTicks: 90, FarmYieldPercent: 100,
@@ -122,35 +122,35 @@ public static class WildsSteadySim
         foreach (var site in sites) Console.WriteLine("  " + site.Describe());
 
         var market = world.OpenMarket("云集坊"); // 市常开、空钱袋开张——灵石无初值：第一枚石从矿工劳动铸出，市无石时寄售代卖
-        var plotA1 = world.OpenFarm("青禾原·碧穗参田一", "青禾原", "碧穗参");
-        var plotA2 = world.OpenFarm("青禾原·碧穗参田二", "青禾原", "碧穗参");
-        var plotA3 = world.OpenFarm("青禾原·碧穗参田三", "青禾原", "碧穗参");
-        var plotA4 = world.OpenFarm("青禾原·碧穗参田四", "青禾原", "碧穗参");
-        var plotA5 = world.OpenFarm("青禾原·碧穗参田五", "青禾原", "碧穗参");
-        var plotA6 = world.OpenFarm("青禾原·碧穗参田六", "青禾原", "碧穗参");
-        var plotA7 = world.OpenFarm("青禾原·碧穗参田七", "青禾原", "碧穗参");
-        var plotA8 = world.OpenFarm("青禾原·碧穗参田八", "青禾原", "碧穗参");
-        var plotA9 = world.OpenFarm("青禾原·碧穗参田九", "青禾原", "碧穗参");
-        var plotB1 = world.OpenFarm("垂柳泽·垂柳芝田一", "垂柳泽", "垂柳芝");
-        var plotB2 = world.OpenFarm("垂柳泽·垂柳芝田二", "垂柳泽", "垂柳芝");
-        var plotB3 = world.OpenFarm("垂柳泽·垂柳芝田三", "垂柳泽", "垂柳芝");
-        var plotB4 = world.OpenFarm("垂柳泽·垂柳芝田四", "垂柳泽", "垂柳芝");
-        var plotB5 = world.OpenFarm("垂柳泽·垂柳芝田五", "垂柳泽", "垂柳芝");
-        var plotB6 = world.OpenFarm("垂柳泽·垂柳芝田六", "垂柳泽", "垂柳芝");
-        var plotB7 = world.OpenFarm("垂柳泽·垂柳芝田七", "垂柳泽", "垂柳芝");
-        var plotC1 = world.OpenFarm("寒泉涧·寒泉莲田一", "寒泉涧", "寒泉莲");
-        var plotC2 = world.OpenFarm("寒泉涧·寒泉莲田二", "寒泉涧", "寒泉莲");
-        var plotC3 = world.OpenFarm("寒泉涧·寒泉莲田三", "寒泉涧", "寒泉莲");
-        var plotC4 = world.OpenFarm("寒泉涧·寒泉莲田四", "寒泉涧", "寒泉莲");
-        var plotC5 = world.OpenFarm("寒泉涧·寒泉莲田五", "寒泉涧", "寒泉莲");
-        var plotC6 = world.OpenFarm("寒泉涧·寒泉莲田六", "寒泉涧", "寒泉莲");
-        var plotC7 = world.OpenFarm("寒泉涧·寒泉莲田七", "寒泉涧", "寒泉莲");
-        var plotD1 = world.OpenFarm("赤阳坡·赤阳果田一", "赤阳坡", "赤阳果");
-        var plotD2 = world.OpenFarm("赤阳坡·赤阳果田二", "赤阳坡", "赤阳果");
-        var plotE1 = world.OpenFarm("紫髓谷·紫髓芝田一", "紫髓谷", "紫髓芝");
-        var plotE2 = world.OpenFarm("紫髓谷·紫髓芝田二", "紫髓谷", "紫髓芝");
-        var plotF1 = world.OpenFarm("玉髓潭·玉髓莲田一", "玉髓潭", "玉髓莲");
-        var plotF2 = world.OpenFarm("玉髓潭·玉髓莲田二", "玉髓潭", "玉髓莲");
+        var plotA1 = world.OpenFarm("青禾原·灵稻田一", "青禾原", "灵米");
+        var plotA2 = world.OpenFarm("青禾原·灵稻田二", "青禾原", "灵米");
+        var plotA3 = world.OpenFarm("青禾原·灵稻田三", "青禾原", "灵米");
+        var plotA4 = world.OpenFarm("青禾原·灵稻田四", "青禾原", "灵米");
+        var plotA5 = world.OpenFarm("青禾原·灵稻田五", "青禾原", "灵米");
+        var plotA6 = world.OpenFarm("青禾原·灵稻田六", "青禾原", "灵米");
+        var plotA7 = world.OpenFarm("青禾原·灵稻田七", "青禾原", "灵米");
+        var plotA8 = world.OpenFarm("青禾原·灵稻田八", "青禾原", "灵米");
+        var plotA9 = world.OpenFarm("青禾原·灵稻田九", "青禾原", "灵米");
+        var plotB1 = world.OpenFarm("垂柳泽·灵稻田一", "垂柳泽", "灵米");
+        var plotB2 = world.OpenFarm("垂柳泽·灵稻田二", "垂柳泽", "灵米");
+        var plotB3 = world.OpenFarm("垂柳泽·灵稻田三", "垂柳泽", "灵米");
+        var plotB4 = world.OpenFarm("垂柳泽·灵稻田四", "垂柳泽", "灵米");
+        var plotB5 = world.OpenFarm("垂柳泽·灵稻田五", "垂柳泽", "灵米");
+        var plotB6 = world.OpenFarm("垂柳泽·灵稻田六", "垂柳泽", "灵米");
+        var plotB7 = world.OpenFarm("垂柳泽·灵稻田七", "垂柳泽", "灵米");
+        var plotC1 = world.OpenFarm("寒泉涧·灵稻田一", "寒泉涧", "灵米");
+        var plotC2 = world.OpenFarm("寒泉涧·灵稻田二", "寒泉涧", "灵米");
+        var plotC3 = world.OpenFarm("寒泉涧·灵稻田三", "寒泉涧", "灵米");
+        var plotC4 = world.OpenFarm("寒泉涧·灵稻田四", "寒泉涧", "灵米");
+        var plotC5 = world.OpenFarm("寒泉涧·灵稻田五", "寒泉涧", "灵米");
+        var plotC6 = world.OpenFarm("寒泉涧·灵稻田六", "寒泉涧", "灵米");
+        var plotC7 = world.OpenFarm("寒泉涧·灵稻田七", "寒泉涧", "灵米");
+        var plotD1 = world.OpenFarm("赤阳坡·灵稻田一", "赤阳坡", "灵米");
+        var plotD2 = world.OpenFarm("赤阳坡·灵稻田二", "赤阳坡", "灵米");
+        var plotE1 = world.OpenFarm("紫髓谷·灵稻田一", "紫髓谷", "灵米");
+        var plotE2 = world.OpenFarm("紫髓谷·灵稻田二", "紫髓谷", "灵米");
+        var plotF1 = world.OpenFarm("玉髓潭·灵稻田一", "玉髓潭", "灵米");
+        var plotF2 = world.OpenFarm("玉髓潭·灵稻田二", "玉髓潭", "灵米");
         var plots = new[]
         {
             plotA1, plotA2, plotA3, plotA4, plotA5, plotA6, plotA7, plotA8, plotA9,
@@ -169,8 +169,6 @@ public static class WildsSteadySim
 
         var slots = new List<RoleSlot>();
         foreach (var mi in mines) slots.Add(new RoleSlot("石脊矿岭", Endeavor.Miner, mine: mi));
-        // 鬼修位次在猎户前：兽来幡主先迎（以身饲幡、乡邻为援）——输则兽饱猎户得残局，赢则摄魂入幡
-        slots.Add(new RoleSlot("松风猎林", Endeavor.Ghost));
         for (var i = 0; i < 4; i++) slots.Add(new RoleSlot("松风猎林", Endeavor.Hunter));
         for (var i = 0; i < 4; i++) slots.Add(new RoleSlot("云集坊", Endeavor.Alchemist));
         for (var i = 0; i < 2; i++) slots.Add(new RoleSlot("石脊矿岭", Endeavor.Artisan));
@@ -186,7 +184,6 @@ public static class WildsSteadySim
         foreach (var slot in slots.Where(x => x.Role != Endeavor.Forager))
         {
             var born = world.BirthMortal($"{slot.Site}·{RoleName(slot.Role)}{++birthSeq}", slot.Site);
-            if (slot.Role == Endeavor.Ghost) world.GiveSoulBanner(born); // 鬼修一脉传承的万魂幡（摄魂载体）
             slot.Holder = born;
         }
 
@@ -196,8 +193,8 @@ public static class WildsSteadySim
         var trades = new List<string>();
         long popMin = long.MaxValue, popMax = 0;
         var peakLayer = 0;
-        var rawSold = new Dictionary<string, long>();     // 原料产出计数（矿石/符材/兽材）
-        var craftedGoods = new Dictionary<string, long>(); // 百工成品产出计数（仙剑/法器/符笔）
+        var rawSold = new Dictionary<string, long>();     // 原料产出计数（谷米/鱼鲜/兽材/矿石）
+        var craftedGoods = new Dictionary<string, long>(); // 百工成品产出计数（仙剑/阵法/符笔）
         var talismansDrawn = new Dictionary<string, long>(); // 绘符产出计数（引灵封存）
         var factions = new List<Faction>
         {
@@ -209,7 +206,6 @@ public static class WildsSteadySim
         long luxuryBought = 0;
         long talismanBought = 0, talismanUsed = 0;
         long robberyTotal = 0, robberyWon = 0, robbersSlain = 0, robberyStones = 0, robberyPills = 0, robberyWarded = 0;
-        long soulsCaptured = 0, soulsRefined = 0, soulQiRefined = 0;
         long hunterKillsCredited = 0;
         long landSeized = 0;
         long vassalsSworn = 0, vassalTributeStones = 0, tuitionTaught = 0;
@@ -294,7 +290,6 @@ public static class WildsSteadySim
                     case Endeavor.Alchemist: ActAlchemist(world, market, m, slot); break;
                     case Endeavor.Artisan: ActArtisan(world, market, m, slot, t, craftedGoods, talismansDrawn); break;
                     case Endeavor.Robber: ActRobber(world, market, m, slot, t, rawSold); break;
-                    case Endeavor.Ghost: ActGhost(world, market, m, slot, t, rawSold); break;
                     default: ActForager(world, market, m, slot, t, rawSold); break;
                 }
                 if (!world.Cultivators.Contains(m)) continue;
@@ -328,7 +323,6 @@ public static class WildsSteadySim
                             && x.Role == Endeavor.Forager && x.Holder == null);
                     if (pick == null) continue;
                     var newborn = world.BirthMortal($"{site.Name}·{RoleName(pick.Role)}{++birthSeq}", site.Name);
-                    if (pick.Role == Endeavor.Ghost) world.GiveSoulBanner(newborn);
                     pick.Holder = newborn;
                 }
             }
@@ -362,8 +356,6 @@ public static class WildsSteadySim
                     else robbersSlain++;
                 }
                 else if (e is TalismanUsed) talismanUsed++;
-                else if (e is SoulCaptured) soulsCaptured++;
-                else if (e is SoulRefined sr) { soulsRefined++; soulQiRefined += sr.ReleasedQi.Strands; }
                 else if (e is BeastCapturedToPen) penCaptured++;
                 else if (e is WildsBeastSlain bs)
                 {
@@ -452,7 +444,7 @@ public static class WildsSteadySim
             + $" · 最多一人 {(maxHolder?.Stones ?? 0)} 石（{(liveStones > 0 ? (maxHolder?.Stones ?? 0) * 100.0 / liveStones : 0):0.0}%）");
         Console.WriteLine($"  灵石消费：百工成品祭炼 {luxuryBought} 件 · 买符护身 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册上限 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次 · 传授受业 {tuitionTaught} 人次 · 附庸投靠 {vassalsSworn} 人次/岁贡 {vassalTributeStones} 石");
         Console.WriteLine($"  劫修劫案：共 {robberyTotal} 起 · 劫修得手 {robberyWon} 起（夺袋 {robberyStones} 石/{robberyPills} 丹）· 劫修伏诛 {robbersSlain} 人 · 灵符挡劫 {robberyWarded} 起");
-        Console.WriteLine($"  鬼修万魂幡：擒魂 {soulsCaptured} 魂 · 炼魂 {soulsRefined} 次（化气 {soulQiRefined} 缕） · 猎户记功 {hunterKillsCredited} 头");
+        Console.WriteLine($"  猎户记功：毙兽记功 {hunterKillsCredited} 头（守土自卫同记）");
         Console.WriteLine($"  兽栏：捕获 {penCaptured} 头 · 栏中 {world.Pen?.Beasts.Count ?? 0} 头（帮手 {world.Pen?.Beasts.Count(b => b.IsFarmHelper) ?? 0} 头）· 改土 {plots.Count(p => p.SoilGrade > 0)} 块（中品 {plots.Count(p => p.SoilGrade == 1)} · 上品 {plots.Count(p => p.SoilGrade == 2)}）· 灵肥沉淀入土 {world.Pen?.AppliedToSoil.Strands ?? 0} 缕 · 天地钱包余 {world.WalletBalance.Strands} 缕");
         foreach (var f in factions)
         {
@@ -468,17 +460,17 @@ public static class WildsSteadySim
             $"{u.Crop}{(talismansDrawn.TryGetValue(u.Crop, out var c) ? c : 0)}"))
             + $" · 引灵封存（一符一画锁灵 {TalismanRules.LockTicks} 息）");
         Console.WriteLine("  原料产出：" + string.Join(" · ", GoodCatalog.Raw
-            .Where(u => u.Family is "矿石" or "符材" or "兽材")
+            .Where(u => u.Family is "谷米" or "鱼鲜" or "兽材" or "矿石")
             .Select(u => $"{u.Crop}{(rawSold.TryGetValue(u.Crop, out var c) ? c : 0)}")));
-        Console.WriteLine("  生态自检：封闭账平（零输入/零泄漏）· 生产者（田/野草/矿脉/兽材/符材）→ 消费者（修士/丹师/猎户/器师）→ 分解者（坐化/溃散/袋消散归钱包）"
+        Console.WriteLine("  生态自检：封闭账平（零输入/零泄漏）· 生产者（灵田/野草/矿脉/鱼泽/兽材）→ 消费者（修士/丹师/猎户/器师）→ 分解者（坐化/溃散/袋消散归钱包）"
             + $" · 抑制：限株/兽上限/人口承载/超载兽压/矿衰/灵石在册上限{MoneySupplyTarget}/野草杂料抛售抑制"
-            + " · 促进：丹药/七诀实效（含鬼修诀）/聚落互保/同地寒门拾遗/市惠均分/百工祭炼/三社义仓 · 劫修劫袋/鬼修摄魂炼魂");
+            + " · 促进：辟谷丹/七诀实效/聚落互保/同地寒门拾遗/市惠均分/百工祭炼/三社义仓 · 劫修劫袋");
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");
         return ok;
     }
 
-    private enum Endeavor { Farmer, Miner, Hunter, Alchemist, Artisan, Robber, Ghost, Forager }
+    private enum Endeavor { Farmer, Miner, Hunter, Alchemist, Artisan, Robber, Forager }
 
     private sealed class Faction
     {
@@ -526,7 +518,7 @@ public static class WildsSteadySim
     }
 
     /// <summary>社·附庸（岁首）：寒门散修（&lt;300 石、未投靠）自愿投同地最强产业主
-    /// （农/矿/猎/丹/器——劫修鬼修是邪途不可投）；一人一主，主可多附庸。投靠零对价。</summary>
+    /// （农/矿/猎/丹/器——劫修是邪途不可投）；一人一主，主可多附庸。投靠零对价。</summary>
     private static long TrySwearVassals(WildsWorld world, List<RoleSlot> slots)
     {
         long sworn = 0;
@@ -538,7 +530,7 @@ public static class WildsSteadySim
             if (world.LiegeOf(forager) != null) continue; // 一人一主
             var liege = slots
                 .Where(s => s.Site == foragerSlot.Site
-                    && s.Role is not (Endeavor.Robber or Endeavor.Ghost or Endeavor.Forager)
+                    && s.Role is not (Endeavor.Robber or Endeavor.Forager)
                     && s.Holder != null && world.Cultivators.Contains(s.Holder!)
                     && s.Holder!.Id != forager.Id)
                 .Select(s => s.Holder!)
@@ -617,7 +609,7 @@ public static class WildsSteadySim
             if (tick % 12 != 0 || members.Count == 0) continue;
 
             // 会费：农社/百工只向殷实者（≥3000 石）征收 100＋(身家−3000)/5，封顶 1000，留 3000 石底子——
-            // 既不让人囤石成山，也不夺寒门买诀本钱与高阶修士攒九转丹的指望。
+            // 既不让人囤石成山，也不夺寒门买诀本钱与高阶修士攒门丹的指望。
             // 猎妖队是赏金行会：成员薄有积蓄（≥200 石）即纳 20＋(身家−200)/5，封顶 200，留 200 石底——
             // 会费先兑除妖悬赏、余者周济（取之于猎户、用之于猎户）
             long pot = 0;
@@ -731,7 +723,6 @@ public static class WildsSteadySim
         Endeavor.Alchemist => "丹师",
         Endeavor.Artisan => "器师",
         Endeavor.Robber => "劫修",
-        Endeavor.Ghost => "鬼修",
         _ => "散修",
     };
 
@@ -743,7 +734,6 @@ public static class WildsSteadySim
         Endeavor.Alchemist => "丹",
         Endeavor.Artisan => "器",
         Endeavor.Robber => "劫",
-        Endeavor.Ghost => "鬼",
         _ => "散",
     };
 
@@ -752,7 +742,7 @@ public static class WildsSteadySim
     private static bool ShouldSellWildMisc(WildsWorld world, ChiefMarket market, Cultivator m)
         => market.GranaryUnitsOf(ChiefMarket.MiscCrop) < 30 || m.Stones < ManualAskStones; // 30 份×含灵气100＝3000
 
-    /// <summary>按品种单位显示仓货：「碧穗参 3 株（含灵气 300）」（单位含灵气查 GoodCatalog）。</summary>
+    /// <summary>按品种单位显示仓货：「灵米 3 束（含灵气 300）」（单位含灵气查 GoodCatalog）。</summary>
     private static string FormatStack(ChiefMarket market, string crop)
     {
         var u = GoodCatalog.Of(crop);
@@ -788,11 +778,6 @@ public static class WildsSteadySim
             case Endeavor.Artisan:
                 if (!m.Manuals.Contains(EmergenceCatalog.SmithingManual))
                     world.PlaceManualBuyOrder(market, m, EmergenceCatalog.SmithingManual, Math.Min(ManualAskStones, m.Stones));
-                break;
-            case Endeavor.Ghost:
-                if (!m.Manuals.Contains(EmergenceCatalog.GhostManualName)
-                    && market.Shelf.Any(b => b.Name == EmergenceCatalog.GhostManualName))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.GhostManualName, Math.Min(ManualAskStones, m.Stones));
                 break;
         }
     }
@@ -895,16 +880,13 @@ public static class WildsSteadySim
         // 猎获兽材：毙兽后剥皮取骨（皮/骨/血/筋/狐皮/蛟皮/妖丹轮出——供器师画符炼器；自钱包抽灵入市）
         if (killed && tick % 12 == 0)
             ProduceRawAnnual(world, market, m, GoodCatalog.BeastMaterials, tick, rawSold, "猎获兽材");
-        // 余气仍折兽料卖市换石（买诀、买丹、买护具）
+        // 余气仍折杂货卖市换石（买诀、买丹、买护具——兽骨已归鱼泽宰取，猎户不产骨）
         const long reserve = 200;
         if (m.Qi.Strands > reserve && ShouldSellWildMisc(world, market, m))
         {
-            var sellUnits = (m.Qi.Strands - reserve) / 120;
+            var sellUnits = (m.Qi.Strands - reserve) / 100;
             if (sellUnits > 0)
-            {
-                var (u, _) = market.SellGoodsInUnits(m, sellUnits, "兽骨");
-                if (u > 0) Increment(rawSold, "兽骨", u);
-            }
+                market.SellGoodsOrConsignInUnits(m, sellUnits, ChiefMarket.MiscCrop);
         }
     }
 
@@ -917,25 +899,11 @@ public static class WildsSteadySim
             var sellUnits = (m.Qi.Strands - 100) / 100;
             if (sellUnits > 0) market.SellGoodsOrConsignInUnits(m, sellUnits, ChiefMarket.MiscCrop);
         }
-        // 合炼（无方不炼：凝元丹方/九转金丹方须在手；筑基/固元按已落丹方）。
-        // 丹阶与用料对应（GoodCatalog 六味分品）：九转（四阶：赤阳果＋紫髓芝＋玉髓莲）→
-        // 筑基（三阶：寒泉莲＋垂柳芝＋碧穗参）→ 固元（二阶：垂柳芝＋碧穗参）→ 凝元（一阶：碧穗参）。
-        // 各丹方用料互不相同——高阶好药只入高阶丹，低阶药也不浪费。
-        if (m.Manuals.Contains(EmergenceCatalog.CorePillRecipe)
-            && market.HasIngredientsFor("九转金丹")
-            && market.PillShelf.Count(p => p.Name == "九转金丹") < 1
-            && world.Tick % 24 == 0) // 四阶门丹非轻易可成：两年一炉
-            market.CraftPill(m, "九转金丹");
-        if (market.HasIngredientsFor("筑基丹")
-            && market.PillShelf.Count(p => p.Name == "筑基丹") < 2)
-            market.CraftPill(m, "筑基丹");
-        if (market.HasIngredientsFor("固元丹")
-            && market.PillShelf.Count(p => p.Name == "固元丹") < 2)
-            market.CraftPill(m, "固元丹");
-        if (m.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe)
-            && market.HasIngredientsFor("凝元丹")
-            && market.PillShelf.Count(p => p.Name == "凝元丹") < 2)
-            market.CraftPill(m, "凝元丹");
+        // 合炼（公开方·无诀门）：辟谷丹＝灵米 1 束＋灵鱼肉 1 份（200 缕守恒）——丹房只此一方
+        // （2026-12-24 裁至 wiki 镜像：四阶丹未落地；凝元丹方虽可悟，碧穗参无册无料——悬诀炼不出）。
+        if (market.HasIngredientsFor("辟谷丹")
+            && market.PillShelf.Count(p => p.Name == "辟谷丹") < 2)
+            market.CraftPill(m, "辟谷丹");
     }
 
     private static void ActArtisan(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
@@ -955,14 +923,14 @@ public static class WildsSteadySim
                 if (made != null) { Increment(drawn, talisman.Crop, 1); return; } // 画一张即本年之功（锁灵）
             }
         }
-        // 无笔且架上亦无笔：先造一支（百工方——灵墨/朱砂/妖筋/妖兽血）
+        // 无笔且架上亦无笔：先造一支（百工方——净方妖筋一条＝180 缕）
         if (m.BrushDurability <= 0 && market.PillShelf.All(p => p.Name != TalismanRules.BrushName)
             && market.HasCraftIngredientsFor(TalismanRules.BrushName))
         {
             var brush = market.CraftGood(m, TalismanRules.BrushName);
             if (brush != null) { Increment(crafted, TalismanRules.BrushName, 1); return; }
         }
-        // 仙剑/法器照旧（合炼守恒——灵符已改走绘符，不再由 CraftGood 造）
+        // 仙剑/阵法照旧（合炼守恒——灵符已改走绘符，不再由 CraftGood 造）
         var recipes = CraftCatalog.All;
         var start = (int)((tick / 12 + (long)m.Id.Serial) % recipes.Count);
         for (var k = 0; k < recipes.Count; k++)
@@ -988,7 +956,7 @@ public static class WildsSteadySim
     }
 
     /// <summary>
-    /// 劫修日常：明面上在云集坊落脚——采草、按年采符材（符纸/灵墨）、余气折杂货卖市，
+    /// 劫修日常：明面上在云集坊落脚——采草、余气折杂货卖市，
     /// 一面攒钱买吐纳诀与丹药提升修为；买卖成交后按概率拦路劫袋才是本业横财。
     /// </summary>
     private static void ActRobber(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
@@ -1003,31 +971,6 @@ public static class WildsSteadySim
         // 留 150 缕自用，余气折杂货卖市（买诀买丹、提升修为后再干）
         const long reserve = 150;
         if (m.Qi.Strands > reserve)
-        {
-            var sellUnits = (m.Qi.Strands - reserve) / 100;
-            if (sellUnits > 0) market.SellGoodsOrConsignInUnits(m, sellUnits, ChiefMarket.MiscCrop);
-        }
-    }
-
-    /// <summary>
-    /// 鬼修日常：持万魂幡在松风猎林修行——幡中每有一魂即炼魂化气（残灵归体，不增一缕）；
-    /// 实力所及主动猎兽（杀兽即吞兽躯＋幡自摄魂），年取兽材寄售换石，余气折杂货；
-    /// 鬼修诀由首例摄魂自悟，此后新鬼修须向架上孤本求诀。
-    /// </summary>
-    private static void ActGhost(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
-        long tick, Dictionary<string, long> rawSold)
-    {
-        if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, 80);
-        if (m.Souls > 0) world.RefineSoul(m);
-        // 以身饲幡：幡主迎最凶的那头（不限杀力——输则身死兽饱、猎户得残局；赢则摄魂入幡、乡邻为援）
-        var target = world.BeastsAt(slot.Site)
-            .OrderByDescending(b => b.Stored.Strands).FirstOrDefault();
-        var killed = target != null && world.HuntBeast(target, m);
-        if (!world.Cultivators.Contains(m)) return;
-        if (killed && tick % 12 == 0)
-            ProduceRawAnnual(world, market, m, GoodCatalog.BeastMaterials, tick, rawSold, "鬼修猎获");
-        const long reserve = 150;
-        if (m.Qi.Strands > reserve && ShouldSellWildMisc(world, market, m))
         {
             var sellUnits = (m.Qi.Strands - reserve) / 100;
             if (sellUnits > 0) market.SellGoodsOrConsignInUnits(m, sellUnits, ChiefMarket.MiscCrop);
@@ -1073,7 +1016,7 @@ public static class WildsSteadySim
         long tick, Dictionary<string, long> rawSold)
     {
         GatherIfMature(world, m, slot.Site, 80);
-        // 符材/矿材采集：按地所产、轮年而出（自钱包抽灵入市；一处林地/河泽养一方材料）
+        // 矿材/兽材/鱼泽采集：按地所产、轮年而出（自钱包抽灵入市；一处林地/河泽养一方材料）
         if (tick % 12 == 0)
         {
             var list = ForagerGoods(slot.Site);
@@ -1090,16 +1033,13 @@ public static class WildsSteadySim
 
     private static IReadOnlyList<GoodUnit>? ForagerGoods(string site) => site switch
     {
-        "青禾原" => new[] { GoodCatalog.TalismanPaper },
-        "垂柳泽" => new[] { GoodCatalog.SpiritBamboo },
-        "寒泉涧" => new[] { GoodCatalog.SpiritInk },
-        "赤阳坡" => new[] { GoodCatalog.Cinnabar },
-        "紫髓谷" => new[] { GoodCatalog.TalismanPaper, GoodCatalog.SpiritInk },
-        "玉髓潭" => new[] { GoodCatalog.SpiritBamboo, GoodCatalog.Cinnabar },
+        // 鱼泽（水泽之地·家养灵鱼之泽）：灵鱼肉＋鱼骨＝兽骨两味轮出——泽畔采集者之业
+        // （抽灵口径＝自钱包抽灵入市，与 wiki 家养分解口径的已记分歧见 GoodsCatalog 头注）
+        "垂柳泽" => GoodCatalog.FishPondGoods,
+        "玉髓潭" => GoodCatalog.FishPondGoods,
         "石脊矿岭" => GoodCatalog.Ores,
         "松风猎林" => GoodCatalog.BeastMaterials,
-        "云集坊" => new[] { GoodCatalog.TalismanPaper, GoodCatalog.SpiritInk },
-        _ => null,
+        _ => null, // 旱地诸址（青禾原/寒泉涧/赤阳坡/紫髓谷/云集坊）只采野草折杂货
     };
 
     /// <summary>每年轮产一单位原料（自钱包抽灵归劳动者，再按品种单位寄售入市；钱包付不起就轮取付得起的）。</summary>
@@ -1142,9 +1082,6 @@ public static class WildsSteadySim
             case Endeavor.Artisan:
                 list.Add(EmergenceCatalog.SmithingManual);
                 break;
-            case Endeavor.Ghost:
-                list.Add(EmergenceCatalog.GhostManualName);
-                break;
         }
         return list.ToArray();
     }
@@ -1171,7 +1108,7 @@ public static class WildsSteadySim
         var need = world.RootNeedOf(m);
         if (m.Pills.Any(p => !CraftCatalog.IsTalisman(p.Name))) return; // 丹药在身不重买（灵符不算——那是护身符不是口粮）
         // 富而气满者：先买一张灵符护身（消耗品——遇险自动触发做功归天，不是被吸收的），
-        // 再买百工成品（仙剑/法器）祭炼护身——钱要有去处，不能只进不出；
+        // 再买百工成品（仙剑/阵法）祭炼护身——钱要有去处，不能只进不出；
         // 留 800 石底子，按阶溢价买架上有货者（高阶器符价高——灵石回流器师与原料卖家）
         if (m.Qi.Strands + m.Digesting.Strands >= need)
         {
@@ -1180,27 +1117,20 @@ public static class WildsSteadySim
             if (TryBuyCrafted(world, market, m, minReserve: 800)) luxuryBought++;
             return;
         }
-        // 本层气未足：按手头灵石吃口粮丹（量入为出；留 2 倍丹价余石才当饭：固元 375→750、凝元 150→300）
-        // 口粮丹按「每石得气」择优（固元 250/375＝0.67 > 凝元 100/150＝0.67 同率；高阶丹一步到位）。
-        // 筑基丹与九转金丹是门丹：只由 TryGate 在末层气满时临门购买，不拿来当饭——
-        // 否则六~八层修士把架上的门丹吃空，真爬到九层的寒门反而无丹可叩。
-        if (m.Stones >= 800 && market.PillShelf.Any(p => p.Name == "固元丹"))
+        // 本层气未足：按手头灵石吃口粮丹（量入为出；辟谷丹 200 缕＝300 石，留 2 倍丹价余石才当饭：300→600）。
+        // 门丹（筑基/九转）未入册——只由 TryGate 在末层气满时临门购买，架上永无门丹（门恒闭＝卡三层设计态）。
+        if (m.Stones >= 600 && market.PillShelf.Any(p => p.Name == "辟谷丹"))
         {
-            var p = market.BuyPill(m, "固元丹");
-            if (p != null) world.EatPill(m, p);
-        }
-        else if (m.Stones >= 400 && market.PillShelf.Any(p => p.Name == "凝元丹"))
-        {
-            var p = market.BuyPill(m, "凝元丹");
+            var p = market.BuyPill(m, "辟谷丹");
             if (p != null) world.EatPill(m, p);
         }
         else if (TryBuyCrafted(world, market, m, minReserve: 1500))
         {
             luxuryBought++;
         }
-        else if (m.Stones >= 100 && (m.Stones < 400 || (role == Endeavor.Farmer && m.Qi.Strands < 100)))
+        else if (m.Stones >= 100 && (m.Stones < 600 || (role == Endeavor.Farmer && m.Qi.Strands < 100)))
         {
-            // 寒门（石<4 买不起丹）才生食半损活路；有石者攒着买丹/买诀——生药留给丹师炼成全效丹
+            // 寒门（攒不够 2 倍丹价）才生食半损活路；有石者攒着买丹/买诀——生药留给丹师炼成全效丹
             // 先看挂单簿：有农户挂卖单就直接对扫（粮石点对点易主，市库无石也能成交）
             var bookCrop = GoodCatalog.Edible.Select(u => u.Crop)
                 .FirstOrDefault(c => market.SellOrdersOf(c).Any(o => o.Units > 0
@@ -1264,7 +1194,7 @@ public static class WildsSteadySim
         if (!world.Ladder.IsLastLayer(m.RealmIndex, m.Layer)) return;
         // 未到黄金窗口不掷（门外早掷成数只有一成——白费门丹与一生限次，攒着等窗口才是正路）
         if (m.AgeInTicks < RealmGate.Standard[m.RealmIndex].WindowMinTicks) return;
-        var pillName = m.RealmIndex == 0 ? "筑基丹" : "九转金丹";
+        var pillName = m.RealmIndex == 0 ? "筑基丹" : "九转金丹"; // 门丹未入册（四阶丹未落地）——架上永无，门恒闭（卡三层＝设计态）
         var result = world.Breakthrough(m);
         if (result == BreakthroughResult.NoPill)
         {
