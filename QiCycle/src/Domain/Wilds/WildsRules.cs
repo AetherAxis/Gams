@@ -717,14 +717,15 @@ public sealed class ChiefMarket
     }
 
     /// <summary>
-    /// 百工合造【工坊 · 器谱】（2026-12-24）：灵符/仙剑/法器按方取料——矿石、符材、兽材经此成器。
+    /// 百工合造【工坊 · 器谱】（2026-12-24）：仙剑/法器/符笔按方取料——矿石、符材、兽材经此成器。
     /// 合炼守恒同丹：器蕴灵＝各料「单位数×单位含灵气」之和；缺料不成器；工费＝成品价－原料平价，自市钱袋付匠人（无石欠着不付）。
-    /// 成品上成品架（Pill 载体——名、蕴灵、品阶）。
+    /// 成品上成品架（Pill 载体——名、蕴灵、品阶）。**灵符不走此路**——符是储能消耗品，
+    /// 由 <see cref="DrawTalisman"/>（绘符引灵）造，不归合炼守恒管。
     /// </summary>
     public Pill? CraftGood(Cultivator? crafter, string productName)
     {
         var recipe = CraftCatalog.Of(productName);
-        if (recipe == null || recipe.Ingredients.Count == 0) return null;
+        if (recipe == null || recipe.Ingredients.Count == 0 || CraftCatalog.IsTalisman(productName)) return null;
         foreach (var ing in recipe.Ingredients)
             if (GranaryUnitsOf(ing.Crop) < ing.Units) return null; // 缺料——不成器
         long totalQi = 0;
@@ -749,6 +750,47 @@ public sealed class ChiefMarket
             {
                 StoneStock -= fee;
                 crafter.ReceiveStones(fee);
+            }
+        }
+        return good;
+    }
+
+    /// <summary>
+    /// 绘符上架【绘符 · 引灵封存】（2026-12-24 拍板「灵符是储能装置、消耗品；绘符直接从天地
+    /// 引灵到符纸」）：**符不是合成物，是充了灵气的容器**——
+    ///   • 符身（纸/皮一单位）自粮仓取料，载体自带灵气并入符；
+    ///   • 差额（符含灵气−符身）为**引灵**，由 WildsWorld 自天地钱包划入（劳动引灵——来源「绘符劳动」）；
+    ///   • 符含灵气＝符身＋引灵（两源相加，一缕不多）；缺符身/引灵数额不恰则不成；
+    ///   • 工费＝符价−符含灵气平价（同器口径——溢价归绘符人，自市钱袋付）。
+    /// 绘符的代价（锁灵/笔耗）在 WildsWorld.CraftTalisman 结算，市这边只管料与货。
+    /// </summary>
+    public Pill? DrawTalisman(Cultivator? drawer, string product, Qi drawnQi)
+    {
+        var recipe = CraftCatalog.Of(product);
+        if (recipe == null || !CraftCatalog.IsTalisman(product)) return null;
+        var total = GoodCatalog.QiFor(product, 1);
+        var carrierQi = recipe.Ingredients.Sum(i => GoodCatalog.QiFor(i.Crop, i.Units));
+        if (drawnQi.Strands != total - carrierQi) return null; // 引灵数额须恰补差额（封存守恒）
+        foreach (var ing in recipe.Ingredients)
+            if (GranaryUnitsOf(ing.Crop) < ing.Units) return null; // 缺符身——不成符
+        foreach (var ing in recipe.Ingredients)
+        {
+            var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
+            ConsumeConsignments(ing.Crop, qi); // 寄售符身被耗用 → 记应付
+            _granary[ing.Crop] -= qi;
+        }
+        PayDues();
+        var good = new Pill(product, Qi.Of(total), recipe.Grade);
+        _pillShelf.Add(good);
+        PillsCraftedTotal++;
+        if (drawer != null)
+        {
+            var price = CraftCatalog.PriceOf(recipe, total);
+            var fee = (int)Math.Max(0, price - total); // 工费＝符价−符含灵气平价（1 石＝1 灵气）
+            if (fee > 0 && StoneStock >= fee)
+            {
+                StoneStock -= fee;
+                drawer.ReceiveStones(fee);
             }
         }
         return good;

@@ -380,8 +380,8 @@ public class StageDGroupEcologyTests
         Assert.Equal(("太虚仙剑", "柄", 2400, 3, GoodKind.Processed, "仙剑"),
             (GoodCatalog.TaiXuSword.Crop, GoodCatalog.TaiXuSword.Unit, GoodCatalog.TaiXuSword.QiPerUnit, GoodCatalog.TaiXuSword.Grade, GoodCatalog.TaiXuSword.Kind, GoodCatalog.TaiXuSword.Family));
         Assert.Equal(23, GoodCatalog.Raw.Count);           // 药材6＋杂货1＋矿石5＋符材4＋兽材7
-        Assert.Equal(19, GoodCatalog.Processed.Count);     // 丹药4＋灵符4＋仙剑4＋法器7（含万魂幡）
-        Assert.Equal(42, GoodCatalog.All.Count);
+        Assert.Equal(20, GoodCatalog.Processed.Count);     // 丹药4＋灵符4＋仙剑4＋法器7（含万魂幡）＋符笔1
+        Assert.Equal(43, GoodCatalog.All.Count);
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 

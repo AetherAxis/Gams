@@ -194,7 +194,8 @@ public static class WildsSteadySim
         long popMin = long.MaxValue, popMax = 0;
         var peakLayer = 0;
         var rawSold = new Dictionary<string, long>();     // 原料产出计数（矿石/符材/兽材）
-        var craftedGoods = new Dictionary<string, long>(); // 百工成品产出计数
+        var craftedGoods = new Dictionary<string, long>(); // 百工成品产出计数（仙剑/法器/符笔）
+        var talismansDrawn = new Dictionary<string, long>(); // 绘符产出计数（引灵封存）
         var factions = new List<Faction>
         {
             new("青禾农社", "农桑互助·义仓周转", "农社"),
@@ -203,7 +204,8 @@ public static class WildsSteadySim
         };
         var huntKills = new Dictionary<Cultivator, long>(); // 本年各猎户毙兽数（猎妖队悬赏清算用）
         long luxuryBought = 0;
-        long robberyTotal = 0, robberyWon = 0, robbersSlain = 0, robberyStones = 0, robberyPills = 0;
+        long talismanBought = 0, talismanUsed = 0;
+        long robberyTotal = 0, robberyWon = 0, robbersSlain = 0, robberyStones = 0, robberyPills = 0, robberyWarded = 0;
         long soulsCaptured = 0, soulsRefined = 0, soulQiRefined = 0;
         long hunterKillsCredited = 0;
         long landSeized = 0;
@@ -264,7 +266,7 @@ public static class WildsSteadySim
                     case Endeavor.Miner: ActMiner(world, market, m, slot, t, rawSold); break;
                     case Endeavor.Hunter: ActHunter(world, market, m, slot, t, rawSold); break;
                     case Endeavor.Alchemist: ActAlchemist(world, market, m, slot); break;
-                    case Endeavor.Artisan: ActArtisan(world, market, m, slot, t, craftedGoods); break;
+                    case Endeavor.Artisan: ActArtisan(world, market, m, slot, t, craftedGoods, talismansDrawn); break;
                     case Endeavor.Robber: ActRobber(world, market, m, slot, t, rawSold); break;
                     case Endeavor.Ghost: ActGhost(world, market, m, slot, t, rawSold); break;
                     default: ActForager(world, market, m, slot, t, rawSold); break;
@@ -278,7 +280,7 @@ public static class WildsSteadySim
                 TryGate(world, market, m);
                 if (!world.Cultivators.Contains(m)) continue;
                 var savingForManual = SavingForManual(world, market, m, slot.Role);
-                ConsumePills(world, market, m, savingForManual, ref luxuryBought, slot.Role);
+                ConsumePills(world, market, m, savingForManual, ref luxuryBought, ref talismanBought, slot.Role);
                 if (!world.Cultivators.Contains(m)) continue;
                 peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
             }
@@ -329,9 +331,11 @@ public static class WildsSteadySim
                 else if (e is RobberyResolved rr)
                 {
                     robberyTotal++;
-                    if (rr.RobberWon) { robberyWon++; robberyStones += rr.StonesLooted; robberyPills += rr.PillsLooted; }
+                    if (rr.Warded) robberyWarded++;
+                    else if (rr.RobberWon) { robberyWon++; robberyStones += rr.StonesLooted; robberyPills += rr.PillsLooted; }
                     else robbersSlain++;
                 }
+                else if (e is TalismanUsed) talismanUsed++;
                 else if (e is SoulCaptured) soulsCaptured++;
                 else if (e is SoulRefined sr) { soulsRefined++; soulQiRefined += sr.ReleasedQi.Strands; }
                 else if (e is WildsBeastSlain bs)
@@ -419,8 +423,8 @@ public static class WildsSteadySim
         var liveStones = StonesLive(world, market);
         Console.WriteLine($"  灵石分布：{roleStones} ｜ 市钱袋 {market.StoneStock} 石 · 在册 {liveStones} 枚"
             + $" · 最多一人 {(maxHolder?.Stones ?? 0)} 石（{(liveStones > 0 ? (maxHolder?.Stones ?? 0) * 100.0 / liveStones : 0):0.0}%）");
-        Console.WriteLine($"  灵石消费：百工成品祭炼 {luxuryBought} 件 · 在册上限 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次");
-        Console.WriteLine($"  劫修劫案：共 {robberyTotal} 起 · 劫修得手 {robberyWon} 起（夺袋 {robberyStones} 石/{robberyPills} 丹）· 劫修伏诛 {robbersSlain} 人");
+        Console.WriteLine($"  灵石消费：百工成品祭炼 {luxuryBought} 件 · 买符护身 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册上限 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次");
+        Console.WriteLine($"  劫修劫案：共 {robberyTotal} 起 · 劫修得手 {robberyWon} 起（夺袋 {robberyStones} 石/{robberyPills} 丹）· 劫修伏诛 {robbersSlain} 人 · 灵符挡劫 {robberyWarded} 起");
         Console.WriteLine($"  鬼修万魂幡：擒魂 {soulsCaptured} 魂 · 炼魂 {soulsRefined} 次（化气 {soulQiRefined} 缕） · 猎户记功 {hunterKillsCredited} 头");
         foreach (var f in factions)
         {
@@ -429,8 +433,12 @@ public static class WildsSteadySim
             Console.WriteLine($"  势力：{f.Name}（{state} · {f.Creed} · 现有成员 {f.LiveMembers}）"
                 + $" · 义仓岁入累计 {f.DuesIn} 石 · 周济累计 {f.AidOut} 石/{f.AidCount} 人次{bounty}");
         }
-        Console.WriteLine("  百工产出：" + string.Join(" · ", CraftCatalog.All.Select(r =>
-            $"{r.Product}{(craftedGoods.TryGetValue(r.Product, out var c) ? c : 0)}")));
+        Console.WriteLine("  百工产出：" + string.Join(" · ", CraftCatalog.All
+            .Where(r => !CraftCatalog.IsTalisman(r.Product))
+            .Select(r => $"{r.Product}{(craftedGoods.TryGetValue(r.Product, out var c) ? c : 0)}")));
+        Console.WriteLine("  绘符产出：" + string.Join(" · ", GoodCatalog.Talismans.Select(u =>
+            $"{u.Crop}{(talismansDrawn.TryGetValue(u.Crop, out var c) ? c : 0)}"))
+            + $" · 引灵封存（一符一画锁灵 {TalismanRules.LockTicks} 息）");
         Console.WriteLine("  原料产出：" + string.Join(" · ", GoodCatalog.Raw
             .Where(u => u.Family is "矿石" or "符材" or "兽材")
             .Select(u => $"{u.Crop}{(rawSold.TryGetValue(u.Crop, out var c) ? c : 0)}")));
@@ -842,20 +850,52 @@ public static class WildsSteadySim
     }
 
     private static void ActArtisan(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
-        long tick, Dictionary<string, long> crafted)
+        long tick, Dictionary<string, long> crafted, Dictionary<string, long> drawn)
     {
         if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, 80);
         if (tick % 12 != 0) return;
+        // 绘符（2026-12-24 新律）：无笔先买笔（架上有 符笔、留底买得起）→ 持笔/未锁/有诀则画一张
+        // （符身自市仓取、差额引天地灵气封存；锁灵一年——战力伤员口径、不闯门）
+        if (m.BrushDurability <= 0) TryBuyBrush(world, market, m);
+        if (m.BrushDurability > 0 && m.QiLockedUntil <= world.Tick)
+        {
+            foreach (var talisman in GoodCatalog.Talismans)
+            {
+                if (market.PillShelf.Count(p => p.Name == talisman.Crop) >= 1) continue; // 一符一售
+                var made = world.CraftTalisman(market, m, talisman.Crop);
+                if (made != null) { Increment(drawn, talisman.Crop, 1); return; } // 画一张即本年之功（锁灵）
+            }
+        }
+        // 无笔且架上亦无笔：先造一支（百工方——灵墨/朱砂/妖筋/妖兽血）
+        if (m.BrushDurability <= 0 && market.PillShelf.All(p => p.Name != TalismanRules.BrushName)
+            && market.HasCraftIngredientsFor(TalismanRules.BrushName))
+        {
+            var brush = market.CraftGood(m, TalismanRules.BrushName);
+            if (brush != null) { Increment(crafted, TalismanRules.BrushName, 1); return; }
+        }
+        // 仙剑/法器照旧（合炼守恒——灵符已改走绘符，不再由 CraftGood 造）
         var recipes = CraftCatalog.All;
         var start = (int)((tick / 12 + (long)m.Id.Serial) % recipes.Count);
         for (var k = 0; k < recipes.Count; k++)
         {
             var recipe = recipes[(start + k) % recipes.Count];
+            if (CraftCatalog.IsTalisman(recipe.Product) || recipe.Product == TalismanRules.BrushName) continue;
             if (market.PillShelf.Count(p => p.Name == recipe.Product) >= 1) continue; // 器架一件在售即不重造
             if (!market.HasCraftIngredientsFor(recipe.Product)) continue;
             var made = market.CraftGood(m, recipe.Product);
             if (made != null) { Increment(crafted, recipe.Product, 1); break; }
         }
+    }
+
+    /// <summary>器师买笔装笔（架上有 符笔、留 100 石底买得起——笔之灵气并入笔格，占盘不变）。</summary>
+    private static void TryBuyBrush(WildsWorld world, ChiefMarket market, Cultivator m)
+    {
+        var brush = market.PillShelf.FirstOrDefault(p => p.Name == TalismanRules.BrushName);
+        if (brush == null) return;
+        var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, brush);
+        if (price <= 0 || m.Stones < price + 100) return;
+        var bought = market.BuyPill(m, TalismanRules.BrushName);
+        if (bought != null) world.EquipBrush(m, bought);
     }
 
     /// <summary>
@@ -1037,15 +1077,18 @@ public static class WildsSteadySim
     }
 
     private static void ConsumePills(WildsWorld world, ChiefMarket market, Cultivator m, bool savingForManual,
-        ref long luxuryBought, Endeavor role)
+        ref long luxuryBought, ref long talismanBought, Endeavor role)
     {
         if (savingForManual) return; // 攒石买诀优先（无诀不炼——一诀在手胜过几枚散丹）
         var need = world.RootNeedOf(m);
-        if (m.Pills.Count != 0) return;
-        // 富而气满者：买百工成品（灵符/仙剑/法器）祭炼护身——钱要有去处，不能只进不出；
+        if (m.Pills.Any(p => !CraftCatalog.IsTalisman(p.Name))) return; // 丹药在身不重买（灵符不算——那是护身符不是口粮）
+        // 富而气满者：先买一张灵符护身（消耗品——遇险自动触发做功归天，不是被吸收的），
+        // 再买百工成品（仙剑/法器）祭炼护身——钱要有去处，不能只进不出；
         // 留 800 石底子，按阶溢价买架上有货者（高阶器符价高——灵石回流器师与原料卖家）
         if (m.Qi.Strands + m.Digesting.Strands >= need)
         {
+            if (m.Pills.All(p => !CraftCatalog.IsTalisman(p.Name))
+                && TryBuyTalisman(market, m, minReserve: 800)) talismanBought++;
             if (TryBuyCrafted(world, market, m, minReserve: 800)) luxuryBought++;
             return;
         }
@@ -1098,11 +1141,13 @@ public static class WildsSteadySim
         }
     }
 
-    /// <summary>买一件百工成品祭炼（架上有货、付得起且留足底石；挑最贵的买——高阶器符先消化，灵石回流器师）。</summary>
+    /// <summary>买一件百工成品祭炼（架上有货、付得起且留足底石；挑最贵的买——高阶器符先消化，灵石回流器师）。
+    /// 灵符与符笔不在此列：符是护身消耗品（TryBuyTalisman 持有）、笔是器师工具（TryBuyBrush 装笔）。</summary>
     private static bool TryBuyCrafted(WildsWorld world, ChiefMarket market, Cultivator m, int minReserve)
     {
         var pick = market.PillShelf
-            .Where(p => CraftCatalog.Of(p.Name) != null)
+            .Where(p => CraftCatalog.Of(p.Name) != null && !CraftCatalog.IsTalisman(p.Name)
+                        && p.Name != TalismanRules.BrushName)
             .Select(p => (p, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, p)))
             .Where(x => x.price > 0 && m.Stones >= x.price + minReserve)
             .OrderByDescending(x => x.price).FirstOrDefault();
@@ -1111,6 +1156,18 @@ public static class WildsSteadySim
         if (bought == null) return false;
         world.EatPill(m, bought);
         return true;
+    }
+
+    /// <summary>买一张灵符护身（消耗品——持有待险：兽袭/被劫自动触发做功归天；挑买得起的里最贵的一张——高阶符先买）。</summary>
+    private static bool TryBuyTalisman(ChiefMarket market, Cultivator m, int minReserve)
+    {
+        var pick = market.PillShelf
+            .Where(p => CraftCatalog.IsTalisman(p.Name))
+            .Select(p => (p, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, p)))
+            .Where(x => x.price > 0 && m.Stones >= x.price + minReserve)
+            .OrderByDescending(x => x.price).FirstOrDefault();
+        if (pick.p == null) return false;
+        return market.BuyPill(m, pick.p.Name) != null; // 买入随身持有——不是被吸收的（用符走 BurnWardTalisman）
     }
 
     private static void TryGate(WildsWorld world, ChiefMarket market, Cultivator m)

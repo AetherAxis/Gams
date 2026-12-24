@@ -71,23 +71,17 @@ public class StageIndustry2Tests
         // 系统灵气守恒：原料 500 == 成品 400（坊市粮仓） + 余料 100（卖家）
         Assert.Equal(500, market.Granary.Strands + good.ResidueQi.Strands);
 
-        // 坊市库存不足：整笔拒收，不凭空生石
+        // 坊市库存不足：整笔拒收，不凭空生石（灵符已改绘符引灵——此例换丹口径验证同一律）
         var poorMarket = new Market();
         poorMarket.Open();
         poorMarket.ReceiveStones(5);
-        var seller2 = NewCultivator(3, "画符师");
-        var talisman = workshop.Process(RecipeCatalog.SpiritTalisman, Learn(tradition), Qi.Of(1_000));
-        Assert.NotNull(talisman);
-        Assert.Equal(0, workshop.Sell(talisman!, poorMarket, seller2)); // 标价 18 > 库存 5
+        var seller2 = NewCultivator(3, "炼丹学徒");
+        var pill2 = workshop.Process(RecipeCatalog.QiPill, tradition, Qi.Of(500));
+        Assert.NotNull(pill2);
+        Assert.Equal(0, workshop.Sell(pill2!, poorMarket, seller2)); // 标价 8 > 库存 5
         Assert.Equal(5, poorMarket.StoneStock);
         Assert.Equal(0, seller2.Stones);
         Assert.Equal(0, poorMarket.Granary.Strands);
-    }
-
-    private static HeritageTradition Learn(HeritageTradition tradition)
-    {
-        tradition.LearnFromSecretRealm(RecipeCatalog.TalismanKnowledge);
-        return tradition;
     }
 
     [Fact]

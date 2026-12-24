@@ -132,7 +132,7 @@ public class StageGhostCultivationTests
              GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
         Assert.Equal(7, GoodCatalog.Artifacts.Count);
-        Assert.Equal(19, GoodCatalog.Processed.Count);
-        Assert.Equal(42, GoodCatalog.All.Count);
+        Assert.Equal(20, GoodCatalog.Processed.Count); // 丹4＋灵符4＋仙剑4＋法器7＋符笔1（2026-12-24 绘符拍板加笔）
+        Assert.Equal(43, GoodCatalog.All.Count);
     }
 }

@@ -74,10 +74,23 @@ public sealed record DuelSettled(long Tick, string Location, CultivatorId Challe
 
 /// <summary>
 /// 劫修拦路：买卖成交后触发劫修事件——实力高者胜，败者身亡，胜者当场拾走败者储物袋
-/// （灵石/丹药；不夺功法不夺田）；败者灵气修为归还天地。RobberWon＝劫修得手。
+/// （灵石/丹药；不夺功法不夺田）；败者灵气修为归还天地。RobberWon＝劫修得手；
+/// Warded＝苦主灵符挡下（符化做功归天——空手而退，人袋两全）。
 /// </summary>
 public sealed record RobberyResolved(long Tick, CultivatorId RobberId, CultivatorId VictimId, string Location,
-    bool RobberWon, int StonesLooted, int PillsLooted) : IDomainEvent;
+    bool RobberWon, int StonesLooted, int PillsLooted, bool Warded = false) : IDomainEvent;
+
+/// <summary>
+/// 绘符（2026-12-24 拍板：灵符＝储能消耗品）：器师引天地灵气封入符身——符含灵气＝符身＋引灵
+/// （劳动引灵，天地钱包直取）；绘符人当期锁灵（类受伤，总灵气不变）。
+/// </summary>
+public sealed record TalismanDrawn(long Tick, CultivatorId DrawerId, string Product, Qi CarrierQi, Qi DrawnQi) : IDomainEvent;
+
+/// <summary>
+/// 用符（消耗品做功）：灵气归天（挡兽袭轰退/挡拦路劫空手退——Warded 记所挡何事），
+/// 符身报废、人一缕不得——**不是被吸收的**。
+/// </summary>
+public sealed record TalismanUsed(long Tick, CultivatorId UserId, string Product, Qi ReleasedQi, string Warded) : IDomainEvent;
 
 /// <summary>
 /// 鬼修·万魂幡：杀人/猎兽摄魂（幡主截取亡者一魂，带残灵入幡——自死者灵气划入，不增一缕）。

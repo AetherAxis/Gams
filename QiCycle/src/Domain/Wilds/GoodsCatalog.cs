@@ -34,7 +34,9 @@ public sealed record GoodUnit(
 ///         火狐皮 张 240／蛟龙皮 张 480／妖丹 枚 600。
 ///   • 成品部类（Processed）：
 ///       - 丹药（按粒）：凝元丹 100／固元丹 250／筑基丹 450／九转金丹 1350（回气丹与凝元丹重叠且无人用，已剃除）；
-///       - 灵符（按张）：聚灵符 900／护身符 1200／破煞符 1800／天雷符 2400；
+///       - 灵符（按张）：聚灵符 900／护身符 1200／破煞符 1800／天雷符 2400——**储能消耗品**
+///         （2026-12-24 重拍：符含灵气＝符身＋绘符引灵[天地直取]，用符做功归天、不是被吸收的）；
+///       - 符笔（按支·550·一阶）：绘符之器，耐 24 画磨废归天（百工方造——灵墨/朱砂/妖筋/妖兽血各一）；
 ///       - 仙剑（按柄）：青锋剑 600／流光剑 1200／太虚仙剑 2400／诛仙剑 4800；
 ///       - 法器（各样单位）：护心镜 面 600／缚妖索 条 900／镇魂铃 枚 1200／玄光镜 面 1500／
 ///         混元伞 把 1800／乾坤鼎 尊 3000／万魂幡 杆 2400（鬼修本命法器——杀人摄魂，见 SoulRules）。
@@ -79,11 +81,15 @@ public static class GoodCatalog
     public static readonly GoodUnit ZhuJiPill = new("筑基丹", "粒", 450, 3, GoodKind.Processed, "丹药");
     public static readonly GoodUnit JiuZhuanPill = new("九转金丹", "粒", 1350, 4, GoodKind.Processed, "丹药");
 
-    // ── 成品·灵符（按张，画出来的：纸符/兽皮符皆归此族）──
+    // ── 成品·灵符（按张，画出来的：纸符/兽皮符皆归此族）——储能消耗品，不是被吸收的：
+    //    符含灵气＝符身（纸/皮自带）＋绘符引灵（天地钱包直取），用符做功归天、符身报废（见 TalismanRules）──
     public static readonly GoodUnit JuLingTalisman = new("聚灵符", "张", 900, 1, GoodKind.Processed, "灵符");
     public static readonly GoodUnit HuShenTalisman = new("护身符", "张", 1200, 2, GoodKind.Processed, "灵符");
     public static readonly GoodUnit PoShaTalisman = new("破煞符", "张", 1800, 3, GoodKind.Processed, "灵符");
     public static readonly GoodUnit TianLeiTalisman = new("天雷符", "张", 2400, 4, GoodKind.Processed, "灵符");
+
+    // ── 成品·符笔（按支，百工方造的绘符之器：耐 24 画，磨废灵气归天）──
+    public static readonly GoodUnit SpiritBrush = new("符笔", "支", 550, 1, GoodKind.Processed, "符材");
 
     // ── 成品·仙剑（按柄，铸出来的）──
     public static readonly GoodUnit QingFengSword = new("青锋剑", "柄", 600, 1, GoodKind.Processed, "仙剑");
@@ -130,7 +136,7 @@ public static class GoodCatalog
         NingYuanPill, GuYuanPill, ZhuJiPill, JiuZhuanPill,
     };
 
-    /// <summary>灵符成品（按张）。</summary>
+    /// <summary>灵符成品（按张——储能消耗品）。</summary>
     public static readonly IReadOnlyList<GoodUnit> Talismans = new[]
     {
         JuLingTalisman, HuShenTalisman, PoShaTalisman, TianLeiTalisman,
@@ -158,9 +164,9 @@ public static class GoodCatalog
     public static readonly IReadOnlyList<GoodUnit> Raw = Herbs.Concat(new[] { Misc })
         .Concat(Ores).Concat(TalismanMaterials).Concat(BeastMaterials).ToArray();
 
-    /// <summary>成品部类（丹药＋灵符＋仙剑＋法器）。</summary>
+    /// <summary>成品部类（丹药＋灵符＋仙剑＋法器＋符笔）。</summary>
     public static readonly IReadOnlyList<GoodUnit> Processed = Pills.Concat(Talismans)
-        .Concat(Swords).Concat(Artifacts).ToArray();
+        .Concat(new[] { SpiritBrush }).Concat(Swords).Concat(Artifacts).ToArray();
 
     /// <summary>全部品种（原料＋成品）——遍历单位表、按品种分簿用。</summary>
     public static readonly IReadOnlyList<GoodUnit> All = Raw.Concat(Processed).ToArray();

@@ -55,6 +55,14 @@ public sealed class Cultivator
     /// <summary>最近一次成交时的年龄（买卖触发劫修事件用——同息多笔只算一次）。</summary>
     public long LastTradeAge { get; private set; } = -1;
 
+    /// <summary>
+    /// 锁灵截止息（绘符代价——2026-12-24 拍板「类似受伤，但总灵气不变」）：
+    /// 绘符后当期体内灵气不可动用——不闯门、不再绘符、战力不计随身灵气（只剩修为＋凡体血气）；
+    /// **灵气账零转账**（总灵气一缕不少，锁的是「可用性」）；体力劳动与蕴藏炼化照走（生理过程不受锁）。
+    /// 0＝未锁。
+    /// </summary>
+    public long QiLockedUntil { get; internal set; }
+
     /// <summary>聚合根标记：本息完成了一笔买卖（买货/卖货/买丹/买诀/挂单成交）。</summary>
     internal void MarkTrade() => LastTradeAge = AgeInTicks;
 
@@ -160,6 +168,30 @@ public sealed class Cultivator
 
     /// <summary>丹离手（死亡结算——随身实物打包储物袋；袋被拾/舔走时丹易主）。</summary>
     internal bool TakePill(Pill pill) => _pills.Remove(pill);
+
+    // ── 绘符 · 符笔（2026-12-24 拍板「符纸和符笔两个材料」——笔是工具，纸是消耗品）──
+    /// <summary>笔之灵气（实物载体，占盘计入恒等式；0＝无笔）。笔认主，主亡笔灭——灵气并入随身结算。</summary>
+    public Qi BrushQi { get; private set; }
+
+    /// <summary>笔剩余可画张数（0＝无笔/已磨废）。</summary>
+    public int BrushDurability { get; private set; }
+
+    /// <summary>符笔入手（买笔装笔——笔之灵气自丹格并入笔格，同人身故账不动）。</summary>
+    internal void EquipBrush(Qi qi, int durability)
+    {
+        BrushQi = qi;
+        BrushDurability = durability;
+    }
+
+    /// <summary>画一画：耐久减一；归零则笔磨废——笔之灵气出账（由聚合根送回天地钱包，一缕不灭）。</summary>
+    internal Qi WearBrushOne()
+    {
+        BrushDurability = Math.Max(0, BrushDurability - 1);
+        if (BrushDurability > 0) return Qi.Zero;
+        var worn = BrushQi;
+        BrushQi = Qi.Zero;
+        return worn;
+    }
 
     // ── 鬼修 · 万魂幡（2026-12-24 拍板「万魂幡，鬼修。杀人吸取魂魄」）──
     private readonly List<Qi> _soulQi = new();
@@ -300,15 +332,18 @@ public sealed class Cultivator
     /// 唯 World 在「目的地确有更高境」时才可唤；否则至境坐化）。</summary>
     internal void UnmarkCapped() => IsCapped = false;
 
-    /// <summary>坐化结算：随身灵气＋已炼修为＋**蕴藏药力**全额归还（聚合根送回钱包并销名；
-    /// 持石不在此列——实物随身传承。药力未化不灭，只是人没了）。</summary>
+    /// <summary>坐化结算：随身灵气＋已炼修为＋**蕴藏药力**＋笔之灵气全额归还（聚合根送回钱包并销名；
+    /// 持石不在此列——实物随身传承。药力未化不灭，只是人没了。笔认主，主亡笔灭——灵气并入随身结算）。</summary>
     internal Qi TakeAll()
     {
-        var total = Qi + Invested + Digesting + BannerQi;
+        var total = Qi + Invested + Digesting + BannerQi + BrushQi;
         Qi = Qi.Zero;
         Invested = Qi.Zero;
         _digesting.Clear();
         _soulQi.Clear();
+        BrushQi = Qi.Zero;
+        BrushDurability = 0;
+        QiLockedUntil = 0;
         _harvestCarryMicro = 0;
         return total;
     }
@@ -353,6 +388,9 @@ public sealed class Cultivator
         GateCooldown = 0;
         _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
         _soulQi.Clear();     // 幡中残魂不随转世（魂散归天）
+        BrushQi = Qi.Zero;  // 笔认主，主亡笔灭（转世不带旧笔）
+        BrushDurability = 0;
+        QiLockedUntil = 0;
         HadGatePill = false;
     }
 

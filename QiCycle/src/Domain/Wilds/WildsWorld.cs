@@ -190,6 +190,71 @@ public sealed class WildsWorld
     /// <summary>测试/编排用的灵气注入（来路要正：自钱包 Withdraw——账平才核得过）。</summary>
     public void EndowForTest(Cultivator mortal, long strands) => DrawForWork(mortal, strands, "编排");
 
+    /// <summary>
+    /// 绘符【引灵封存】（2026-12-24 拍板「灵符是储能装置、消耗品，不是被吸收的；绘符直接从天地
+    /// 采集灵气到符纸；代价是修士当天灵气被锁住——类似受伤，总灵气不变」）：
+    ///   • 前置：持笔（<see cref="Cultivator.BrushDurability"/>＞0）、未在锁灵期（百工无诀门槛同旧口径——符的门槛在笔与符身）；
+    ///   • 符身自市粮仓取一单位（载体灵气并入符）；差额**引灵**自天地钱包直取（留底
+    ///     <see cref="TalismanRules.WalletReserveStrands"/>——不抽干天地活气）；
+    ///   • 代价：绘符人锁灵 <see cref="TalismanRules.LockTicks"/> 息（不闯门/不再绘/战力伤员口径），
+    ///     笔耗一画（磨废则笔之灵气归天）——**灵气账上人的分毫不动**（锁的是可用性，不是数额）；
+    ///   • 成品上成品架，工费（符价−平价）自市钱袋付绘符人。
+    /// </summary>
+    public Pill? CraftTalisman(ChiefMarket market, Cultivator drawer, string product)
+    {
+        if (!_mortals.Contains(drawer)) return null;
+        var recipe = CraftCatalog.Of(product);
+        if (recipe == null || !CraftCatalog.IsTalisman(product)) return null;
+        if (drawer.QiLockedUntil > Tick) return null;                  // 锁灵期不画（一天一画的节奏闸）
+        if (drawer.BrushDurability <= 0) return null;                  // 无笔不画（百工无诀门槛同旧口径——符的门槛在笔与符身）
+        if (!market.HasCraftIngredientsFor(product)) return null;      // 缺符身——不成符
+        var drawn = CraftCatalog.DrawnStrandsOf(recipe);
+        if (drawn <= 0 || _wallet.Balance.Strands < drawn + TalismanRules.WalletReserveStrands)
+            return null;                                                // 引灵留底——不抽干天地活气
+        _wallet.Withdraw(Qi.Of(drawn));
+        _ledger.RecordTransfer(Tick, TalismanRules.DrawSource, $"坊市·{market.Location}", Qi.Of(drawn));
+        var good = market.DrawTalisman(drawer, product, Qi.Of(drawn));
+        if (good == null)
+        {   // 防御回滚：料在检查后被并发耗用（单线程不会发生，账上不留破口）
+            _wallet.Receive(Qi.Of(drawn));
+            _ledger.RecordTransfer(Tick, $"坊市·{market.Location}", TalismanRules.DrawSource, Qi.Of(drawn));
+            return null;
+        }
+        drawer.QiLockedUntil = Tick + TalismanRules.LockTicks;         // 锁灵：类受伤，总灵气不变
+        var worn = drawer.WearBrushOne();                              // 笔耗一画；磨废归天
+        if (worn.IsPositive)
+        {
+            _wallet.Receive(worn);
+            _ledger.RecordDeposit(Tick, $"{drawer.LedgerName}（符笔磨废）", worn);
+        }
+        var carrierQi = Qi.Of(GoodCatalog.QiFor(product, 1) - drawn);
+        _events.Add(new TalismanDrawn(Tick, drawer.Id, product, carrierQi, Qi.Of(drawn)));
+        return good;
+    }
+
+    /// <summary>符笔入手（架上市买——笔之灵气自丹格并入笔格：同人身故账不动，恒等式不动）。</summary>
+    public bool EquipBrush(Cultivator mortal, Pill brush)
+    {
+        if (!_mortals.Contains(mortal) || !mortal.TakePill(brush)) return false;
+        mortal.EquipBrush(brush.Qi, TalismanRules.BrushDurabilityDraws);
+        return true;
+    }
+
+    /// <summary>
+    /// 用符挡劫（自动触发——消耗品做功）：持符者遇险（兽袭/拦路劫）时**符化灵气归天**、险自解；
+    /// 人一缕不得——**不是被吸收的**。返回被烧掉的符（null＝身上无符）。决斗不挡（赌身家的公平斗）。
+    /// </summary>
+    private Pill? BurnWardTalisman(Cultivator user, string warded)
+    {
+        var talisman = user.Pills.FirstOrDefault(p => CraftCatalog.IsTalisman(p.Name));
+        if (talisman == null) return null;
+        user.TakePill(talisman);
+        _wallet.Receive(talisman.Qi);
+        _ledger.RecordDeposit(Tick, $"{user.LedgerName}（用{talisman.Name}·{warded}）", talisman.Qi);
+        _events.Add(new TalismanUsed(Tick, user.Id, talisman.Name, talisman.Qi, warded));
+        return talisman;
+    }
+
     /// <summary>测试/编排用铸石（来路要正：钱包出封灵、人得石——石才有占盘的资格；
     /// 真世界石头只从矿里劳动铸出，测试没有矿时由此造局）。</summary>
     public void MintStonesForTest(Cultivator mortal, int count)
@@ -702,8 +767,10 @@ public sealed class WildsWorld
 
     private bool SeizeFree(FarmPlot plot, Cultivator challenger) => false; // 无主田走 Plant 即占
 
-    /// <summary>实力（决斗/夺田口径）：灵气＋修为＋凡体血气——蕴藏药力不计（未化等于没有）。</summary>
-    private long PowerOf(Cultivator m) => m.Qi.Strands + m.Invested.Strands + _rules.MortalBloodPower;
+    /// <summary>实力（决斗/夺田口径）：灵气＋修为＋凡体血气——蕴藏药力不计（未化等于没有）；
+    /// **锁灵期（绘符代价）随身灵气不计**（类受伤——气锁在脉里御使不动，只剩修为底子＋凡体血气）。</summary>
+    private long PowerOf(Cultivator m)
+        => (m.QiLockedUntil > Tick ? 0 : m.Qi.Strands) + m.Invested.Strands + _rules.MortalBloodPower;
 
     /// <summary>公开实力读数（劫修挑目标/测试用——同一 PowerOf 口径）。</summary>
     public long StrengthOf(Cultivator m) => PowerOf(m);
@@ -764,6 +831,12 @@ public sealed class WildsWorld
     {
         if (robber.Id == victim.Id) return RobberyResult.None;
         if (!_mortals.Contains(robber) || !_mortals.Contains(victim)) return RobberyResult.None;
+        // 灵符挡劫（自动触发——消耗品做功归天）：苦主身上有符则劫修空手而退，人袋两全
+        if (BurnWardTalisman(victim, "挡劫") != null)
+        {
+            _events.Add(new RobberyResolved(Tick, robber.Id, victim.Id, LocationOf(victim) ?? "", false, 0, 0, true));
+            return new RobberyResult(true, false, 0, 0) { Warded = true };
+        }
         var robberPower = PowerOf(robber);
         var victimPower = PowerOf(victim);
         var robberWins = robberPower >= victimPower;
@@ -860,6 +933,7 @@ public sealed class WildsWorld
         var gate = RealmGate.Standard[mortal.RealmIndex];
         if (mortal.GateAttempts >= gate.MaxAttempts) return BreakthroughResult.OutOfAttempts; // 掷完即此生无门
         if (mortal.GateCooldown > 0) return BreakthroughResult.Cooldown; // 败者疗伤
+        if (mortal.QiLockedUntil > Tick) return BreakthroughResult.Cooldown; // 绘符锁灵期——伤没好不掷门（总灵气不变，等就是）
         var pillName = mortal.RealmIndex == 0 ? _cultRules.FoundationGatePill : _cultRules.CoreGatePill;
         if (!mortal.HadGatePill)
         {
@@ -1040,6 +1114,24 @@ public sealed class WildsWorld
     /// </summary>
     private void AttackTarget(WildsCarrier beast, Cultivator target)
     {
+        // 灵符挡兽（自动触发——消耗品做功归天）：被袭者身上有符则符化轰退，兽遁走（蕴灵归天）、人无伤无战利品
+        if (BurnWardTalisman(target, "挡兽") != null)
+        {
+            var fled = beast.TakeAll();
+            if (beast.CarriedBag is { } bag)
+            {   // 袋随兽遁——无人拾起即消散归天（一物不凭空消失，一缕不灭）
+                fled += Qi.Of(bag.Stones * StoneSealedQi + bag.PillQi);
+                beast.CarriedBag = null;
+            }
+            if (fled.IsPositive)
+            {
+                _wallet.Receive(fled);
+                _ledger.RecordDeposit(Tick, $"妖兽{beast.Grade}阶（被符轰退）", fled);
+            }
+            _beasts.Remove(beast);
+            beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
+            return;
+        }
         var targetPower = PowerOf(target);
         var beastPower = beast.Stored.Strands;
         if (target.Manuals.Contains(EmergenceCatalog.SmithingManual))
@@ -1204,6 +1296,7 @@ public sealed class WildsWorld
         {
             mortalHold += m.Qi.Strands + m.Invested.Strands + m.Digesting.Strands; // 蕴藏药力占盘
             mortalHold += m.BannerQi.Strands; // 万魂幡中残魂残灵——载体占盘（不增一缕）
+            mortalHold += m.BrushQi.Strands;  // 符笔之灵气——工具实物占盘（磨废/人亡归天）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
             mortalHold += m.Stones * StoneSealedQi; // 随身灵石——每枚封灵 1 缕（灵石是载体，占盘）
         }
@@ -1238,8 +1331,8 @@ public sealed class WildsWorld
     }
 }
 
-/// <summary>劫修拦路结果：是否成事、劫修是否得手、所夺灵石/丹药数。</summary>
-public sealed record RobberyResult(bool Resolved, bool RobberWon, int StonesLooted, int PillsLooted)
+/// <summary>劫修拦路结果：是否成事、劫修是否得手、所夺灵石/丹药数；Warded＝被苦主灵符挡下（空手而退）。</summary>
+public sealed record RobberyResult(bool Resolved, bool RobberWon, int StonesLooted, int PillsLooted, bool Warded = false)
 {
     public static RobberyResult None => new(false, false, 0, 0);
 }

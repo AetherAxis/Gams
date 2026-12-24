@@ -390,13 +390,15 @@ public class StageAlchemyTests
     }
 
     [Fact]
-    public void 百工谱_十五方用料守恒_品阶价差_炼器入架点对点付工费()
+    public void 百工谱_十六方_器料守恒_灵符改绘符引封_品阶价差_点对点付工费()
     {
-        // 2026-12-24「矿石/符材/兽材全量接进灵符/仙剑/法器，最好能用的都用上」：
-        // 十五方成品（含鬼修本命法器万魂幡）＝合炼同口径（器蕴灵＝各料之和，不增一缕）；品阶越高溢价越高（70/90/120/160%）。
-        Assert.Equal(15, CraftCatalog.All.Count);
+        // 2026-12-24「矿石/符材/兽材全量接进灵符/仙剑/法器，最好能用的都用上」＋同日重拍
+        // 「灵符=储能消耗品：绘符直接从天地引灵入符纸、代价=当天锁灵、符纸符笔两个材料」：
+        // 仙剑/法器/符笔十二方＝合炼同口径（器蕴灵＝各料之和，不增一缕）；灵符四方＝符身＋引灵封存。
+        Assert.Equal(16, CraftCatalog.All.Count);
         foreach (var recipe in CraftCatalog.All)
         {
+            if (CraftCatalog.IsTalisman(recipe.Product)) continue; // 灵符走绘符口径——见下方专测
             var unit = GoodCatalog.Of(recipe.Product);
             Assert.NotNull(unit);
             Assert.Equal(GoodKind.Processed, unit!.Kind);
@@ -417,41 +419,112 @@ public class StageAlchemyTests
         Assert.Equal(12480, CraftCatalog.PriceOf(CraftCatalog.Of("诛仙剑")!, 4800)); // 4800×2.6＝12480
         Assert.Equal(6240, CraftCatalog.PriceOf(CraftCatalog.Of("万魂幡")!, 2400));  // 2400×2.6＝6240
 
-        // 聚灵符一方：符纸 6 张＋灵竹 3 根＋灵墨 2 份（300＋300＋300＝900 缕）→ 聚灵符 1 张 900 缕
+        // 器方合造（以青锋剑为例——合炼守恒照旧）：铁矿石 10 块（10×60＝600 缕）→ 青锋剑 1 柄 600 缕
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(73));
         var market = world.OpenMarket("炼制地");
         var artisan = world.BirthMortal("器师");
         var donor = world.BirthMortal("捐客");
-        world.EndowForTest(donor, 900);
-        donor.Spend(Qi.Of(900));
-        market.DonateGoodsForTest(Qi.Of(300), "符纸");
-        market.DonateGoodsForTest(Qi.Of(300), "灵竹");
-        market.DonateGoodsForTest(Qi.Of(300), "灵墨");
-        Assert.True(market.HasCraftIngredientsFor("聚灵符"));
-        Assert.False(market.HasCraftIngredientsFor("乾坤鼎")); // 缺星陨铁/玄银矿/妖丹/赤铜矿
+        world.EndowForTest(donor, 600);
+        donor.Spend(Qi.Of(600));
+        market.DonateGoodsForTest(Qi.Of(600), "铁矿石");
+        Assert.True(market.HasCraftIngredientsFor("青锋剑"));
+        Assert.Null(market.CraftGood(artisan, "聚灵符")); // 灵符不走合炼——CraftGood 门禁挡下
 
-        world.EndowMarketForTest(market, 630); // 市备 630 石现钱付工费（来路：钱包封灵→市）
-        var made = market.CraftGood(artisan, "聚灵符");
+        world.EndowMarketForTest(market, 420); // 市备 420 石现钱付工费（来路：钱包封灵→市）
+        var made = market.CraftGood(artisan, "青锋剑");
         Assert.NotNull(made);
-        Assert.Equal(900, made!.Qi.Strands);
+        Assert.Equal(600, made!.Qi.Strands);
         Assert.Equal(1, made.Grade);
-        Assert.Equal(0, market.GranaryUnitsOf("符纸"));
-        Assert.Equal(0, market.GranaryUnitsOf("灵竹"));
-        Assert.Equal(0, market.GranaryUnitsOf("灵墨"));
-        Assert.Equal(630, artisan.Stones);   // 工费＝成品价 1530 − 原料平价 900 ＝ 630 石，市→器师点对点
+        Assert.Equal(0, market.GranaryUnitsOf("铁矿石"));
+        Assert.Equal(420, artisan.Stones);    // 工费＝成品价 1020 − 原料平价 600 ＝ 420 石，市→器师点对点
         Assert.Equal(0, market.StoneStock);
-        Assert.Equal(1, market.GoodsCraftedTotal);
-        Assert.Single(market.PillShelf);     // 成品上架待售
-        Assert.Equal(1530, ChiefMarket.PriceOfPill(AlchemyRules.Standard, made)); // 成品价按阶差，不是丹价 50%
+        Assert.Single(market.PillShelf);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
 
+    [Fact]
+    public void 绘符_引灵封存_锁灵代价_符笔工费_买符挡劫归天()
+    {
+        // 2026-12-24 拍板「灵符是储能装置，但是消耗品，不是被吸收的。修士绘符直接从天地采集灵气到
+        // 符纸。代价是修士当天的灵气被锁住——类似受伤，但总灵气不变。符纸和符笔两个材料」：
+        //   • 符含灵气＝符身（符纸 50）＋引灵（天地钱包直取 850）＝ 900——封存守恒，一缕不多；
+        //   • 绘符人锁灵 12 息（总灵气不变，战力伤员口径）；符笔耐 24 画，磨废 550 缕归天；
+        //   • 工费＝符价 1530 − 符含灵气平价 900 ＝ 630 石，自市钱袋点对点付绘符人；
+        //   • 买符者持符护身：遇劫符化做功归天（RobberyWarded），人袋两全——**不是被吸收的**。
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(73));
+        var market = world.OpenMarket("炼制地");
+        var artisan = world.BirthMortal("器师");
+
+        // 造笔（合炼守恒）：灵墨 1＋朱砂 1＋妖筋 1＋妖兽血 1 ＝ 550 缕 → 符笔 1 支 550 缕
+        var donor = world.BirthMortal("捐客");
+        world.EndowForTest(donor, 550);
+        donor.Spend(Qi.Of(550));
+        market.DonateGoodsForTest(Qi.Of(150), "灵墨");
+        market.DonateGoodsForTest(Qi.Of(120), "朱砂");
+        market.DonateGoodsForTest(Qi.Of(180), "妖筋");
+        market.DonateGoodsForTest(Qi.Of(100), "妖兽血");
+        Assert.True(market.HasCraftIngredientsFor(TalismanRules.BrushName));
+        var brush = market.CraftGood(artisan, TalismanRules.BrushName);
+        Assert.NotNull(brush);
+        Assert.Equal(550, brush!.Qi.Strands);
+
+        // 器师买笔装笔：笔之灵气并入笔格（占盘不变），架上无笔、器师 BrushDurability＝24
+        world.MintStonesForTest(artisan, 1000);
+        var boughtBrush = market.BuyPill(artisan, TalismanRules.BrushName);
+        Assert.NotNull(boughtBrush);
+        Assert.True(world.EquipBrush(artisan, boughtBrush!));
+        Assert.Equal(550, artisan.BrushQi.Strands);
+        Assert.Equal(TalismanRules.BrushDurabilityDraws, artisan.BrushDurability);
+
+        // 符身入库（符纸 1 张＝50 缕）
+        world.EndowForTest(donor, 50);
+        donor.Spend(Qi.Of(50));
+        market.DonateGoodsForTest(Qi.Of(50), "符纸");
+        Assert.True(market.HasCraftIngredientsFor("聚灵符"));
+
+        // 绘符：无锁可画 → 引灵 850 自天地钱包直取（留底 3000），符含灵气＝50＋850＝900
+        // （先给器师备 500 缕随身灵气——验锁灵战力口径用）
+        world.EndowForTest(artisan, 500);
+        world.EndowMarketForTest(market, 630); // 市备 630 石现钱付工费
+        var walletBefore = world.WalletBalance.Strands;
+        var talisman = world.CraftTalisman(market, artisan, "聚灵符");
+        Assert.NotNull(talisman);
+        Assert.Equal(900, talisman!.Qi.Strands);
+        Assert.Equal(1, talisman.Grade);
+        Assert.Equal(walletBefore - 850, world.WalletBalance.Strands); // 天地钱包直取 850（引灵）
+        Assert.Equal(0, market.GranaryUnitsOf("符纸"));                 // 符身一单位并入符
+        Assert.Equal(695, artisan.Stones);     // 1000 − 笔价 935 ＋ 工费 630（符价 1530 − 平价 900）
+        Assert.Single(market.PillShelf);
+        // 锁灵：总灵气不变（500 缕一缕不动），锁的是可用性——不再绘、战力伤员口径（只剩修为＋血气）
+        Assert.True(artisan.QiLockedUntil > world.Tick);
+        Assert.Equal(500, artisan.Qi.Strands);  // 类受伤但总灵气不变——账上零转账
+        Assert.Equal(5, world.StrengthOf(artisan)); // 战力伤员口径：随身灵气不计（0 修为＋5 血气）
+        Assert.Null(world.CraftTalisman(market, artisan, "聚灵符")); // 锁灵期不再绘（一天一画）
+        // 笔耗一画：24 → 23
+        Assert.Equal(TalismanRules.BrushDurabilityDraws - 1, artisan.BrushDurability);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+
+        // 买符护身（消耗品——持有待险，不是被吸收的）
         var buyer = world.BirthMortal("买家");
         world.MintStonesForTest(buyer, 1530);
         var bought = market.BuyPill(buyer, "聚灵符");
         Assert.NotNull(bought);
         Assert.Equal(0, buyer.Stones);
-        Assert.Equal(1530, market.StoneStock); // 货款入市
-        Assert.Empty(market.PillShelf);
         Assert.Single(buyer.Pills);
+        Assert.Equal(0, buyer.Qi.Strands);   // 符在身不入体——一缕未增（吸收的是丹，不是符）
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+
+        // 用符挡劫：符化做功归天（900 缕回钱包），劫修空手而退、人袋两全
+        var robber = world.BirthMortal("劫修");
+        world.EndowForTest(robber, 100_000); // 劫修实力碾压——若非符挡，苦主必死
+        var walletBeforeWard = world.WalletBalance.Strands;
+        var rr = world.Ambush(robber, buyer);
+        Assert.True(rr.Warded);
+        Assert.False(rr.RobberWon);
+        Assert.Equal(0, rr.StonesLooted);
+        Assert.Empty(buyer.Pills);                                    // 符报废
+        Assert.Equal(walletBeforeWard + 900, world.WalletBalance.Strands); // 做功归天——一缕不灭
+        Assert.True(world.Cultivators.Contains(buyer));               // 人袋两全
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 }

@@ -58,15 +58,12 @@ public class StageSkillTests
         Assert.Equal(2, skills.Level(SkillKind.Talisman));
         Assert.Equal(1, skills.Level(SkillKind.Alchemy));
 
-        // 规则表核对：灵农加成与炼制档位
+        // 规则表核对：灵农加成与炼制档位（灵符已于 2026-12-24 改走绘符引灵——不再有作坊符谱档位）
         Assert.Equal(new[] { 0, 25, 50, 75 }, SkillRules.FarmRateBonusPercent);
         Assert.Equal(new long[] { 0, 5_000, 20_000, 60_000 }, SkillRules.LevelXp);
         var pill = RecipeCatalog.QiPill;
         Assert.Equal(new CraftTier(400, 500, 8), SkillRules.TierFor(pill, 0));
         Assert.Equal(new CraftTier(1_000, 1_100, 20), SkillRules.TierFor(pill, 3));
-        var talisman = RecipeCatalog.SpiritTalisman;
-        Assert.Equal(new CraftTier(900, 1_000, 18), SkillRules.TierFor(talisman, 0));
-        Assert.Equal(new CraftTier(2_000, 2_200, 40), SkillRules.TierFor(talisman, 3));
     }
 
     [Fact]
@@ -215,7 +212,6 @@ public class StageSkillTests
         market.ReceiveStones(200); // 坊市库存 200 枚
         var tradition = new HeritageTradition();
         Assert.True(tradition.LearnFromSecretRealm(RecipeCatalog.PillKnowledge));
-        Assert.True(tradition.LearnFromSecretRealm(RecipeCatalog.TalismanKnowledge));
         var workshop = new Workshop();
         var skills = new SkillSet();
         var seller = NewCultivator(1, "炼丹师");
@@ -286,30 +282,7 @@ public class StageSkillTests
         Assert.Equal(76, seller.Stones);
         Assert.Equal(124, market.StoneStock);
 
-        // 画符：L0 900/1000/18；L3 最低 2200 得成品 2000 + 余料 200、售价 40
-        var talisman = RecipeCatalog.SpiritTalisman;
-        var t0 = workshop.Practice(talisman, tradition, Qi.Of(1_000), skills);
-        Assert.NotNull(t0);
-        Assert.Equal(900, t0!.ProductQi.Strands);
-        Assert.Equal(100, t0.ResidueQi.Strands);
-        Assert.Equal(18, t0.Recipe.StonePrice);
-        Assert.Equal(900, skills.Xp(SkillKind.Talisman));
-        Assert.Equal(18, workshop.Sell(t0, market, seller));
-        Assert.Equal(94, seller.Stones);
-        Assert.Equal(106, market.StoneStock);
-
-        skills.AddXp(SkillKind.Talisman, 60_000);
-        Assert.Equal(3, skills.Level(SkillKind.Talisman));
-        Assert.Null(workshop.Practice(talisman, tradition, Qi.Of(2_199), skills));
-        var t3 = workshop.Practice(talisman, tradition, Qi.Of(2_200), skills);
-        Assert.NotNull(t3);
-        Assert.Equal(2_000, t3!.ProductQi.Strands);
-        Assert.Equal(200, t3.ResidueQi.Strands);
-        Assert.Equal(2_200, t3.ProductQi.Strands + t3.ResidueQi.Strands);
-        Assert.Equal(40, t3.Recipe.StonePrice);
-        Assert.Equal(40, workshop.Sell(t3, market, seller));
-        Assert.Equal(134, seller.Stones);
-        Assert.Equal(66, market.StoneStock);
+        // （画符档位实验已随 2026-12-24「绘符引灵」拍板移除——灵符是储能消耗品，归 Wilds 域 TalismanRules 管）
 
         // 全程未 draw/deposit 一缕灵气；灵石枚数始终 200 == 库存 + 卖家持石
         Assert.Equal(0, workshop.Ledger.DrawnTotal);

@@ -14,8 +14,10 @@ public enum CraftKind
 }
 
 /// <summary>
-/// 丹方 / 符谱配方（DESIGN.md 2.11 第 8 条）：原料灵气为输入，成品蕴灵不得超过原料之和；
+/// 丹方配方（DESIGN.md 2.11 第 8 条）：原料灵气为输入，成品蕴灵不得超过原料之和；
 /// 成品在坊市按品阶与功效以灵石标价（可高于原料封灵平价——溢价来自买家已有的灵石）。
+/// 注：灵符已于 2026-12-24 改走「绘符引灵」（符=储能消耗品——见 Wilds 域 <see cref="QiCycle.Domain.Wilds.TalismanRules"/>），
+/// 不再是作坊守恒加工品——本目录只管丹方（CraftKind.Talisman 留待后续画符技艺档位实验复用）。
 /// </summary>
 public sealed record Recipe(
     string Name,
@@ -29,15 +31,10 @@ public sealed record Recipe(
 public static class RecipeCatalog
 {
     public static readonly HeritageBook PillKnowledge = new("回气丹方", 0, 0);
-    public static readonly HeritageBook TalismanKnowledge = new("聚灵符谱", 1, 0);
 
     public static readonly Recipe QiPill = new(
         "回气丹", CraftKind.Alchemy, 0, PillKnowledge,
         OutputQi: 400, MinInputQi: 500, StonePrice: 8);
-
-    public static readonly Recipe SpiritTalisman = new(
-        "聚灵符", CraftKind.Talisman, 1, TalismanKnowledge,
-        OutputQi: 900, MinInputQi: 1_000, StonePrice: 18);
 }
 
 /// <summary>加工成品（成品蕴灵 + 边角余料，两者之和恰为原料灵气——一滴不灭也不多）。</summary>
