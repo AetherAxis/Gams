@@ -33,7 +33,9 @@ public sealed record FarmRules(
     int PlotCapacity = 3,
     long SeedCapStrands = 1_000,
     int SkilledSeasonTicks = 8,
-    string SkilledManualName = "灵农诀")
+    string SkilledManualName = "灵农诀",
+    long SoilUpgradeCostToMid = 1_000,  // 改土费用：下→中（灵肥缕数——三章·兽栏·品阶的来路）
+    long SoilUpgradeCostToHigh = 2_000) // 改土费用：中→上（累进——上品封顶不再施）
 {
     public static FarmRules Standard => new();
 }
@@ -81,6 +83,7 @@ public sealed class FarmPlot
     private readonly LandRules _land;
     private readonly int _yieldPercent;
     private readonly GenesisWallet _wallet;
+    private int _soilGrade; // 土壤品阶（0 下/1 中/2 上——兽栏灵肥改土沉淀推升；初始皆下品）
     private readonly Ledger _ledger = new();
     private readonly List<IDomainEvent> _events = new();
     private readonly List<PlotCrop> _crops = new();
@@ -133,6 +136,9 @@ public sealed class FarmPlot
     /// <summary>地点肥力（收成增益的百分比——100 为旧口径翻倍；沃土 120 收 2.2 倍）。</summary>
     public int YieldPercent => _yieldPercent;
 
+    /// <summary>土壤品阶（0 下/1 中/2 上——三章·兽栏改土沉淀推升；种苗上限随品阶 1000→2000→3000 缕/株）。</summary>
+    public int SoilGrade => _soilGrade;
+
     /// <summary>
     /// 播种：付出随身灵气为种苗（人 → 田易主）。田满、身无分文或零种子则不下田；
     /// **下种即占**（田·一）：无主田上播种者即成为持有者；有主田他人下种**整笔不成**
@@ -147,7 +153,8 @@ public sealed class FarmPlot
             return Qi.Zero;
         }
         if (_crops.Count >= _rules.PlotCapacity) return Qi.Zero; // 一块田同时三株
-        var actual = Math.Min(Math.Min(seed.Strands, _rules.SeedCapStrands), farmer.Qi.Strands);
+        var seedCap = _soilGrade == 0 ? _rules.SeedCapStrands : GradeRules.CarrierCap(_soilGrade); // 改土推升种苗上限（中/上品照三品总表）
+        var actual = Math.Min(Math.Min(seed.Strands, seedCap), farmer.Qi.Strands);
         if (actual <= 0) return Qi.Zero;
         var claimed = Holder == null;
         if (claimed) Holder = farmer.Id; // 下种即占（先占先得）
@@ -226,6 +233,19 @@ public sealed class FarmPlot
 
     /// <summary>田演化一息：只计岁月——田不吸灵（生长期钱包分毫不动）。熟与不熟看年满。</summary>
     public void EvolveOneTick() => Tick++;
+
+    /// <summary>
+    /// 兽栏·改土（三章·兽栏·世界局接线）：灵肥沉淀把土壤品阶推升一档（下→中→上，上品封顶）——
+    /// 种苗上限随之升（照三品总表）。肥由世界自兽栏肥池转入（转移非产出——账在世界恒等式两清）。
+    /// 已至上品整笔不成（false）。
+    /// </summary>
+    internal bool ImproveSoil(Qi applied)
+    {
+        if (_soilGrade >= 2) return false;
+        _soilGrade++;
+        _events.Add(new PlotSoilImproved(Tick, Name, Location, _soilGrade, applied));
+        return true;
+    }
 
     /// <summary>
     /// 年收成：收走全部熟株（未熟不收——一年一熟，急不来）。每株收成＝种苗蕴灵＋年增益

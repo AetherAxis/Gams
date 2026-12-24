@@ -13,9 +13,18 @@ namespace QiCycle.Domain.Farming;
 /// </summary>
 public sealed record BeastPenRules(
     long IntakePerBeastPerTick = 6,
-    long FertilizerPerBeastPerTick = 2)
+    long FertilizerPerBeastPerTick = 2,
+    int MaxBeasts = 4, // 栏容（负向抑制——满则不捕；世界局口径见 DESIGN 三章·兽栏）
+    long WalletFloorForIntake = 0) // 荒年底线：钱包低于此线栏不吸灵（兽先饿田后荒；单域默认 0 不设限）
 {
     public static BeastPenRules Standard => new();
+
+    /// <summary>
+    /// 温养档（世界局·松风兽栏用，2026-12-24「继续」自主裁定）：吸灵 2、产肥 1、荒年底线 2000——
+    /// 栏与田争灵时兽先饿：底线之上才吸，岁施改土梯度随丰荒自节奏（逐世纪铺开，不再一跑满田上品）。
+    /// </summary>
+    public static BeastPenRules Pastoral => new(IntakePerBeastPerTick: 2, FertilizerPerBeastPerTick: 1,
+        MaxBeasts: 4, WalletFloorForIntake: 2_000);
 }
 
 /// <summary>栏中灵兽：品阶决定上限、灵肥产量与农事加成。</summary>
@@ -86,6 +95,24 @@ public sealed class BeastPen
         _wallet = new GenesisWallet(initialPool);
     }
 
+    /// <summary>
+    /// 世界局接线（DESIGN 三章·兽栏）：共享天地钱包——栏中吸灵/饲料皆自天地钱包划出，
+    /// 恒等式并入世界总账（世界 Audit 计入栏中蕴灵＋灵肥池＋饲料＋改土沉淀四项持有）。
+    /// 自审计 <see cref="Audit"/> 只对独立钱包口径成立，共享模式下勿调。
+    /// </summary>
+    public BeastPen(BeastPenRules rules, GenesisWallet sharedWallet)
+    {
+        _rules = rules;
+        InitialPool = Qi.Zero;
+        _wallet = sharedWallet;
+    }
+
+    /// <summary>栏容（至多几头——满则世界侧不捕）。</summary>
+    public int Capacity => _rules.MaxBeasts;
+
+    /// <summary>栏中灵兽蕴灵合计（世界恒等式的持有项——共享钱包模式下由世界总账核验）。</summary>
+    public Qi BeastHoldings => TotalBeastStored();
+
     /// <summary>捕获入栏：整头灵兽连同它身上的蕴灵自山野转入兽栏（ExternalIn 记转入量）。</summary>
     public PenBeast AdmitCaptured(int grade, Qi storedQi, bool isFarmHelper = false)
     {
@@ -128,14 +155,15 @@ public sealed class BeastPen
         return qi;
     }
 
-    /// <summary>演化一息：灵兽吸灵（Draw）→ 等量灵肥自灵兽蕴灵转入肥池（transfer，不添一缕）。</summary>
+    /// <summary>演化一息：灵兽吸灵（Draw，荒年底线之上才吸）→ 等量灵肥自灵兽蕴灵转入肥池（transfer，不添一缕）。</summary>
     public void EvolveOneTick()
     {
         Tick++;
         foreach (var beast in _beasts)
         {
             var want = Math.Min(_rules.IntakePerBeastPerTick, beast.Cap.Strands - beast.Stored.Strands);
-            var give = Math.Min(Math.Min(want, _wallet.Balance.Strands), beast.Cap.Strands - beast.Stored.Strands);
+            var avail = _wallet.Balance.Strands - _rules.WalletFloorForIntake; // 兽先饿：不食底线之内的存灵
+            var give = Math.Min(Math.Min(want, Math.Max(0, avail)), beast.Cap.Strands - beast.Stored.Strands);
             if (give > 0)
             {
                 _wallet.Withdraw(Qi.Of(give));

@@ -78,7 +78,8 @@ public class StageWildsTests
         var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(23));
         var mortal = world.BirthMortal("陈守拙", null, new SpiritRoot("凡品灵根", 1.0, 100)); // 凡根：兽躯两年炼化即原值
 
-        world.EvolveOneTick(); // 第一息：野怪波——饿兽必上门
+        world.EvolveOneTick(); // 第一息：野怪波——饿兽至而窥一息（荒·二：初至不袭）
+        world.EvolveOneTick(); // 次息：饿兽上门——凡体血气毙之
 
         var events = world.DequeueEvents();
         var arrivals = events.OfType<WildsBeastArrived>().ToList();
@@ -113,11 +114,12 @@ public class StageWildsTests
         var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(41));
         var mortal = world.BirthMortal("孟小楼");
 
-        world.EvolveOneTick(); // 第一息：饿兽（3 缕）上门——凡体血气 5 毙之，杀兽即吞（蕴藏 3）
+        world.EvolveOneTick(); // 第一息：饿兽（3 缕）至——窥一息不袭（荒·二）
+        world.EvolveOneTick(); // 次息：饿兽上门——凡体血气 5 毙之，杀兽即吞（蕴藏 3）
         Assert.Equal(0, mortal.Qi.Strands);
         Assert.Equal(3, mortal.Digesting.Strands);
 
-        for (var t = 0; t < 7; t++) world.EvolveOneTick(); // 第 8 息：游兽（7 缕）游来
+        for (var t = 0; t < 7; t++) world.EvolveOneTick(); // 第 8 息游兽（7 缕）至、第 9 息袭当前最弱
 
         // 战力只认已炼化灵气：5（血气）＜ 7——人殁（若战利品即时入体，8 ＞ 7 可活）
         Assert.Equal(0, world.Cultivators.Count);
@@ -139,8 +141,8 @@ public class StageWildsTests
             Assert.True(world.Audit().Passed, $"第 {world.Tick} 息荒野账违例：{world.Audit()}");
         }
 
-        // 时间线：第 1 息饿兽被毙（血气 5 ≥ 3），人得 3 缕；第 40 息强兽游荡而至（蕴灵 200），
-        // 到点即袭当前最弱——人 3 缕＋血气 5 不敌 200：随身全数入兽腹
+        // 时间线：第 1 息饿兽至、第 2 息被毙（血气 5 ≥ 3），人得 3 缕；第 40 息强兽游荡而至（蕴灵 200），
+        // 窥一息、第 41 息袭当前最弱——人 3 缕＋血气 5 不敌 200：随身全数入兽腹
         Assert.Equal(1, world.BeastsSlainTotal);
         Assert.Equal(1, world.DevouredTotal);
         Assert.Empty(world.Cultivators);                      // 人亡除名

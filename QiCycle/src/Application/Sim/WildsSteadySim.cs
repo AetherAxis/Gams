@@ -165,15 +165,17 @@ public static class WildsSteadySim
         var mine5 = world.OpenMine("石脊矿岭·五号洞", "石脊矿岭");
         var mine6 = world.OpenMine("石脊矿岭·六号洞", "石脊矿岭");
         var mines = new[] { mine1, mine2, mine3, mine4, mine5, mine6 };
+        var pen = world.OpenBeastPen("松风兽栏", "松风猎林"); // 兽栏（三章·兽栏）：猎户就地捕获入栏——栏中吸灵/灵肥/改土入世界局
 
         var slots = new List<RoleSlot>();
         foreach (var mi in mines) slots.Add(new RoleSlot("石脊矿岭", Endeavor.Miner, mine: mi));
+        // 鬼修位次在猎户前：兽来幡主先迎（以身饲幡、乡邻为援）——输则兽饱猎户得残局，赢则摄魂入幡
+        slots.Add(new RoleSlot("松风猎林", Endeavor.Ghost));
         for (var i = 0; i < 4; i++) slots.Add(new RoleSlot("松风猎林", Endeavor.Hunter));
         for (var i = 0; i < 4; i++) slots.Add(new RoleSlot("云集坊", Endeavor.Alchemist));
         for (var i = 0; i < 2; i++) slots.Add(new RoleSlot("石脊矿岭", Endeavor.Artisan));
         for (var i = 0; i < 2; i++) slots.Add(new RoleSlot("松风猎林", Endeavor.Artisan));
         for (var i = 0; i < 2; i++) slots.Add(new RoleSlot("云集坊", Endeavor.Robber)); // 劫修：买卖场上拦路劫袋
-        slots.Add(new RoleSlot("松风猎林", Endeavor.Ghost)); // 鬼修：兽林持万魂幡摄魂炼气（鬼修一脉）
         foreach (var p in plots)
             slots.Add(new RoleSlot(p.Location, Endeavor.Farmer, plot: p));
         foreach (var site in sites)
@@ -211,6 +213,7 @@ public static class WildsSteadySim
         long hunterKillsCredited = 0;
         long landSeized = 0;
         long vassalsSworn = 0, vassalTributeStones = 0, tuitionTaught = 0;
+        long penCaptured = 0;
 
         for (var t = 1L; t <= ticks; t++)
         {
@@ -259,6 +262,14 @@ public static class WildsSteadySim
             {
                 vassalsSworn += TrySwearVassals(world, slots);
                 vassalTributeStones += world.CollectVassalTributes();
+            }
+
+            // 兽栏·岁施改土（三章·兽栏）：肥池年年施入头一块未至上品的药田（固定序——先开的田先得肥，
+            // 中/上品梯度逐世纪铺开）；肥是转移不是产出，恒等式不动
+            if (t % 12 == 0 && world.Pen != null)
+            {
+                foreach (var plot in plots)
+                    if (world.ImproveSoilWithPen(plot)) break;
             }
 
             // 市·六 传授（受业）：首诀（吐纳诀）先开受业——书市买得起的先走书市（求购在先照旧），
@@ -353,6 +364,7 @@ public static class WildsSteadySim
                 else if (e is TalismanUsed) talismanUsed++;
                 else if (e is SoulCaptured) soulsCaptured++;
                 else if (e is SoulRefined sr) { soulsRefined++; soulQiRefined += sr.ReleasedQi.Strands; }
+                else if (e is BeastCapturedToPen) penCaptured++;
                 else if (e is WildsBeastSlain bs)
                 {
                     // 除妖记功：不论猎户主动搏杀还是守土自卫毙兽，凡猎户席位斩杀皆记本年猎获
@@ -441,6 +453,7 @@ public static class WildsSteadySim
         Console.WriteLine($"  灵石消费：百工成品祭炼 {luxuryBought} 件 · 买符护身 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册上限 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次 · 传授受业 {tuitionTaught} 人次 · 附庸投靠 {vassalsSworn} 人次/岁贡 {vassalTributeStones} 石");
         Console.WriteLine($"  劫修劫案：共 {robberyTotal} 起 · 劫修得手 {robberyWon} 起（夺袋 {robberyStones} 石/{robberyPills} 丹）· 劫修伏诛 {robbersSlain} 人 · 灵符挡劫 {robberyWarded} 起");
         Console.WriteLine($"  鬼修万魂幡：擒魂 {soulsCaptured} 魂 · 炼魂 {soulsRefined} 次（化气 {soulQiRefined} 缕） · 猎户记功 {hunterKillsCredited} 头");
+        Console.WriteLine($"  兽栏：捕获 {penCaptured} 头 · 栏中 {world.Pen?.Beasts.Count ?? 0} 头（帮手 {world.Pen?.Beasts.Count(b => b.IsFarmHelper) ?? 0} 头）· 改土 {plots.Count(p => p.SoilGrade > 0)} 块（中品 {plots.Count(p => p.SoilGrade == 1)} · 上品 {plots.Count(p => p.SoilGrade == 2)}）· 灵肥沉淀入土 {world.Pen?.AppliedToSoil.Strands ?? 0} 缕 · 天地钱包余 {world.WalletBalance.Strands} 缕");
         foreach (var f in factions)
         {
             var state = f.FoundedYear == 0 ? "未立" : $"第 {f.FoundedYear} 年立社";
@@ -867,7 +880,17 @@ public static class WildsSteadySim
         var target = world.BeastsAt(slot.Site)
             .Where(b => b.Stored.Strands <= power)
             .OrderByDescending(b => b.Stored.Strands).FirstOrDefault();
-        var killed = target != null && world.HuntBeast(target, m);
+        // 兽栏·捕获（三章·兽栏）：栏未满逢兽不杀改捕（驯服不是搏杀；捕了这头不产兽材不计猎功——
+        // 喂养栏、肥田改土是猎户对聚落的年贡之一；栏满即停，余兽照旧杀）
+        var captured = false;
+        if (world.Pen is { } livePen && livePen.Beasts.Count < livePen.Capacity)
+        {   // 驯服口径＝域内裸实力（StrengthOf）：驯得服的里挑最壮的捕；捕不着这头再论杀
+            var subduable = world.BeastsAt(slot.Site)
+                .Where(b => b.Stored.Strands <= world.StrengthOf(m))
+                .OrderByDescending(b => b.Stored.Strands).FirstOrDefault();
+            if (subduable != null) captured = world.CaptureBeast(subduable, m);
+        }
+        var killed = !captured && target != null && world.HuntBeast(target, m);
         if (!world.Cultivators.Contains(m)) return;
         // 猎获兽材：毙兽后剥皮取骨（皮/骨/血/筋/狐皮/蛟皮/妖丹轮出——供器师画符炼器；自钱包抽灵入市）
         if (killed && tick % 12 == 0)
@@ -996,9 +1019,8 @@ public static class WildsSteadySim
     {
         if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, 80);
         if (m.Souls > 0) world.RefineSoul(m);
-        var power = BeastPowerOf(m);
+        // 以身饲幡：幡主迎最凶的那头（不限杀力——输则身死兽饱、猎户得残局；赢则摄魂入幡、乡邻为援）
         var target = world.BeastsAt(slot.Site)
-            .Where(b => b.Stored.Strands <= power)
             .OrderByDescending(b => b.Stored.Strands).FirstOrDefault();
         var killed = target != null && world.HuntBeast(target, m);
         if (!world.Cultivators.Contains(m)) return;

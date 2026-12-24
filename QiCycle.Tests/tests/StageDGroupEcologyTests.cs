@@ -164,7 +164,8 @@ public class StageDGroupEcologyTests
         var weak = world.BirthMortal("弱邻", "聚落");
         var strong = world.BirthMortal("强邻", "聚落");
         world.EndowForTest(strong, 300);
-        world.EvolveOneTick(); // 游兽 200 至，袭最弱——强邻援护 300 → 305 ≥ 200
+        world.EvolveOneTick(); // 游兽 200 至——窥一息不袭（荒·二）
+        world.EvolveOneTick(); // 次息袭最弱——强邻援护 300 → 305 ≥ 200
         Assert.Contains(weak, world.Cultivators);
         Assert.Equal(1, world.BeastsSlainTotal);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
@@ -177,7 +178,8 @@ public class StageDGroupEcologyTests
             WanderingBeastQiMin: 30, WanderingBeastQiMax: 30));
         var hunter = smithWorld.BirthMortal("猎户", "猎林");
         hunter.LearnManual(EmergenceCatalog.SmithingManual);
-        smithWorld.EvolveOneTick();
+        smithWorld.EvolveOneTick(); // 兽至窥一息
+        smithWorld.EvolveOneTick(); // 次息袭——炼器诀实效毙之
         Assert.Contains(hunter, smithWorld.Cultivators);
         Assert.Equal(1, smithWorld.BeastsSlainTotal);
         Assert.True(smithWorld.Audit().Passed, smithWorld.Audit().ToString());
@@ -192,7 +194,8 @@ public class StageDGroupEcologyTests
         var miner = mineWorld.BirthMortal("矿工", "矿地");
         mineWorld.EndowForTest(miner, 75); // 气 75 ＋ 血气 5 ＝ 80
         miner.LearnManual(EmergenceCatalog.MineGuardArray);
-        mineWorld.EvolveOneTick();
+        mineWorld.EvolveOneTick(); // 兽至窥一息
+        mineWorld.EvolveOneTick(); // 次息袭——护矿阵削威毙之
         Assert.Contains(miner, mineWorld.Cultivators);
         Assert.Equal(1, mineWorld.BeastsSlainTotal);
         Assert.True(mineWorld.Audit().Passed, mineWorld.Audit().ToString());

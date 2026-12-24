@@ -34,6 +34,8 @@ public sealed class WildsWorld
     private readonly LandRules _land;
     private readonly IRng _rng;
     private readonly GenesisWallet _wallet;
+    private BeastPen? _pen;               // 兽栏（三章·兽栏·世界局接线——一世界一栏，共享天地钱包）
+    private string _penLocation = "";     // 栏所在地点（捕获时兽舔之袋落地归此）
     private readonly Ledger _ledger = new();
     private readonly List<IDomainEvent> _events = new();
     private readonly List<WildsCarrier> _herbs = new();
@@ -58,6 +60,9 @@ public sealed class WildsWorld
     public Qi InitialPool { get; }
     public long Tick { get; private set; }
     public Qi WalletBalance => _wallet.Balance;
+
+    /// <summary>兽栏（三章·兽栏——世界局接线后非空：捕获入栏/栏中吸灵/灵肥/改土沉淀）。</summary>
+    public BeastPen? Pen => _pen;
     public Ledger Ledger => _ledger;
     public IReadOnlyList<WildsCarrier> Herbs => _herbs;
     public IReadOnlyList<WildsCarrier> Beasts => _beasts;
@@ -358,6 +363,19 @@ public sealed class WildsWorld
         return mine;
     }
 
+    /// <summary>
+    /// 开兽栏（三章·兽栏·世界局接线）：栏挂地点（如松风猎林——猎户就地捕获），共享天地钱包——
+    /// 栏中吸灵/饲料自天地钱包划出，恒等式并入世界总账（世界 Audit 计入栏四项持有）。
+    /// 一世界一栏（照一地一业）；重复开栏返回既有栏。
+    /// </summary>
+    public BeastPen OpenBeastPen(string name, string location)
+    {
+        if (_pen != null) return _pen;
+        _penLocation = location;
+        _pen = new BeastPen(BeastPenRules.Pastoral, _wallet); // 温养档：荒年底线之上才吸灵（与田争灵时兽先饿）
+        return _pen;
+    }
+
     /// <summary>某地田最多者（田·四事实首领——无权柄只带兽冲风险；无持有者之地返回 null）。</summary>
     public Cultivator? TopHolderOf(string location)
     {
@@ -408,6 +426,9 @@ public sealed class WildsWorld
             }
             _events.Add(new DeathBagDissolved(Tick, bag.Owner, returned));
         }
+
+        // 三章·兽栏：栏中灵兽演化一息（吸灵自天地钱包 Draw＋灵肥转移入池——共享钱包口径）
+        _pen?.EvolveOneTick();
 
         if (_sites.Count == 0)
         {
@@ -1201,6 +1222,48 @@ public sealed class WildsWorld
         return _mortals.Contains(hunter);
     }
 
+    /// <summary>
+    /// 兽栏·捕获入栏（三章·兽栏·世界局接线）：猎户驯服活兽——兽离野**整头入栏**（蕴灵随兽易主，
+    /// **不杀不吞**——不走灵符挡兽/聚落互保/阵：是驯服不是搏杀；实力不及整笔不成）。
+    /// 栏满不捕（负向抑制）；兽舔之袋落地成本地无主袋（袋律：挂兽身不计时，落地起消散倒计时——
+    /// 栏只收活兽不收袋）。账：兽躯蕴灵自「游兽」转入「栏中灵兽」（皆载体持有，恒等式分毫不动）。
+    /// </summary>
+    public bool CaptureBeast(WildsCarrier beast, Cultivator hunter)
+    {
+        if (_pen == null || !_beasts.Contains(beast) || !_mortals.Contains(hunter)) return false;
+        if (beast.Location != null && LocationOf(hunter) != beast.Location) return false;
+        if (_pen.Beasts.Count >= _pen.Capacity) return false;      // 栏满不捕
+        if (PowerOf(hunter) < beast.Stored.Strands) return false;  // 驯得服才捕得着
+        _beasts.Remove(beast);
+        var helper = _rng.NextLong(1, 100) <= 30;                  // 三成是种田好手（灵牛一类——涌现口径）
+        _pen.AdmitCaptured(beast.Grade, beast.Stored, helper);
+        if (beast.CarriedBag is { } bag)
+        {   // 袋随兽到不了栏（栏只收活兽）——落地成无主袋，倒计时重启（照死则袋律）
+            _bags.Add(new DeathBag(bag.Owner, beast.Location ?? _penLocation, bag.Stones, bag.Pills,
+                bag.PillQi, DeathBagCountdown));
+            beast.CarriedBag = null;
+        }
+        _events.Add(new BeastCapturedToPen(Tick, hunter.Id, beast.Grade, beast.Stored, helper));
+        return true;
+    }
+
+    /// <summary>
+    /// 兽栏·改土沉淀（三章·兽栏·世界局接线）：肥池施入药圃——土壤品阶推升一档
+    /// （下→中 1000 缕、中→上 2000 缕，上品封顶）。灵肥是转移不是产出：肥池 → 土壤沉淀
+    /// （皆载体持有，恒等式不动）；改土把该田种苗上限推升到中/上品（品阶的来路）。
+    /// 肥不够/已至上品/栏未开整笔不成（false）。
+    /// </summary>
+    public bool ImproveSoilWithPen(FarmPlot plot)
+    {
+        if (_pen == null || !_farms.Contains(plot) || plot.SoilGrade >= 2) return false;
+        var cost = plot.SoilGrade == 0
+            ? FarmRules.Standard.SoilUpgradeCostToMid
+            : FarmRules.Standard.SoilUpgradeCostToHigh;
+        if (_pen.FertilizerPool.Strands < cost) return false;
+        var applied = _pen.ApplyToSoil(Qi.Of(cost));
+        return plot.ImproveSoil(applied);
+    }
+
     /// <summary>鬼修·万魂幡：幡主杀人/猎兽时从亡者残灵截取一魂入幡（不增一缕——自死者灵气划入幡中）。</summary>
     private Qi CaptureSoulIfBanner(Cultivator killer, string victim, Qi victimQi)
     {
@@ -1377,6 +1440,7 @@ public sealed class WildsWorld
             _ledger.RecordDraw(Tick, "游兽", actual);
         }
         _beasts.Add(beast);
+        beast.AttackCooldown = 1; // 荒·二：兽至一息窥地——初至不袭、次息方动（否则互保之地兽到即死于自卫，猎户永不见活兽）
         _events.Add(new WildsBeastArrived(Tick, beast.Grade, actual, openingWave));
     }
 
@@ -1457,10 +1521,16 @@ public sealed class WildsWorld
         foreach (var f in _farms) farmSeed += f.SeedHoldings;
         long mineShaft = 0;
         foreach (var g in _mines) mineShaft += g.ShaftHoldings;
+        // 兽栏（三章·兽栏·世界局接线）：栏中灵兽蕴灵＋灵肥池＋饲料＋改土沉淀——皆载体持有
+        //（栏吸灵自天地钱包 Draw——四项并入持有侧，恒等式不动）
+        long penHold = 0;
+        if (_pen != null)
+            penHold += _pen.BeastHoldings.Strands + _pen.FertilizerPool.Strands
+                     + _pen.OwnerFeed.Strands + _pen.AppliedToSoil.Strands;
         var error = InitialPool.Strands
                     - _wallet.Balance.Strands
                     - herbHold - beastHold - mortalHold - granaryHold - bagHold
-                    - farmSeed - mineShaft;
+                    - farmSeed - mineShaft - penHold;
         return new FieldAudit(Tick, error);
     }
 

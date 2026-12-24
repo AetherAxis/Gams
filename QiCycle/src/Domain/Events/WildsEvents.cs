@@ -190,3 +190,15 @@ public sealed record VassalTributePaid(long Tick, CultivatorId VassalId, Cultiva
 /// 教权只在自悟名册。成交即记买卖标记（收学费的老师是劫修眼里的肥羊）。
 /// </summary>
 public sealed record ManualTaught(long Tick, CultivatorId Teacher, CultivatorId Student, string ManualName, int Stones) : IDomainEvent;
+
+/// <summary>
+/// 三章·兽栏：捕获入栏（世界局接线）——猎户驯服活兽整头入栏：兽离野、蕴灵随兽易主
+/// （**不杀不吞**——不走灵符/互保/阵，实力不及整笔不成）；兽舔之袋落地成本地无主袋。
+/// </summary>
+public sealed record BeastCapturedToPen(long Tick, CultivatorId HunterId, int Grade, Qi Stored, bool IsFarmHelper) : IDomainEvent;
+
+/// <summary>
+/// 三章·兽栏：改土沉淀（世界局接线）——灵肥施入药圃，土壤品阶推升一档（下→中→上，上品封顶）；
+/// 肥是转移不是产出（肥池 → 土壤沉淀，皆载体持有），种苗上限随之升至中/上品（品阶的来路）。
+/// </summary>
+public sealed record PlotSoilImproved(long Tick, string PlotName, string Location, int NewGrade, Qi Applied) : IDomainEvent;

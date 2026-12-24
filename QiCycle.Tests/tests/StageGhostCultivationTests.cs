@@ -62,7 +62,8 @@ public class StageGhostCultivationTests
         var ghost = world.BirthMortal("鬼修");
         world.AwakenGhostCultivator(ghost);
         world.EndowForTest(ghost, 200);
-        world.EvolveOneTick(); // 第一息饿兽（60 含灵气）上门——鬼修毙之
+        world.EvolveOneTick(); // 第一息饿兽（60 含灵气）至——窥一息不袭（荒·二）
+        world.EvolveOneTick(); // 次息上门——鬼修毙之
         var events = world.DequeueEvents();
         Assert.Equal(1, ghost.Souls);
         Assert.Equal(50, ghost.BannerQi.Strands);
@@ -77,6 +78,7 @@ public class StageGhostCultivationTests
         var mortal = world2.BirthMortal("凡修");
         world2.EndowForTest(mortal, 200);
         world2.EvolveOneTick();
+        world2.EvolveOneTick();
         Assert.Equal(0, mortal.Souls);
         Assert.Equal(0, mortal.BannerQi.Strands);
         Assert.Equal(60, mortal.Digesting.Strands);
@@ -89,7 +91,8 @@ public class StageGhostCultivationTests
         Assert.True(world3.GiveSoulBanner(bannerOwner));
         Assert.False(bannerOwner.IsGhostCultivator);
         world3.EndowForTest(bannerOwner, 200);
-        world3.EvolveOneTick();
+        world3.EvolveOneTick(); // 饿兽至——窥一息不袭（荒·二）
+        world3.EvolveOneTick(); // 次息上门——幡主毙之摄魂
         Assert.Equal(1, bannerOwner.Souls);
         Assert.True(bannerOwner.IsGhostCultivator); // 怨魂入幡，自悟鬼修诀
         var emerged = world3.DequeueEvents().OfType<KnowledgeEmerged>().Single();
