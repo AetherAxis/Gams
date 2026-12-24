@@ -100,7 +100,7 @@ const qiOf = (crop: string, units: number) => {
           </tbody>
         </table>
       </div>
-      <p class="gc-side">培育（<a href="/production/plant">2.1 灵植培育</a>）· 开采（<a href="/production/mine">2.3 矿脉采掘</a>）——产出只归劳动。</p>
+      <p class="gc-side">培育（<a href="/production/plant">2.1 灵植培育</a>）· 宰取（<a href="/production/beast">2.2 灵兽养殖</a>）· 开采（<a href="/production/mine">2.3 矿脉采掘</a>）——产出只归劳动。</p>
     </section>
 
     <!-- 成品 · 丹药 -->

@@ -63,13 +63,14 @@ export const goods: Good[] = [
   // ── 原料 · 谷米（灵田第一作物灵稻之实）──
   { name: '灵米', unit: '束', qi: 100, grade: 0, kind: 'raw', family: '谷米', origin: '灵田（灵稻秋收入仓）', note: '灵稻之实——练气 3 层前必须的修行之食（凡品：三层起层段折扣显形、养不动中期）', source: 'manmade' },
   // ── 原料 · 鱼鲜（灵兽养殖·灵鱼之肉——鱼骨＝兽骨不另立味）──
-  { name: '灵鱼肉', unit: '份', qi: 100, grade: 0, kind: 'raw', family: '鱼鲜', origin: '灵田（兽栏侧鱼泽·灵鱼宰取）', note: '前期口粮之二（生食半损）——与灵米合炼成辟谷丹则全额入体；鱼骨即兽骨（已入册同味）', source: 'manmade' },
+  { name: '灵鱼肉', unit: '份', qi: 100, grade: 0, kind: 'raw', family: '鱼鲜', origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '前期口粮之二（生食半损）——与灵米合炼成辟谷丹则全额入体；野鱼不分解（家养之宰）', source: 'manmade' },
   // ── 成品 · 丹药（清零重立后第一方——口粮丹）──
   { name: '辟谷丹', unit: '粒', qi: 200, grade: 0, kind: 'processed', family: '丹药', origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮：生食半损、丹食全额——凡品（三层起层段折扣，同灵米；「中期无饭」仍归凝元丹方解）', source: 'manmade', craft: 'alchemy' },
   // ── 原料 · 兽材（妖兽自动分解 · 通用材）──
   { name: '妖兽血', unit: '瓶', qi: 100, grade: 1, kind: 'raw', family: '兽材', origin: '旷野（妖兽自动分解 · 每兽 1 瓶）', note: '兽血——分解必出（火狐/蛟龙掉落表 2026-12-24 拍板增入）；符笔不用它，备未来方剂', source: 'wild' },
   { name: '妖筋', unit: '条', qi: 180, grade: 2, kind: 'raw', family: '兽材', origin: '旷野（妖兽自动分解 · 通用材）', note: '跨物种大宗兽材（火狐出 2、蛟龙出 4）——符笔之身（净方唯一用料）', source: 'wild' },
-  { name: '兽骨', unit: '根', qi: 120, grade: 1, kind: 'raw', family: '兽材', origin: '旷野（妖兽自动分解 · 通用材）', note: '跨物种大宗兽材；鱼骨＝兽骨（灵鱼宰取同味）——阵旗之杆', source: 'wild' },
+  // ── 原料 · 骨（灵鱼宰取 · 鱼骨＝兽骨——具名妖兽分解表无骨：每兽≤3样被皮/血/筋占满）──
+  { name: '兽骨', unit: '根', qi: 120, grade: 1, kind: 'raw', family: '兽材', origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '家养灵鱼分解之骨（鱼骨＝兽骨同味——野鱼不分解，兽骨由此出）——阵旗之杆', source: 'manmade' },
   // ── 原料 · 兽材（分解专属材与概率位——皮丹入册 2026-12-24）──
   { name: '火狐皮', unit: '张', qi: 240, grade: 3, kind: 'raw', family: '兽材', origin: '猎林（火狐自动分解 · 每狐 1 张）', note: '火狐专属材——未来高阶符符身（天雷符）/万魂幡之面（实验室口径，符器放出时启用）', source: 'wild' },
   { name: '蛟龙皮', unit: '张', qi: 480, grade: 4, kind: 'raw', family: '兽材', origin: '泽地深潭（蛟龙自动分解 · 每龙 1 张）', note: '蛟龙专属材——未来高阶符符身（破煞符·实验室口径，符放出时启用）', source: 'wild' },
