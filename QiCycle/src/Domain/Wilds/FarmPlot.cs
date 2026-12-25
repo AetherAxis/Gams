@@ -121,7 +121,7 @@ public sealed class FarmPlot
     }
 
     public FarmPlot(FarmRules rules, GenesisWallet wallet, string name, string location,
-        string crop = "杂粮", LandRules? land = null, int yieldPercent = 100)
+        string crop = "灵米", LandRules? land = null, int yieldPercent = 100)
     {
         _rules = rules;
         _land = land ?? LandRules.Standard;
