@@ -92,10 +92,18 @@ public sealed class PackRecipes
     public List<PackCraft> Crafts { get; set; } = new();
 }
 
-/// <summary>生态包（C# 只消费 Fauna；flora/crops/livestock 为 wiki 展示数据，此处不声明）。</summary>
+/// <summary>培育作物条（content/ecology.yaml·crops——灵田所植；plots＝世界局开田数，0/缺省＝不开）。</summary>
+public sealed class PackCrop
+{
+    public string Name { get; set; } = "";
+    public int Plots { get; set; }
+}
+
+/// <summary>生态包（C# 消费 Fauna〔掉落表〕与 Crops〔灵田开田配比〕；flora/livestock 为 wiki 展示数据）。</summary>
 public sealed class PackEcology
 {
     public List<PackSpecies> Fauna { get; set; } = new();
+    public List<PackCrop> Crops { get; set; } = new();
 }
 
 /// <summary>涌·一诀条目（content/manuals.yaml——机制键 id 留逻辑，诀名与叙事是皮）。</summary>

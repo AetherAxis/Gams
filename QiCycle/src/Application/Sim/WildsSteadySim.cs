@@ -90,25 +90,17 @@ public static partial class WildsSteadySim
 
         var market = world.OpenMarket(home); // 市常开、空钱袋开张——灵石无初值：第一枚石从矿工劳动铸出，市无石时寄售代卖
         var plotList = new List<FarmPlot>();
-        for (var i = 1; i <= 10; i++) plotList.Add(world.OpenFarm($"灵稻田{i}", home, GoodCatalog.Rice.Crop));
-        // 药田（一田一味·2026-12-24 二拍；三拍严律供料重配）：三层以后每一缕层进灵气都须来自对口丹，
-        // 三味灵药从辅料变主料——碧穗参为三丹共料（凝元/固元/筑基），须主田；垂柳芝次之，寒泉莲只供门丹。
-        // 2026-12-24 三拍「九转金丹 那你入册呀」：高阶三味灵药（赤阳果/紫髓芝/玉髓莲）入册，
-        // 药田再添三门高阶药材；29 席配比：灵稻 10（口粮与辟谷丹底粮）＋碧穗参 11＋垂柳芝 4＋寒泉莲 1
-        // ＋赤阳果 1＋紫髓芝 1＋玉髓莲 1（九转金丹须三味各一，三田各一足供门丹；低阶药田仍为主力）。
-        // 四拍「整个筑基期也需要，筑基期专门的丹药」：培元丹（寒泉莲＋赤阳果＋垂柳芝＝650）——
-        // 复用既有三味药田，不新增药材；赤阳果/寒泉莲 兼供筑基丹与九转金丹，田配比不变。
+        // 灵田配比（2026-12-24 二~四拍；2026-12-26 并包）：**全自 ecology.yaml·crops 读**——
+        // 灵稻 10（口粮与辟谷丹底粮）＋碧穗参 11＋垂柳芝 4＋寒泉莲 1＋赤阳果 1＋紫髓芝 1＋玉髓莲 1＝29 田
+        // （九转金丹须三味各一，三田各一足供门丹；低阶药田仍为主力；培元丹复用既有三味药田）。
+        // 加一味作物＝goods.yaml 货品条＋ecology.yaml crops 条〔带 plots〕——实验室自动开田，不用改这里。
+        var riceSeq = 0;
         var herbSeq = 0;
-        // 药田配比（2026-12-24 三/四拍）自包读——goods.yaml 里 source: manmade 的药材族全列：
-        // 高阶味各一田（九转金丹三味各一足供门丹），余田给主料碧穗参/垂柳芝（低阶药为主力）。
-        // 新增一味药材＝goods.yaml 加一条（family: 药材·source: manmade）即自动开田，不用改这里。
-        var herbNames = ContentPack.Goods.Goods
-            .Where(g => g.Family == "药材" && g.Source == "manmade")
-            .Select(g => g.Name).ToArray();
-        foreach (var herb in herbNames)
+        foreach (var crop in ContentPack.Ecology.Crops.Where(c => c.Plots > 0))
         {
-            var n = herb == "碧穗参" ? 11 : herb == "垂柳芝" ? 4 : 1;
-            for (var k = 0; k < n; k++) plotList.Add(world.OpenFarm($"药田{++herbSeq}", home, herb));
+            var isRice = crop.Name == GoodCatalog.Rice.Crop;
+            for (var k = 0; k < crop.Plots; k++)
+                plotList.Add(world.OpenFarm(isRice ? $"灵稻田{++riceSeq}" : $"药田{++herbSeq}", home, crop.Name));
         }
         var plots = plotList.ToArray();
         var mines = Enumerable.Range(1, 6)
