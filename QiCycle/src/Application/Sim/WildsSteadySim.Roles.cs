@@ -429,10 +429,14 @@ public static partial class WildsSteadySim
                 var got = livePond.SlaughterOne(m); // 捞大留小：留种不断（至少一尾在泽续繁）
                 if (got.Strands > 0)
                 {
-                    var (fish, _) = market.SellGoodsOrConsignInUnits(m, 1, "灵鱼肉");
-                    var (bone, _) = market.SellGoodsOrConsignInUnits(m, 1, "兽骨");
-                    if (fish > 0) Increment(rawSold, "灵鱼肉", fish);
-                    if (bone > 0) Increment(rawSold, "兽骨", bone);
+                    // 鱼泽所出两味自包读（groups.fish_pond——灵鱼肉＋鱼骨＝兽骨），改包即改出物
+                    var pondGoods = GoodCatalog.FishPondGoods;
+                    var (fish, _) = market.SellGoodsOrConsignInUnits(m, 1, pondGoods[0].Crop);
+                    var (bone, _) = pondGoods.Count > 1
+                        ? market.SellGoodsOrConsignInUnits(m, 1, pondGoods[1].Crop)
+                        : (0, 0);
+                    if (fish > 0) Increment(rawSold, pondGoods[0].Crop, fish);
+                    if (bone > 0) Increment(rawSold, pondGoods[1].Crop, bone);
                 }
             }
             else
