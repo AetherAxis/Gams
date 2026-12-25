@@ -13,3 +13,7 @@ obj/
 wiki/.vitepress/dist/
 wiki/.vitepress/cache/
 wiki/node_modules/
+
+# dotnet 测试产物（含挂死转储 .dmp——2026-12-25 曾误入 5.7 GiB hangdump 致推送被 GitHub 拒）
+QiCycle.Tests/TestResults/
+*.dmp
