@@ -313,25 +313,24 @@ public sealed class WildsWorld
         return true;
     }
 
-    /// <summary>万魂幡 · 摄魂：幡主杀人/劫杀/猎兽时从亡者残灵截取一魂入幡（不增一缕——自死者灵气划入幡中）。</summary>
+    /// <summary>万魂幡 · 摄魂（2026-12-25 十一拍「先买万魂幡，一开始是入不了幡，然后积累过后才入」）：
+    /// 鬼修两步手艺——造幡是一步（器坊 mastery 5）、**用幡又是一步**：持幡者摄魂先过手艺门
+    /// （SoulRules.UseMasteryFails 败——未掌握**入不了幡**：魂不入、灵气照旧归胜者/兽腹，记一败）；
+    /// 满数后摄魂得入、自动入鬼修一途（EnableGhostPath——炼魂资格随之开通）。</summary>
     private Qi CaptureSoulIfBanner(Cultivator killer, string victim, Qi victimQi)
     {
         if (!killer.HasSoulBanner || victimQi.Strands <= 0) return Qi.Zero;
+        // 用幡手艺门（第二步）：入不了幡——魂不截、账照旧流转（学费是「白杀一场没收到魂」）
+        if (!killer.IsCraftMastered(SoulRules.BannerName, SoulRules.UseMasteryFails))
+        {
+            killer.RegisterCraftFail(SoulRules.BannerName);
+            return Qi.Zero; // 入不了幡（积累过后才入）
+        }
         var carrier = Qi.Of(Math.Min(victimQi.Strands, SoulRules.CarrierQiPerSoul));
         killer.CaptureSoul(carrier);
+        killer.EnableGhostPath(); // 满数即入鬼修一途（炼魂资格开通——「积累过后才入」）
         _events.Add(new SoulCaptured(Tick, killer.Id, victim, carrier));
-        // 涌·一：幡主杀生摄魂——怨魂入幡，首例幡主自悟鬼修诀（一技一悟）
-        EmergeKnowledge(EmergenceCatalog.GhostManualName, "幡主杀生摄魂——怨魂入幡，自悟鬼修诀", killer);
         return carrier;
-    }
-
-    /// <summary>授鬼修诀（入鬼修一途——炼魂的前提；知识不入灵气账）。</summary>
-    public bool TeachGhostCultivation(Cultivator mortal)
-    {
-        if (!_mortals.Contains(mortal)) return false;
-        mortal.LearnManual(EmergenceCatalog.GhostManualName);
-        mortal.EnableGhostPath();
-        return true;
     }
 
     /// <summary>
@@ -406,7 +405,6 @@ public sealed class WildsWorld
         var plot = new FarmPlot(FarmRules.Standard, _wallet, name, location, crop, _land,
             site?.FarmYieldPercent ?? 100);
         plot.OnHarvested = farmer => // 涌·一：灵田之苦——首次丰收，收获者悟聚灵阵（布阵之法）
-            EmergeKnowledge(EmergenceCatalog.SpiritGatherArrayManual, "灵田之苦——一年才一熟，产出太慢", farmer);
         plot.OnHarvestSplit = (tenant, tenantShare, holderShare) =>
         {
             // 田·五：佃五主五——两笔易主（佃得、主得），灵气账零新增（租不产灵气只分收成）
@@ -424,7 +422,6 @@ public sealed class WildsWorld
                     _ledger.RecordTransfer(Tick, plot.Name, holder.LedgerName, holderShare);
                 }
             }
-            EmergeKnowledge(EmergenceCatalog.SpiritGatherArrayManual, "灵田之苦——一年才一熟，产出太慢", tenant);
         };
         _farms.Add(plot);
         return plot;
@@ -1365,9 +1362,7 @@ public sealed class WildsWorld
             _bags.Add(new DeathBag(mortal.Id, home, stonesLeft, pillsLeft, pillQi, DeathBagCountdown));
             _events.Add(new DeathBagDropped(Tick, mortal.Id, home, stonesLeft, pillsLeft.Count));
         }
-        if (stonesLeft > 0) // 涌·一：矿上死人、灵石遗落——持石最多的幸存者憋出护山阵
-            EmergeKnowledge(EmergenceCatalog.MineGuardArray, "矿上死人，灵石遗落原地", RichestAlive());
-    }
+    } // 十一拍：护山阵撤出涌·一（阵是成品——买阵直接布）
 
     /// <summary>袋落倒计时（息）——死则袋律参数（12 息＝1 年；参数可调）。</summary>
     public int DeathBagCountdown { get; set; } = 12;
@@ -1471,8 +1466,6 @@ public sealed class WildsWorld
         }
         var targetPower = PowerOf(target);
         var beastPower = beast.Stored.Strands;
-        if (target.Manuals.Contains(EmergenceCatalog.SmithingManual))
-            targetPower += Math.Max(30, targetPower * 25 / 100); // 炼器诀实效：法器在手，兽斗更狠
         if (HasGuardArrayAt(beast.Location))
             beastPower = beastPower * 75 / 100; // 护山阵实效：守地兽威 ×75%（布阵落成——任何地方可布）
         if (beast.Location != null && SiteOf(beast.Location) is { SettlementAidPercent: > 0 } site)
@@ -1555,9 +1548,6 @@ public sealed class WildsWorld
                 _events.Add(new DeathBagLicked(Tick, target.Id, stonesLeft, pillsLeft.Count));
             }
             _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft));
-            EmergeKnowledge(EmergenceCatalog.SmithingManual, "人被妖兽杀——血债逼出武器", StrongestAlive()); // 涌·一：兽杀人→炼器
-            if (stonesLeft > 0) // 涌·一：带石殒命——遗落之痛同刻也催护山阵
-                EmergeKnowledge(EmergenceCatalog.MineGuardArray, "矿上死人，灵石遗落原地", RichestAlive());
         }
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }

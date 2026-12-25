@@ -105,13 +105,12 @@ public class StageSoulBannerTests
         Assert.Equal(1, robber.Souls);                                   // 摄得一魂
         Assert.Equal(SoulRules.CarrierQiPerSoul, robber.BannerQi.Strands); // 残灵 50 入幡
         Assert.Equal(walletBefore + 300 - SoulRules.CarrierQiPerSoul, world.WalletBalance.Strands); // 亡者余灵归天，残魂入幡
-        Assert.True(robber.IsGhostCultivator);                           // 首例摄魂——幡主自悟鬼修诀
-        Assert.Contains(EmergenceCatalog.GhostManualName, robber.Manuals);
+        Assert.True(robber.IsGhostCultivator);                           // 十一拍：用幡手艺满数——入鬼修一途（「积累过后才入」）
         var events = world.DequeueEvents();
         var captured = Assert.Single(events.OfType<SoulCaptured>());
         Assert.Equal(robber.Id, captured.KillerId);
         Assert.Equal(SoulRules.CarrierQiPerSoul, captured.CarrierQi.Strands);
-        Assert.Contains(events.OfType<KnowledgeEmerged>(), k => k.ManualName == EmergenceCatalog.GhostManualName);
+        // 十二拍：无诀涌现——用幡手艺入鬼修（无知识事件）
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
         // 炼魂：化去一魂，残灵全额入体（账内易主，不增一缕）

@@ -444,47 +444,4 @@ public class StageChiefMarketTests
         Assert.Equal(80, market.SellOrdersOf("灵米").Single(o => o.Seller == a).PricePerUnit);
         Assert.True(world.Audit().Passed);                       // 挂单/撤单全不入账——恒等式分毫不动
     }
-
-    [Fact]
-    public void 市六_传授_自悟者可教_受业者不可再教_书不出手_成交可劫()
-    {
-        var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(83));
-        var teacher = world.BirthMortal("石悟者", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
-        var student = world.BirthMortal("后学者", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
-        var latecomer = world.BirthMortal("再后来者", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
-        var market = world.OpenMarket("旷野");
-
-        // 十拍：吐纳诀废止——造局改用涌现后门（teacher 自悟炼器诀：自悟者既会也可教）
-        world.EndowForTest(teacher, 200); // 炼气一层需 160（未开脉——攒满不掷）
-        Assert.Equal(CultivateResult.NoIgnition, world.Cultivate(teacher));
-        world.EmergeKnowledgeForTest(EmergenceCatalog.SmithingManual, teacher);
-        Assert.Contains(EmergenceCatalog.SmithingManual, teacher.AuthoredManuals);
-        world.DequeueEvents();
-
-        // 买不起架上的书（架无书），同地自悟老师收徒：学费点对点，书不出手
-        world.MintStonesForTest(student, 600);
-        Assert.True(world.TeachManual(teacher, student, EmergenceCatalog.SmithingManual, 500));
-        Assert.Contains(EmergenceCatalog.SmithingManual, student.Manuals);   // 习者入名册（十拍：吐纳撤——用炼器诀验证传授机制）
-        Assert.Equal(100, student.Stones);                             // 学费 500 已付
-        Assert.Equal(500, teacher.Stones);                             // 老师点对点得学费
-        Assert.Empty(market.Shelf);                                    // 书不出手——书架从始至终空
-        Assert.Empty(student.AuthoredManuals);                         // 受业者不自悟——不可再教
-
-        // 学生不成师：受业者教第三人是整笔不成（教权只在自悟名册）
-        world.MintStonesForTest(latecomer, 600);
-        Assert.False(world.TeachManual(student, latecomer, EmergenceCatalog.SmithingManual, 100));
-
-        // 自悟者可再传多人（书还不出手）；付不起的学生不传
-        Assert.True(world.TeachManual(teacher, latecomer, EmergenceCatalog.SmithingManual, 500));
-        var poor = world.BirthMortal("穷学生", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
-        world.MintStonesForTest(poor, 100);
-        Assert.False(world.TeachManual(teacher, poor, EmergenceCatalog.SmithingManual, 500));
-
-        // 成交即记买卖标记——收学费的老师是劫修眼里的肥羊（拦路劫结算口径）
-        Assert.NotEqual(-1, teacher.LastTradeAge);
-        Assert.NotEqual(-1, student.LastTradeAge);
-
-        Assert.Equal(2, world.DequeueEvents().OfType<ManualTaught>().Count());
-        Assert.True(world.Audit().Passed); // 传授只动灵石枚数账——知识不入灵气账
-    }
 }

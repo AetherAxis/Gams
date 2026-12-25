@@ -359,9 +359,7 @@ public static class WildsSteadySim
                 var shelfCounts = string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
                 Console.WriteLine($"        层进 {layerTotal} · 破门 {gateBroken} · 在境 筑基{realm1}/金丹{realm2}"
                     + $" · 人均寿 {PopStat(world)} · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
-                var manuals = string.Join("/", new[] { EmergenceCatalog.SpiritGatherArrayManual, EmergenceCatalog.MineGuardArray, EmergenceCatalog.SmithingManual, EmergenceCatalog.GhostManualName }
-                    .Select(n => $"{n[..2]}{world.Cultivators.Count(m => m.Manuals.Contains(n))}"));
-                Console.WriteLine($"        诀 {manuals} · 成品架[{shelfCounts}] · 粮仓 "
+                Console.WriteLine($"        成品架[{shelfCounts}] · 粮仓 "
                     + string.Join("/", GoodCatalog.Edible.Select(u => FormatStack(market, u.Crop))));
             }
         }
@@ -714,29 +712,15 @@ public static class WildsSteadySim
         switch (role)
         {
             case Endeavor.Farmer:
-                if (!m.Manuals.Contains(EmergenceCatalog.SpiritGatherArrayManual))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.SpiritGatherArrayManual, Math.Min(ManualAskStones, m.Stones));
-                break;
             case Endeavor.Miner:
-                if (!m.Manuals.Contains(EmergenceCatalog.MineGuardArray))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.MineGuardArray, Math.Min(ManualAskStones, m.Stones));
-                break;
             case Endeavor.Hunter:
-                if (!m.Manuals.Contains(EmergenceCatalog.MineGuardArray))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.MineGuardArray, Math.Min(ManualAskStones, m.Stones));
-                if (!m.Manuals.Contains(EmergenceCatalog.SmithingManual))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.SmithingManual, Math.Min(ManualAskStones, m.Stones));
-                break;
+                break; // 十二拍：无可传知识——买诀挂单全线撤除（阵走成品、武器拿剑就用）
             case Endeavor.Alchemist:
                 break; // 九拍：丹方诀撤出涌·一——手艺靠烧料试错（单人），孤本买不到丹术
             case Endeavor.Artisan:
-                if (!m.Manuals.Contains(EmergenceCatalog.SmithingManual))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.SmithingManual, Math.Min(ManualAskStones, m.Stones));
-                break;
+                break; // 十二拍：炼器诀撤——手艺自烧
             case Endeavor.Robber:
-                if (!m.Manuals.Contains(EmergenceCatalog.GhostManualName))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.GhostManualName, Math.Min(ManualAskStones, m.Stones));
-                break;
+                break; // 十一拍：鬼修改两步手艺——用幡自己烧（3 败入不了幡→满数才入）
         }
     }
 
@@ -755,7 +739,7 @@ public static class WildsSteadySim
     private static long BeastPowerOf(Cultivator m)
     {
         var p = m.Qi.Strands + m.Invested.Strands + 5;
-        if (m.Manuals.Contains(EmergenceCatalog.SmithingManual)) p += Math.Max(30, p * 25 / 100);
+        // 十一拍：炼器诀战力加成撤——兽斗只看实力
         return p;
     }
 
@@ -1110,17 +1094,16 @@ public static class WildsSteadySim
         var list = new List<string>();   // 十拍：吐纳诀撤出（修行之门改引气丹）
         switch (role)
         {
-            case Endeavor.Farmer: list.Add(EmergenceCatalog.SpiritGatherArrayManual); break;
-            case Endeavor.Miner: list.Add(EmergenceCatalog.MineGuardArray); break;
-            case Endeavor.Hunter: list.Add(EmergenceCatalog.SmithingManual); break;
+            case Endeavor.Farmer:
+            case Endeavor.Miner:
+            case Endeavor.Hunter:
+                break; // 十二拍：无可传知识——本业无诀可需
             case Endeavor.Alchemist:
                 break; // 九拍：丹术无诀可传（手艺单人烧料试错——孤本/受业不适用）
             case Endeavor.Artisan:
-                list.Add(EmergenceCatalog.SmithingManual);
                 break;
             case Endeavor.Robber:
-                list.Add(EmergenceCatalog.GhostManualName);
-                break;
+                break; // 十一拍：鬼修两步手艺——用幡自己烧
         }
         return list.ToArray();
     }
@@ -1284,7 +1267,7 @@ public static class WildsSteadySim
     /// 布阵者组装——阵是布出来的，不是器坊合出来的）。</summary>
     private static bool TryPlaceSpiritGatherArray(WildsWorld world, ChiefMarket market, Cultivator m, FarmPlot plot)
     {
-        if (plot.HasSpiritGatherArray || !m.Manuals.Contains(EmergenceCatalog.SpiritGatherArrayManual)) return false;
+        if (plot.HasSpiritGatherArray) return false; // 十二拍：阵是成品——买阵直接布（无需诀）
         var flag = market.PillShelf.FirstOrDefault(p => p.Name == "阵旗");
         var plate = market.PillShelf.FirstOrDefault(p => p.Name == "阵盘");
         if (flag == null || plate == null) return false; // 器坊无阵材可买——阵装不成
@@ -1301,7 +1284,7 @@ public static class WildsSteadySim
     /// 守地兽威 ×75%，任何地方可布：矿地守矿、猎林守村）。</summary>
     private static bool TryPlaceGuardArray(WildsWorld world, ChiefMarket market, Cultivator m, string site)
     {
-        if (world.HasGuardArrayAt(site) || !m.Manuals.Contains(EmergenceCatalog.MineGuardArray)) return false;
+        if (world.HasGuardArrayAt(site)) return false; // 十二拍：阵是成品——买阵直接布（无需诀）
         var flag = market.PillShelf.FirstOrDefault(p => p.Name == "阵旗");
         var plate = market.PillShelf.FirstOrDefault(p => p.Name == "阵盘");
         if (flag == null || plate == null || market.PillShelf.Count(p => p.Name == "阵旗") < 2) return false; // 旗要两杆

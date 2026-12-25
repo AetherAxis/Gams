@@ -95,12 +95,7 @@ public class StageWikiSyncTests
         }
 
         // 涌·一七诀名：content/manuals.yaml ↔ EmergenceCatalog（机制键 id 绑定诀名——2026-12-25 二批并入）
-        Assert.Equal(4, ContentPack.Manuals.Manuals.Count); // 九拍撤丹方诀、十拍撤吐纳诀——涌·一四诀（聚灵阵/护山阵/炼器诀/鬼修诀）
-        Assert.Equal(ContentPack.Manual("spirit_gather_array").Name, EmergenceCatalog.SpiritGatherArrayManual);
-        Assert.Equal(ContentPack.Manual("mine_guard_array").Name, EmergenceCatalog.MineGuardArray);
-        Assert.Equal(ContentPack.Manual("smithing").Name, EmergenceCatalog.SmithingManual);
-        Assert.Equal(ContentPack.Manual("ghost_manual").Name, EmergenceCatalog.GhostManualName);
-        Assert.Equal(EmergenceCatalog.GhostManualName, Cultivator.GhostPathManualName); // 同源同包
+        Assert.Equal(0, ContentPack.Manuals.Manuals.Count); // 十一/十二拍：诀谱清空——世上无「可传授的知识」，一切技能靠失败积累
 
         // 具名妖兽：BeastCatalog.Named ↔ 包 fauna 带 drops 者（荒狼/火狐/蛟龙）
         var packBeasts = ContentPack.Ecology.Fauna

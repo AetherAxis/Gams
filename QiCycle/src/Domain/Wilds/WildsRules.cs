@@ -167,18 +167,10 @@ public sealed class ManualBuyOrder
 /// </summary>
 public static class EmergenceCatalog
 {
-    /// <summary>聚灵阵（原灵农诀改阵）：灵田之苦（首次丰收时收获者悟）——季长 12→8，增益在田不在人。</summary>
-    public static string SpiritGatherArrayManual => ContentPack.Manual("spirit_gather_array").Name;
-
-    /// <summary>护山阵（原名护矿阵）：矿上死人、灵石遗落（持石最多的幸存者悟）——兽威 ×75%，任何地方可布。</summary>
-    public static string MineGuardArray => ContentPack.Manual("mine_guard_array").Name;
-
-    /// <summary>炼器诀：人被妖兽杀（最强幸存者悟）——对兽战力 +25%（至少 +30）。</summary>
-    public static string SmithingManual => ContentPack.Manual("smithing").Name;
-
-    /// <summary>鬼修诀：首例摄魂（幡主自悟）——入鬼修一途（与 Cultivator.GhostPathManualName 同源同包）。</summary>
-    public static string GhostManualName => ContentPack.Manual("ghost_manual").Name;
-
+    // 2026-12-25 十一拍「诀谱清空」＋十二拍「没有可传授的知识——一切技能都靠失败积累」：
+    // 聚灵/护山阵归手艺（做好成品直接用·组装靠烧）、炼器诀撤（配方+剑就行——战力加成同撤）、
+    // 鬼修改两步手艺（造幡 mastery 5＋用幡 3 败「积累过后才入」）。世上再无「诀」——
+    // 涌·一目录空、传授/孤本/求购全线休眠（类保留：未来知识随拍板回册再接线）。
 }
 
 /// <summary>
@@ -198,6 +190,10 @@ public static class SoulRules
 
     /// <summary>万魂幡名（GoodCatalog 已登记：法器·杆·2400·四阶）。</summary>
     public const string BannerName = "万魂幡";
+
+    /// <summary>用幡手艺（2026-12-25 十一拍·鬼修第二步）：摄魂失败次数门槛——入不了幡直到烧满此数
+    /// （「先买万魂幡，一开始是入不了幡，然后积累过后才入」——造幡 mastery 5 是第一步、用幡此数是第二步）。</summary>
+    public const int UseMasteryFails = 3;
 }
 
 /// <summary>

@@ -157,9 +157,8 @@ public class StageDGroupEcologyTests
             MaxWildBeasts: 1, BeastArriveEveryTicks: 1,
             WanderingBeastQiMin: 30, WanderingBeastQiMax: 30));
         var hunter = smithWorld.BirthMortal("猎户", "猎林");
-        hunter.LearnManual(EmergenceCatalog.SmithingManual);
         smithWorld.EvolveOneTick(); // 兽至窥一息
-        smithWorld.EvolveOneTick(); // 次息袭——炼器诀实效毙之
+        smithWorld.EvolveOneTick(); // 次息袭——实力毙之（十一拍：炼器诀战力加成撤）
         Assert.Contains(hunter, smithWorld.Cultivators);
         Assert.Equal(1, smithWorld.BeastsSlainTotal);
         Assert.True(smithWorld.Audit().Passed, smithWorld.Audit().ToString());
