@@ -1,6 +1,7 @@
 using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
+using QiCycle.Domain.Farming;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wilds;
@@ -181,5 +182,103 @@ public class StagePenWorldTests
         Assert.Single(world.GroundBags);                    // 袋落地成无主袋（倒计时重启——照袋律）
         Assert.Equal(7, world.GroundBags[0].Stones);
         Assert.True(world.Audit().Passed);                  // 袋内封灵计持——账平
+    }
+
+    /// <summary>
+    /// 2026-12-25 九拍「兽栏，不是只有牛和鱼」两轨并轨验收：游兽（荒狼/火狐/蛟龙/杂兽）是猎杀型——
+    /// 取材不入栏；兽栏只收捕捉型（灵牛/灵鱼）。灵牛上山入棚（栏容一头、零蕴灵、过手转灵粪——
+    /// 吐纳 2 缕/息吸多少改多少不蓄于身）；坐骑之用游戏侧待接线。
+    /// </summary>
+    [Fact]
+    public void 两轨并轨_游兽猎杀型不入栏_上山寻牛入棚_栏容一头_灵牛过手转灵粪_账平()
+    {
+        var world = NewWorld();                              // 开野兽 100 缕至猎林
+        var pen = world.OpenBeastPen("灵牛棚", "猎林", BeastPenRules.OxPastoral);
+        var hunter = NewMan(world, "猎户");
+        world.EndowForTest(hunter, 300);                     // 实力 305 ≥ 游兽——杀得动也驯得服
+
+        world.EvolveOneTick();                               // 开野兽至（窥一息不袭）
+        var beast = world.Beasts.FirstOrDefault(b => !b.IsHerb);
+        Assert.NotNull(beast);
+        world.MoveMortal(hunter, "猎林");
+        Assert.True(world.HuntBeast(beast!, hunter));        // 游兽是猎杀型——逢兽皆杀（杀兽即吞）
+        Assert.True(world.Cultivators.Contains(hunter));
+        Assert.Empty(pen.Beasts);                            // 不入栏（九拍两轨：栏只收捕捉型）
+        Assert.True(world.Audit().Passed);
+        world.MoveMortal(hunter, "山脚");
+
+        // 上山寻牛：灵牛捕而不杀、零蕴灵入栏（价值在管道不在身）；栏容一头——满则不再上山
+        Assert.True(world.SeekOxIntoPen(hunter));
+        Assert.Single(pen.Beasts);
+        Assert.Equal(0, pen.BeastHoldings.Strands);
+        Assert.False(world.SeekOxIntoPen(hunter));           // 栏容一头（负向抑制）
+        Assert.Single(pen.Beasts);
+        Assert.True(world.Audit().Passed);
+
+        // 灵牛过手管道：吐纳 2 缕/息自钱包 → 灵粪入池（吸多少改多少、不蓄于身）
+        var wallet0 = world.WalletBalance.Strands;
+        for (var t = 0; t < 12; t++)
+        {
+            world.EvolveOneTick();
+            Assert.True(world.Audit().Passed, $"第 {world.Tick} 息世界账违例：{world.Audit()}");
+        }
+        Assert.True(pen.FertilizerPool.Strands >= 20, $"灵粪 {pen.FertilizerPool.Strands} 缕");
+        Assert.True(pen.BeastHoldings.Strands <= 2, "灵牛不蓄于身（过手管道）");
+        Assert.True(world.WalletBalance.Strands < wallet0);  // 吸的是天地钱包的 Draw
+        Assert.True(world.Audit().Passed);
+    }
+
+    /// <summary>
+    /// 2026-12-25 九拍·鱼泽验收：野钓鱼捕而不杀入泽（零蕴灵）、泽中自钱包吸灵、
+    /// 季满蕴灵 ≥200 繁殖翻倍至潭容 16 尾（新鱼苗零蕴灵、一缕不增）、
+    /// 秋收捞大留小（家养之宰：灵鱼肉 100＋鱼骨＝兽骨 120＝220 缕转宰取人）——账逐息为零。
+    /// </summary>
+    [Fact]
+    public void 鱼泽_野钓入泽_吸灵_季满繁殖翻倍_捞大留小宰取_账平()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(31));
+        world.RegisterSite(new WildsSiteRules("聚居地", "测试水泽",
+            MaxWildHerbs: 0, HerbSproutEveryTicks: 99999, MaxWildBeasts: 0, BeastArriveEveryTicks: 99999));
+        var pond = world.OpenFishPond("鱼泽", "聚居地");
+        var keeper = world.BirthMortal("看泽人", "聚居地", new SpiritRoot("凡品灵根", 1.0, 34));
+
+        Assert.True(pond.AddWildFish());                     // 野钓入泽（带籽之鱼——捕而不杀）
+        Assert.Equal(1, pond.FishCount);
+        Assert.Equal(0, pond.FishStored.Strands);            // 零蕴灵入潭——灵气全凭泽中自吸
+
+        var wallet0 = world.WalletBalance.Strands;
+        for (var t = 0; t < 12; t++)
+        {
+            world.EvolveOneTick();
+            Assert.True(world.Audit().Passed, $"第 {world.Tick} 息世界账违例：{world.Audit()}");
+        }
+        Assert.True(pond.FishStored.Strands >= 20, $"鱼群蕴灵 {pond.FishStored.Strands} 缕");
+        Assert.True(world.WalletBalance.Strands < wallet0);  // 吸的是天地钱包的 Draw
+
+        // 繁殖：蓄到 ≥200 后季满条数翻倍（新鱼苗零蕴灵、一缕不增）
+        for (var t = 0; t < 200; t++)
+        {
+            world.EvolveOneTick();
+            Assert.True(world.Audit().Passed, $"第 {world.Tick} 息世界账违例：{world.Audit()}");
+        }
+        Assert.True(pond.FishCount > 1, "季满蕴灵 ≥200 应繁殖翻倍");
+        Assert.True(pond.BredTotal > 0);
+        Assert.True(world.Audit().Passed);
+
+        // 捞大留小（家养之宰）：宰一尾得 220 缕（灵鱼肉 100＋鱼骨＝兽骨 120）
+        for (var t = 0; t < 400; t++) world.EvolveOneTick();
+        Assert.True(world.Audit().Passed);
+        Assert.True(pond.FishCount >= 2, "潭中应有可宰之鱼");
+        var count0 = pond.FishCount;
+        var got = pond.SlaughterOne(keeper);
+        Assert.Equal(220, got.Strands);
+        Assert.True(keeper.Qi.Strands >= 220);               // 鱼身蕴灵整笔转宰取人（转移不添一缕）
+        Assert.Equal(count0 - 1, pond.FishCount);
+        Assert.True(world.Audit().Passed);
+        // 宰尽可宰：蕴灵不足一整尾（220 缕）整笔不成——留在潭里再养；留小＝至少一尾在泽续繁
+        while (pond.SlaughterOne(keeper).Strands > 0) { }
+        Assert.True(pond.FishCount >= 1, "留小：至少一尾在泽续繁");
+        Assert.True(pond.FishStored.Strands < 220, "蕴灵不足一整尾即止——留在潭里再养");
+        Assert.True(world.Audit().Passed);
     }
 }

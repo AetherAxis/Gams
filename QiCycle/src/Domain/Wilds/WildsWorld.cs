@@ -36,6 +36,7 @@ public sealed class WildsWorld
     private readonly GenesisWallet _wallet;
     private BeastPen? _pen;               // 兽栏（三章·兽栏·世界局接线——一世界一栏，共享天地钱包）
     private string _penLocation = "";     // 栏所在地点（捕获时兽舔之袋落地归此）
+    private FishPond? _pond;              // 鱼泽（捕捉型活兽·灵鱼——九拍两轨并轨：牛鱼入栏、游兽不捕）
     private readonly Ledger _ledger = new();
     private readonly List<IDomainEvent> _events = new();
     private readonly List<WildsCarrier> _herbs = new();
@@ -64,6 +65,9 @@ public sealed class WildsWorld
 
     /// <summary>兽栏（三章·兽栏——世界局接线后非空：捕获入栏/栏中吸灵/灵肥/改土沉淀）。</summary>
     public BeastPen? Pen => _pen;
+
+    /// <summary>鱼泽（捕捉型活兽·灵鱼——野钓入泽自繁/季末繁殖/捞大留小宰取）。</summary>
+    public FishPond? Pond => _pond;
     public Ledger Ledger => _ledger;
     public IReadOnlyList<WildsCarrier> Herbs => _herbs;
     public IReadOnlyList<WildsCarrier> Beasts => _beasts;
@@ -450,16 +454,45 @@ public sealed class WildsWorld
     }
 
     /// <summary>
-    /// 开兽栏（三章·兽栏·世界局接线）：栏挂聚居地（猎户就地捕获），共享天地钱包——
+    /// 开兽栏（三章·兽栏·世界局接线）：栏挂聚居地，共享天地钱包——
     /// 栏中吸灵/饲料自天地钱包划出，恒等式并入世界总账（世界 Audit 计入栏四项持有）。
     /// 一世界一栏（照一地一业）；重复开栏返回既有栏。
+    /// 规则缺省温养档（荒年底线之上才吸灵——与田争灵时兽先饿）；九拍两轨并轨后世界局
+    /// 传 <see cref="BeastPenRules.OxPastoral"/>（灵牛棚：栏容一头、吐纳过手转灵粪）。
     /// </summary>
-    public BeastPen OpenBeastPen(string name, string location)
+    public BeastPen OpenBeastPen(string name, string location, BeastPenRules? rules = null)
     {
         if (_pen != null) return _pen;
         _penLocation = location;
-        _pen = new BeastPen(BeastPenRules.Pastoral, _wallet); // 温养档：荒年底线之上才吸灵（与田争灵时兽先饿）
+        _pen = new BeastPen(rules ?? BeastPenRules.Pastoral, _wallet);
         return _pen;
+    }
+
+    /// <summary>
+    /// 开鱼泽（捕捉型活兽·灵鱼——九拍两轨并轨）：泽挂聚居地水泽，共享天地钱包——
+    /// 鱼群吸灵自钱包 Draw、宰取转人（皆易主），恒等式并入世界总账（Audit 计入鱼群蕴灵）。
+    /// 一世界一泽（照一地一业）；重复开泽返回既有泽。
+    /// </summary>
+    public FishPond OpenFishPond(string name, string location)
+    {
+        if (_pond != null) return _pond;
+        _pond = new FishPond(FishPondRules.Default, _wallet);
+        return _pond;
+    }
+
+    /// <summary>
+    /// 上山寻牛（捕捉型活兽·灵牛——九拍两轨并轨）：灵牛**捕而不杀**、整头入灵牛棚——
+    /// 零蕴灵入栏（价值在管道不在身：栏中吐纳 2 缕/息过手转灵粪改土，不蓄于身）；
+    /// 坐骑之用（赶路代步）游戏侧机制待接线。栏容一头——满则不再上山（负向抑制）。
+    /// 账：零蕴灵随兽入栏（无转移），恒等式分毫不动。
+    /// </summary>
+    public bool SeekOxIntoPen(Cultivator seeker)
+    {
+        if (_pen == null || !_mortals.Contains(seeker)) return false;
+        if (_pen.Beasts.Count >= _pen.Capacity) return false;   // 栏容一头（满则不再上山）
+        _pen.AdmitCaptured(GradeRules.Low, Qi.Zero);
+        _events.Add(new BeastCapturedToPen(Tick, seeker.Id, GradeRules.Low, Qi.Zero, false));
+        return true;
     }
 
     /// <summary>某地田最多者（田·四事实首领——无权柄只带兽冲风险；无持有者之地返回 null）。</summary>
@@ -515,6 +548,8 @@ public sealed class WildsWorld
 
         // 三章·兽栏：栏中灵兽演化一息（吸灵自天地钱包 Draw＋灵肥转移入池——共享钱包口径）
         _pen?.EvolveOneTick();
+        // 鱼泽（九拍两轨）：鱼群吸灵＋季满繁殖（新鱼苗零蕴灵——一缕不增）
+        _pond?.EvolveOneTick();
 
         if (_sites.Count == 0)
         {
@@ -1571,11 +1606,13 @@ public sealed class WildsWorld
         long mineShaft = 0;
         foreach (var g in _mines) mineShaft += g.ShaftHoldings;
         // 兽栏（三章·兽栏·世界局接线）：栏中灵兽蕴灵＋灵肥池＋饲料＋改土沉淀——皆载体持有
-        //（栏吸灵自天地钱包 Draw——四项并入持有侧，恒等式不动）
+        //（栏吸灵自天地钱包 Draw——四项并入持有侧，恒等式不动）；鱼泽鱼群蕴灵同入持有侧
         long penHold = 0;
         if (_pen != null)
             penHold += _pen.BeastHoldings.Strands + _pen.FertilizerPool.Strands
                      + _pen.OwnerFeed.Strands + _pen.AppliedToSoil.Strands;
+        if (_pond != null)
+            penHold += _pond.FishStored.Strands;
         var error = InitialPool.Strands
                     - _wallet.Balance.Strands
                     - herbHold - beastHold - mortalHold - granaryHold - bagHold

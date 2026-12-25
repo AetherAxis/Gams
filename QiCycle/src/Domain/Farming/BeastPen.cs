@@ -25,6 +25,14 @@ public sealed record BeastPenRules(
     /// </summary>
     public static BeastPenRules Pastoral => new(IntakePerBeastPerTick: 2, FertilizerPerBeastPerTick: 1,
         MaxBeasts: 4, WalletFloorForIntake: 2_000);
+
+    /// <summary>
+    /// 灵牛棚（2026-12-25 九拍「兽栏，不是只有牛和鱼」两轨并轨）：栏容**一头**、
+    /// 吐纳 2 缕/息**过手转灵粪**（吸多少改多少、不蓄于身——灵牛是管道不是蓄水池）。
+    /// 坐骑之用（赶路代步）游戏侧机制待接线——实验室只报持牛状态。
+    /// </summary>
+    public static BeastPenRules OxPastoral => new(IntakePerBeastPerTick: 2, FertilizerPerBeastPerTick: 2,
+        MaxBeasts: 1, WalletFloorForIntake: 2_000);
 }
 
 /// <summary>栏中灵兽：品阶决定上限、灵肥产量与农事加成。</summary>

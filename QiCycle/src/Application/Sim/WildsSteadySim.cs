@@ -1,6 +1,7 @@
 ﻿using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
+using QiCycle.Domain.Farming;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wilds;
@@ -61,7 +62,7 @@ public static class WildsSteadySim
     {
         // ============ D · 一地聚居（2026-12-24 世界局对齐 wiki：无九地、无固定地名） ============
         // 口径对齐 wiki 地理环境「一地聚居」：全部产业与人群同处一域（聚居地）——
-        // 沃土灵田、矿岭矿洞、猎林兽栏与野草鱼泽同在一片聚居地；不设地点与禀赋。
+        // 沃土灵田、矿岭矿洞、灵牛棚与鱼泽、野草猎林同在一片聚居地；不设地点与禀赋。
         // 灵稻按域一作（域肥 110%）；矿脉矿丰 150%、每采衰 1%；人口承载即总承载 82。
         // 促进环：丹道（辟谷丹＋丹师工费）、炼器、护山阵、聚灵阵、聚落互保；
         // 抑制环：野草限株、游兽上限、人口承载（不增人）、矿脉越采越薄。
@@ -102,7 +103,8 @@ public static class WildsSteadySim
         var plots = plotList.ToArray();
         var mines = Enumerable.Range(1, 6)
             .Select(i => world.OpenMine($"矿洞{i}", home)).ToArray();
-        var pen = world.OpenBeastPen("兽栏", home); // 兽栏（三章·兽栏）：猎户就地捕获入栏——栏中吸灵/灵肥/改土入世界局
+        var pen = world.OpenBeastPen("灵牛棚", home, BeastPenRules.OxPastoral); // 灵牛棚（九拍两轨）：栏容一头——上山寻牛、捕而不杀；吐纳 2 缕/息过手转灵粪改土（不蓄于身）；坐骑之用游戏侧待接线
+        var pond = world.OpenFishPond("鱼泽", home); // 鱼泽（九拍两轨）：野钓鱼捕而不杀入泽自繁——季末 ≥200 繁殖翻倍至 16 尾；秋收捞大留小宰取（灵鱼肉＋鱼骨＝兽骨）卖市
 
         var slots = new List<RoleSlot>();
         foreach (var mi in mines) slots.Add(new RoleSlot(home, Endeavor.Miner, mine: mi));
@@ -149,7 +151,7 @@ public static class WildsSteadySim
         long hunterKillsCredited = 0;
         long landSeized = 0;
         long vassalsSworn = 0, vassalTributeStones = 0, tuitionTaught = 0;
-        long penCaptured = 0;
+        long oxPenned = 0;
 
         for (var t = 1L; t <= ticks; t++)
         {
@@ -193,8 +195,8 @@ public static class WildsSteadySim
                 vassalTributeStones += world.CollectVassalTributes();
             }
 
-            // 兽栏·岁施改土（三章·兽栏）：肥池年年施入头一块未至上品的药田（固定序——先开的田先得肥，
-            // 中/上品梯度逐世纪铺开）；肥是转移不是产出，恒等式不动
+            // 灵牛棚·岁施改土（三章·兽栏·九拍两轨）：灵牛过手灵粪入肥池，年年施入头一块未至上品的
+            // 药田（固定序——先开的田先得肥，中/上品梯度逐世纪铺开）；肥是转移不是产出，恒等式不动
             if (t % 12 == 0 && world.Pen != null)
             {
                 foreach (var plot in plots)
@@ -209,7 +211,11 @@ public static class WildsSteadySim
             // 势力：三社各自成社——条件成熟即涌现；此后每年行「义仓」：富余者纳会费、寒门者得周济（点对点移石、不设账外库）
             ProcessFactions(factions, slots, world, t, huntKills);
 
-            foreach (var slot in slots.ToList())
+            // 轮序起早（九拍·冷启动公平）：每息起旱序轮转一格——野采先到先得不再按固定槽序
+            // 垫底（旧序矿→猎→丹→器→劫→农：灵农 22 年采不到一株草、29 田荒到 25 年才开种）；
+            // 一格一轮，无人永居首、亦无人永垫底
+            var offset = (int)(t % slots.Count);
+            foreach (var slot in slots.Skip(offset).Concat(slots.Take(offset)).ToList())
             {
                 var m = slot.Holder;
                 if (m == null || !world.Cultivators.Contains(m)) continue;
@@ -243,8 +249,8 @@ public static class WildsSteadySim
             // 但偶有贪心挑最肥者（易踢铁板伏诛）；胜负与拾袋由领域 Ambush 结算
             RunRobberies(world, slots, robberyRng);
 
-            // 人口再生产：核心栏位（田/矿/猎/丹）年内补缺（一年至多补 9 席）；散修栏位在开荒 20 年后
-            // 每 5 年补一拨（至多 9 席）——由聚居地承载封顶（多了不生，这是人口侧抑制）。
+            // 人口再生产：核心栏位（田/矿/猎/丹）年内补缺（一年至多补 9 席）；散修栏位每 5 年
+            // 补一拨（至多 9 席，开荒即生——九拍撤 20 年压后）——由聚居地承载封顶（多了不生，这是人口侧抑制）。
             if (t % 12 == 0)
             {
                 for (var k = 0; k < 9; k++)
@@ -258,8 +264,10 @@ public static class WildsSteadySim
                     if (pick.Role == Endeavor.Robber && !world.Cultivators.Any(x => x.HasSoulBanner))
                         world.SeedSoulBanner(newborn, GoodCatalog.SoulBanner.QiPerUnit, "劫修一脉承幡");
                 }
-                if (t >= 240 && t % 60 == 0)
+                if (t % 60 == 0)
                 {
+                    // 九拍冷启动：散修开荒即生（不再压后 20 年）——每 5 年一拨至多 9 席，
+                    // 渔路/散猎同日起势（旧版散修 20 年后才降生，渔路前 20 年空白）
                     for (var k = 0; k < 9; k++)
                     {
                         var pick = slots.FirstOrDefault(x => x.Site == home
@@ -305,7 +313,7 @@ public static class WildsSteadySim
                 else if (e is TalismanUsed) talismanUsed++;
                 else if (e is SoulCaptured) soulsCaptured++;
                 else if (e is SoulRefined sr) { soulsRefined++; soulQiRefined += sr.ReleasedQi.Strands; }
-                else if (e is BeastCapturedToPen) penCaptured++;
+                else if (e is BeastCapturedToPen) oxPenned++;
                 else if (e is WildsBeastSlain bs)
                 {
                     // 除妖记功：不论猎户主动搏杀还是守土自卫毙兽，凡猎户席位斩杀皆记本年猎获
@@ -403,7 +411,8 @@ public static class WildsSteadySim
         var bannerHolders = world.Cultivators.Count(m => m.HasSoulBanner);
         Console.WriteLine($"  万魂幡：炼成 {(craftedGoods.TryGetValue(SoulRules.BannerName, out var bannerCrafted) ? bannerCrafted : 0)} 面 · 持幡劫修 {bannerHolders} 人 · 擒魂 {soulsCaptured} 魂 · 炼魂 {soulsRefined} 次（化气 {soulQiRefined} 缕）");
         Console.WriteLine($"  猎户记功：毙兽记功 {hunterKillsCredited} 头（守土自卫同记）");
-        Console.WriteLine($"  兽栏：捕获 {penCaptured} 头 · 栏中 {world.Pen?.Beasts.Count ?? 0} 头（帮手 {world.Pen?.Beasts.Count(b => b.IsFarmHelper) ?? 0} 头）· 改土 {plots.Count(p => p.SoilGrade > 0)} 块（中品 {plots.Count(p => p.SoilGrade == 1)} · 上品 {plots.Count(p => p.SoilGrade == 2)}）· 灵肥沉淀入土 {world.Pen?.AppliedToSoil.Strands ?? 0} 缕 · 天地钱包余 {world.WalletBalance.Strands} 缕");
+        Console.WriteLine($"  灵牛棚：寻牛入棚 {oxPenned} 头 · 栏中 {world.Pen?.Beasts.Count ?? 0} 头（坐骑之用·游戏侧待接线）· 改土 {plots.Count(p => p.SoilGrade > 0)} 块（中品 {plots.Count(p => p.SoilGrade == 1)} · 上品 {plots.Count(p => p.SoilGrade == 2)}）· 灵粪沉淀入土 {world.Pen?.AppliedToSoil.Strands ?? 0} 缕 · 天地钱包余 {world.WalletBalance.Strands} 缕");
+        Console.WriteLine($"  鱼泽：{pond.FishCount} 尾（群蕴灵 {pond.FishStored.Strands} 缕）· 累计繁殖 {pond.BredTotal} 尾 · 宰取 {pond.SlaughteredTotal} 尾（灵鱼肉/兽骨入坊市——家养之宰）");
         foreach (var f in factions)
         {
             var state = f.FoundedYear == 0 ? "未立" : $"第 {f.FoundedYear} 年立社";
@@ -424,9 +433,9 @@ public static class WildsSteadySim
             .Select(u => $"{u.Crop}{(market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc : 0)}"))
             + $" · 架上余[{string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"))}]"
             + " · 药仓 " + string.Join("/", GoodCatalog.Herbs.Select(u => FormatStack(market, u.Crop))));
-        Console.WriteLine("  生态自检：封闭账平（零输入/零泄漏）· 生产者（灵田/野草/矿脉/鱼泽/兽材）→ 消费者（修士/丹师/猎户/器师）→ 分解者（坐化/溃散/袋消散归钱包）"
+        Console.WriteLine("  生态自检：封闭账平（零输入/零泄漏）· 生产者（灵田/野草/矿脉/鱼泽/灵牛棚/兽材）→ 消费者（修士/丹师/猎户/器师）→ 分解者（坐化/溃散/袋消散归钱包）"
             + $" · 抑制：限株/兽上限/人口承载/矿衰/灵石在册上限{MoneySupplyTarget}"
-            + " · 促进：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹/聚灵阵/护山阵/炼器诀/聚落互保/三社义仓 · 劫修劫袋/万魂幡摄魂炼魂");
+            + " · 促进：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹/聚灵阵/护山阵/炼器诀/聚落互保/三社义仓/灵牛灵粪改土/鱼泽繁殖 · 劫修劫袋/万魂幡摄魂炼魂");
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");
         return ok;
@@ -824,18 +833,23 @@ public static class WildsSteadySim
         if (m.Qi.Strands < 180) GatherIfMature(world, m, slot.Site, 80);
         var mine = slot.Mine!;
         // 年满采石：谁采归谁（本洞矿工）；在册石超上限仍收熟石（已熟的不能烂在洞），只是不再投新工
-        mine.HarvestAll(m);
+        var harvested = mine.HarvestAll(m);
+        var invested = 0L;
         if (StonesLive(world, market) < MoneySupplyTarget && m.Stones < 2400 && mine.Shaft.Count < 2)
         {
             for (var i = 0; i < 2 && mine.Shaft.Count < 2; i++)
             {
-                if (SpendableQi(world, m) >= 140)
+                if (SpendableQi(world, m) >= 100) // 体内攒足百缕即可投工（wiki 徒手起挖口径——旧 140 缓冲撤）
                 {
-                    if (mine.InvestLabour(m) <= 0) break;
+                    var labour = mine.InvestLabour(m);
+                    if (labour <= 0) break;
+                    invested += labour;
                 }
                 else if (m.Stones >= 200)
                 {
-                    if (mine.InvestStone(m) <= 0) break;
+                    var stone = mine.InvestStone(m);
+                    if (stone <= 0) break;
+                    invested += stone;
                 }
                 else break;
             }
@@ -843,7 +857,9 @@ public static class WildsSteadySim
         // 护山阵：悟得布阵之法者买阵布于矿地（守地兽威 ×75%——任何地方可布）
         if (tick % 12 == 0) TryPlaceGuardArray(world, market, m, slot.Site);
         // 矿脉副产：矿石（矿工劳动自钱包抽灵，按品种单位入市——供器师铸剑炼器；五矿轮出，钱包不足则取出得起的）
-        if (tick % 12 == 0)
+        // 九拍冷启动：矿不自凝——当年本洞有投工/采出才有副产（无人挖掘，矿一缕不出）；
+        // 首笔工本走野采攒百缕（旧版第 1 年白给 1140 缕、吐纳诀 1 年涌现的旁路已堵）
+        if (tick % 12 == 0 && (harvested > 0 || invested > 0))
             ProduceRawAnnual(world, market, m, GoodCatalog.Ores, tick, rawSold, "矿脉副产");
     }
 
@@ -851,21 +867,15 @@ public static class WildsSteadySim
         long tick, Dictionary<string, long> rawSold)
     {
         if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, 80);
+        // 九拍两轨：游兽（荒狼/火狐/蛟龙/杂兽）是猎杀型——取材，逢兽皆杀、**不入兽栏**；
+        // 兽栏只收捕捉型（灵牛/灵鱼）。上山寻牛：灵牛棚空则猎户年节上山寻一牛入栏
+        //（栏容一头——满则不再上山；坐骑之用游戏侧待接线）
+        if (tick % 12 == 0) world.SeekOxIntoPen(m);
         var power = BeastPowerOf(m);
         var target = world.BeastsAt(slot.Site)
             .Where(b => b.Stored.Strands <= power)
             .OrderByDescending(b => b.Stored.Strands).FirstOrDefault();
-        // 兽栏·捕获（三章·兽栏）：栏未满逢兽不杀改捕（驯服不是搏杀；捕了这头不产兽材不计猎功——
-        // 喂养栏、肥田改土是猎户对聚落的年贡之一；栏满即停，余兽照旧杀）
-        var captured = false;
-        if (world.Pen is { } livePen && livePen.Beasts.Count < livePen.Capacity)
-        {   // 驯服口径＝域内裸实力（StrengthOf）：驯得服的里挑最壮的捕；捕不着这头再论杀
-            var subduable = world.BeastsAt(slot.Site)
-                .Where(b => b.Stored.Strands <= world.StrengthOf(m))
-                .OrderByDescending(b => b.Stored.Strands).FirstOrDefault();
-            if (subduable != null) captured = world.CaptureBeast(subduable, m);
-        }
-        var killed = !captured && target != null && world.HuntBeast(target, m);
+        var killed = target != null && world.HuntBeast(target, m);
         if (!world.Cultivators.Contains(m)) return;
         // 护山阵：持诀者买阵守村（猎林互保低——阵补兽威三成）
         if (tick % 12 == 0) TryPlaceGuardArray(world, market, m, slot.Site);
@@ -1039,11 +1049,30 @@ public static class WildsSteadySim
         long tick, Dictionary<string, long> rawSold)
     {
         GatherIfMature(world, m, slot.Site, 80);
-        // 矿材/兽材/鱼泽采集：按地所产、轮年而出（自钱包抽灵入市；一处林地/河泽养一方材料）
-        if (tick % 12 == 0)
+        // 九拍两轨：渔户是鱼泽的看泽人——野钓鱼**捕而不杀**入泽自繁（潭满不钓、零蕴灵入潭），
+        // 秋收**捞大留小**（家养之宰：灵鱼肉 1 份＋鱼骨＝兽骨 1 根＝220 缕）卖市换石；
+        // 旧「自钱包抽灵轮出鱼肉/兽骨」的旁路撤——渔路改走真鱼（wiki 家养分解口径）
+        if (tick % 12 == 0 && world.Pond is { } livePond)
         {
-            var list = ForagerGoods(slot);
-            if (list != null) ProduceRawAnnual(world, market, m, list, tick, rawSold, "采集");
+            if (slot.ForageKind == "渔")
+            {
+                // 野钓一成半上钩（镜像 WildFishery 15% 成数——野钓是种子不是引擎，潭满不钓）；
+                // 繁殖才是鱼泽引擎：季末 ≥200 翻倍至潭容，秋收捞大留小
+                if ((tick / 12 + (long)m.Id.Serial) % 7 == 0) livePond.AddWildFish();
+                var got = livePond.SlaughterOne(m); // 捞大留小：留种不断（至少一尾在泽续繁）
+                if (got.Strands > 0)
+                {
+                    var (fish, _) = market.SellGoodsOrConsignInUnits(m, 1, "灵鱼肉");
+                    var (bone, _) = market.SellGoodsOrConsignInUnits(m, 1, "兽骨");
+                    if (fish > 0) Increment(rawSold, "灵鱼肉", fish);
+                    if (bone > 0) Increment(rawSold, "兽骨", bone);
+                }
+            }
+            else
+            {
+                var list = ForagerGoods(slot);
+                if (list != null) ProduceRawAnnual(world, market, m, list, tick, rawSold, "采集");
+            }
         }
         // 余气折杂货卖市（留 150 缕自用）
         var reserve = 150 + ProtectedPillQi(world, m);
@@ -1056,12 +1085,10 @@ public static class WildsSteadySim
 
     private static IReadOnlyList<GoodUnit>? ForagerGoods(RoleSlot slot) => slot.ForageKind switch
     {
-        // 鱼泽（水泽之地·家养灵鱼之泽）：灵鱼肉＋鱼骨＝兽骨两味轮出——泽畔采集者之业
-        // （抽灵口径＝自钱包抽灵入市，与 wiki 家养分解口径的已记分歧见 GoodsCatalog 头注）
-        "渔" => GoodCatalog.FishPondGoods,
+        // 矿材/兽材采集：按地所产、轮年而出（自钱包抽灵入市；一处林地养一方材料）
         "矿" => GoodCatalog.Ores,
         "猎" => GoodCatalog.BeastMaterials,
-        _ => null, // 农/百工散修只采野草折杂货
+        _ => null, // 农/百工散修只采野草折杂货（渔走鱼泽两轨线——见 ActForager）
     };
 
     /// <summary>每年轮产一单位原料（自钱包抽灵归劳动者，再按品种单位寄售入市；钱包付不起就轮取付得起的）。</summary>
