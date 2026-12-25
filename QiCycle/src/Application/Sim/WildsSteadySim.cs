@@ -362,7 +362,7 @@ public static partial class WildsSteadySim
                 return $"{RoleLabel(g.Key)} {people.Count} 人（低层 {low} · 炼气中上 {mid} · 筑基+ {high}）";
             }));
         Console.WriteLine($"  各业修为：{roleRealms}");
-        Console.WriteLine($"  成品去向：聚灵阵布田 {plots.Count(p => p.HasSpiritGatherArray)} 座 · 护山阵守地 {world.GuardArraySites.Count} 处 · 青锋剑持有 {world.Cultivators.Sum(m => m.Pills.Count(p => p.Name == "青锋剑"))} 柄 · 持符备劫 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册目标 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次 · 附庸投靠 {vassalsSworn} 人次/岁贡 {vassalTributeStones} 石");
+        Console.WriteLine($"  成品去向：聚灵阵布田 {plots.Count(p => p.HasSpiritGatherArray)} 座 · 护山阵守地 {world.GuardArraySites.Count} 处 · 青锋剑持有 {world.Cultivators.Sum(m => m.Pills.Count(p => p.Name == CraftCatalog.SwordName))} 柄 · 持符备劫 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册目标 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次 · 附庸投靠 {vassalsSworn} 人次/岁贡 {vassalTributeStones} 石");
         Console.WriteLine($"  阵法师：合阵上架 {arrayService.Crafted} 座（聚灵阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.SpiritGatherArrayName)} · 护山阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.GuardArrayName)}）"
             + $" · 合阵失败 {arrayService.Failed} 次（聚灵阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.SpiritGatherArrayName)} 败 · 护山阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.GuardArrayName)} 败）"
             + $" · 成阵工费累计 {arrayService.FeesEarned} 石 · 失败料废归天 {arrayService.FailedByName.Sum(kv => kv.Value * GoodCatalog.QiFor(kv.Key, 1))} 缕");

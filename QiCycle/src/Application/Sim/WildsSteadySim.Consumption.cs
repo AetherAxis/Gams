@@ -188,12 +188,12 @@ public static partial class WildsSteadySim
     /// <summary>买一柄青锋剑护身（仙剑首品·攻击之器——架上有货、付得起且留足底石；持有不吞、不作丹食）。</summary>
     private static bool TryBuySword(ChiefMarket market, Cultivator m, int minReserve)
     {
-        if (m.Pills.Any(p => p.Name == "青锋剑")) return false;
-        var sword = market.PillShelf.FirstOrDefault(p => p.Name == "青锋剑");
+        if (m.Pills.Any(p => p.Name == CraftCatalog.SwordName)) return false;
+        var sword = market.PillShelf.FirstOrDefault(p => p.Name == CraftCatalog.SwordName);
         if (sword == null) return false;
         var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, sword);
         if (price <= 0 || m.Stones < price + minReserve) return false;
-        return market.BuyPill(m, "青锋剑") != null;
+        return market.BuyPill(m, CraftCatalog.SwordName) != null;
     }
 
     /// <summary>阵法师日常（2026-12-25 拍板修正「阵法你理解成跟炼器一样呗。买好阵法可以自己布。

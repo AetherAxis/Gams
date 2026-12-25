@@ -48,6 +48,9 @@ public static class TalismanRules
 /// </summary>
 public static class CraftCatalog
 {
+    /// <summary>青锋剑名（百工方成品——护身之器，持有不吞）。</summary>
+    public const string SwordName = "青锋剑";
+
     public static readonly IReadOnlyList<CraftRecipe> All =
         ContentPack.Recipes.Crafts
             .Select(c => new CraftRecipe(c.Product, c.Grade,
