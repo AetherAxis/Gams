@@ -52,8 +52,8 @@ const active = ref<TabKey>('all')
 
 const tabs = computed(() => [
   { key: 'all' as TabKey, label: '全部', n: wild.value.length + manmade.value.length + pills.value.length + artifacts.value.length + talismans.value.length + formations.value.length },
-  { key: 'wild' as TabKey, label: '原料 · 野生', n: wild.value.length },
-  { key: 'manmade' as TabKey, label: '原料 · 人工', n: manmade.value.length },
+  { key: 'wild' as TabKey, label: '野生', n: wild.value.length },
+  { key: 'manmade' as TabKey, label: '人工', n: manmade.value.length },
   { key: 'pill' as TabKey, label: '丹药', n: pills.value.length },
   { key: 'artifact' as TabKey, label: '器物', n: artifacts.value.length },
   { key: 'talisman' as TabKey, label: '符箓', n: talismans.value.length },
@@ -73,25 +73,20 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
 
 <template>
   <div class="gc">
-    <div class="gc-controls">
-      <input v-model="query" class="gc-input" placeholder="搜品种 / 产地 / 用途…" />
-      <span class="gc-count">
-        原料 {{ wild.length + manmade.length }}（野 {{ wild.length }} · 人工 {{ manmade.length }}）
-        · 成品 {{ pills.length + talismans.length + artifacts.length + formations.length }}
-      </span>
-    </div>
-
     <p v-if="goods.length === 0" class="gc-empty">
       目录已清空（2026-12-24 拍板——「货品目录先全部删掉，我一个一个的来」）：逐味重立、
       一味一拍板入册；入册纪律见本页「维护纪律」。
     </p>
 
     <template v-else>
-    <div class="gc-tabs" role="tablist" aria-label="货品分组">
-      <button v-for="t in tabs" :key="t.key" class="gc-tab" :class="{ on: active === t.key }"
-        role="tab" :aria-selected="active === t.key" @click="active = t.key">
-        {{ t.label }}<small>{{ t.n }}</small>
-      </button>
+    <div class="gc-bar">
+      <div class="gc-tabs" role="tablist" aria-label="货品分组">
+        <button v-for="t in tabs" :key="t.key" class="gc-tab" :class="{ on: active === t.key }"
+          role="tab" :aria-selected="active === t.key" @click="active = t.key">
+          {{ t.label }}<small>{{ t.n }}</small>
+        </button>
+      </div>
+      <input v-model="query" class="gc-input" placeholder="搜品种 / 产地 / 用途…" />
     </div>
 
     <!-- 原料 · 野生（一 · 自然生态） -->
@@ -239,13 +234,6 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
 </template>
 
 <style scoped>
-.gc-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-  flex-wrap: wrap;
-}
 .gc-input {
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-border);
@@ -253,16 +241,15 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
   border-radius: 8px;
   padding: 6px 12px;
   font-size: 13px;
-  width: 220px;
+  width: 200px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
-.gc-count {
-  color: var(--vp-c-text-3);
-  font-size: 12px;
-}
-.gc-tabs {
+.gc-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 6px 10px;
   position: sticky;
   top: calc(var(--vp-nav-height, 56px) + 4px);
   z-index: 12;
@@ -270,6 +257,11 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
   padding: 8px 0 10px;
   margin: 0 0 16px;
   border-bottom: 1px solid var(--vp-c-border);
+}
+.gc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .gc-tab {
   appearance: none;
