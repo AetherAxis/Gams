@@ -584,23 +584,23 @@
 | --- | --- |
 | 野草（破土节律/限株/吸灵）· 游兽（节律/上限/蕴灵/冷却/凡体血气/温世档 `Mild`）· 冲头鸟兽蕴灵 | `QiCycle/src/Domain/Wilds/WildsRules.cs` |
 | 地点禀赋（田肥/矿丰与矿衰/人口承载/聚落互保） | 同上（`WildsSiteRules`） |
-| 储物袋消散倒计时 | `QiCycle/src/Domain/Wilds/WildsWorld.cs`（DeathBagCountdown） |
+| 储物袋消散倒计时 | `QiCycle/src/Domain/Wilds/WildsWorld.Society.cs`（DeathBagCountdown） |
 | 生药转化率/药力炼化期/层段折扣 | `QiCycle/src/Domain/Wilds/WildsRules.cs`（CultivationRules；转化率调用方传入） |
-| 万魂幡/鬼修（2026-12-24 五拍回册：劫修持幡摄魂、每魂残灵 50、首例自悟鬼修诀、炼魂化气） | `QiCycle/src/Domain/Mortals/Cultivator.cs`（GhostPathManualName/IsGhostCultivator/SoulBannerQi/BannerQi）· `WildsRules.cs`（EmergenceCatalog.GhostManualName / SoulRules）· `WildsWorld.cs`（EquipSoulBanner/CaptureSoulIfBanner/RefineSoul/RobberyDefenseOf） |
-| 劫修（`Ambush`/买卖同息标记 `LastTradeAge`） | `WildsWorld.cs`（Ambush / PassAway）· `Cultivator.cs` |
+| 万魂幡/鬼修（2026-12-24 五拍回册：劫修持幡摄魂、每魂残灵 50、首例自悟鬼修诀、炼魂化气） | `QiCycle/src/Domain/Mortals/Cultivator.cs`（GhostPathManualName/IsGhostCultivator/SoulBannerQi/BannerQi）· `WildsRules.cs`（SoulRules）· `WildsWorld.Commerce.cs`（EquipSoulBanner/CaptureSoulIfBanner/RefineSoul）· `WildsWorld.Society.cs`（RobberyDefenseOf） |
+| 劫修（`Ambush`/买卖同息标记 `LastTradeAge`） | `WildsWorld.Society.cs`（Ambush / PassAway）· `Cultivator.cs` |
 | 境界表/双门/灵根谱/三品上限/灵石含灵 | `QiCycle/src/Domain/Rules/`（Codex / RealmGate / RealmLadder / GradeRules） |
 
 ### 产业与市
 
 | 常量 | 位置 |
 | --- | --- |
-| 灵田（季长/田容/种苗上限/灵农诀季长） | `QiCycle/src/Domain/Wilds/FarmRules.cs` |
+| 灵田（季长/田容/种苗上限/灵农诀季长） | `QiCycle/src/Domain/Wilds/FarmPlot.cs`（FarmRules） |
 | 矿洞（季长 12/洞容 2/`StoneSealedQi=1`/矿种 `SeedQi=100` / 增益倍数 2） | `QiCycle/src/Domain/Wilds/StoneMine.cs`（MineRules） |
 | 占有制（夺田冷却/佃五主五） | `QiCycle/src/Domain/Wilds/WildsRules.cs`（LandRules） |
 | 附庸（岁贡一成/免贡线 10 石/互保三成） | 同上（VassalRules） |
 | 炼制（丹房九方：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹/引气丹/玄元丹/补气丹；丹溢价 50%/`StoneSealedQi=1`）· 层进对口径（1~3 灵米/灵鱼肉/妖兽肉/辟谷丹/4~6 凝元/7~9 固元/筑基期小层培元丹/筑基门筑基丹/金丹门九转金丹/金丹小层玄元丹）· 补气丹（二阶·灵米×7＋垂柳芝×1＝850 缕·价 1275 石·服后全额补自身灵气 850、不受层段折扣、不顶层进/破门——一丹配一符）· 品种单位表（wiki 37 味/平价＝含灵气）· 百工器谱（八方/品阶溢价 70/90/120/160%）· 万魂幡（四阶法器 2400 缕守恒·价 6240 石/每魂残灵 50 缕）· 绘符律（锁灵 12 息/符笔一支终身可用不磨废/自己引灵：自身随身灵气足额方能画/失败扣材料＋自己灵气：自身引灵随废符封存耗损、不回天地钱包＋符身料扣仓/对价＝符价−符身料平价）· 寿元上限（炼气 80/筑基 200/金丹 500 年；元婴 1000 年·未来放出未入局） | `WildsRules.cs`（AlchemyRules/CultivationRules/SoulRules）· `GoodsCatalog.cs` · `CraftCatalog.cs`（TalismanRules） |
 | 兽栏（标准档：吸灵 6 缕/头·息/灵肥 2 缕/头·息/栏容 4 头/底线 0；世界局温养档：2/1/4/底线 2000）· 改土费用（下→中 1000/中→上 2000 缕） | `QiCycle/src/Domain/Farming/BeastPen.cs`（BeastPenRules：Standard/Pastoral）· `QiCycle/src/Domain/Wilds/FarmPlot.cs`（FarmRules） |
-| 世界局调参（`RobberyChancePerTick=0.005` · `MoneySupplyTarget=120000` · `ManualAskStones=1000` · `TuitionStones=500` 传授学费 · 劫修 2 席 · 三社门槛/会费/猎妖悬赏 · 岁首夺田两成门槛） | `QiCycle/src/Application/Sim/WildsSteadySim.cs` |
+| 世界局调参（`RobberyChancePerTick=0.005` · `MoneySupplyTarget=120000` · 劫修 2 席 · 三社门槛/会费/猎妖悬赏 · 岁首夺田两成门槛；传授学费/诀求购已随十二拍作废——`TryTeachManuals` 休眠） | `QiCycle/src/Application/Sim/WildsSteadySim.cs`（主卷+Society/Roles/Consumption/Groups 五 partial） |
 
 ---
 
