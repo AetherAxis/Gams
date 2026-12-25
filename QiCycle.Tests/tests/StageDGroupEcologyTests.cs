@@ -132,7 +132,7 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
-    public void 兽斗实效_聚落互保救弱邻_炼器诀与护山阵各展其长()
+    public void 兽斗实效_聚落互保救弱邻_兽斗只看实力_护山阵各展其长()
     {
         // 聚落互保：同地最强邻里按 100% 援护——弱邻（血气 5）面对 200 缕游兽也能靠乡邻活下来
         var world = NewWorld(7);
@@ -150,18 +150,33 @@ public class StageDGroupEcologyTests
         Assert.Equal(1, world.BeastsSlainTotal);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 炼器诀：凡体 5 + 至少 30 = 35，胜 30 缕游兽（无诀 5＜30 必死）
+        // 兽斗只看实力（十一拍：炼器诀战力加成撤——武器不带加成）：气 30 ＋ 血气 5 ＝ 35 ＞ 30 毙之；
+        // 气不够则死（凡体 5＜30 必死——没有诀替你挡兽）
         var smithWorld = NewWorld(11);
         smithWorld.RegisterSite(new WildsSiteRules("猎林", "测试",
             MaxWildHerbs: 0, HerbSproutEveryTicks: 99999,
             MaxWildBeasts: 1, BeastArriveEveryTicks: 1,
             WanderingBeastQiMin: 30, WanderingBeastQiMax: 30));
         var hunter = smithWorld.BirthMortal("猎户", "猎林");
+        smithWorld.EndowForTest(hunter, 30); // 气 30 ＋ 血气 5 ＝ 35 ≥ 30——实力毙之
         smithWorld.EvolveOneTick(); // 兽至窥一息
-        smithWorld.EvolveOneTick(); // 次息袭——实力毙之（十一拍：炼器诀战力加成撤）
+        smithWorld.EvolveOneTick(); // 次息袭——实力毙之
         Assert.Contains(hunter, smithWorld.Cultivators);
         Assert.Equal(1, smithWorld.BeastsSlainTotal);
         Assert.True(smithWorld.Audit().Passed, smithWorld.Audit().ToString());
+
+        // 凡体无气对 30 缕兽：必死（十一拍后无诀可挡——弱者的活路是攒气/结伴/买阵）
+        var bareWorld = NewWorld(37);
+        bareWorld.RegisterSite(new WildsSiteRules("孤地", "测试",
+            MaxWildHerbs: 0, HerbSproutEveryTicks: 99999,
+            MaxWildBeasts: 1, BeastArriveEveryTicks: 1,
+            WanderingBeastQiMin: 30, WanderingBeastQiMax: 30));
+        var pauper = bareWorld.BirthMortal("无气凡人", "孤地");
+        bareWorld.EvolveOneTick();
+        bareWorld.EvolveOneTick(); // 次息袭——血气 5＜30，噬之
+        Assert.DoesNotContain(pauper, bareWorld.Cultivators);
+        Assert.Equal(0, bareWorld.BeastsSlainTotal);
+        Assert.True(bareWorld.Audit().Passed, bareWorld.Audit().ToString());
 
         // 护山阵：守地兽威 ×75%——80 缕修士胜 100 缕游兽（无阵 80＜100 必死）
         var mineWorld = NewWorld(13);

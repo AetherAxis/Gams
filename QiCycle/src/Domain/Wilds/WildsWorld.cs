@@ -404,7 +404,8 @@ public sealed class WildsWorld
         var site = SiteOf(location);
         var plot = new FarmPlot(FarmRules.Standard, _wallet, name, location, crop, _land,
             site?.FarmYieldPercent ?? 100);
-        plot.OnHarvested = farmer => // 涌·一：灵田之苦——首次丰收，收获者悟聚灵阵（布阵之法）
+        // 十一/十二拍：涌·一诀谱清空——「首次丰收悟聚灵阵」随知识体系撤出（阵是成品，买阵直接布），
+        // 丰收钩子不再接线（OnHarvested 留空）
         plot.OnHarvestSplit = (tenant, tenantShare, holderShare) =>
         {
             // 田·五：佃五主五——两笔易主（佃得、主得），灵气账零新增（租不产灵气只分收成）

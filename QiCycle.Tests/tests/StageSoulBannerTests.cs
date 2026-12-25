@@ -83,7 +83,7 @@ public class StageSoulBannerTests
     }
 
     [Fact]
-    public void 万魂幡_劫修持幡劫杀摄魂_首例自悟鬼修诀_炼魂化气_账平()
+    public void 万魂幡_劫修持幡劫杀摄魂_炼魂化气_账平()
     {
         var world = NewWorld(11);
         var market = world.OpenMarket("聚居地");
@@ -93,6 +93,7 @@ public class StageSoulBannerTests
         world.EndowForTest(victim, 300);
         world.MintStonesForTest(victim, 37);
         ArmWithBanner(world, market, robber);
+        robber.MasterCraftForTest(SoulRules.BannerName); // 十二拍：用幡手艺已过学习期（三败门——另有专测锁定）
         Assert.True(world.Audit().Passed, world.Audit().ToString());
         world.DequeueEvents();
 
@@ -110,7 +111,7 @@ public class StageSoulBannerTests
         var captured = Assert.Single(events.OfType<SoulCaptured>());
         Assert.Equal(robber.Id, captured.KillerId);
         Assert.Equal(SoulRules.CarrierQiPerSoul, captured.CarrierQi.Strands);
-        // 十二拍：无诀涌现——用幡手艺入鬼修（无知识事件）
+        // 十二拍：无诀涌现——用幡手艺入鬼修（无知识事件，涌·一目录已清空）
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
         // 炼魂：化去一魂，残灵全额入体（账内易主，不增一缕）
@@ -138,6 +139,7 @@ public class StageSoulBannerTests
         world.EndowForTest(victim, 50);
         world.EndowForTest(killer, 1000);
         ArmWithBanner(world, market, bannerOwner);
+        bannerOwner.MasterCraftForTest(SoulRules.BannerName); // 十二拍：用幡手艺已过学习期（三败门另有专测）
 
         // 持幡决斗胜：残灵 50 悉数入幡（victim 仅 50 缕）
         var first = world.Duel(bannerOwner, victim);
@@ -192,6 +194,7 @@ public class StageSoulBannerTests
         var owner = world.BirthMortal("幡主");
         world.EndowForTest(owner, 200);
         ArmWithBanner(world, market, owner);
+        owner.MasterCraftForTest(SoulRules.BannerName); // 十二拍：用幡手艺已过学习期（三败门另有专测）
         Assert.False(owner.IsGhostCultivator);
         world.EvolveOneTick(); // 第一息饿兽（60 含灵气）至——窥一息不袭（荒·二）
         world.EvolveOneTick(); // 次息上门——幡主毙之
@@ -202,7 +205,7 @@ public class StageSoulBannerTests
         Assert.Equal(200, owner.Qi.Strands);
         Assert.Equal(50, events.OfType<SoulCaptured>().Single().CarrierQi.Strands);
         Assert.Equal(60, events.OfType<WildsBeastSlain>().Single().Loot.Strands);
-        Assert.True(owner.IsGhostCultivator);                 // 首例摄魂自悟鬼修诀
+        Assert.True(owner.IsGhostCultivator);                 // 十一拍：用幡手艺满数——摄魂即入鬼修一途
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
         // 无幡不摄：普通修士猎兽，兽躯 60 全额入蕴藏，幡中无魂
@@ -216,5 +219,44 @@ public class StageSoulBannerTests
         Assert.Equal(60, mortal.Digesting.Strands);
         Assert.Empty(world2.DequeueEvents().OfType<SoulCaptured>());
         Assert.True(world2.Audit().Passed, world2.Audit().ToString());
+    }
+
+    /// <summary>
+    /// 十二拍拍板原话：「世上没有『可传授的知识』这个类别。一切技能都是学习律（失败 N 次才会），
+    /// 孤本/传授/书市整个概念作废」——用幡也是手艺：摄魂先败 <see cref="SoulRules.UseMasteryFails"/> 次
+    ///（魂不截、灵气照旧尽归胜者——学费是「白杀一场没收到魂」），满数方摄魂得入、入鬼修一途。
+    /// </summary>
+    [Fact]
+    public void 万魂幡_用幡手艺_三败入不了幡_满数方摄魂入鬼修_账平()
+    {
+        var world = NewWorld(31);
+        var market = world.OpenMarket("聚居地");
+        var owner = world.BirthMortal("幡主");
+        world.EndowForTest(owner, 100);
+        ArmWithBanner(world, market, owner);
+        Assert.False(owner.IsGhostCultivator);
+
+        // 前三杀：手艺未满——入不了幡（魂不截、无鬼修；灵气照旧尽归胜者，账分毫不动）
+        for (var i = 1; i <= SoulRules.UseMasteryFails; i++)
+        {
+            var victim = world.BirthMortal($"苦主{i}");
+            world.EndowForTest(victim, 50); // 幡主 105（气 100＋血气 5）＞ 55——实力碾压
+            Assert.Equal(owner.Id, world.Duel(owner, victim).WinnerId);
+            Assert.Equal(0, owner.Souls);
+            Assert.Equal(0, owner.BannerQi.Strands);
+            Assert.False(owner.IsGhostCultivator);
+            Assert.Empty(world.DequeueEvents().OfType<SoulCaptured>());
+            Assert.True(world.Audit().Passed, world.Audit().ToString());
+        }
+
+        // 第 4 杀：三败满数——摄魂得入、自动入鬼修一途（炼魂资格随之开通）
+        var fourth = world.BirthMortal("苦主4");
+        world.EndowForTest(fourth, 50);
+        Assert.Equal(owner.Id, world.Duel(owner, fourth).WinnerId);
+        Assert.Equal(1, owner.Souls);
+        Assert.Equal(SoulRules.CarrierQiPerSoul, owner.BannerQi.Strands);
+        Assert.True(owner.IsGhostCultivator); // 「积累过后才入」
+        Assert.Equal(SoulRules.CarrierQiPerSoul, world.DequeueEvents().OfType<SoulCaptured>().Single().CarrierQi.Strands);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 }

@@ -177,14 +177,19 @@ public sealed class Cultivator
 
     /// <summary>鬼修诀名（学得此诀即入鬼修一途——炼魂的前提；知识不入灵气账）。
     /// **自内容包读（content/manuals.yaml·ghost_manual，2026-12-25 二批并入）**——
-    /// 与 EmergenceCatalog.GhostManualName 同源同包。万魂幡 2026-12-24 五拍回册（劫修持幡）。</summary>
-    public static string GhostPathManualName => ContentPack.Manual("ghost_manual").Name;
+    /// 与 EmergenceCatalog.GhostManualName 同源同包。万魂幡 2026-12-24 五拍回册（劫修持幡）。
+    /// 十二拍（2026-12-25）诀谱清空：册中无此 id 时返回 null——入鬼修一途改走
+    /// 用幡手艺满数（造幡 5 败＋用幡 3 败），名册比对容空册（休眠链路不崩）。</summary>
+    public static string? GhostPathManualName =>
+        ContentPack.Manuals.Manuals.Find(m => m.Id == "ghost_manual")?.Name;
 
     /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
     internal void LearnManual(string name)
     {
         if (!_manuals.Contains(name)) _manuals.Add(name);
-        if (name == GhostPathManualName) IsGhostCultivator = true;
+        // 十二拍：诀谱清空——鬼修诀不在册时无可比对（入鬼修一途走用幡手艺满数）
+        if (GhostPathManualName is not null && name == GhostPathManualName)
+            IsGhostCultivator = true;
     }
 
     private readonly List<Pill> _pills = new();
