@@ -1,5 +1,4 @@
 using QiCycle.Domain.Farming;
-using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;

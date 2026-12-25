@@ -3,7 +3,6 @@ using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Audit;
-using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;

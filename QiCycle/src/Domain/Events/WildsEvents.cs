@@ -197,3 +197,6 @@ public sealed record BeastCapturedToPen(long Tick, CultivatorId HunterId, int Gr
 /// 肥是转移不是产出（肥池 → 土壤沉淀，皆载体持有），种苗上限随之升至中/上品（品阶的来路）。
 /// </summary>
 public sealed record PlotSoilImproved(long Tick, string PlotName, string Location, int NewGrade, Qi Applied) : IDomainEvent;
+
+/// <summary>碎石取灵：修士捏碎灵石引出封灵（枚数账的「炼」——灵石消亡，灵气入体）。</summary>
+public sealed record StonesCrushed(long Tick, string Crusher, int Count, Qi Qi) : IDomainEvent;

@@ -2,7 +2,6 @@ using QiCycle.Domain.Farming;
 using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
-using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wilds;
