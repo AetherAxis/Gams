@@ -1,6 +1,6 @@
 # 修仙录
 
-> **一个项目**：Godot 4.8 放置修仙游戏本体（`game/`，`godot --path game` 开玩）+ 规则核心与实验室（C#/.NET 10，逐条立规逐条验收）。**[DESIGN.md](DESIGN.md) 是规则规格源，`content/` 是内容唯一正本**（货品/配方/物种/境界/诀——实验室与世界百科同读一份，加一味＝加一条＋跑测试）。
+> **一个项目**：荒野世界局规则核心与实验室（C#/.NET 10，逐条立规逐条验收）+ 世界百科。**[DESIGN.md](DESIGN.md) 是规则规格源，`content/` 是内容唯一正本**（货品/配方/物种/境界/诀——实验室与世界百科同读一份，加一味＝加一条＋跑测试）。游戏本体待动工（正典只有一条线：荒野世界局）。
 
 ## 这个世界（一句话）
 
@@ -16,28 +16,27 @@
 
 | 位置 | 是什么 |
 | --- | --- |
-| `game/` | **游戏本体**（Godot 4.8 工程：project.godot · scenes/ · assets/ · tests/ · 故事/）——`godot --path game` 开玩 |
-| `game-cs/` | **C# 游戏试验场**（Godot .NET 工程引用 QiCycle；已激活——`godot-mono --path game-cs` 可跑，WorldBridge 已验证引用链） |
 | `content/` | **内容包**（goods/recipes/ecology/manuals/realms.yaml——货品/配方/物种/诀/境界唯一正本：QiCycle 加载＋wiki 同读；加一条＝配置一下＋`dotnet test`） |
-| `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则 + Application 模拟编排；仅 YamlDotNet 一依赖〔内容包加载〕，引擎无关） |
-| `QiCycle.SimRunner/` | **实验室运行入口**（控制台壳：参数 · stage · 报告 · 退出码） |
+| `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则〔正典＝荒野世界局 Wilds/〕+ Application 模拟编排；仅 YamlDotNet 一依赖〔内容包加载〕，引擎无关） |
+| `QiCycle.SimRunner/` | **实验室运行入口**（控制台壳：`--stage wilds` · `--seed` · `--ticks` · `--from-zero` · 报告 · 退出码） |
 | `QiCycle.Tests/` | **规则测试**（xunit 一条一测，`dotnet test` 全库——测试名即规则名） |
+| `game-cs/` | **C# 游戏试验场**（Godot .NET 工程引用 QiCycle；验证引用链，游戏本体动工由此起） |
+| `wiki/` | **世界百科**（VitePress 站——与 content/ 同读一份正本） |
 | `DESIGN.md` / `README.md` | 唯一规格源 · 项目总览 |
 
 ## 验证（不是口头保证）
 
 ```bash
 dotnet test                           # 全库规则测试（仓库根，sln 自动发现 QiCycle.Tests）
-dotnet run --project QiCycle.SimRunner -- --stage wilds   # 世界局模拟
-godot --path game                     # 开玩（游戏侧）
+dotnet run --project QiCycle.SimRunner -- --stage wilds   # 荒野世界局模拟（--seed 7 --ticks 12000）
 ```
 
 实测记录见 [DESIGN.md](DESIGN.md)「附录E·实测录」——测试名即规则名，恒等式逐息断言为零。DESIGN 按〇~九系统章＋附录组织：货品/技艺目录入附录A/B、常量位置入C、待拍板清单与迁移记录入D（大类逐个确认的操作面板）。
 
-## 漂移纪律（双实现不漂的办法）
+## 漂移纪律（实验室与未来游戏侧不漂的办法）
 
 1. **改设定先改正本**：规则口径改 DESIGN.md；物品/配方/物种/境界/诀改 `content/*.yaml`（C# 与 wiki 同读一份，跑测试即验收）；
 2. **实验室先行**（恒等式 + 一条一测，验收即绿）；
-3. 验证通过后**镜像回游戏本体**，跑游戏自检确认。
+3. 游戏侧动工时**镜像回游戏本体**，跑自检确认。
 
 诚实声明：两边随机数同族不同流、实验室为约化代理——**逐笔数值不必一致，对的是不变量与链路**（守恒误差游戏侧为浮点噪声级、实验室侧为整数零）。
