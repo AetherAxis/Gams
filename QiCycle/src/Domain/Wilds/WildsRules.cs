@@ -177,8 +177,6 @@ public static class SoulRules
 }
 
 /// <summary>
-
-
 /// 社·附庸（2026-12-24 自主拍板「直接全部干完」）：
 ///   • 投靠自愿——同地修士可投一主：一人一主（主可多附庸）、链各连各（非传递）、不互投；
 ///   • 岁贡一成（义务·负向）——每年岁首附庸向主贡身家一成（<see cref="PoorTributeExemptStones"/>
