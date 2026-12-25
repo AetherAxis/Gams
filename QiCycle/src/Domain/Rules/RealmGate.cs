@@ -39,4 +39,24 @@ public sealed record RealmGate(
                 r.Gate.CooldownYears * ContentPack.TicksPerYear,
                 r.Gate.FailDissipate))
             .ToArray();
+
+    /// <summary>
+    /// 按境位取门（**安全取法**——不依赖数组下标对位）：
+    /// 直接读包 realms[realmIndex].gate，无门之境（如金丹封顶）返回 null。
+    /// Standard 数组下标对位只在「无门境全排尾」时才成立——新增无门中段境时会整体错位，
+    /// 故新代码一律走本方法；Standard 保留供既有测试对照包口径。
+    /// </summary>
+    public static RealmGate? GateOf(int realmIndex)
+    {
+        var r = realmIndex >= 0 && realmIndex < ContentPack.Realms.Realms.Count
+            ? ContentPack.Realms.Realms[realmIndex]
+            : null;
+        if (r?.Gate is null) return null;
+        return new RealmGate(
+            r.Gate.WindowYears is { Count: >= 2 } ? r.Gate.WindowYears[0] * ContentPack.TicksPerYear : 0,
+            r.Gate.WindowYears is { Count: >= 2 } ? r.Gate.WindowYears[1] * ContentPack.TicksPerYear : 0,
+            r.Gate.Chance, r.Gate.Attempts,
+            r.Gate.CooldownYears * ContentPack.TicksPerYear,
+            r.Gate.FailDissipate);
+    }
 }

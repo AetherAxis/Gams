@@ -138,7 +138,7 @@ public sealed partial class WildsWorld
     {
         if (mortal.IsCapped || _ladder.IsCap(mortal.RealmIndex)
             || !_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer)) return 0.0; // 无门可谈（至境无上级）
-        var gate = RealmGate.Standard[mortal.RealmIndex];
+        var gate = RealmGate.GateOf(mortal.RealmIndex)!; // 末层必有门（IsCap 先挡）
         double tau = _cultRules.GateTauTicksFor(mortal.RealmIndex);
         var age = mortal.AgeInTicks;
         double factor;
@@ -166,7 +166,7 @@ public sealed partial class WildsWorld
             return BreakthroughResult.Capped; // 金丹之上无境——坐化是唯一出口
         if (!_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer))
             return BreakthroughResult.NotAtLastLayer;
-        var gate = RealmGate.Standard[mortal.RealmIndex];
+        var gate = RealmGate.GateOf(mortal.RealmIndex)!; // 末层必有门（IsCap 先挡）
         if (mortal.GateAttempts >= gate.MaxAttempts) return BreakthroughResult.OutOfAttempts; // 掷完即此生无门
         if (mortal.GateCooldown > 0) return BreakthroughResult.Cooldown; // 败者疗伤
         if (mortal.QiLockedUntil > Tick) return BreakthroughResult.Cooldown; // 绘符锁灵期——伤没好不掷门

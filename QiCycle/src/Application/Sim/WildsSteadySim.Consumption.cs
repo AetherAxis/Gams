@@ -260,7 +260,7 @@ public static partial class WildsSteadySim
         if (m.IsCapped || world.Ladder.IsCap(m.RealmIndex)) return; // 至境无门（金丹圆满）
         if (!world.Ladder.IsLastLayer(m.RealmIndex, m.Layer)) return;
         // 未到黄金窗口不掷（门外早掷成数只有一成——白费门丹与一生限次，攒着等窗口才是正路）
-        if (m.AgeInTicks < RealmGate.Standard[m.RealmIndex].WindowMinTicks) return;
+        if (m.AgeInTicks < (RealmGate.GateOf(m.RealmIndex)?.WindowMinTicks ?? long.MaxValue)) return;
         var pillName = world.Cultivation.GatePillFor(m.RealmIndex); // 筑基门＝筑基丹；金丹门＝九转金丹（包 realms[].gate.pill）
         if (pillName == null) return;
         var result = world.Breakthrough(m);
