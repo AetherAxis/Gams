@@ -94,6 +94,7 @@ public static partial class WildsSteadySim
         // 灵稻 10（口粮与辟谷丹底粮）＋碧穗参 11＋垂柳芝 4＋寒泉莲 1＋赤阳果 1＋紫髓芝 1＋玉髓莲 1＝29 田
         // （九转金丹须三味各一，三田各一足供门丹；低阶药田仍为主力；培元丹复用既有三味药田）。
         // 加一味作物＝goods.yaml 货品条＋ecology.yaml crops 条〔带 plots〕——实验室自动开田，不用改这里。
+        // 开田条数＝包 crops.Plots 合计（现 29）——与野草限株 29 同源，改包两处一起走。
         var riceSeq = 0;
         var herbSeq = 0;
         foreach (var crop in ContentPack.Ecology.Crops.Where(c => c.Plots > 0))
