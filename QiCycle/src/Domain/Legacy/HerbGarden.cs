@@ -1,9 +1,10 @@
 using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 
-namespace QiCycle.Domain.Farming;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 药圃规则（DESIGN.md 2.11 第 1 条）：一片一畦（3×3＝9 株），整片照料、整片收割。

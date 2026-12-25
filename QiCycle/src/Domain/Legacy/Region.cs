@@ -1,16 +1,14 @@
+using QiCycle.Domain.Farming;
 using QiCycle.Domain.Accounting;
 using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
-using QiCycle.Domain.Flora;
-using QiCycle.Domain.Commerce;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
-using QiCycle.Domain.Stones;
 using QiCycle.Domain.Wallet;
 using HarvestPolicy = QiCycle.Domain.Rules.HarvestPolicy;
 
-namespace QiCycle.Domain;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 一方天地（聚合根）——组合①创世钱包、②万物（灵药·妖兽·灵石矿）与③修士（村民·游方修士），

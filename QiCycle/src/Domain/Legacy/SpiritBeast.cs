@@ -1,6 +1,6 @@
 using QiCycle.Domain.Common;
 
-namespace QiCycle.Domain.Flora;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>妖兽编号（区域内递增，永不复用）。</summary>
 public readonly record struct BeastId(long Serial)

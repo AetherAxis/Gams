@@ -1,7 +1,7 @@
 using QiCycle.Application.Rng;
 using QiCycle.Application.Sim;
 using QiCycle.Domain.Common;
-using QiCycle.Domain.Emergence;
+using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;

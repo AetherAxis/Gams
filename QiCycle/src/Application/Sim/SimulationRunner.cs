@@ -1,5 +1,6 @@
 using QiCycle.Application.Rng;
 using QiCycle.Domain;
+using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Rules;

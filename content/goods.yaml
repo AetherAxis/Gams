@@ -59,7 +59,7 @@ goods:
   - { id: mountain_guard_array, name: 护山阵, unit: 座, qi: 1380, grade: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '阵地（阵旗×2＋阵盘×1 组装；另嵌灵石×3 为眼）', note: '守地——兽威 ×75%，任何地方可布（守矿/守村/守田皆可）；运阵做功归天（阵眼逐息耗散）；阵法师合阵上架、阵主买阵自布' }
   - { id: spirit_gather_array, name: 聚灵阵, unit: 座, qi: 1020, grade: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '阵地（阵旗×1＋阵盘×1 组装；另嵌灵石×2 为眼）', note: '灵田之阵——布于灵田：季长 12→8 息（年化 ×1.5），增益在田不在人（布上即生效）；运阵做功归天（阵眼逐息耗散）；阵法师合阵上架、阵主买阵自布' }
   # ── 成品 · 法器（万魂幡——捕魂载体·劫修持幡）──
-  - { id: soul_banner,    name: 万魂幡, unit: 杆, qi: 2400, grade: 4, kind: processed, family: 法器, source: manmade, craft: artifact, origin: '工坊（妖丹×1＋火狐皮×2＋兽骨×4＋妖筋×4＋铁矿石×2 合炼＝2400 缕）', note: '捕魂载体——劫修持幡杀生摄魂（每魂残灵 50 缕入幡，不增一缕）；掌用幡手艺（失败 3 次）方成鬼修，炼魂化气；幡认主，主亡幡身与残魂随归胜者（价 6240 石·工费 3840 石）' }
+  - { id: soul_banner,    name: 万魂幡, unit: 杆, qi: 2400, grade: 4, kind: processed, family: 法器, source: manmade, craft: artifact, origin: '工坊（妖丹×1＋火狐皮×2＋兽骨×4＋妖筋×4＋铁矿石×2 合炼＝2400 缕）', note: '捕魂载体——造幡免败（mastery 0，炼成即掌握器门一种、同门下一方少败一次）；劫修持幡杀生摄魂（每魂残灵 50 缕入幡，不增一缕）；掌用幡手艺（失败 3 次）方成鬼修，炼魂化气；幡认主，主亡幡身与残魂随归胜者（价 6240 石·工费 3840 石）' }
 
 # 规则组（显式分组——代码侧读取；其余展示分组按 family/kind 派生）
 groups:

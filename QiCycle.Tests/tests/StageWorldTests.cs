@@ -1,3 +1,4 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Application.Sim;
 using QiCycle.Domain;

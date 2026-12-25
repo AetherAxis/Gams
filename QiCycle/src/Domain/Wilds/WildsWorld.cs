@@ -2,7 +2,9 @@
 using QiCycle.Domain.Accounting;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Farming;
+using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
@@ -302,7 +304,7 @@ public sealed class WildsWorld
         // 手艺门（2026-12-25 十拍「绘符也是靠前期失败的积累」＋同日拍板：失败直接扣材料＋自己灵气）：
         // 未掌握必败——符身料按方扣仓、自身引出的灵气作废（同封存废符残气格耗损，不回天地钱包），
         // 照常锁灵、记一败；一支符笔终身可用，绝不因失败或成符磨损。
-        var mastery = ContentPack.MasteryOf(product);
+        var mastery = CraftMasteryRules.RequiredFailsFor(drawer, product);
         if (!drawer.IsCraftMastered(product, mastery))
         {
             market.WasteTalismanMaterials(product);                    // 符身料按方扣仓（无符身则零）封存废符
@@ -323,6 +325,7 @@ public sealed class WildsWorld
             return null;
         }
         drawer.QiLockedUntil = Tick + TalismanRules.LockTicks;         // 锁灵：类受伤，可用性暂锁
+        drawer.RegisterCraftSuccess(product);                          // 绘成即掌握本符方——同门后续符少败一次
         var carrierQi = Qi.Of(GoodCatalog.QiFor(product, 1) - drawn);
         _events.Add(new TalismanDrawn(Tick, drawer.Id, product, carrierQi, Qi.Of(drawn)));
         return good;
@@ -336,7 +339,8 @@ public sealed class WildsWorld
         return true;
     }
 
-    /// <summary>万魂幡入手（架上市买——幡之灵气自丹格并入幡格：同人占盘不动，恒等式不动）。</summary>
+    /// <summary>万魂幡入手（架上市买——幡之灵气自丹格并入幡格：同人占盘不动，恒等式不动）。
+    /// 万魂幡唯一来路是器坊五料合炼上架，不凭空生成。</summary>
     public bool EquipSoulBanner(Cultivator mortal, Pill banner)
     {
         if (!_mortals.Contains(mortal) || banner.Name != SoulRules.BannerName) return false;
@@ -345,22 +349,8 @@ public sealed class WildsWorld
         return true;
     }
 
-    /// <summary>
-    /// 开局旧藏万魂幡：自天地活气盘划出 strands 缕凝成一杆旧幡归持有人（世界局初置条件——
-    /// 劫修一脉承用；一缕不增，账内易主，恒等式分毫不动）。</summary>
-    public bool SeedSoulBanner(Cultivator mortal, long strands, string source)
-    {
-        if (!_mortals.Contains(mortal) || mortal.HasSoulBanner || strands <= 0) return false;
-        if (_wallet.Balance.Strands < strands) return false;
-        var qi = Qi.Of(strands);
-        _wallet.Withdraw(qi);
-        mortal.EquipSoulBanner(qi);
-        _ledger.RecordTransfer(Tick, source, mortal.LedgerName, qi);
-        return true;
-    }
-
     /// <summary>万魂幡 · 摄魂（2026-12-25 十一拍「先买万魂幡，一开始是入不了幡，然后积累过后才入」）：
-    /// 鬼修两步手艺——造幡是一步（器坊 mastery 5）、**用幡又是一步**：持幡者摄魂先过手艺门
+    /// 鬼修两步手艺——造幡是一步（器坊 mastery 0＝免败）、**用幡又是一步**：持幡者摄魂先过手艺门
     /// （SoulRules.UseMasteryFails 败——未掌握**入不了幡**：魂不入、灵气照旧归胜者/兽腹，记一败）；
     /// 满数后摄魂得入、自动入鬼修一途（EnableGhostPath——炼魂资格随之开通）。</summary>
     private Qi CaptureSoulIfBanner(Cultivator killer, string victim, Qi victimQi)

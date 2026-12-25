@@ -3,7 +3,7 @@ using QiCycle.Domain.Rules;
 
 using QiCycle.Domain.Wallet;
 
-namespace QiCycle.Domain;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 天下（阶梯六聚合根 + v17 一郡一账）——三级区划：青禾村隶属临江镇隶属云都。

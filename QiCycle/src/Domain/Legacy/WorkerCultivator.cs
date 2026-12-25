@@ -1,8 +1,9 @@
 using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Wallet;
 
-namespace QiCycle.Domain.Industry;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>底层雇工岗位（DESIGN.md 2.11 第 11 条：只出力气，不做高附加值工作）。</summary>
 public enum WorkerJob

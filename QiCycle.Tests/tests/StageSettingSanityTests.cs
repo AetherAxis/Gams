@@ -1,9 +1,8 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Domain;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
-using QiCycle.Domain.Industry;
-using QiCycle.Domain.Labor;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using Xunit;

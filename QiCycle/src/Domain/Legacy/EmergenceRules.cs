@@ -1,4 +1,4 @@
-namespace QiCycle.Domain.Emergence;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 自涌现实验参数（DESIGN.md 2.11 产业阶梯 / 2.12 底层分工）。

@@ -1,4 +1,4 @@
-using QiCycle.Domain.Industry;
+using QiCycle.Domain.Legacy;
 
 namespace QiCycle.Domain.Rules;
 

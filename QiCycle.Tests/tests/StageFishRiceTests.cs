@@ -1,7 +1,6 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Common;
-using QiCycle.Domain.Commerce;
 using QiCycle.Domain.Events;
-using QiCycle.Domain.Farming;
 using QiCycle.Domain.Rules;
 using Xunit;
 

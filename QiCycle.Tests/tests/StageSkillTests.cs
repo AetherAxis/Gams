@@ -1,11 +1,6 @@
-using QiCycle.Domain.Commerce;
+using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Common;
-using QiCycle.Domain.Farming;
-using QiCycle.Domain.Industry;
-using QiCycle.Domain.Knowledge;
-using QiCycle.Domain.Labor;
 using QiCycle.Domain.Mortals;
-using QiCycle.Domain.Mountains;
 using QiCycle.Domain.Rules;
 using Xunit;
 

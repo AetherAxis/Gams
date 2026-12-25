@@ -1,5 +1,5 @@
 using QiCycle.Domain.Common;
-using QiCycle.Domain.Flora;
+using QiCycle.Domain.Legacy;
 using QiCycle.Domain.Rules;
 
 namespace QiCycle.Domain.Events;

@@ -4,6 +4,9 @@ using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 
+using QiCycle.Domain.Audit;
+using QiCycle.Domain.Legacy;
+
 namespace QiCycle.Domain.Farming;
 
 /// <summary>

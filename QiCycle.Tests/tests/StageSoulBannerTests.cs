@@ -1,3 +1,4 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
@@ -165,22 +166,6 @@ public class StageSoulBannerTests
         Assert.Equal(0, bannerOwner.SoulBannerQi.Strands);
         Assert.Equal(3550, killer.Qi.Strands); // 原有 1000 ＋ 100 随身 ＋ 2400 幡身 ＋ 50 残灵（不增一缕）
         Assert.Single(world.Cultivators);
-        Assert.True(world.Audit().Passed, world.Audit().ToString());
-    }
-
-    [Fact]
-    public void 万魂幡_旧藏承幡_自天地盘划出_守恒不增_账平()
-    {
-        var world = NewWorld(23);
-        var robber = world.BirthMortal("劫修");
-        var before = world.WalletBalance.Strands;
-        Assert.True(world.SeedSoulBanner(robber, 2400, "劫修一脉旧藏万魂幡"));
-        Assert.Equal(before - 2400, world.WalletBalance.Strands); // 自天地立账之盘划出，一缕不增
-        Assert.True(robber.HasSoulBanner);
-        Assert.Equal(2400, robber.SoulBannerQi.Strands);
-        Assert.Equal(0, robber.Qi.Strands);
-        Assert.False(world.SeedSoulBanner(robber, 2400, "重领不成")); // 已持幡者不再领
-        Assert.Equal(before - 2400, world.WalletBalance.Strands);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 

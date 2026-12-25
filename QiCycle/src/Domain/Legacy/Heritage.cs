@@ -1,7 +1,6 @@
-using QiCycle.Domain.Commerce;
 using QiCycle.Domain.Mortals;
 
-namespace QiCycle.Domain.Knowledge;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 传承知识（功法 / 丹方 / 符谱）——v13「灵气争夺」第 9 条。

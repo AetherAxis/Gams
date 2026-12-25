@@ -1,3 +1,4 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Content;
 using QiCycle.Domain.Common;
@@ -241,6 +242,47 @@ public class StageArrayMasterTests
         Assert.Equal(0, farmer.Stones);
         Assert.DoesNotContain(farmer.Pills, p => p.Name == ArrayRules.SpiritGatherArrayName);
         Assert.Equal(walletBeforePlace + 2, world.WalletBalance.Strands);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
+
+    [Fact]
+    public void 阵门规模效应_掌握聚灵阵后护山阵少败一次_三败成阵_账平()
+    {
+        var (world, market, artisan) = Setup(43);
+        var master = world.BirthMortal("阵法师", "聚居地");
+        Assert.Equal(4, CraftMasteryRules.RequiredFailsFor(master, ArrayRules.SpiritGatherArrayName));
+        Assert.Equal(4, CraftMasteryRules.RequiredFailsFor(master, ArrayRules.GuardArrayName));
+
+        // 聚灵阵：原 4 败方成
+        for (var fail = 1; fail <= 4; fail++)
+        {
+            StockArrayMaterials(world, market, artisan, ArrayRules.SpiritGatherArrayName);
+            Assert.Null(market.CraftArray(master, ArrayRules.SpiritGatherArrayName));
+            Assert.Equal(fail, master.CraftFailsOf(ArrayRules.SpiritGatherArrayName));
+            world.DrainMarketsCraftWaste();
+        }
+        Assert.Equal(1, CraftMasteryRules.MasteredKindCount(master, CraftMasteryRules.ArrayCategory));
+        StockArrayMaterials(world, market, artisan, ArrayRules.SpiritGatherArrayName);
+        Assert.NotNull(market.CraftArray(master, ArrayRules.SpiritGatherArrayName));
+        Assert.Equal(4, CraftMasteryRules.RequiredFailsFor(master, ArrayRules.SpiritGatherArrayName)); // 折扣只看同门其他阵
+
+        // 护山阵：原 4 败 → 同门已掌握聚灵阵一种，只须 3 败
+        Assert.Equal(3, CraftMasteryRules.RequiredFailsFor(master, ArrayRules.GuardArrayName));
+        for (var fail = 1; fail <= 3; fail++)
+        {
+            StockArrayMaterials(world, market, artisan, ArrayRules.GuardArrayName);
+            Assert.Null(market.CraftArray(master, ArrayRules.GuardArrayName));
+            Assert.Equal(fail, master.CraftFailsOf(ArrayRules.GuardArrayName));
+            world.DrainMarketsCraftWaste();
+        }
+        StockArrayMaterials(world, market, artisan, ArrayRules.GuardArrayName);
+        var guard = market.CraftArray(master, ArrayRules.GuardArrayName);
+        Assert.NotNull(guard); // 第 4 炉成阵（仅 3 败）
+        Assert.Equal(3, master.CraftFailsOf(ArrayRules.GuardArrayName));
+        Assert.Equal(2, CraftMasteryRules.MasteredKindCount(master, CraftMasteryRules.ArrayCategory));
+
+        // 跨门不串：阵法师不享器坊折扣
+        Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(master, "符笔"));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 }

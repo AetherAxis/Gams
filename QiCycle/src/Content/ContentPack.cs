@@ -56,7 +56,7 @@ public sealed class PackCraft
     public int Grade { get; set; }
     public string Kind { get; set; } = "craft";
     public List<PackIngredient> Ingredients { get; set; } = new();
-    /// <summary>掌握所需失败次数（九拍——丹/器/阵方同律；talisman 不适用）。</summary>
+    /// <summary>基础掌握所需失败次数（九拍——丹/器/阵方同律；四艺规模效应折扣见 CraftMasteryRules）。</summary>
     public int Mastery { get; set; }
     public string? Note { get; set; }
 }
@@ -241,7 +241,8 @@ public static class ContentPack
             ? members
             : Array.Empty<string>();
 
-    /// <summary>某方掌握所需失败次数（丹/器/阵方合查——九拍·单人失败积累；未知方或绘符返回 0＝免检）。</summary>
+    /// <summary>某方基础掌握所需失败次数（丹/器/阵方合查——九拍·单人失败积累；未知方或绘符返回 0＝免检）。
+    /// 四艺规模效应折扣后的实际所需见 CraftMasteryRules.RequiredFailsFor。</summary>
     public static int MasteryOf(string product)
         => Recipes.Pills.FirstOrDefault(p => p.Product == product)?.Mastery
            ?? Recipes.Crafts.FirstOrDefault(c => c.Product == product)?.Mastery

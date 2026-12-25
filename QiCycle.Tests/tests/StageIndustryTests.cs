@@ -1,7 +1,6 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Domain;
-using QiCycle.Domain.Commerce;
-using QiCycle.Domain.Knowledge;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using Xunit;

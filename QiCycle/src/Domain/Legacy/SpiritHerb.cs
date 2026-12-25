@@ -1,6 +1,6 @@
 using QiCycle.Domain.Common;
 
-namespace QiCycle.Domain.Flora;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 灵药（② 万物·载体）——从创世钱包吸灵、把灵气存成一株草。

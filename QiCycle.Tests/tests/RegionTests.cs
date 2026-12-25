@@ -1,8 +1,8 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Domain;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
-using QiCycle.Domain.Flora;
 using QiCycle.Domain.Rules;
 using Xunit;
 

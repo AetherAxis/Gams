@@ -198,17 +198,31 @@ public sealed class Cultivator
     // 丹/器/阵方全公开，但掌握靠每人自己烧料试错（废料散归天＝学费）；不可传授、孤本无效。
     private readonly Dictionary<string, int> _craftFails = new();
 
+    // 成功炼成账（2026-12-26 四艺规模效应）：0 败方（万魂幡造幡）须真炼成过一次才计作已掌握种类；
+    // 其余方的成功亦记于此，用于「掌握的种类越多、同门下一方少败一次」的门类熟练折扣。
+    private readonly HashSet<string> _craftSuccesses = new();
+
     /// <summary>手艺失败账（方名→已烧废次数——单人账，他人不共享）。</summary>
     internal int CraftFailsOf(string name) => _craftFails.GetValueOrDefault(name);
 
     /// <summary>记一次烧废（料已散归天——市废料池经聚合根结算）。</summary>
     internal void RegisterCraftFail(string name) => _craftFails[name] = CraftFailsOf(name) + 1;
 
+    /// <summary>记一次成功炼成（该方由本人做出来过——掌握种类计数凭此累计）。</summary>
+    internal void RegisterCraftSuccess(string name) => _craftSuccesses.Add(name);
+
+    /// <summary>本人是否成功炼成过此方（与失败达到门槛的掌握判定互补）。</summary>
+    internal bool HasCraftSuccess(string name) => _craftSuccesses.Contains(name);
+
     /// <summary>手艺掌握（失败满 mastery 即成——此后每炉必成）。</summary>
     internal bool IsCraftMastered(string name, int mastery) => mastery <= 0 || CraftFailsOf(name) >= mastery;
 
-    /// <summary>测试后门：直接掌握（跳过烧料学习期——造局用）。</summary>
-    internal void MasterCraftForTest(string name) => _craftFails[name] = int.MaxValue;
+    /// <summary>测试后门：直接掌握（跳过烧料学习期——造局用；四艺折扣按已掌握种类计）。</summary>
+    internal void MasterCraftForTest(string name)
+    {
+        _craftFails[name] = int.MaxValue;
+        _craftSuccesses.Add(name);
+    }
 
     /// <summary>随身丹药（载体——蕴灵计入持有；丹是加工品：炼化快而全额，破境的钥匙）。</summary>
     public IReadOnlyList<Pill> Pills => _pills;

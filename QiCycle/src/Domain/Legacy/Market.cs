@@ -1,6 +1,6 @@
 using QiCycle.Domain.Common;
 
-namespace QiCycle.Domain.Commerce;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 坊市（③ 修士·库房——只持有、从不吸收，专职中转站）。

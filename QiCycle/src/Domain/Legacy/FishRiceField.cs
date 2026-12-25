@@ -1,11 +1,11 @@
 using QiCycle.Domain.Accounting;
-using QiCycle.Domain.Commerce;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 
-namespace QiCycle.Domain.Farming;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>坑田账的核验结果（恒等式误差必须精确为零——整数账，无浮点噪声）。</summary>
 public sealed record FieldAudit(long Tick, long IdentityError)

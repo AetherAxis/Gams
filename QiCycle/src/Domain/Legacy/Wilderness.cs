@@ -1,12 +1,13 @@
+using QiCycle.Domain.Farming;
 using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
-using QiCycle.Domain.Farming;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 
-namespace QiCycle.Domain.Mountains;
+namespace QiCycle.Domain.Legacy;
 
 public enum ExpeditionOutcome
 {

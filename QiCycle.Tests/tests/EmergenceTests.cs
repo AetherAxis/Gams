@@ -1,5 +1,5 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
-using QiCycle.Domain.Emergence;
 using Xunit;
 
 namespace QiCycle.Tests;

@@ -1,6 +1,5 @@
-using QiCycle.Domain.Industry;
 
-namespace QiCycle.Domain.Labor;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>群体低阶修士的营生（DESIGN.md 2.12 第 2 条）。</summary>
 public enum LaborProfession

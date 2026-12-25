@@ -1,11 +1,11 @@
 using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
-using QiCycle.Domain.Farming;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 
-namespace QiCycle.Domain.Industry;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 野矿脉规则（DESIGN.md 2.11 第 7 条）：品阶决定凝石速率与矿容（×1/×2/×3）；

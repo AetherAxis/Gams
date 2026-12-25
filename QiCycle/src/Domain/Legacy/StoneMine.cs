@@ -1,4 +1,4 @@
-namespace QiCycle.Domain.Stones;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 灵石矿（② 万物·载体之仓储）——矿脉凝灵之处。

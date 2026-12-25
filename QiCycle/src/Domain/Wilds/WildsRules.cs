@@ -169,7 +169,7 @@ public static class EmergenceCatalog
 {
     // 2026-12-25 十一拍「诀谱清空」＋十二拍「没有可传授的知识——一切技能都靠失败积累」：
     // 聚灵/护山阵归手艺（做好成品直接用·组装靠烧）、炼器诀撤（配方+剑就行——战力加成同撤）、
-    // 鬼修改两步手艺（造幡 mastery 5＋用幡 3 败「积累过后才入」）。世上再无「诀」——
+    // 鬼修改两步手艺（造幡 mastery 0＝免败＋用幡 3 败「积累过后才入」）。世上再无「诀」——
     // 涌·一目录空、传授/孤本/求购全线休眠（类保留：未来知识随拍板回册再接线）。
 }
 
@@ -192,7 +192,7 @@ public static class SoulRules
     public const string BannerName = "万魂幡";
 
     /// <summary>用幡手艺（2026-12-25 十一拍·鬼修第二步）：摄魂失败次数门槛——入不了幡直到烧满此数
-    /// （「先买万魂幡，一开始是入不了幡，然后积累过后才入」——造幡 mastery 5 是第一步、用幡此数是第二步）。</summary>
+    /// （「先买万魂幡，一开始是入不了幡，然后积累过后才入」——造幡免败（mastery 0）是第一步、用幡此数是第二步）。</summary>
     public const int UseMasteryFails = 3;
 }
 
@@ -685,15 +685,14 @@ public sealed class ChiefMarket
     {
         var r = rules ?? AlchemyRules.Standard;
         var recipe = r.IngredientsOf(pillName);
-        return recipe.Count > 0 && recipe.All(i => GranaryUnitsOf(i.Crop) >= i.Units);
+        return recipe.Count > 0 && HasGranaryMaterials(recipe);
     }
 
     /// <summary>某一品工方（灵符/仙剑/法器）的材料是否齐备（按品种单位计，不扣料）。</summary>
     public bool HasCraftIngredientsFor(string productName)
     {
         var recipe = CraftCatalog.Of(productName);
-        return recipe != null && recipe.Ingredients.Count > 0
-            && recipe.Ingredients.All(i => GranaryUnitsOf(i.Crop) >= i.Units);
+        return recipe != null && recipe.Ingredients.Count > 0 && HasGranaryMaterials(recipe.Ingredients);
     }
 
     /// <summary>
@@ -725,44 +724,102 @@ public sealed class ChiefMarket
         // 按各丹方的品种单位取料（各材料有自己的单位与单位含灵气）。
         var recipe = r.IngredientsOf(name);
         if (recipe.Count == 0) return null;
-        foreach (var ing in recipe)
-            if (GranaryUnitsOf(ing.Crop) < ing.Units) return null; // 缺味——不成丹
-        // 手艺门（2026-12-25 九拍「配方所有人都有，只不过要失败多少次才能最终成功；知识的涌现
-        // 靠失败积累、单人的」）：未掌握必败——料入炉全废（挂市废料池、聚合根归天＝学费），记一败；
-        // 失败满 mastery 次即掌握，此后每炉必成（才能炼丹赚钱）。单人账不可传；crafter==null（无丹师口径）免检。
-        var mastery = ContentPack.MasteryOf(name);
-        if (crafter is not null && !crafter.IsCraftMastered(name, mastery))
+        if (!HasGranaryMaterials(recipe)) return null; // 缺味——不成丹
+        return ConsumeMaterialsAndCraft(recipe, crafter, name, grade, fromShelf: false, isPill: true);
+    }
+
+    /// <summary>粮仓是否备齐一份配方（按品种单位计——「有才许开工」的统一检料）。</summary>
+    private bool HasGranaryMaterials(IReadOnlyList<PillIngredient> recipe)
+        => recipe.All(i => GranaryUnitsOf(i.Crop) >= i.Units);
+
+    /// <summary>
+    /// 合炼的公共后半段（2026-12-26 重构——丹/器/阵三路共律）：扣料（寄售记应付）→
+    /// 手艺门（未掌握必败：料废挂学费池、记一败）→ 成品上架（名·蕴灵·品阶）→
+    /// 工费（成品价−原料平价，自市钱袋付匠人；市无现石欠着不付）。丹/器从粮仓按味取料，
+    /// 阵从成品架按件取阵材（<paramref name="fromShelf"/> 分流取料口）。
+    /// </summary>
+    private Pill? ConsumeMaterialsAndCraft(IReadOnlyList<PillIngredient> recipe, Cultivator? crafter,
+        string name, int grade, bool fromShelf, bool isPill = false)
+    {
+        // 先集料（不扣）：阵从成品架按件取、丹/器从粮仓按味取——两条取料口，账同一笔。
+        var materials = new List<(string Crop, long Qi)>();
+        List<Pill>? shelfPicks = null; // 阵材实体引用（先选后扣——避免集料与扣料之间架上变动）
+        if (fromShelf)
+        {
+            shelfPicks = new List<Pill>();
+            foreach (var group in recipe.GroupBy(i => i.Crop))
+            {
+                var need = (int)group.Sum(i => i.Units);
+                if (_pillShelf.Count(p => p.Name == group.Key) < need) return null; // 缺阵材——不成阵
+                var picks = _pillShelf.Where(p => p.Name == group.Key).Take(need).ToList();
+                shelfPicks.AddRange(picks);
+                materials.Add((group.Key, picks.Sum(p => p.Qi.Strands)));
+            }
+        }
+        else
         {
             foreach (var ing in recipe)
+                materials.Add((ing.Crop, GoodCatalog.QiFor(ing.Crop, ing.Units)));
+        }
+        // 手艺门（九拍「配方所有人都有，只不过要失败多少次才能最终成功」）：未掌握必败——
+        // 料入炉全废（挂市废料池、聚合根归天＝学费），记一败；失败满实际所需
+        // （方之 mastery − 同门已掌握种类数，floor 0）即掌握，此后每炉必成。单人账不可传。
+        var mastery = CraftMasteryRules.RequiredFailsFor(crafter, name);
+        if (crafter is not null && !crafter.IsCraftMastered(name, mastery))
+        {
+            long wasted = 0;
+            if (fromShelf)
             {
-                var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
-                ConsumeConsignments(ing.Crop, qi);
-                _granary[ing.Crop] -= qi;
-                _craftWaste += qi; // 废料挂账——DrainCraftWaste 归天（学费散佚）
+                foreach (var material in shelfPicks!)
+                {
+                    _pillShelf.Remove(material);
+                    wasted += material.Qi.Strands;
+                }
             }
+            else
+            {
+                foreach (var (crop, qi) in materials)
+                {
+                    ConsumeConsignments(crop, qi);
+                    _granary[crop] -= qi;
+                    wasted += qi;
+                }
+            }
+            if (wasted > 0) _craftWaste += wasted; // 废料挂账——DrainCraftWaste 归天（学费散佚）
             PayDues();
             crafter.RegisterCraftFail(name);
-            return null; // 废丹——手艺未成（学习过程的第 N 败）
+            return null; // 废品——手艺未成（学习过程的第 N 败）
         }
         long totalQi = 0;
-        foreach (var ing in recipe)
+        if (fromShelf)
         {
-            var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
-            ConsumeConsignments(ing.Crop, qi); // 寄售药材被耗用 → 记应付
-            _granary[ing.Crop] -= qi;
-            totalQi += qi;
+            foreach (var material in shelfPicks!)
+            {
+                _pillShelf.Remove(material);
+                totalQi += material.Qi.Strands;
+            }
+        }
+        else
+        {
+            foreach (var (crop, qi) in materials)
+            {
+                ConsumeConsignments(crop, qi); // 寄售料被耗用 → 记应付
+                _granary[crop] -= qi;
+                totalQi += qi;
+            }
         }
         PayDues();
-        var pill = new Pill(name, Qi.Of(totalQi), grade);
-        _pillShelf.Add(pill);
+        var good = new Pill(name, Qi.Of(totalQi), grade);
+        _pillShelf.Add(good);
         PillsCraftedTotal++;
-        _pillsCraftedByName[name] = _pillsCraftedByName.GetValueOrDefault(name) + 1;
-        // 丹师工费：加工的附加值（丹价 − 原料平价）归炼丹师——市收原料、卖成丹、
-        // 把溢价付给手艺人（灵石枚数在市与丹师之间易主，不添一枚；市无现石则欠着不付）。
+        if (isPill) _pillsCraftedByName[name] = _pillsCraftedByName.GetValueOrDefault(name) + 1;
+        else GoodsCraftedTotal++;
         if (crafter != null)
         {
-            var price = PillPrice(r, pill);
-            var rawCost = (int)(pill.Qi.Strands / r.StoneSealedQi);
+            crafter.RegisterCraftSuccess(name); // 炼成即掌握本种——同门后续方少败一次
+            var recipeRecord = CraftCatalog.Of(name);
+            var price = recipeRecord is { } rec ? CraftCatalog.PriceOf(rec, totalQi) : PillPrice(AlchemyRules.Standard, good);
+            var rawCost = (int)(totalQi / AlchemyRules.Standard.StoneSealedQi);
             var fee = Math.Max(0, price - rawCost);
             if (fee > 0 && StoneStock >= fee)
             {
@@ -770,7 +827,7 @@ public sealed class ChiefMarket
                 crafter.ReceiveStones(fee);
             }
         }
-        return pill;
+        return good;
     }
 
     /// <summary>
@@ -783,48 +840,8 @@ public sealed class ChiefMarket
     {
         var recipe = CraftCatalog.Of(productName);
         if (recipe == null || recipe.Ingredients.Count == 0 || CraftCatalog.IsTalisman(productName)) return null;
-        foreach (var ing in recipe.Ingredients)
-            if (GranaryUnitsOf(ing.Crop) < ing.Units) return null; // 缺料——不成器
-        // 手艺门（九拍·丹/器/阵方同律「炼器也是这样」）：未掌握必败——料全废挂池（学费）、记一败；满数必成。
-        var mastery = ContentPack.MasteryOf(productName);
-        if (crafter is not null && !crafter.IsCraftMastered(productName, mastery))
-        {
-            foreach (var ing in recipe.Ingredients)
-            {
-                var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
-                ConsumeConsignments(ing.Crop, qi);
-                _granary[ing.Crop] -= qi;
-                _craftWaste += qi;
-            }
-            PayDues();
-            crafter.RegisterCraftFail(productName);
-            return null; // 废器——手艺未成（器/阵组装同丹律）
-        }
-        long totalQi = 0;
-        foreach (var ing in recipe.Ingredients)
-        {
-            var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
-            ConsumeConsignments(ing.Crop, qi);
-            _granary[ing.Crop] -= qi;
-            totalQi += qi;
-        }
-        PayDues();
-        var good = new Pill(productName, Qi.Of(totalQi), recipe.Grade);
-        _pillShelf.Add(good);
-        PillsCraftedTotal++;
-        GoodsCraftedTotal++;
-        if (crafter != null)
-        {
-            var price = CraftCatalog.PriceOf(recipe, totalQi);
-            var rawCost = (int)(totalQi / 1); // 1 石＝1 灵气：原料平价即含灵气缕数
-            var fee = Math.Max(0, price - rawCost);
-            if (fee > 0 && StoneStock >= fee)
-            {
-                StoneStock -= fee;
-                crafter.ReceiveStones(fee);
-            }
-        }
-        return good;
+        if (!HasGranaryMaterials(recipe.Ingredients)) return null; // 缺料——不成器
+        return ConsumeMaterialsAndCraft(recipe.Ingredients, crafter, productName, recipe.Grade, fromShelf: false);
     }
 
     /// <summary>阵法师合阵的材料是否齐备（阵旗/阵盘为器坊成品，挂在成品架上按件取用；不扣料）。</summary>
@@ -848,49 +865,7 @@ public sealed class ChiefMarket
         var recipe = CraftCatalog.Of(productName);
         if (recipe == null || !ArrayRules.IsArray(productName) || recipe.Ingredients.Count == 0) return null;
         if (!HasArrayMaterialsFor(productName)) return null; // 缺阵材——不成阵
-        var materials = new List<Pill>();
-        foreach (var group in recipe.Ingredients.GroupBy(i => i.Crop))
-        {
-            var need = (int)group.Sum(i => i.Units);
-            materials.AddRange(_pillShelf.Where(p => p.Name == group.Key).Take(need));
-        }
-        var mastery = ContentPack.MasteryOf(productName);
-        if (crafter is not null && !crafter.IsCraftMastered(productName, mastery))
-        {
-            long wasted = 0;
-            foreach (var material in materials)
-            {
-                _pillShelf.Remove(material);
-                wasted += material.Qi.Strands;
-            }
-            if (wasted > 0) _craftWaste += wasted; // 料废挂池——DrainCraftWaste 归天（学费散佚）
-            PayDues();
-            crafter.RegisterCraftFail(productName);
-            return null; // 废阵——手艺未成（阵/器同律）
-        }
-        long totalQi = 0;
-        foreach (var material in materials)
-        {
-            _pillShelf.Remove(material);
-            totalQi += material.Qi.Strands;
-        }
-        PayDues();
-        var array = new Pill(productName, Qi.Of(totalQi), recipe.Grade);
-        _pillShelf.Add(array);
-        PillsCraftedTotal++;
-        GoodsCraftedTotal++;
-        if (crafter != null)
-        {
-            var price = CraftCatalog.PriceOf(recipe, totalQi);
-            var rawCost = (int)totalQi; // 1 石＝1 灵气：阵材平价即阵材蕴灵缕数
-            var fee = Math.Max(0, price - rawCost);
-            if (fee > 0 && StoneStock >= fee)
-            {
-                StoneStock -= fee;
-                crafter.ReceiveStones(fee);
-            }
-        }
-        return array;
+        return ConsumeMaterialsAndCraft(recipe.Ingredients, crafter, productName, recipe.Grade, fromShelf: true);
     }
 
     /// <summary>

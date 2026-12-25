@@ -1,6 +1,6 @@
 using QiCycle.Domain.Common;
 
-namespace QiCycle.Domain.Emergence;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 自涌现实验中的一个低阶修士（只带生存与积累目标，不预置职业）。

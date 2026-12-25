@@ -1,8 +1,7 @@
+using QiCycle.Domain.Legacy;
 using QiCycle.Application.Rng;
 using QiCycle.Domain.Common;
-using QiCycle.Domain.Farming;
 using QiCycle.Domain.Mortals;
-using QiCycle.Domain.Mountains;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 using Xunit;

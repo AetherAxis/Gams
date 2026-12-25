@@ -1,12 +1,12 @@
-using QiCycle.Domain.Accounting;
-using QiCycle.Domain.Common;
 using QiCycle.Domain.Farming;
-using QiCycle.Domain.Flora;
+using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Audit;
+using QiCycle.Domain.Common;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 
-namespace QiCycle.Domain.Mountains;
+namespace QiCycle.Domain.Legacy;
 
 /// <summary>
 /// 村落安全规则（DESIGN.md 2.11 第 10 条）：妖兽袭击前先「数人」——

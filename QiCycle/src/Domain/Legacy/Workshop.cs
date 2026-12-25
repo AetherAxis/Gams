@@ -1,11 +1,10 @@
 using QiCycle.Domain.Accounting;
-using QiCycle.Domain.Commerce;
+using QiCycle.Domain.Audit;
 using QiCycle.Domain.Common;
-using QiCycle.Domain.Knowledge;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 
-namespace QiCycle.Domain.Industry;
+namespace QiCycle.Domain.Legacy;
 
 public enum CraftKind
 {
