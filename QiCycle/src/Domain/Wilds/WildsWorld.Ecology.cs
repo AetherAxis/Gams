@@ -1,0 +1,335 @@
+namespace QiCycle.Domain.Wilds;
+
+using QiCycle.Content;
+using QiCycle.Domain.Accounting;
+using QiCycle.Domain.Audit;
+using QiCycle.Domain.Common;
+using QiCycle.Domain.Events;
+using QiCycle.Domain.Farming;
+using QiCycle.Domain.Mortals;
+using QiCycle.Domain.Rules;
+using QiCycle.Domain.Wallet;
+
+/// <summary>
+/// 荒野世界 · 生态卷（partial）——野草自生、游兽袭人、猎杀捕栏、栏泽两轨、灵粪改土。
+/// </summary>
+public sealed partial class WildsWorld
+{
+    /// <summary>某地野草（地点禀赋；报告与采集用）。</summary>
+    public IReadOnlyList<WildsCarrier> HerbsAt(string location)
+        => _herbs.Where(h => h.Location == location).ToList();
+
+    /// <summary>某地游兽。</summary>
+    public IReadOnlyList<WildsCarrier> BeastsAt(string location)
+        => _beasts.Where(b => b.Location == location).ToList();
+
+    /// <summary>
+    /// 开兽栏（三章·兽栏·世界局接线）：栏挂聚居地，共享天地钱包——
+    /// 栏中吸灵/饲料自天地钱包划出，恒等式并入世界总账（世界 Audit 计入栏四项持有）。
+    /// 一世界一栏（照一地一业）；重复开栏返回既有栏。
+    /// 规则缺省温养档（荒年底线之上才吸灵——与田争灵时兽先饿）；九拍两轨并轨后世界局
+    /// 传 <see cref="BeastPenRules.OxPastoral"/>（灵牛棚：栏容一头、吐纳过手转灵粪）。
+    /// </summary>
+    public BeastPen OpenBeastPen(string name, string location, BeastPenRules? rules = null)
+    {
+        if (_pen != null) return _pen;
+        _penLocation = location;
+        _pen = new BeastPen(rules ?? BeastPenRules.Pastoral, _wallet);
+        return _pen;
+    }
+
+    /// <summary>
+    /// 开鱼泽（捕捉型活兽·灵鱼——九拍两轨并轨）：泽挂聚居地水泽，共享天地钱包——
+    /// 鱼群吸灵自钱包 Draw、宰取转人（皆易主），恒等式并入世界总账（Audit 计入鱼群蕴灵）。
+    /// 一世界一泽（照一地一业）；重复开泽返回既有泽。
+    /// </summary>
+    public FishPond OpenFishPond(string name, string location)
+    {
+        if (_pond != null) return _pond;
+        _pond = new FishPond(FishPondRules.Default, _wallet);
+        return _pond;
+    }
+
+    /// <summary>
+    /// 上山寻牛（捕捉型活兽·灵牛——九拍两轨并轨）：灵牛**捕而不杀**、整头入灵牛棚——
+    /// 零蕴灵入栏（价值在管道不在身：栏中吐纳 2 缕/息过手转灵粪改土，不蓄于身）；
+    /// 坐骑之用（赶路代步）游戏侧机制待接线。栏容一头——满则不再上山（负向抑制）。
+    /// 账：零蕴灵随兽入栏（无转移），恒等式分毫不动。
+    /// </summary>
+    public bool SeekOxIntoPen(Cultivator seeker)
+    {
+        if (_pen == null || !_mortals.Contains(seeker)) return false;
+        if (_pen.Beasts.Count >= _pen.Capacity) return false;   // 栏容一头（满则不再上山）
+        _pen.AdmitCaptured(GradeRules.Low, Qi.Zero);
+        _events.Add(new BeastCapturedToPen(Tick, seeker.Id, GradeRules.Low, Qi.Zero, false));
+        return true;
+    }
+
+    /// <summary>采一株野草（整株易主——一颗一颗，采完就没有；不添一缕）。</summary>
+    public Qi GatherHerb(WildsCarrier herb, Cultivator gatherer)
+    {
+        if (!_herbs.Contains(herb)) return Qi.Zero;
+        // 地点禀赋：野草长在哪个地点，就要走到哪个地点采（旧版不分区野草 Location=null 不受限）
+        if (herb.Location != null && LocationOf(gatherer) != herb.Location) return Qi.Zero;
+        _herbs.Remove(herb);
+        var qi = herb.TakeAll();
+        HerbGatheredTotal++;
+        HerbGatheredStrandsTotal += qi.Strands;
+        if (qi.IsPositive)
+        {
+            gatherer.Receive(qi);
+            _ledger.RecordTransfer(Tick, "野草", gatherer.LedgerName, qi);
+        }
+        _events.Add(new WildsHerbGathered(Tick, gatherer.Id, herb.Grade, qi));
+        return qi;
+    }
+
+    /// <summary>
+    /// 青芜卖钱（青芜入货品目录）：野采一株青芜整株易主，按含灵折石——
+    /// 满 <see cref="GoodCatalog.QingWu"/> 一份（100 缕＝100 石）才成一份「青芜」卖入坊市：
+    /// 没长成一份的草不采不卖、计 0 份（青芜货品只从真长成的野草里来，人体余气不折青芜）；
+    /// 市有现石现结；市无现石寄售入仓、记应收待买家/丹师耗用后结付（不铸初值、不添一缕）；
+    /// 整株采下满份之外的余缕留在采草人身上（下次攒够再卖或自用）。
+    /// 返回实采灵气、入市单位数（现结＋寄售入仓）与市现付灵石。
+    /// </summary>
+    public (Qi Gathered, long Units, int PaidStones) GatherHerbAndSell(ChiefMarket market, WildsCarrier herb,
+        Cultivator gatherer)
+    {
+        var unitQi = GoodCatalog.QingWu.QiPerUnit;
+        if (!_herbs.Contains(herb) || herb.Stored.Strands < unitQi) return (Qi.Zero, 0, 0); // 没长成一份＝0：不采不卖
+        var gathered = GatherHerb(herb, gatherer);
+        var units = gathered.Strands / unitQi;
+        if (units <= 0) return (gathered, 0, 0);
+        var (sold, paid) = market.SellGoodsOrConsignInUnits(gatherer, units, GoodCatalog.QingWu.Crop);
+        return (gathered, sold, paid);
+    }
+
+    /// <summary>
+    /// 兽袭指定的人（田·四：冲头鸟的兽不挑最弱——被冲者恒为该地田最多者；
+    /// 荒·二：普通游兽袭当前最弱）。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵。
+    /// </summary>
+    /// <summary>
+    /// 修士主动猎兽（猎户行为——兽在哪个地点就要走到那个地点）：胜负口径与兽袭相同
+    /// （人胜吞兽躯、人败身亡）；兽已不在/不同地则不成。返回是否搏杀成功（人还活着）。
+    /// </summary>
+    public bool HuntBeast(WildsCarrier beast, Cultivator hunter)
+    {
+        if (!_beasts.Contains(beast) || !_mortals.Contains(hunter)) return false;
+        if (beast.Location != null && LocationOf(hunter) != beast.Location) return false;
+        AttackTarget(beast, hunter);
+        return _mortals.Contains(hunter);
+    }
+
+    /// <summary>
+    /// 兽栏·捕获入栏（三章·兽栏·世界局接线）：猎户驯服活兽——兽离野**整头入栏**（蕴灵随兽易主，
+    /// **不杀不吞**——不走灵符挡兽/聚落互保/阵：是驯服不是搏杀；实力不及整笔不成）。
+    /// 栏满不捕（负向抑制）；兽舔之袋落地成本地无主袋（袋律：挂兽身不计时，落地起消散倒计时——
+    /// 栏只收活兽不收袋）。账：兽躯蕴灵自「游兽」转入「栏中灵兽」（皆载体持有，恒等式分毫不动）。
+    /// </summary>
+    public bool CaptureBeast(WildsCarrier beast, Cultivator hunter)
+    {
+        if (_pen == null || !_beasts.Contains(beast) || !_mortals.Contains(hunter)) return false;
+        if (beast.Location != null && LocationOf(hunter) != beast.Location) return false;
+        if (_pen.Beasts.Count >= _pen.Capacity) return false;      // 栏满不捕
+        if (PowerOf(hunter) < beast.Stored.Strands) return false;  // 驯得服才捕得着
+        _beasts.Remove(beast);
+        var helper = _rng.NextLong(1, 100) <= 30;                  // 三成是种田好手（灵牛一类——涌现口径）
+        _pen.AdmitCaptured(beast.Grade, beast.Stored, helper);
+        if (beast.CarriedBag is { } bag)
+        {   // 袋随兽到不了栏（栏只收活兽）——落地成无主袋，倒计时重启（照死则袋律）
+            _bags.Add(new DeathBag(bag.Owner, beast.Location ?? _penLocation, bag.Stones, bag.Pills,
+                bag.PillQi, DeathBagCountdown));
+            beast.CarriedBag = null;
+        }
+        _events.Add(new BeastCapturedToPen(Tick, hunter.Id, beast.Grade, beast.Stored, helper));
+        return true;
+    }
+
+    /// <summary>
+    /// 兽栏·改土沉淀（三章·兽栏·世界局接线）：肥池施入药圃——土壤品阶推升一档
+    /// （下→中 1000 缕、中→上 2000 缕，上品封顶）。灵肥是转移不是产出：肥池 → 土壤沉淀
+    /// （皆载体持有，恒等式不动）；改土把该田种苗上限推升到中/上品（品阶的来路）。
+    /// 肥不够/已至上品/栏未开整笔不成（false）。
+    /// </summary>
+    public bool ImproveSoilWithPen(FarmPlot plot)
+    {
+        if (_pen == null || !_farms.Contains(plot) || plot.SoilGrade >= 2) return false;
+        var cost = plot.SoilGrade == 0
+            ? FarmRules.Standard.SoilUpgradeCostToMid
+            : FarmRules.Standard.SoilUpgradeCostToHigh;
+        if (_pen.FertilizerPool.Strands < cost) return false;
+        var applied = _pen.ApplyToSoil(Qi.Of(cost));
+        return plot.ImproveSoil(applied);
+    }
+
+    /// <summary>
+    /// 兽袭指定的人（田·四：冲头鸟的兽不挑最弱——被冲者恒为该地田最多者；
+    /// 荒·二：普通游兽袭当前最弱）。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵。
+    /// 功法实效：炼器诀（对兽战力 +25%，至少 +30）· 护山阵（在矿地守阵，兽威 ×75%）；
+    /// 聚落互保（地点禀赋：同地最强邻里按比例援护——有人烟的地方兽难逞凶）。
+    /// </summary>
+    private void AttackTarget(WildsCarrier beast, Cultivator target)
+    {
+        // 灵符挡兽（自动触发——消耗品做功归天）：被袭者身上有符则符化轰退，兽遁走（蕴灵归天）、人无伤无战利品
+        if (BurnWardTalisman(target, "挡兽") != null)
+        {
+            var fled = beast.TakeAll();
+            if (beast.CarriedBag is { } bag)
+            {   // 袋随兽遁——无人拾起即消散归天（一物不凭空消失，一缕不灭）
+                fled += Qi.Of(bag.Stones * StoneSealedQi + bag.PillQi);
+                beast.CarriedBag = null;
+            }
+            if (fled.IsPositive)
+            {
+                _wallet.Receive(fled);
+                _ledger.RecordDeposit(Tick, $"妖兽{beast.Grade}阶（被符轰退）", fled);
+            }
+            _beasts.Remove(beast);
+            beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
+            return;
+        }
+        var targetPower = PowerOf(target);
+        var beastPower = beast.Stored.Strands;
+        if (HasGuardArrayAt(beast.Location))
+            beastPower = beastPower * 75 / 100; // 护山阵实效：守地兽威 ×75%（布阵落成——任何地方可布）
+        if (beast.Location != null && SiteOf(beast.Location) is { SettlementAidPercent: > 0 } site)
+        {
+            long strongestAlly = 0;
+            foreach (var ally in _mortals)
+            {
+                if (ReferenceEquals(ally, target) || LocationOf(ally) != beast.Location) continue;
+                strongestAlly = Math.Max(strongestAlly, PowerOf(ally));
+            }
+            targetPower += strongestAlly * site.SettlementAidPercent / 100; // 聚落互保
+        }
+        if (targetPower >= beastPower)
+        {
+            // 人胜兽亡：兽躯蕴灵易主为人——**杀兽即吞（当场进入炼化·修炼中）**；
+            // 蕴藏期间不计战力；高段修士吞低阶妖兽按层段折扣吸收，折掉的当场散佚归天。
+            var loot = beast.TakeAll();
+            _beasts.Remove(beast);
+            BeastsSlainTotal++;
+            // 万魂幡：猎兽摄魂——幡主从兽躯残灵中截取一魂入幡（不增一缕）
+            var soulCarrier = CaptureSoulIfBanner(target, $"妖兽{beast.Grade}阶", loot);
+            var afterSoul = Qi.Of(loot.Strands - soulCarrier.Strands);
+            var (ingested, wastedLoot) = target.Absorb(afterSoul, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
+            _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
+            if (wastedLoot.IsPositive)
+            {
+                _wallet.Receive(wastedLoot);
+                _ledger.RecordDeposit(Tick, target.LedgerName, wastedLoot);
+            }
+            // 死则袋律：兽舔袋——毙兽者连袋尽得（袋挂兽身不计时）
+            if (beast.CarriedBag is { } bag)
+            {
+                if (bag.Stones > 0) target.ReceiveStones(bag.Stones);
+                foreach (var p in bag.Pills) target.ReceivePill(p);
+                beast.CarriedBag = null;
+                _events.Add(new DeathBagTaken(Tick, target.Id, bag.Owner, bag.Stones, bag.Pills.Count));
+            }
+            _events.Add(new WildsBeastSlain(Tick, target.Id, beast.Grade, loot));
+        }
+        else
+        {
+            // 兽胜人亡：随身灵气＋修为转入兽腹（兽愈凶），装不下的溢出尸解归还钱包；
+            // 随身实物入储物袋**被兽舔走**（袋挂兽身不计时——毙兽者连袋尽得）
+            var eaten = target.TakeAll();
+            var stonesLeft = target.TakeStones();
+            var pillsLeft = target.Pills.ToList();
+            foreach (var p in pillsLeft) target.TakePill(p);
+            _mortals.Remove(target);
+            foreach (var mkt in _markets.Values) mkt.RemoveOrdersOf(target); // 市·六：人殁单消
+            DevouredTotal++;
+            _homeOf.Remove(target.Id.Serial);
+            // 田·三：被兽噬亦人死田荒（佃约随人消散）——名分不随死者滞留
+            foreach (var plot in _farms)
+            {
+                plot.RevertIfHolder(target.Id);
+                plot.ClearTenantIf(target.Id);
+            }
+            var room = Math.Max(0, beast.Cap.Strands - beast.Stored.Strands);
+            var absorbed = Math.Min(eaten.Strands, room);
+            if (absorbed > 0)
+            {
+                beast.Grow(Qi.Of(absorbed));
+                _ledger.RecordTransfer(Tick, target.LedgerName, "游兽", Qi.Of(absorbed));
+            }
+            var overflow = Qi.Of(eaten.Strands - absorbed);
+            if (overflow.IsPositive)
+            {
+                _wallet.Receive(overflow);
+                _ledger.RecordDeposit(Tick, target.LedgerName, overflow);
+            }
+            if (stonesLeft > 0 || pillsLeft.Count > 0)
+            {
+                // 死则袋律：袋挂兽身——兽已有袋则**并袋**（旧袋内容不灭——一物不凭空消失）
+                var old = beast.CarriedBag;
+                var mergedStones = (old?.Stones ?? 0) + stonesLeft;
+                var mergedPills = new List<Pill>(old?.Pills ?? Array.Empty<Pill>());
+                mergedPills.AddRange(pillsLeft);
+                beast.CarriedBag = new DeathBag(old?.Owner ?? target.Id, "", mergedStones, mergedPills,
+                    (old?.PillQi ?? 0) + pillsLeft.Sum(p => p.Qi.Strands), int.MaxValue);
+                _events.Add(new DeathBagLicked(Tick, target.Id, stonesLeft, pillsLeft.Count));
+            }
+            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft));
+        }
+        beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
+    }
+
+    private void BeastArrives(WildsCarrier beast, Qi qi, bool openingWave)
+    {
+        var actual = Qi.Min(qi, _wallet.Balance);
+        if (actual.IsPositive)
+        {
+            _wallet.Withdraw(actual);
+            beast.Grow(actual);
+            _ledger.RecordDraw(Tick, "游兽", actual);
+        }
+        _beasts.Add(beast);
+        beast.AttackCooldown = 1; // 荒·二：兽至一息窥地——初至不袭、次息方动（否则互保之地兽到即死于自卫，猎户永不见活兽）
+        _events.Add(new WildsBeastArrived(Tick, beast.Grade, actual, openingWave));
+    }
+
+    /// <summary>
+    /// 兽袭当前最弱的人。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵（凶性）。
+    /// 兽越强，人越必须修炼——这条威胁就是修炼与功法需求（后续规则）的引擎。
+    /// </summary>
+    private void AttackWeakest(WildsCarrier beast, bool localScope)
+    {
+        Cultivator? weakest = null;
+        long weakestPower = long.MaxValue;
+        foreach (var m in _mortals)
+        {
+            if (localScope && LocationOf(m) != beast.Location) continue; // 地点口径：兽只袭本地人
+            var power = PowerOf(m);
+            if (power < weakestPower)
+            {
+                weakestPower = power;
+                weakest = m;
+            }
+        }
+        if (weakest == null) return;
+        AttackTarget(beast, weakest);
+    }
+
+    private void SlowIntake(WildsCarrier herb, long microPerTick)
+    {
+        var want = herb.AccumulateIntake(microPerTick);
+        if (want <= 0) return;
+        var room = herb.Cap.Strands - herb.Stored.Strands;
+        if (room <= 0) return;
+        var give = Math.Min(Math.Min(want, room), _wallet.Balance.Strands);
+        if (give <= 0) return;
+        _wallet.Withdraw(Qi.Of(give));
+        herb.Grow(Qi.Of(give));
+        _ledger.RecordDraw(Tick, "野草", Qi.Of(give));
+    }
+
+    /// <summary>野外品阶分布：下品为主，中品渐少，上品偶见（70% / 25% / 5%）。</summary>
+    private int RollWildGrade()
+    {
+        var roll = _rng.NextLong(1, 100);
+        return roll <= 70 ? 0 : roll <= 95 ? 1 : 2;
+    }
+
+}
