@@ -26,7 +26,7 @@ public sealed record FieldAudit(long Tick, long IdentityError)
 /// <code>立账之盘 == 泉源余额 + 灵稻蕴灵 + 宝鱼蕴灵 + 旱地改土沉淀 + 灵稻仓 + 宝鱼仓 + 田主持石封灵</code>
 ///
 /// 一息之账（次序即规格）：
-///   ① 灵稻吐纳——泉眼分流之稻份自泉源入稻株（鱼粪在田则上限翻倍：低品升中品）；
+///   ① 灵稻吐纳——泉眼分流之稻份自泉源入稻株（两剂品阶轨：灵鱼肥升中品、灵牛肥升上品）；
 ///   ② 宝鱼吐纳——泉眼分流之鱼份直入鱼群（带籽宝鱼开局为零，全凭潭中自吸长大）；
 ///   ③ 灵牛吐纳——（若已入栏）牛吸灵即转灵粪，尽数沉淀入旱地改土（旱地产物留白）；
 ///   ④ 季满结算——鱼吃三成穗（稻→鱼易主）→ 宝鱼繁殖（带籽成群：条数翻倍至潭容上限，
@@ -85,6 +85,18 @@ public sealed class FishRiceField
     /// <summary>本局有鱼（带籽宝鱼已入潭）——无鱼之局稻株恒低品、无吃穗无留种。</summary>
     private bool HasFish => _rules.FishBiteNumerator > 0;
 
+    /// <summary>
+    /// 坑田品阶（2026-12-25 十拍两剂）：灵稻默认下品；灵鱼肥一剂（鱼粪在田）升中品、
+    /// 灵牛肥一剂（牛在栏）升上品——一剂一档、封顶上品（无鱼之田，牛粪亦是肥）。
+    /// </summary>
+    public int Grade => GradeRules.Clamp((HasFish ? 1 : 0) + (OxPresent ? 1 : 0));
+
+    /// <summary>稻株蕴灵上限（照三品总表：下 800 / 中 1600 / 上 2400——品阶不是价格魔法）。</summary>
+    public long RiceCap => GradeRules.RiceCap(Grade);
+
+    /// <summary>鱼群蕴灵上限（灵鱼随稻同品阶：下 400 / 中 800 / 上 1200——中品饱和不食则钳吃穗）。</summary>
+    public long FishSchoolCap => GradeRules.FishCap(Grade);
+
     public FishRiceField(FishRiceRules rules, Qi initialPool)
     {
         _rules = rules;
@@ -107,8 +119,9 @@ public sealed class FishRiceField
     {
         Tick++;
 
-        // ① 灵稻吐纳（泉眼分流·稻）：鱼粪在田 → 中品上限（低品升中品的账上实义）
-        var riceCap = HasFish ? _rules.RiceCapFertile : _rules.RiceCapLow;
+        // ① 灵稻吐纳（泉眼分流·稻）：两剂品阶轨——灵鱼肥（鱼粪在田）一剂升中品、
+        // 灵牛肥（牛在栏）一剂升上品；稻株蕴灵上限照三品总表（800/1600/2400）
+        var riceCap = GradeRules.RiceCap(Grade);
         var riceWant = Accumulate(ref _riceCarryMicro, _rules.RiceIntakeMicroPerTick);
         var riceGive = Qi.Min(Qi.Of(riceWant), Qi.Min(Qi.Of(riceCap) - RiceStored, _wallet.Balance));
         if (riceGive.IsPositive)
@@ -118,9 +131,10 @@ public sealed class FishRiceField
             _ledger.RecordDraw(Tick, "灵稻", riceGive);
         }
 
-        // ② 宝鱼吐纳（泉眼分流·鱼：带籽宝鱼开局为零，自吸长大）
+        // ② 宝鱼吐纳（泉眼分流·鱼：带籽宝鱼开局为零，自吸长大；灵鱼随稻同品阶——
+        // 鱼群蕴灵上限照三品总表 400/800/1200）
         var fishWant = Accumulate(ref _fishCarryMicro, SpringFishMicro());
-        var fishGive = Qi.Min(Qi.Of(fishWant), Qi.Min(Qi.Of(_rules.FishCap) - FishStored, _wallet.Balance));
+        var fishGive = Qi.Min(Qi.Of(fishWant), Qi.Min(Qi.Of(FishSchoolCap) - FishStored, _wallet.Balance));
         if (fishGive.IsPositive)
         {
             _wallet.Withdraw(fishGive);
@@ -149,7 +163,7 @@ public sealed class FishRiceField
             if (HasFish)
             {
                 var bite = RiceStored.Strands * _rules.FishBiteNumerator / _rules.FishBiteDenominator;
-                var fishRoom = _rules.FishCap - FishStored.Strands;
+                var fishRoom = FishSchoolCap - FishStored.Strands;
                 if (bite > fishRoom) bite = fishRoom; // 鱼饱则少食（饱和不食）
                 if (bite > 0)
                 {

@@ -70,16 +70,17 @@ const POLL_TAX_PROTECT_COUNT := 3 # 受庇护门槛：在册人数（＋在场�
 # ---------- 河对岸坑田（玩家产业·鱼稻共生——《修仙录·河对岸篇：泉眼坑田》） ----------
 # 数值与实验室 QiCycle·FishRiceField 同源镜像（同一套规格的两份实现，改一处须两处同改）：
 # 泉眼是环境灵气的隐藏导管（坑田总进项 20/息——约当半条村灵脉，诚实的生态成本）；
-# 灵稻与宝鱼分食泉眼（稻 16/息 / 鱼 4/息）；鱼粪在田则稻株蕴灵上限翻倍
-# （低品 800 → 中品 1600——「稻谷低品升中品」的账上实义：每株真的更饱，不是价格魔法）；
-# 季末鱼吃三成穗（稻→鱼易主，一缕不灭）；秋收稻全割、鱼捞大留小（留种 40 续季——带籽是种子不是存货）；
-# 灵牛吸灵即转灵粪，改土山上旱地（旱地产物留白——设计待定项）。收割入「坑田粮仓」，
-# 玩家回村自取（灵气不出本区——货物不出村，人回来背）。一切走 draw 流水，恒等式自动涵盖。
+# 灵稻与宝鱼分食泉眼（稻 16/息 / 鱼 4/息）；两剂品阶轨（十拍拍板「灵稻 默认是下品，
+# 加一次灵鱼肥变成中品，再加一次灵牛肥变成上品。灵鱼同理，默认是下品。鱼稻共生，
+# 随灵稻，一起涨品阶」）：灵鱼肥一剂（鱼粪在田）升中品、灵牛肥一剂（牛在栏）升上品——
+# 一剂一档、封顶上品；稻株/鱼群上限皆照三品总表 RICE_CAPS/FISH_CAPS（稻 800/1600/2400、
+# 鱼 400/800/1200——品阶的账上实义是吸灵上限，不是价格魔法；灵鱼随稻同品阶）；
+# 季末鱼吃三成穗（稻→鱼易主，一缕不灭；鱼群饱和不食则钳口）；秋收稻全割、鱼捞大留小
+# （留种 40 续季——带籽是种子不是存货）；灵牛吸灵即转灵粪，改土山上旱地（旱地产物留白——
+# 设计待定项）。收割入「坑田粮仓」，玩家回村自取（灵气不出本区——货物不出村，人回来背）。
+# 一切走 draw 流水，恒等式自动涵盖。
 const PADDY_SPRING := 20.0        # 泉眼涌灵（灵气/息——坑田总进项）
 const PADDY_RICE_SHARE := 0.8     # 稻份额（余者为鱼；无鱼之季泉眼全给稻，低品上限）
-const PADDY_RICE_CAP_LOW := 800.0     # 低品稻株蕴灵上限（无鱼粪之田）
-const PADDY_RICE_CAP_FERTILE := 1600.0  # 中品稻株蕴灵上限（鱼粪肥田——恰为低品两倍）
-const PADDY_FISH_CAP := 1200.0    # 鱼群蕴灵上限（饱和不食）
 const PADDY_SEASON := 100.0       # 一季之长（息；季满吃穗·秋收·留种）
 const PADDY_FISH_BITE := 0.3      # 季末吃穗份额（三成）
 const PADDY_FISH_SEED := 40.0     # 留种鱼苗（缕——季末鱼群留此续田，可持续收成）
@@ -816,20 +817,31 @@ func total_plant_qi() -> float:
 ##       留种鱼苗在潭续季，稻籽无蕴灵、来春从零再吸。
 ## 收割所得入坑田粮仓（灵稻仓/宝鱼仓分开记账，计入本区持有）——可售予村中坊市
 ## （paddy_sell）或由玩家取回炼化（paddy_take_store）；灵气不出本区。
+## 坑田品阶（十拍两剂）：灵稻默认下品；灵鱼肥一剂（鱼粪在田）升中品、灵牛肥一剂（牛在栏）
+## 升上品——一剂一档、封顶上品（无鱼之田，牛粪亦是肥）。稻/鱼上限照三品总表索引此档。
+func paddy_grade() -> int:
+	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
+		return 0
+	var g := (1 if bool(paddy.get("fish", false)) else 0) + (1 if bool(paddy.get("cow", false)) else 0)
+	return clampi(g, 0, 2)
+
+
 func paddy_step(delta: float) -> float:
 	if not (paddy is Dictionary) or not bool(paddy.get("active", false)):
 		return 0.0
 	var has_fish := bool(paddy.get("fish", false))
-	# ① 灵稻吐纳（泉眼分流·稻：鱼粪在田则中品上限——低品升中品的账上实义）
-	var cap: float = PADDY_RICE_CAP_FERTILE if has_fish else PADDY_RICE_CAP_LOW
+	var grade := paddy_grade()
+	# ① 灵稻吐纳（泉眼分流·稻：两剂品阶轨——灵鱼肥升中品、灵牛肥升上品，
+	# 稻株蕴灵上限照三品总表 800/1600/2400）
+	var cap: float = RICE_CAPS[grade]
 	var rice_rate: float = PADDY_SPRING * (PADDY_RICE_SHARE if has_fish else 1.0)
 	var give_rice: float = minf(minf(rice_rate * delta, cap - float(paddy["rice_qi"])), env)
 	if give_rice > 0.0:
 		draw(give_rice, "泉眼·灵稻")
 		paddy["rice_qi"] = float(paddy["rice_qi"]) + give_rice
-	# ② 宝鱼吐纳（泉眼分流·鱼）
+	# ② 宝鱼吐纳（泉眼分流·鱼：灵鱼随稻同品阶——鱼群蕴灵上限照三品总表 400/800/1200）
 	if has_fish:
-		var give_fish: float = minf(minf((PADDY_SPRING - rice_rate) * delta, PADDY_FISH_CAP - float(paddy["fish_qi"])), env)
+		var give_fish: float = minf(minf((PADDY_SPRING - rice_rate) * delta, FISH_CAPS[grade] - float(paddy["fish_qi"])), env)
 		if give_fish > 0.0:
 			draw(give_fish, "泉眼·宝鱼")
 			paddy["fish_qi"] = float(paddy["fish_qi"]) + give_fish
@@ -846,8 +858,9 @@ func paddy_step(delta: float) -> float:
 		paddy["time"] = float(paddy["time"]) - PADDY_SEASON
 		paddy["seasons"] = int(paddy.get("seasons", 0)) + 1
 		if has_fish:
-			# 鱼吃穗：三成稻穗入鱼腹（载体间易主——灵气一缕不灭，只挪了地方）
-			var bite: float = minf(float(paddy["rice_qi"]) * PADDY_FISH_BITE, PADDY_FISH_CAP - float(paddy["fish_qi"]))
+			# 鱼吃穗：三成稻穗入鱼腹（载体间易主——灵气一缕不灭，只挪了地方；
+			# 鱼群随稻同品阶，饱和不食则钳口——升上品后鱼群上限放开，三成吃得下）
+			var bite: float = minf(float(paddy["rice_qi"]) * PADDY_FISH_BITE, FISH_CAPS[grade] - float(paddy["fish_qi"]))
 			if bite > 0.0:
 				paddy["rice_qi"] = float(paddy["rice_qi"]) - bite
 				paddy["fish_qi"] = float(paddy["fish_qi"]) + bite

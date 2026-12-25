@@ -799,13 +799,13 @@ func _panel_text_for(hotspot_id: String, st: Dictionary) -> String:
 		"paddy_field":
 			if not bool(st.get("paddy_active", false)):
 				return "尚未引水成田——第三回「引水成田」后坑田才真正立账。\n泉眼涌灵：%s 灵气/息（待引水入田）" % spring_rate
-			return "灵稻存量：含灵气 %s（%s）\n灵稻仓：含灵气 %s（每束含灵气 100）\n收割累计：含灵气 %s\n泉眼涌灵：%s 灵气/息\n稻株上限：含灵气 低品 %s / 中品 %s\n\n坑田状态行：\n%s" % [
+			var caps: Array = st.get("rice_caps", [800.0, 1600.0, 2400.0])
+			return "灵稻存量：含灵气 %s（%s）\n灵稻仓：含灵气 %s（每束含灵气 100）\n收割累计：含灵气 %s\n泉眼涌灵：%s 灵气/息\n稻株上限（两剂品阶轨·随品阶）：下品 %s / 中品 %s / 上品 %s\n灵鱼肥一剂（鱼粪在田）升中品；灵牛肥一剂（牛在栏）升上品\n\n坑田状态行：\n%s" % [
 				_fmt(float(st.get("rice_qi", 0.0))), str(st.get("grade", "低品")),
 				_fmt(float(st.get("store_rice", 0.0))),
 				_fmt(float(st.get("harvest_total", 0.0))),
 				spring_rate,
-				_fmt(float(st.get("rice_cap_low", 800.0))),
-				_fmt(float(st.get("rice_cap_fertile", 1600.0))),
+				_fmt(float(caps[0])), _fmt(float(caps[1])), _fmt(float(caps[2])),
 				str(st.get("status_text", "")),
 			]
 		"fish_school":
@@ -814,9 +814,11 @@ func _panel_text_for(hotspot_id: String, st: Dictionary) -> String:
 					_fmt(float(st.get("fish_qi", 0.0))), str(int(st.get("fish_n", 0))),
 					_fmt(float(st.get("store_fish", 0.0))),
 				]
-			return "宝鱼群：%s\n鱼群含灵气：%s（%s 尾）\n宝鱼仓：含灵气 %s（每份含灵气 100）\n留种鱼苗：含灵气 %s\n繁殖：季末鱼群含灵气 ≥ %s 则条数翻倍（潭容 %d 尾）\n季末吃穗：%s%%（稻→鱼，灵气不灭）" % [
+			var fcaps: Array = st.get("fish_caps", [400.0, 800.0, 1200.0])
+			return "宝鱼群：%s\n鱼群含灵气：%s（%s 尾）\n鱼群品阶：%s（随灵稻同品阶——上限 %s；中品饱和不食则钳吃穗，升上品后放开）\n宝鱼仓：含灵气 %s（每份含灵气 100）\n留种鱼苗：含灵气 %s\n繁殖：季末鱼群含灵气 ≥ %s 则条数翻倍（潭容 %d 尾）\n季末吃穗：%s%%（稻→鱼，灵气不灭）" % [
 				str(st.get("fish_text", "")),
 				_fmt(float(st.get("fish_qi", 0.0))), str(int(st.get("fish_n", 0))),
+				str(st.get("grade", "中品")), _fmt(float(fcaps[int(st.get("grade_idx", 1))])),
 				_fmt(float(st.get("store_fish", 0.0))),
 				_fmt(float(st.get("fish_seed", 40.0))),
 				_fmt(float(st.get("fish_breed_min", 200.0))),
@@ -829,7 +831,7 @@ func _panel_text_for(hotspot_id: String, st: Dictionary) -> String:
 					_fmt(float(st.get("cow_rate", 2.0))),
 					_fmt(float(st.get("dry_qi", 0.0))),
 				]
-			return "灵牛在栏：是\n灵牛产出：%s 灵气/息（经牛转灵粪，改土旱地）\n旱地改土：%s\n\n旱地种什么：机制待实装（故事稿留白）" % [
+			return "灵牛在栏：是\n灵牛产出：%s 灵气/息（经牛转灵粪，改土旱地）\n旱地改土：%s\n灵牛肥一剂（牛在栏即一剂）：坑田灵稻升上品——稻株上限 2400、鱼群随升 1200\n\n旱地种什么：机制待实装（故事稿留白）" % [
 				_fmt(float(st.get("cow_rate", 2.0))),
 				_fmt(float(st.get("dry_qi", 0.0))),
 			]

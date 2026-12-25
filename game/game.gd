@@ -2499,17 +2499,17 @@ func _paddy_status_text() -> String:
 		return ""
 	var p: Dictionary = regions[0].paddy
 	var has_fish := bool(p.get("fish", false))
-	var grade := "中品" if has_fish else "低品"
+	var grade: String = ["下品", "中品", "上品"][regions[0].paddy_grade()]  # 十拍两剂：灵鱼肥一剂升中品、灵牛肥一剂升上品
 	var fish_n := int(p.get("fish_n", 1 if has_fish else 0))
 	var fish_txt := "宝鱼（含灵气 %s）" % fmt(float(p.get("fish_qi", 0.0)))
 	if has_fish:
 		fish_txt += "（%d 尾）" % fish_n
-	var txt := "河对岸 · 坑田  灵稻（含灵气 %s）（%s）· %s · 粮仓 灵稻（含灵气 %s）/ 宝鱼（含灵气 %s）" % [
+	var txt := "河对岸 · 坑田  灵稻（含灵气 %s）（%s）· %s（随灵稻同品阶）· 粮仓 灵稻（含灵气 %s）/ 宝鱼（含灵气 %s）" % [
 		fmt(float(p.get("rice_qi", 0.0))), grade, fish_txt,
 		fmt(float(p.get("store_rice", 0.0))), fmt(float(p.get("store_fish", 0.0))),
 	]
 	if has_fish:
-		txt += " · 第 %d 季（鱼粪在田，稻株上限翻倍；粮仓出产可售予坊市）" % int(p.get("seasons", 0))
+		txt += " · 第 %d 季（灵鱼肥一剂在田，稻株升中品；灵牛肥一剂在栏则升上品；粮仓出产可售予坊市）" % int(p.get("seasons", 0))
 	if bool(p.get("cow", false)):
 		txt += "\n山上 · 灵牛在栏 · 旱地改土 %s（种什么，且看来年）" % fmt(float(p.get("dry_qi", 0.0)))
 	return txt
@@ -2536,7 +2536,8 @@ func get_paddy_status() -> Dictionary:
 		"status_text": _paddy_status_text(),
 		"paddy_active": active,
 		"rice_qi": float(p.get("rice_qi", 0.0)),
-		"grade": "中品" if has_fish else "低品",
+		"grade": ["下品", "中品", "上品"][regions[0].paddy_grade()],  # 十拍两剂品阶轨（鱼肥/牛肥各一剂）
+		"grade_idx": regions[0].paddy_grade(),
 		"has_fish": has_fish,
 		"fish_qi": fish_qi,
 		"fish_n": fish_n,
@@ -2555,9 +2556,8 @@ func get_paddy_status() -> Dictionary:
 		"fish_breed_min": Region.PADDY_FISH_BREED_MIN,
 		"fish_pop_cap": Region.PADDY_FISH_POP_CAP,
 		"fish_seed": Region.PADDY_FISH_SEED,
-		"rice_cap_low": Region.PADDY_RICE_CAP_LOW,
-		"rice_cap_fertile": Region.PADDY_RICE_CAP_FERTILE,
-		"fish_cap": Region.PADDY_FISH_CAP,
+		"rice_caps": Region.RICE_CAPS,
+		"fish_caps": Region.FISH_CAPS,
 		"season_len": Region.PADDY_SEASON,
 		"year_tick": int(age),
 		"alive": alive,
@@ -3498,17 +3498,18 @@ func _run_self_test() -> void:
 	checks.append(float(regions[0].paddy["store_fish"]) == 0.0)                # 无鱼则宝鱼仓为空
 	checks.append(absf(regions[0].env - (paddy_env0 - 800.0)) < 1.0)          # 泉眼自环境抽取——诚实的生态成本
 	checks.append(absf(fixed_supply_error_all(0.0, 0.0, 0)) < 0.01)       # 收割入坑田粮仓，恒等式自动涵盖
-	# 带籽宝鱼入潭：鱼粪在田 → 稻株上限翻倍（中品 1600）；季末吃穗三成（稻→鱼易主，一缕不灭）；
-	# 季末鱼群蕴灵达标则繁殖（1 尾 → 2 尾；新鱼苗不带灵，一缕不增）
+	# 带籽宝鱼入潭：灵鱼肥一剂（鱼粪在田）→ 稻株升中品（上限 1600）、鱼群随稻中品（上限 800）；
+	# 季末吃穗三成（稻→鱼易主，一缕不灭；中品鱼群饱和不食则钳口）；季末鱼群蕴灵达标则繁殖
+	# （1 尾 → 2 尾；新鱼苗不带灵，一缕不增）
 	river_stage = 4
 	regions[0].paddy["fish"] = true
 	regions[0].paddy["fish_n"] = 1
 	for i in 100:
 		regions[0].paddy_step(1.0)
 	var two_seasons: float = regions[0].paddy_granary_total()
-	checks.append(absf(two_seasons - 2760.0) < 2.0)                      # 无鱼季 800 + 带鱼季 1960（稻 1120 + 鱼 840）
-	checks.append(absf(float(regions[0].paddy["store_rice"]) - 1920.0) < 2.0)  # 灵稻仓分开记账：800 + 1120
-	checks.append(absf(float(regions[0].paddy["store_fish"]) - 840.0) < 2.0)   # 宝鱼仓分开记账：840
+	checks.append(absf(two_seasons - 2760.0) < 2.0)                      # 无鱼季 800 + 带鱼季 1960（稻 1200 + 鱼 760——中品鱼群钳口之下的分配）
+	checks.append(absf(float(regions[0].paddy["store_rice"]) - 2000.0) < 2.0)  # 灵稻仓分开记账：800 + 1200
+	checks.append(absf(float(regions[0].paddy["store_fish"]) - 760.0) < 2.0)   # 宝鱼仓分开记账：760
 	checks.append(int(regions[0].paddy.get("fish_n", 0)) == 2)            # 带籽宝鱼季末繁殖：1 尾 → 2 尾
 	checks.append(absf(float(regions[0].paddy["fish_qi"]) - 40.0) < 0.01)  # 留种鱼苗在潭续季（带籽是种子不是存货）
 	checks.append(absf(fixed_supply_error_all(0.0, 0.0, 0)) < 0.01)
@@ -3520,45 +3521,49 @@ func _run_self_test() -> void:
 	var mint_qi: float = regions[0].draw(5000.0, "坊市灵石")
 	regions[0].stones_market = int(mint_qi / regions[0].STONE_QI)
 	var granary0: float = regions[0].granary_qi
-	var rice_sold: int = regions[0].paddy_sell("rice")                  # 1920 缕 → 19 枚（1900 缕），余 20 缕留仓
+	var rice_sold: int = regions[0].paddy_sell("rice")                  # 2000 缕 → 20 枚（2000 缕），恰兑尽无余
 	stone_count += rice_sold
-	checks.append(rice_sold == 19)
-	checks.append(absf(float(regions[0].paddy["store_rice"]) - 20.0) < 0.01)
-	checks.append(regions[0].stones_market == 31 and regions[0].stones_market + stone_count == 50)
-	checks.append(absf(regions[0].granary_qi - (granary0 + 1900.0)) < 0.01)  # 售出灵气入坊市粮仓
+	checks.append(rice_sold == 20)
+	checks.append(absf(float(regions[0].paddy["store_rice"]) - 0.0) < 0.01)
+	checks.append(regions[0].stones_market == 30 and regions[0].stones_market + stone_count == 50)
+	checks.append(absf(regions[0].granary_qi - (granary0 + 2000.0)) < 0.01)  # 售出灵气入坊市粮仓
 	checks.append(absf(fixed_supply_error_all(qi, 0.0, stone_count)) < 0.01)
-	var fish_sold: int = regions[0].paddy_sell("fish")                  # 840 缕 → 8 枚（800 缕），余 40 缕留仓
+	var fish_sold: int = regions[0].paddy_sell("fish")                  # 760 缕 → 7 枚（700 缕），余 60 缕留仓
 	stone_count += fish_sold
-	checks.append(fish_sold == 8)
-	checks.append(absf(float(regions[0].paddy["store_fish"]) - 40.0) < 0.01)
+	checks.append(fish_sold == 7)
+	checks.append(absf(float(regions[0].paddy["store_fish"]) - 60.0) < 0.01)
 	checks.append(absf(fixed_supply_error_all(qi, 0.0, stone_count)) < 0.01)
 	# 余缕不足一枚灵石：拒收（坑田仓分文不动）
-	checks.append(regions[0].paddy_sell("rice") == 0 and absf(float(regions[0].paddy["store_rice"]) - 20.0) < 0.01)
+	checks.append(regions[0].paddy_sell("rice") == 0 and absf(float(regions[0].paddy["store_rice"]) - 0.0) < 0.01)
 	# 坊市库存告罄：整笔拒收（测试中把库存折回环境、自环境 draw 补入 500 缕灵稻仓——账仍平）
 	var st_qi: float = float(regions[0].stones_market) * regions[0].STONE_QI
 	regions[0].env += st_qi
 	regions[0].stones_market = 0
 	var add_qi: float = regions[0].draw(480.0, "测试灵稻")
-	regions[0].paddy["store_rice"] = 20.0 + add_qi
-	checks.append(regions[0].paddy_sell("rice") == 0 and absf(float(regions[0].paddy["store_rice"]) - 500.0) < 0.01)
+	regions[0].paddy["store_rice"] = 0.0 + add_qi
+	checks.append(regions[0].paddy_sell("rice") == 0 and absf(float(regions[0].paddy["store_rice"]) - 480.0) < 0.01)
 	checks.append(absf(fixed_supply_error_all(qi, 0.0, stone_count)) < 0.01)
 	# 复原（退回环境、自环境封回库存灵石——与 50 枚开局同口径）
-	regions[0].paddy["store_rice"] = 20.0
+	regions[0].paddy["store_rice"] = 0.0
 	regions[0].deposit(480.0, "测试灵稻")
 	regions[0].stones_market = int(regions[0].draw(st_qi, "测试灵石") / regions[0].STONE_QI)
 	# 回村取粮：坑田粮仓（余缕）→ 玩家（村账内易主——灵气不出本区，人回来背）
 	var got_store: float = regions[0].paddy_take_store()
 	qi += got_store
-	checks.append(absf(got_store - 60.0) < 0.01)                         # 灵稻余 20 + 宝鱼余 40 = 60 缕
+	checks.append(absf(got_store - 60.0) < 0.01)                         # 灵稻恰兑尽 + 宝鱼余 60 = 60 缕
 	checks.append(float(regions[0].paddy.get("store_rice", 0.0)) == 0.0)
 	checks.append(float(regions[0].paddy.get("store_fish", 0.0)) == 0.0)
 	checks.append(absf(fixed_supply_error_all(qi, 0.0, stone_count)) < 0.01)
-	# 灵牛入栏：牛吸灵即转灵粪改土山上旱地（产物留白——改土沉淀只进不出，账仍平）
+	# 灵牛入栏：灵牛肥一剂 → 稻株升上品（2400）、鱼群随稻上品（1200）——吃穗不再被中品饱和
+	# 钳口（穗三成 480 全吃）；牛吸灵即转灵粪改土山上旱地（产物留白——改土沉淀只进不出，账仍平）
 	river_stage = 5
 	regions[0].paddy["cow"] = true
+	checks.append(regions[0].paddy_grade() == 2)                     # 十拍两剂：鱼肥 + 牛肥 = 上品
 	for i in 100:
 		regions[0].paddy_step(1.0)
 	checks.append(absf(float(regions[0].paddy["dry_qi"]) - 200.0) < 0.01)  # 2/息 × 100 息，尽数沉淀改土
+	checks.append(absf(float(regions[0].paddy["store_rice"]) - 1120.0) < 2.0)  # 上品一季：稻 1600 − 吃穗 480 = 1120
+	checks.append(absf(float(regions[0].paddy["store_fish"]) - 880.0) < 2.0)   # 鱼群上限 1200 放开：920 − 留种 40 = 880
 	checks.append(absf(float(regions[0].paddy["fish_qi"]) - 40.0) < 0.01)  # 下一季照常留种（可持续收成）
 	checks.append(absf(fixed_supply_error_all(qi, 0.0, stone_count)) < 0.01)
 	# 存档往返（坑田态 + 回目）；转世保留产业（田传得下去）
