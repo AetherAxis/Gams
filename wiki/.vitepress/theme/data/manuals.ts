@@ -1,7 +1,7 @@
 ﻿/**
- * 涌·一目录（七诀）——**正本是仓库根 content/manuals.yaml**（2026-12-25 二批并入：
- * 内容包＝唯一正本，QiCycle EmergenceCatalog 与本站同读一份；机制键 id 绑定涌现机制，
- * 诀名与叙事是皮——换皮一处改）。本模块只做转发。
+ * 涌·一目录——**正本是仓库根 content/manuals.yaml**（2026-12-25 二批并入：内容包＝唯一正本，
+ * QiCycle EmergenceCatalog 与本站同读一份）。2026-12-25 十一/十二拍诀谱清空：空册＝正典状态
+ * （世上没有「可传授的知识」——一切技能皆学习律）。本模块只做转发。
  */
 
 import pack from '../../../../content/manuals.yaml'

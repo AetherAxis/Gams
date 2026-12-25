@@ -32,7 +32,7 @@ features:
     link: /growth/cultivation
   - icon: 🪙
     title: 五 · 流通与经济
-    details: 坊市收货卖货、挂单喊价撮合、孤本知识交易——不立税。
+    details: 坊市收货卖货、挂单喊价撮合——不立税（孤本书市已废·十二拍学习律）。
     link: /economy/
   - icon: ⚔️
     title: 六 · 社会组织
