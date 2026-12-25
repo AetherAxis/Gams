@@ -18,9 +18,9 @@ public static partial class WildsSteadySim
     {
         // 修行之门（十拍「吃了引气丹踏上修行路」）：未开脉者见丹架有引气丹即买吃——一服开脉
         if (!m.HasStartedCultivation
-            && market.PillShelf.Any(p => p.Name == "引气丹"))
+            && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.IgnitionPillName))
         {
-            var ignition = market.BuyPill(m, "引气丹");
+            var ignition = market.BuyPill(m, AlchemyRules.Standard.IgnitionPillName);
             if (ignition != null) { world.EatPill(m, ignition); return; }
         }
         // 符师配丹（2026-12-25 绘符再拍「画符配一个补气丹，就正好了」）：自身灵气不足引灵时，
@@ -61,18 +61,18 @@ public static partial class WildsSteadySim
         // 先凑对口来源（一年蕴藏后成可用对口气）；对口气+蕴藏未满本层需求则继续求购/服食，
         // 不把石花在护身物上（吃别的不能顶层进）。
         var layerSources = world.Cultivation.LayerSourcesFor(m.RealmIndex, m.Layer);
-        if (layerSources != null && layerSources.Contains("辟谷丹")) // 练气 1~3 层：灵米/灵鱼肉/妖兽肉/辟谷丹四味皆对口
+        if (layerSources != null && layerSources.Contains(AlchemyRules.Standard.RationPillName)) // 练气 1~3 层：灵米/灵鱼肉/妖兽肉/辟谷丹四味皆对口
         {
             var lowQi = m.PillQiStrandsOfAny(layerSources) + m.DigestingPillStrandsOfAny(layerSources);
             if (lowQi < need)
             {
                 // 先服手头辟谷丹（丹食全额 200 缕/粒）
-                var heldRation = m.Pills.FirstOrDefault(p => p.Name == "辟谷丹");
+                var heldRation = m.Pills.FirstOrDefault(p => p.Name == AlchemyRules.Standard.RationPillName);
                 if (heldRation != null) { world.EatPill(m, heldRation); return; }
                 // 有石买辟谷丹（300 石/粒·全效）；先留 0 底——不吃饭进不了境
-                if (m.Stones >= 300 && market.PillShelf.Any(p => p.Name == "辟谷丹"))
+                if (m.Stones >= 300 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
                 {
-                    var boughtRation = market.BuyPill(m, "辟谷丹");
+                    var boughtRation = market.BuyPill(m, AlchemyRules.Standard.RationPillName);
                     if (boughtRation != null) { world.EatPill(m, boughtRation); return; }
                 }
                 // 灵石不够辟谷丹：买灵米/灵鱼肉/妖兽肉生食（半损活路——只认对口三味，不买青芜野草）
@@ -114,9 +114,9 @@ public static partial class WildsSteadySim
         }
         // 本层气未足：按手头灵石吃口粮丹（量入为出；辟谷丹 200 缕＝300 石，留 2 倍丹价余石才当饭：300→600）。
         // 门丹（筑基丹/九转金丹）只由 TryGate 在末层气满时临门购买。
-        if (m.Stones >= 600 && market.PillShelf.Any(p => p.Name == "辟谷丹"))
+        if (m.Stones >= 600 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
         {
-            var p = market.BuyPill(m, "辟谷丹");
+            var p = market.BuyPill(m, AlchemyRules.Standard.RationPillName);
             if (p != null) world.EatPill(m, p);
         }
         else if (m.Stones >= 100 && (m.Stones < 600 || (role == Endeavor.Farmer && m.Qi.Strands < 100)))
@@ -150,11 +150,16 @@ public static partial class WildsSteadySim
         }
     }
 
-    /// <summary>练气 1~3 层凑对口气：买灵米/灵鱼肉/妖兽肉生食（半损——只认这三味对口，不买青芜野草；
-    /// 优先对扫农户/渔户/猎户卖单，其次市仓）。入体半额按味记来源，化毕可顶 1~3 层层进。</summary>
+    /// <summary>练气 1~3 层凑对口气：买口粮生食（半损——只认包对口段里的**生食味**，丹另走；不买青芜野草；
+    /// 优先对扫农户/渔户/猎户卖单，其次市仓）。入体半额按味记来源，化毕可顶 1~3 层层进。
+    /// 口粮三味不硬编码——自包对口段滤去丹药（GoodCatalog 在册加工品）即得，改包即改菜谱。</summary>
     private static void EatLowTierFood(WildsWorld world, ChiefMarket market, Cultivator m)
     {
-        var crops = new[] { "灵米", "灵鱼肉", "妖兽肉" };
+        // 炼气第 2 层（index 1）对口段＝包里的口粮四味；滤去丹（辟谷丹等 processed），余即生食菜谱
+        var sources = CultivationRules.Standard.LayerSourcesFor(0, 1);
+        var crops = (sources ?? Array.Empty<string>())
+            .Where(c => GoodCatalog.Of(c).Kind == GoodKind.Raw).ToArray();
+        if (crops.Length == 0) crops = new[] { "灵米", "灵鱼肉", "妖兽肉" }; // 包无段时兜底（不该走到）
         foreach (var crop in crops)
         {
             if (m.Stones < GoodCatalog.ParityStonesPerUnit(crop)) continue;
