@@ -56,17 +56,15 @@ public class StageCultivationTests
         bool settle = true)
     {
         var spec = GoodCatalog.Of(pillName);
-        var have = mortal.PillQiStrandsOf(pillName) + mortal.DigestingPillStrandsOf(pillName);
-        while (have < need)
+        // 2026-12-25 修：按**记名实值**（折后入账）判够——原按「蕴灵全额」计数，层段折扣下记名折后
+        // 不足会 NeedPill 死循环；对口丹全额修复后粒数＝need/蕴灵。批量吃完再一次消化结算（年龄只推一期）。
+        long eaten = 0;
+        while (mortal.PillQiStrandsOf(pillName) + mortal.DigestingPillStrandsOf(pillName) < need)
         {
             world.EndowForTest(mortal, spec.QiPerUnit);
             mortal.Spend(Qi.Of(spec.QiPerUnit));
             mortal.ReceivePill(new Pill(pillName, Qi.Of(spec.QiPerUnit), spec.Grade));
-            have += spec.QiPerUnit;
-        }
-        long eaten = 0;
-        foreach (var pill in mortal.Pills.Where(p => p.Name == pillName).ToList())
-        {
+            var pill = mortal.Pills.First(p => p.Name == pillName);
             world.EatPill(mortal, pill);
             eaten += pill.Qi.Strands;
         }
@@ -75,7 +73,7 @@ public class StageCultivationTests
     }
 
     /// <summary>逐层爬（练气 1~3 层对口＝灵米/灵鱼肉/妖兽肉/辟谷丹——造化用辟谷丹；4-6 层凝元丹、7-9 层固元丹；
-    /// 筑基期小层培元丹；金丹小层 Endow 本层需求；掷到中为止——小层败不损对口气，原地再试是规则）。
+    /// 筑基期小层培元丹；金丹小层玄元丹（2026-12-25 七拍）；掷到中为止——小层败不损对口气，原地再试是规则）。
     /// 爬层先受业吐纳诀（修·一无诀不炼——诀不在手攒满也不掷）。</summary>
     private static void ClimbLayers(WildsWorld world, Cultivator mortal, int layers)
     {
@@ -474,8 +472,8 @@ public class StageCultivationTests
         Assert.Equal(new[] { "培元丹" }, rules.LayerSourcesFor(1, 1));
         Assert.Null(rules.LayerPillFor(1, 2));             // 筑基后期末层：走闯门（九转金丹）
         Assert.Null(rules.LayerSourcesFor(1, 2));
-        Assert.Null(rules.LayerPillFor(2, 0));             // 金丹小层不设层段丹
-        Assert.Null(rules.LayerSourcesFor(2, 0));
+        Assert.Equal("玄元丹", rules.LayerPillFor(2, 0));   // 金丹小层：玄元丹（2026-12-25 七拍——金丹期层丹）
+        Assert.Equal(new[] { "玄元丹" }, rules.LayerSourcesFor(2, 0));
 
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));
         var mortal = world.BirthMortal("层丹子", null, Root(1.0));

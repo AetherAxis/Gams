@@ -93,87 +93,72 @@ public static class GoodCatalog
     // ── 成品·法器（万魂幡——捕魂载体：劫修持幡摄魂炼魂）──
     public static readonly GoodUnit SoulBanner = Pack("soul_banner");
 
-    /// <summary>野生分解兽材（妖兽自动分解六味——血/肉/筋/狐皮/蛟皮/妖丹，猎获轮出；兽骨归鱼泽人工线）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> BeastMaterials = new[]
-    {
-        BeastBlood, BeastMeat, BeastSinew, FoxHide, FloodDragonHide, DemonCore,
-    };
+    // ═══ 集合（全部直接从内容包派生——2026-12-25 修：原由本类字段硬编码组合，
+    //     新味（如玄元丹）无字段进不了表——「加一味＝YAML 加一条」须集合也走包序）═══
+
+    private static GoodUnit ToUnit(PackGood g)
+        => new(g.Name, g.Unit, g.Qi, g.Grade,
+            g.Kind.Equals("processed", StringComparison.OrdinalIgnoreCase) ? GoodKind.Processed : GoodKind.Raw,
+            g.Family);
+
+    /// <summary>全部品种（包序——加一味＝YAML 加一条即入此表，无需字段）；遍历单位表、按品种分簿用。</summary>
+    public static readonly IReadOnlyList<GoodUnit> All =
+        ContentPack.Goods.Goods.Select(ToUnit).ToArray();
+
+    /// <summary>原料部类（包内 kind＝raw——药材＋谷米＋鱼鲜＋兽肉＋兽材＋矿石＋杂货）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Raw =
+        All.Where(u => u.Kind == GoodKind.Raw).ToArray();
+
+    /// <summary>成品部类（包内 kind＝processed——丹药＋符笔＋仙剑＋灵符＋阵法＋法器）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Processed =
+        All.Where(u => u.Kind == GoodKind.Processed).ToArray();
+
+    /// <summary>野生分解兽材（妖兽自动分解——包内 source wild 的兽材族＋兽肉族：血/肉/筋/狐皮/蛟皮/妖丹，猎获轮出；兽骨归鱼泽人工线）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> BeastMaterials =
+        ContentPack.Goods.Goods
+            .Where(g => g.Source == "wild" && (g.Family == "兽材" || g.Family == "兽肉"))
+            .Select(ToUnit).ToArray();
 
     /// <summary>鱼泽所出（兽栏侧鱼泽·家养灵鱼分解——灵鱼肉与鱼骨＝兽骨，人工两味；组员在包 groups.fish_pond）。</summary>
     public static readonly IReadOnlyList<GoodUnit> FishPondGoods =
-        ContentPack.Group("fish_pond").Select(Pack).ToArray();
+        ContentPack.Group("fish_pond").Select(id => ToUnit(ContentPack.Good(id))).ToArray();
 
-    /// <summary>矿石（挖矿副产，炼器/铸剑/制阵之料）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Ores = new[]
-    {
-        IronOre, SpiritIronOre, RedCopperOre, MysticSilverOre,
-    };
+    /// <summary>矿石（挖矿副产，炼器/铸剑/制阵之料——包内 family 矿石）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Ores =
+        All.Where(u => u.Family == "矿石").ToArray();
 
-    /// <summary>药材（六味灵药·按品阶排列）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Herbs = new[]
-    {
-        BiSuiShen, ChuiLiuZhi, HanQuanLian, ChiYangGuo, ZiSuiZhi, YuSuiLian,
-    };
+    /// <summary>药材（六味灵药·包内 family 药材·按品阶排列）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Herbs =
+        All.Where(u => u.Family == "药材").ToArray();
 
-    /// <summary>丹药成品（按粒）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Pills = new[]
-    {
-        RationPill, NingYuanPill, GuYuanPill, ZhuJiPill, PeiYuanPill, JiuZhuanPill,
-    };
+    /// <summary>丹药成品（按粒——包内 family 丹药：口粮/层丹/门丹，含玄元丹）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Pills =
+        All.Where(u => u.Family == "丹药").ToArray();
 
-    /// <summary>灵符成品（按张——储能消耗品）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Talismans = new[]
-    {
-        FireBallTalisman,
-    };
+    /// <summary>灵符成品（按张——储能消耗品·包内 family 灵符）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Talismans =
+        All.Where(u => u.Family == "灵符").ToArray();
 
-    /// <summary>仙剑成品（按柄）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Swords = new[]
-    {
-        QingFengSword,
-    };
+    /// <summary>仙剑成品（按柄——包内 family 仙剑）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Swords =
+        All.Where(u => u.Family == "仙剑").ToArray();
 
-    /// <summary>阵法成品（阵材＋组装之阵——布阵章陈列）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Formations = new[]
-    {
-        FormationFlag, FormationPlate, MountainGuardArray, SpiritGatherArray,
-    };
+    /// <summary>阵法成品（阵材＋组装之阵——布阵章陈列·包内 family 阵法）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Formations =
+        All.Where(u => u.Family == "阵法").ToArray();
 
-    /// <summary>法器成品（万魂幡——劫修持幡摄魂炼魂）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Artifacts = new[]
-    {
-        SoulBanner,
-    };
+    /// <summary>法器成品（万魂幡——劫修持幡摄魂炼魂·包内 family 法器）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> Artifacts =
+        All.Where(u => u.Family == "法器").ToArray();
 
     /// <summary>生食/市仓原料（灵米＋灵鱼肉＋妖兽肉＋杂货〔野草〕）——仓与生食只看这一部，不把矿石、兽材、灵药、成品当生粮吃；组员在包 groups.edible。</summary>
     public static readonly IReadOnlyList<GoodUnit> Edible =
-        ContentPack.Group("edible").Select(Pack).ToArray();
-
-    /// <summary>原料部类（药材＋谷米＋鱼鲜＋兽肉＋兽材〔野5＋骨〕＋矿石＋杂货）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Raw = new[]
-    {
-        BiSuiShen, ChuiLiuZhi, HanQuanLian, ChiYangGuo, ZiSuiZhi, YuSuiLian,
-        Rice, FishMeat, BeastMeat, BeastBlood, BeastSinew, FoxHide, FloodDragonHide, DemonCore, BeastBone,
-        IronOre, SpiritIronOre, RedCopperOre, MysticSilverOre, Misc,
-    };
-
-    /// <summary>成品部类（丹药＋符笔＋仙剑＋灵符＋阵法＋法器）。</summary>
-    public static readonly IReadOnlyList<GoodUnit> Processed = Pills.Concat(new[] { SpiritBrush })
-        .Concat(Swords).Concat(Talismans).Concat(Formations).Concat(Artifacts).ToArray();
-
-    /// <summary>全部品种（原料＋成品）——遍历单位表、按品种分簿用。</summary>
-    public static readonly IReadOnlyList<GoodUnit> All = Raw.Concat(Processed).ToArray();
+        ContentPack.Group("edible").Select(id => ToUnit(ContentPack.Good(id))).ToArray();
 
     private static readonly Dictionary<string, GoodUnit> ByCrop = All.ToDictionary(u => u.Crop);
 
     /// <summary>按稳定 ID 从内容包装配一个货品单位（id→GoodUnit；缺味抛错）。</summary>
-    private static GoodUnit Pack(string id)
-    {
-        var g = ContentPack.Good(id);
-        return new GoodUnit(g.Name, g.Unit, g.Qi, g.Grade,
-            g.Kind.Equals("processed", StringComparison.OrdinalIgnoreCase) ? GoodKind.Processed : GoodKind.Raw,
-            g.Family);
-    }
+    private static GoodUnit Pack(string id) => ToUnit(ContentPack.Good(id));
 
     /// <summary>按品种取单位；未登记品种按「份、每份含灵气 100、原料杂项」兜底（兼容测试品种）。</summary>
     public static GoodUnit Of(string crop)

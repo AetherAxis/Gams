@@ -17,6 +17,8 @@ export interface Good {
   note?: string
   source?: 'wild' | 'manmade'
   craft?: 'alchemy' | 'artifact' | 'talisman' | 'formation'
+  /** 丹药角色（2026-12-25 七拍）：gate＝门丹（闯大境界）·stage＝层丹（小层层进）·ration＝口粮丹 */
+  pillRole?: 'gate' | 'stage' | 'ration'
 }
 
 /** 目录表 33 味——catalog: false 的市籍位（青芜杂货）在包但在册不列目录（拍板口径）。 */

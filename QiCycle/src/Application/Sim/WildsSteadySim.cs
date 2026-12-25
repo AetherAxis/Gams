@@ -902,15 +902,18 @@ public static class WildsSteadySim
             var sellUnits = (spendable - 100) / 100;
             if (sellUnits > 0) market.SellGoodsOrConsignInUnits(m, sellUnits, ChiefMarket.MiscCrop);
         }
-        // 合炼按丹谱次序（2026-12-24 二拍入册；三拍九转金丹入册；四拍筑基期培元丹入册）：
+        // 合炼按丹谱次序（2026-12-24 二拍入册；三拍九转金丹入册；四拍筑基期培元丹入册；
+        // 2026-12-25 七拍玄元丹入册——金丹期层丹）：
         //   九转金丹（四阶门丹·需九转金丹方·备 1 粒）→ 筑基丹（三阶门丹·公开方·备 1 粒）
-        //   → 培元丹（三阶筑基期丹·公开方·备 4 粒——筑基初→中需 3 粒、中→后需 4 粒）
+        //   → 培元丹（三阶筑基期层丹·公开方·备 4 粒——筑基初→中需 3 粒、中→后需 4 粒）
+        //   → 玄元丹（四阶金丹期层丹·公开方·备 3 粒——金丹小层层进批量吃）
         //   → 固元丹（二阶·公开方·备 3 粒）→ 凝元丹（一阶·需凝元丹方在身·备 4 粒）
         //   → 辟谷丹（口粮丹·公开方·备 2 粒）。
         // 九转金丹方须先由筑基三层卡住者悟出并经书市传至丹师。
         if (m.Manuals.Contains(EmergenceCatalog.CorePillRecipe) && TryCraftPill(market, m, "九转金丹", 1)) return;
         if (TryCraftPill(market, m, "筑基丹", 1)) return;
         if (TryCraftPill(market, m, "培元丹", 4)) return;
+        if (TryCraftPill(market, m, "玄元丹", 3)) return;
         if (TryCraftPill(market, m, "固元丹", 3)) return;
         if (m.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe) && TryCraftPill(market, m, "凝元丹", 4)) return;
         TryCraftPill(market, m, "辟谷丹", 2);

@@ -46,6 +46,10 @@ const qiOf = (crop: string, units: number) => {
   return g ? g.qi * units : 0
 }
 
+/** 丹药角色（2026-12-25 七拍「丹药那里给备注清楚，门丹还是层丹」）：门丹＝闯大境界、层丹＝小层层进、口粮丹＝低段对口 */
+const roleLabel = (role?: string) =>
+  role === 'gate' ? '门丹' : role === 'stage' ? '层丹' : role === 'ration' ? '口粮丹' : ''
+
 // ── tab 分组（2026-12-25 拍板：目录不平铺，tab 切换；默认「全部」＝原全链通读）──
 type TabKey = 'all' | 'wild' | 'manmade' | 'pill' | 'artifact' | 'talisman' | 'formation'
 const active = ref<TabKey>('all')
@@ -134,11 +138,12 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
       <h3>成品 · 丹药 <span class="gc-ch">3.1 炼丹</span><span class="gc-n">{{ pills.length }} 种 · 溢价 50%</span></h3>
       <div class="gc-scroll">
         <table>
-          <thead><tr><th>品种</th><th>品阶</th><th>组成（各料含灵气）</th><th class="num">含灵气</th><th class="num">丹价（石）</th><th class="num">工费</th></tr></thead>
+          <thead><tr><th>品种</th><th>品阶</th><th>角色</th><th>组成（各料含灵气）</th><th class="num">含灵气</th><th class="num">丹价（石）</th><th class="num">工费</th></tr></thead>
           <tbody>
             <tr v-for="p in pills" :key="p.r.product">
               <td class="gc-name">{{ p.r.product }}<small class="gc-tier">{{ p.r.target }}</small></td>
               <td>{{ gradeLabel(p.r.grade) }}</td>
+              <td class="gc-role" :class="p.g.pillRole ? `gc-role-${p.g.pillRole}` : ''">{{ roleLabel(p.g.pillRole) }}</td>
               <td class="gc-comp">
                 <span v-for="(ing, i) in p.r.ingredients" :key="ing.crop">
                   <span v-if="i > 0">＋</span>{{ ing.crop }}×{{ ing.units }}<small>（{{ qiOf(ing.crop, ing.units) }}）</small>
@@ -151,6 +156,7 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
           </tbody>
         </table>
       </div>
+      <p class="gc-side"><b>门丹</b>＝末层闯大境界之门（门需每缕皆须门丹丹气——破门一笔整存、气陡升、境界跳档；掷败六成溃散归天）；<b>层丹</b>＝小层层进之丹（层需每缕皆须此丹——批量吃、按小层成数 92/85/75 掷进层，掷败灵气不动原地再试）；<b>口粮丹</b>＝低段层进对口来源之一（丹食全额、生食类口粮半损）——见 <a href="/crafting/alchemy">3.1 炼丹</a>。</p>
     </section>
 
     <!-- 成品 · 器物 -->
@@ -365,6 +371,19 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
   font-size: 10.5px;
   color: var(--vp-c-text-3);
   font-family: var(--vp-font-family-base);
+}
+.gc-role {
+  font-size: 0.85em;
+  white-space: nowrap;
+  color: var(--vp-c-text-2);
+}
+.gc-role-gate {
+  color: var(--vp-c-brand-1);
+  font-weight: 700;
+}
+.gc-role-stage {
+  color: var(--vp-c-text-1);
+  font-weight: 600;
 }
 .gc-comp small {
   color: var(--vp-c-text-3);

@@ -10,6 +10,8 @@ export interface Realm {
   name: string
   /** 层数（境界内 0 起） */
   layers: number
+  /** 层名（一层…九层 / 初期·中期·后期） */
+  layerNames: string[]
   /** 每层需灵气（base，需求＝base×growth^层） */
   base: number
   /** 小层突破成数（%） */
@@ -21,6 +23,7 @@ export interface Realm {
 export const realms: Realm[] = pack.realms.map((r: any) => ({
   name: r.name as string,
   layers: (r.layerNames as string[]).length,
+  layerNames: r.layerNames as string[],
   base: r.base as number,
   chancePct: Math.round((r.breakChance as number) * 100),
   lifespanYears: r.lifespanYears as number,
@@ -40,6 +43,8 @@ export const ladderLayers = realms.flatMap(r =>
 
 export interface Gate {
   to: string
+  /** 门丹（硬前置——门需每缕皆须） */
+  pill: string
   /** 黄金窗口（岁） */
   window: [number, number]
   /** 窗口内成数 p（%） */
@@ -59,6 +64,7 @@ export const gates: Gate[] = pack.realms
   .filter(({ r }) => !!r.gate)
   .map(({ r, next }: any) => ({
     to: next?.name ?? '',
+    pill: (r.gate.pill ?? '') as string,
     window: r.gate.windowYears as [number, number],
     p: Math.round(r.gate.chance * 100),
     tau: r.gate.tauYears,

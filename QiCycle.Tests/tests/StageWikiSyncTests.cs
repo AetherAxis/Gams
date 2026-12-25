@@ -22,17 +22,17 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：34 位（33 味目录＋青芜杂货市籍）＝ GoodCatalog 全表
-        Assert.Equal(34, pack.Count);
-        Assert.Equal(34, GoodCatalog.All.Count);
+        // 包加载完整：35 位（34 味目录＋青芜杂货市籍——2026-12-25 七拍增玄元丹）＝ GoodCatalog 全表
+        Assert.Equal(35, pack.Count);
+        Assert.Equal(35, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 33 味口径（原料 19＋成品 14）——杂货是青芜市籍、在册不列目录（wiki 侧过滤 catalog: false）
-        Assert.Equal(33, GoodCatalog.All.Where(u => u != GoodCatalog.Misc).Count());
+        // 目录 34 味口径（原料 19＋成品 15——七拍玄元丹）——杂货是青芜市籍、在册不列目录（wiki 侧过滤 catalog: false）
+        Assert.Equal(34, GoodCatalog.All.Where(u => u != GoodCatalog.Misc).Count());
         Assert.Equal(19, GoodCatalog.Raw.Count - 1);
-        Assert.Equal(14, GoodCatalog.Processed.Count);
+        Assert.Equal(15, GoodCatalog.Processed.Count);
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
         Assert.Equal(new[] { "rice", "fish_meat", "beast_meat", "misc" }, ContentPack.Group("edible"));
@@ -57,14 +57,15 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Recipes;
 
-        // 丹六方：AlchemyRules 角色绑定的六味丹名在包内都有配方、按名查得到料、合炼守恒
+        // 丹七方（2026-12-25 七拍增玄元丹——金丹期层丹）：AlchemyRules 角色绑定的六味丹名在包内都有配方、
+        // 按名查得到料、合炼守恒；玄元丹无机制角色绑定（金丹段对口纯数据驱动，LayerPillFor 包查询）
         var alchemy = AlchemyRules.Standard;
         var pillNames = new[]
         {
             alchemy.RationPillName, alchemy.Tier1PillName, alchemy.Tier2PillName,
             alchemy.FoundationPillName, alchemy.FoundationLayerPillName, alchemy.CorePillName,
         };
-        Assert.Equal(6, pack.Pills.Count);
+        Assert.Equal(7, pack.Pills.Count); // 丹房七方：六角色丹＋玄元丹（金丹期层丹）
         foreach (var n in pillNames)
         {
             Assert.Contains(pack.Pills, p => p.Product == n);
@@ -168,7 +169,7 @@ public class StageWikiSyncTests
         Assert.Null(rules.LayerSourcesFor(0, 8));            // 九层末走门
         Assert.Equal(new[] { "培元丹" }, rules.LayerSourcesFor(1, 0));
         Assert.Null(rules.LayerSourcesFor(1, 2));            // 筑基末层走门
-        Assert.Null(rules.LayerSourcesFor(2, 0));            // 金丹小层不设段
+        Assert.Equal(new[] { "玄元丹" }, rules.LayerSourcesFor(2, 0)); // 金丹小层：玄元丹（2026-12-25 七拍——金丹期层丹）
         Assert.Equal("凝元丹", rules.LayerPillFor(0, 2));
         Assert.Null(rules.LayerPillFor(0, 0));               // 口粮多源段无单丹
 

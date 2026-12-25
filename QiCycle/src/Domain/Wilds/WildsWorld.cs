@@ -696,7 +696,15 @@ public sealed class WildsWorld
     /// </summary>
     public (Qi Ingested, Qi Wasted) EatPill(Cultivator eater, Pill pill)
     {
-        var (ingested, wasted) = eater.EatPill(pill, _cultRules.PillDigestTicks, _cultRules.TierDiscountPercent);
+        // 对口丹全额（2026-12-25 七拍修——EatPill 注释「对口丹全额、低丹高人打对折」的落地）：
+        // 层丹/门丹/口粮对口来源不受层段折扣（六方层丹原是阶数恰与段位齐才碰巧全额；
+        // 玄元丹〔4 阶〕对金丹段〔Tier 6〕差两段被折 25%，丹气永远攒不满——NeedPill 死循环）。
+        // 非对口丹（错层丹/低阶补食）照折：低丹高人打对折、越级不折。
+        var sources = _cultRules.LayerSourcesFor(eater.RealmIndex, eater.Layer);
+        var isCounterpart = (sources is not null && sources.Contains(pill.Name))
+            || _cultRules.GatePillFor(eater.RealmIndex) == pill.Name;
+        var (ingested, wasted) = eater.EatPill(pill, _cultRules.PillDigestTicks,
+            isCounterpart ? 100 : _cultRules.TierDiscountPercent);
         if (wasted.IsPositive)
         {
             _wallet.Receive(wasted);

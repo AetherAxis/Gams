@@ -17,12 +17,16 @@
 #    三味灵药（赤阳果/紫髓芝/玉髓莲）；㉔ 低段对口（灵米/灵鱼肉/辟谷丹）；
 #  ㉕ 培元丹（筑基期专丹·三阶公开方）；㉖ 万魂幡（四阶法器·劫修持幡）；
 #  ㉗ 妖兽肉（2026-12-25 六拍·妖兽自动分解必出·练气 1~3 层对口四味之一）。
+#  ㉘ 玄元丹（2026-12-25 七拍「结丹的境界，也需要对应的药。层丹」——金丹期小层层进之丹：
+#     紫髓芝×1＋玉髓莲×1＝1050 缕·公开方；丹药目录逐味标注角色 pillRole：
+#     gate＝门丹〔闯大境界〕/ stage＝层丹〔小层层进〕/ ration＝口粮丹〔低段对口〕）。
 #  出册项：朱砂（无产出机制）、通名妖兽皮（无游戏侧掉落源）；兽血仍入册备未来方。
 #  已裁待回册（随拍板）：星陨铁、符材四味、四符、三剑、七法器之六。
 # ═══════════════════════════════════════════════════════════════════
 # 字段：id（稳定英文 ID·代码侧引用）/ name / unit / qi（单位含灵气·1 石＝1 缕）/
 #       grade（0＝凡品）/ kind（raw|processed）/ family / source（wild|manmade·原料）/
-#       craft（成品归属艺：alchemy|artifact|talisman|formation）/ origin / note
+#       craft（成品归属艺：alchemy|artifact|talisman|formation）/ pillRole（丹药角色：
+#       gate|stage|ration）/ origin / note
 # 规则组（不派生的显式分组）：edible＝生食/市仓扫描范围；fish_pond＝鱼泽所出两味。
 
 goods:
@@ -31,8 +35,8 @@ goods:
   - { id: chui_liu_zhi,   name: 垂柳芝, unit: 朵, qi: 150, grade: 2, kind: raw, family: 药材, source: manmade, origin: '药田（灵泽药田·一田一味）', note: '二阶灵药——固元丹引药（练气 7-9 层层进之丹），亦为筑基丹/培元丹辅味' }
   - { id: han_quan_lian,  name: 寒泉莲, unit: 朵, qi: 200, grade: 3, kind: raw, family: 药材, source: manmade, origin: '药田（寒泉药田·一田一味）', note: '三阶灵药——筑基丹固基味（冲筑基门之三阶门丹）＋培元丹主药（三阶筑基期丹）' }
   - { id: chi_yang_guo,   name: 赤阳果, unit: 枚, qi: 300, grade: 4, kind: raw, family: 药材, source: manmade, origin: '药田（灵坡药田·一田一味）', note: '四阶灵药——九转金丹主料（三味各一）＋培元丹辅料（三阶筑基期丹），按 1→3 补链律入册（2026-12-24 三拍）' }
-  - { id: zi_sui_zhi,     name: 紫髓芝, unit: 株, qi: 450, grade: 5, kind: raw, family: 药材, source: manmade, origin: '药田（灵谷药田·一田一味）', note: '五阶灵药——九转金丹主料（三味各一），按 1→3 补链律入册（2026-12-24 三拍）' }
-  - { id: yu_sui_lian,    name: 玉髓莲, unit: 朵, qi: 600, grade: 6, kind: raw, family: 药材, source: manmade, origin: '药田（灵潭药田·一田一味）', note: '六阶灵药——九转金丹主料（三味各一），按 1→3 补链律入册（2026-12-24 三拍）' }
+  - { id: zi_sui_zhi,     name: 紫髓芝, unit: 株, qi: 450, grade: 5, kind: raw, family: 药材, source: manmade, origin: '药田（灵谷药田·一田一味）', note: '五阶灵药——九转金丹主料（三味各一）＋玄元丹主料（金丹期层丹·2026-12-25 七拍），按 1→3 补链律入册' }
+  - { id: yu_sui_lian,    name: 玉髓莲, unit: 朵, qi: 600, grade: 6, kind: raw, family: 药材, source: manmade, origin: '药田（灵潭药田·一田一味）', note: '六阶灵药——九转金丹主料（三味各一）＋玄元丹主料（金丹期层丹·2026-12-25 七拍），按 1→3 补链律入册' }
   # ── 原料 · 谷米（灵田第一作物灵稻之实）──
   - { id: rice,           name: 灵米,   unit: 束, qi: 100, grade: 0, kind: raw, family: 谷米, source: manmade, origin: '灵田（灵稻秋收入仓）', note: '灵稻之实——练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气，每缕层进灵气须来自四味之一；凡品：三层起层段折扣显形、养不动中期）' }
   # ── 原料 · 鱼鲜（灵兽养殖·灵鱼之肉——鱼骨＝兽骨不另立味）──
@@ -54,13 +58,15 @@ goods:
   - { id: mystic_silver_ore, name: 玄银矿, unit: 块, qi: 300, grade: 3, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之芯（护山阵按补链律带入）' }
   # ── 野草（青芜）市籍：冷启动活路整株易主折卖——生态章之物，杂货桶不入目录味（catalog: false＝C# 侧在册、wiki 目录表不列） ──
   - { id: misc,           name: 杂货,   unit: 份, qi: 100, grade: 0, kind: raw, family: 杂货, source: wild, catalog: false, origin: '旷野（野草青芜整株易主·按含灵折石）', note: '青芜市籍（2026-12-25 八拍）——满 100 缕为一份「杂货」＝100 石/份；坊市有现石现结、无现石可挂卖单或寄售记应收（灵石无初值——第一枚石由矿工徒手投工铸出）' }
-  # ── 成品 · 丹药（按粒——口粮丹＋层段/门丹六方）──
-  - { id: ration_pill,    name: 辟谷丹,   unit: 粒, qi: 200,  grade: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮·练气 1~3 层对口「丹」四味之一：凡品同阶不折、丹食全额 200 缕记对口气（生食散半·丹食找回）；三层起与灵米同折且不再对口（「中期无饭」仍归凝元丹方解）' }
-  - { id: ning_yuan_pill, name: 凝元丹,   unit: 粒, qi: 100,  grade: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, origin: '丹房（碧穗参×1 合炼·需凝元丹方）', note: '一阶层段丹——练气中期（4-6 层）层进每一缕灵气都须来自凝元丹（对口丹气顶满整层）；无凝元丹方不炼（练气三层卡层者悟）' }
-  - { id: gu_yuan_pill,   name: 固元丹,   unit: 粒, qi: 250,  grade: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, origin: '丹房（垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '二阶层段丹——练气后期（7-9 层）层进每一缕灵气都须来自固元丹（对口丹气顶满整层）；丹食药力亦全额入体（对口不折）' }
-  - { id: zhu_ji_pill,    name: 筑基丹,   unit: 粒, qi: 450,  grade: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, origin: '丹房（寒泉莲×1＋垂柳芝×1＋碧穗参×1 合炼·公开方·门丹）', note: '三阶门丹——冲筑基门的硬前置（门之需求每一缕都须来自筑基丹；越级不折；临门购买、服丹闭关一年化毕掷门）' }
-  - { id: pei_yuan_pill,  name: 培元丹,   unit: 粒, qi: 650,  grade: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, origin: '丹房（寒泉莲×1＋赤阳果×1＋垂柳芝×1 合炼·公开方·筑基期丹）', note: '三阶筑基期丹——筑基期小层（初→中→后）层进每一缕灵气都须来自培元丹（对口丹气顶满整层）；基准根入中期需 3 粒、入后期需 4 粒；普通灵气/筑基丹/九转金丹不顶' }
-  - { id: jiu_zhuan_pill, name: 九转金丹, unit: 粒, qi: 1350, grade: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, origin: '丹房（赤阳果×1＋紫髓芝×1＋玉髓莲×1 合炼·需九转金丹方·门丹）', note: '四阶门丹——冲金丹门的硬前置（门之需求每一缕都须来自九转金丹；无九转金丹方不炼，筑基三层卡层者悟；临门购买、服丹闭关一年化毕掷门）' }
+  # ── 成品 · 丹药（按粒——口粮丹＋层丹＋门丹七方；pillRole：gate 门丹/ stage 层丹/ ration 口粮丹）──
+  - { id: ration_pill,    name: 辟谷丹,   unit: 粒, qi: 200,  grade: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ration, origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮·练气 1~3 层对口「丹」四味之一：凡品同阶不折、丹食全额 200 缕记对口气（生食散半·丹食找回）；三层起与灵米同折且不再对口（「中期无饭」仍归凝元丹方解）' }
+  - { id: ning_yuan_pill, name: 凝元丹,   unit: 粒, qi: 100,  grade: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（碧穗参×1 合炼·需凝元丹方）', note: '一阶层丹——练气中期（4-6 层）层进每一缕灵气都须来自凝元丹（对口丹气顶满整层）；无凝元丹方不炼（练气三层卡层者悟）' }
+  - { id: gu_yuan_pill,   name: 固元丹,   unit: 粒, qi: 250,  grade: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '二阶层丹——练气后期（7-9 层）层进每一缕灵气都须来自固元丹（对口丹气顶满整层）；丹食药力亦全额入体（对口不折）' }
+  - { id: zhu_ji_pill,    name: 筑基丹,   unit: 粒, qi: 450,  grade: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（寒泉莲×1＋垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '三阶门丹——冲筑基门的硬前置（门之需求每一缕都须来自筑基丹；越级不折；临门购买、服丹闭关一年化毕掷门）' }
+  - { id: pei_yuan_pill,  name: 培元丹,   unit: 粒, qi: 650,  grade: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（寒泉莲×1＋赤阳果×1＋垂柳芝×1 合炼·公开方）', note: '三阶筑基期层丹——筑基期小层（初→中→后）层进每一缕灵气都须来自培元丹（对口丹气顶满整层）；基准根入中期需 3 粒、入后期需 4 粒；普通灵气/筑基丹/九转金丹不顶' }
+  - { id: jiu_zhuan_pill, name: 九转金丹, unit: 粒, qi: 1350, grade: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（赤阳果×1＋紫髓芝×1＋玉髓莲×1 合炼·需九转金丹方）', note: '四阶门丹——冲金丹门的硬前置（门之需求每一缕都须来自九转金丹；无九转金丹方不炼，筑基三层卡层者悟；临门购买、服丹闭关一年化毕掷门）' }
+  # ── 成品 · 丹药（金丹期层丹——2026-12-25 七拍「结丹的境界，也需要对应的药。层丹」入册）──
+  - { id: xuan_yuan_pill, name: 玄元丹,   unit: 粒, qi: 1050, grade: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶金丹期层丹——金丹小层（初→中、中→后）层进每一缕灵气都须来自玄元丹（对口丹气顶满整层——批量吃、按小层成数 75% 掷进）；金丹圆满即人间至境（末层无门，玄元丹只管小层层进）' }
   # ── 成品 · 符笔（炼器线产出、制符线消耗——净方：妖筋一条成笔）──
   - { id: spirit_brush,   name: 符笔,   unit: 支, qi: 180,  grade: 1, kind: processed, family: 符笔, source: manmade, craft: artifact, origin: '工坊（妖筋×1 合炼）', note: '绘符之器：一支耐 24 画、磨废归天；笔认主，主亡笔灭（朱砂/兽血不用——2026-12-24 拍板，无源之料不上配方）' }
   # ── 成品 · 仙剑（仙剑线首品——攻击之器）──

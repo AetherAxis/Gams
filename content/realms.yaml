@@ -63,7 +63,8 @@ realms:
     bonusLifeYears: 60
     gongfaMult: 2.4      # 金丹九转功
     lifespanYears: 500
-    stages: []           # 金丹小层不设层段对气；金丹圆满即人间至境（无门）
+    stages:
+      - { fromEnter: 2, toEnter: 3, sources: [玄元丹] }   # 入中期/后期：玄元丹（金丹期层丹·2026-12-25 七拍）；金丹圆满即人间至境（末层无门）
 
 # 未来放出境界（未入局——层数/需气/门丹待放出时拍板；寿元已预置）
 futureRealms:

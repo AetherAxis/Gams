@@ -679,23 +679,17 @@ public sealed class ChiefMarket
     public Pill? CraftPill(Cultivator? crafter, string pillName, AlchemyRules? rules = null)
     {
         var r = rules ?? AlchemyRules.Standard;
-        if (pillName == r.RationPillName) return CraftByRecipe(r, crafter, r.RationPillName, 0);
-        if (pillName == r.Tier1PillName)
-        {
-            if (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe))
-                return null; // 无方不炼（凝元丹方须在丹师名册）
-            return CraftByRecipe(r, crafter, r.Tier1PillName, 1);
-        }
-        if (pillName == r.Tier2PillName) return CraftByRecipe(r, crafter, r.Tier2PillName, 2);
-        if (pillName == r.FoundationPillName) return CraftByRecipe(r, crafter, r.FoundationPillName, 3);
-        if (pillName == r.FoundationLayerPillName) return CraftByRecipe(r, crafter, r.FoundationLayerPillName, 3);
-        if (pillName == r.CorePillName)
-        {
-            if (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.CorePillRecipe))
-                return null; // 无方不炼（九转金丹方须在丹师名册——悬诀可悟可传）
-            return CraftByRecipe(r, crafter, r.CorePillName, 4);
-        }
-        return null;
+        // 配方表在内容包（content/recipes.yaml·pills）——查得到方即可能炼；
+        // 丹阶自目录读（GoodCatalog 与包逐位一致由 StageWikiSyncTests 校验）。
+        var recipe = r.IngredientsOf(pillName);
+        if (recipe.Count == 0) return null; // 包无此方——不炼
+        // 无方不炼仅两味（涌·一悬诀：凝元丹方/九转金丹方须在丹师名册）；其余皆公开方
+        // （2026-12-25 七拍修：原六角色白名单 if 链——玄元丹等包新方落不到分支，炼不出）。
+        if (pillName == r.Tier1PillName && (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe)))
+            return null; // 无方不炼（凝元丹方须在丹师名册）
+        if (pillName == r.CorePillName && (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.CorePillRecipe)))
+            return null; // 无方不炼（九转金丹方须在丹师名册——悬诀可悟可传）
+        return CraftByRecipe(r, crafter, pillName, GoodCatalog.Of(pillName).Grade);
     }
 
     /// <summary>向后兼容：无丹师口径的合炼（测试造丹用——口粮丹为公开方，无需诀）。</summary>
