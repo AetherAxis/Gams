@@ -86,8 +86,8 @@ public sealed record SoulCaptured(long Tick, CultivatorId KillerId, string Victi
 public sealed record SoulRefined(long Tick, CultivatorId GhostId, Qi ReleasedQi) : IDomainEvent;
 
 /// <summary>
-/// 绘符（2026-12-24 拍板：灵符＝储能消耗品）：器师引天地灵气封入符身——符含灵气＝符身＋引灵
-/// （劳动引灵，天地钱包直取）；绘符人当期锁灵（类受伤，总灵气不变）。
+/// 绘符（2026-12-24 拍板：灵符＝储能消耗品；2026-12-25 改为自己引灵）：绘符人以自身随身灵气
+/// 引灵封入符身——符含灵气＝符身＋引灵；绘符人当期锁灵（类受伤，可用性暂锁）。
 /// </summary>
 public sealed record TalismanDrawn(long Tick, CultivatorId DrawerId, string Product, Qi CarrierQi, Qi DrawnQi) : IDomainEvent;
 

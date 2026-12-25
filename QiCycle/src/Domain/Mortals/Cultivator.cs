@@ -219,29 +219,16 @@ public sealed class Cultivator
     /// <summary>丹离手（死亡结算——随身实物打包储物袋；袋被拾/舔走时丹易主）。</summary>
     internal bool TakePill(Pill pill) => _pills.Remove(pill);
 
-    // ── 绘符 · 符笔（2026-12-24 拍板「符纸和符笔两个材料」——笔是工具，纸是消耗品）──
+    // ── 绘符 · 符笔（2026-12-25 拍板「一个符师只需要一个笔啊」——笔是耐久工具，一支终身可用；
+    //    失败账直接扣材料，不磨笔）──
     /// <summary>笔之灵气（实物载体，占盘计入恒等式；0＝无笔）。笔认主，主亡笔灭——灵气并入随身结算。</summary>
     public Qi BrushQi { get; private set; }
 
-    /// <summary>笔剩余可画张数（0＝无笔/已磨废）。</summary>
-    public int BrushDurability { get; private set; }
+    /// <summary>是否持笔（一支终身可用；不设耐用张数，不磨废）。</summary>
+    public bool HasBrush => BrushQi.IsPositive;
 
     /// <summary>符笔入手（买笔装笔——笔之灵气自丹格并入笔格，同人身故账不动）。</summary>
-    internal void EquipBrush(Qi qi, int durability)
-    {
-        BrushQi = qi;
-        BrushDurability = durability;
-    }
-
-    /// <summary>画一画：耐久减一；归零则笔磨废——笔之灵气出账（由聚合根送回天地钱包，一缕不灭）。</summary>
-    internal Qi WearBrushOne()
-    {
-        BrushDurability = Math.Max(0, BrushDurability - 1);
-        if (BrushDurability > 0) return Qi.Zero;
-        var worn = BrushQi;
-        BrushQi = Qi.Zero;
-        return worn;
-    }
+    internal void EquipBrush(Qi qi) => BrushQi = qi;
 
     // ── 万魂幡 · 鬼修（2026-12-24 五拍「炼器里面加一个 万魂幡，然后劫修使用」）──
     private readonly List<Qi> _soulQi = new();
@@ -506,7 +493,6 @@ public sealed class Cultivator
         HasSoulBanner = false;
         SoulBannerQi = Qi.Zero;
         BrushQi = Qi.Zero;
-        BrushDurability = 0;
         QiLockedUntil = 0;
         _harvestCarryMicro = 0;
         return total;
@@ -556,7 +542,6 @@ public sealed class Cultivator
         HasSoulBanner = false;
         SoulBannerQi = Qi.Zero;
         BrushQi = Qi.Zero;  // 笔认主，主亡笔灭（转世不带旧笔）
-        BrushDurability = 0;
         QiLockedUntil = 0;
     }
 

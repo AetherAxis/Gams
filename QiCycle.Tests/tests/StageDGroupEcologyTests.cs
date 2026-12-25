@@ -12,7 +12,7 @@ namespace QiCycle.Tests;
 /// 世界局 D 组（一地聚居·稳态长局）验收：
 ///   地点禀赋（田肥/矿丰/矿衰底线）、荒年碎石底牌（石销缕存）、
 ///   辟谷丹公开方合炼与丹师工费、护山阵/炼器诀/聚落互保的兽斗实效。
-///   2026-12-24 拍板「QiCycle 只含 wiki（1~3 章）之物品」：目录随拍板入册镜像 33 味（原料 19＋成品 14；二拍四方＋三拍九转金丹＋四拍培元丹＋五拍万魂幡＋2026-12-25 六拍妖兽肉）。
+///   2026-12-24 拍板「QiCycle 只含 wiki（1~3 章）之物品」：目录在册 37 味（原料 20＋成品 17；二拍四方＋三拍九转金丹＋四拍培元丹＋五拍万魂幡＋2026-12-25 六拍妖兽肉＋七拍玄元丹＋十拍引气丹＋绘符再拍补气丹＋青芜入册）。
 /// </summary>
 public class StageDGroupEcologyTests
 {
@@ -266,9 +266,110 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
+    public void 青芜卖钱_野采整株满百缕一份青芜_有现石现结_余缕留身_账平()
+    {
+        var world = new WildsWorld(WildsRules.Mild, Qi.Of(100_000), new SeededRng(17));
+        world.RegisterSite(new WildsSiteRules("旷野", "测试",
+            MaxWildHerbs: 1, HerbSproutEveryTicks: 1, WildHerbIntakePerTick: 2,
+            MaxWildBeasts: 0, BeastArriveEveryTicks: 99999));
+        for (var i = 0; i < 125; i++) world.EvolveOneTick(); // 1株·2缕/息 → 250缕
+        var market = world.OpenMarket("旷野");
+        world.EndowMarketForTest(market, 500);
+        var gatherer = world.BirthMortal("采草人", "旷野");
+        var herb = world.HerbsAt("旷野").Single();
+        Assert.Equal(250, herb.Stored.Strands);
+
+        var (gathered, units, paid) = world.GatherHerbAndSell(market, herb, gatherer);
+
+        Assert.Equal(250, gathered.Strands);                 // 整株易主，一缕不增
+        Assert.Equal(2, units);                              // 满 100 缕一份「青芜」；余 50 缕不成份
+        Assert.Equal(200, paid);                             // 1 石＝1 缕 → 100 石/份 × 2
+        Assert.Equal(200, gatherer.Stones);
+        Assert.Equal(50, gatherer.Qi.Strands);               // 余缕留身（下次攒够再卖或自用）
+        Assert.Equal(2, market.GranaryUnitsOf("青芜"));
+        Assert.Equal(200, market.GranaryOf("青芜").Strands);
+        Assert.Equal(300, market.StoneStock);
+        Assert.Empty(world.HerbsAt("旷野"));
+        Assert.Equal(1, world.HerbGatheredTotal);
+        Assert.Equal(250, world.HerbGatheredStrandsTotal);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
+
+    [Fact]
+    public void 青芜卖钱_没长成一份就是0_不采不卖_账平()
+    {
+        var world = new WildsWorld(WildsRules.Mild, Qi.Of(100_000), new SeededRng(18));
+        world.RegisterSite(new WildsSiteRules("旷野", "测试",
+            MaxWildHerbs: 1, HerbSproutEveryTicks: 1, WildHerbIntakePerTick: 2,
+            MaxWildBeasts: 0, BeastArriveEveryTicks: 99999));
+        for (var i = 0; i < 25; i++) world.EvolveOneTick(); // 1株·2缕/息 → 50缕（未满一份百缕）
+        var market = world.OpenMarket("旷野");
+        world.EndowMarketForTest(market, 500);
+        var gatherer = world.BirthMortal("采草人", "旷野");
+        var herb = world.HerbsAt("旷野").Single();
+        Assert.Equal(50, herb.Stored.Strands);
+
+        var (gathered, units, paid) = world.GatherHerbAndSell(market, herb, gatherer);
+
+        Assert.Equal(0, gathered.Strands);                   // 没长成一份＝0：不采
+        Assert.Equal(0, units);                              // 不折份
+        Assert.Equal(0, paid);
+        Assert.Equal(0, gatherer.Qi.Strands);
+        Assert.Equal(0, gatherer.Stones);
+        Assert.Equal(0, market.GranaryUnitsOf("青芜"));       // 坊市青芜仍为 0
+        Assert.Single(world.HerbsAt("旷野"));                 // 草还在地里长
+        Assert.Equal(0, world.HerbGatheredTotal);
+        Assert.Equal(0, world.HerbGatheredStrandsTotal);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
+
+    [Fact]
+    public void 青芜卖钱_市无现石寄售记应收_引气丹耗青芜_买主付石结清_账平()
+    {
+        var world = new WildsWorld(WildsRules.Mild, Qi.Of(100_000), new SeededRng(19));
+        world.RegisterSite(new WildsSiteRules("旷野", "测试",
+            MaxWildHerbs: 1, HerbSproutEveryTicks: 1, WildHerbIntakePerTick: 2,
+            MaxWildBeasts: 0, BeastArriveEveryTicks: 99999));
+        for (var i = 0; i < 50; i++) world.EvolveOneTick(); // 1株·2缕/息 → 100缕
+        var market = world.OpenMarket("旷野");               // 空钱袋开张（灵石无初值）
+        var gatherer = world.BirthMortal("采草人", "旷野");
+        var herb = world.HerbsAt("旷野").Single();
+        Assert.Equal(100, herb.Stored.Strands);
+
+        var (gathered, units, paid) = world.GatherHerbAndSell(market, herb, gatherer);
+
+        Assert.Equal(100, gathered.Strands);
+        Assert.Equal(1, units);
+        Assert.Equal(0, paid);                               // 市无现石 → 寄售入仓，记应收
+        Assert.Equal(0, gatherer.Stones);
+        Assert.Equal(0, gatherer.Qi.Strands);
+        Assert.Equal(1, market.GranaryUnitsOf("青芜"));
+        Assert.Equal(0, market.StoneStock);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+
+        // 丹师取仓中青芜炼引气丹（公开方）——丹成，寄售青芜转为应付
+        var alchemist = world.BirthMortal("丹师", "旷野");
+        alchemist.MasterCraftForTest("引气丹");
+        var pill = market.CraftPill(alchemist, "引气丹");
+        Assert.NotNull(pill);
+        Assert.Equal(100, pill!.Qi.Strands);
+        Assert.Equal(0, market.GranaryUnitsOf("青芜"));
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+
+        // 买主以劳动所得（造局铸石）买丹：丹款入市先结青芜寄售应收
+        var buyer = world.BirthMortal("买丹人", "旷野");
+        world.MintStonesForTest(buyer, 150);
+        var bought = market.BuyPill(buyer, "引气丹");
+        Assert.NotNull(bought);
+        Assert.Equal(100, gatherer.Stones);                  // 青芜应收结清（100 石/份）
+        Assert.Equal(50, market.StoneStock);                 // 150 丹款 − 100 青芜料款
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
+
+    [Fact]
     public void 品种单位表_各品种有自己单位_按单位含灵气折价()
     {
-        // 2026-12-24 二拍四方＋三拍九转金丹：目录 30 味（原料 18＋成品 12）＋青芜杂货市籍
+        // 目录在册：原料 20（药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋野草1）＋成品 17
         Assert.Equal(("赤阳果", "枚", 300, 4, GoodKind.Raw, "药材"),
             (GoodCatalog.ChiYangGuo.Crop, GoodCatalog.ChiYangGuo.Unit, GoodCatalog.ChiYangGuo.QiPerUnit, GoodCatalog.ChiYangGuo.Grade, GoodCatalog.ChiYangGuo.Kind, GoodCatalog.ChiYangGuo.Family));
         Assert.Equal(("紫髓芝", "株", 450, 5, GoodKind.Raw, "药材"),
@@ -295,8 +396,9 @@ public class StageDGroupEcologyTests
         Assert.Equal(("灵铁矿", "块", 120, 1), (GoodCatalog.SpiritIronOre.Crop, GoodCatalog.SpiritIronOre.Unit, GoodCatalog.SpiritIronOre.QiPerUnit, GoodCatalog.SpiritIronOre.Grade));
         Assert.Equal(("赤铜矿", "块", 180, 2), (GoodCatalog.RedCopperOre.Crop, GoodCatalog.RedCopperOre.Unit, GoodCatalog.RedCopperOre.QiPerUnit, GoodCatalog.RedCopperOre.Grade));
         Assert.Equal(("玄银矿", "块", 300, 3), (GoodCatalog.MysticSilverOre.Crop, GoodCatalog.MysticSilverOre.Unit, GoodCatalog.MysticSilverOre.QiPerUnit, GoodCatalog.MysticSilverOre.Grade));
-        Assert.Equal(("杂货", "份", 100, 0), (GoodCatalog.Misc.Crop, GoodCatalog.Misc.Unit, GoodCatalog.Misc.QiPerUnit, GoodCatalog.Misc.Grade));
-        Assert.Equal(20, GoodCatalog.Raw.Count);                    // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋杂货1
+        Assert.Equal(("青芜", "份", 100, 0, GoodKind.Raw, "野草"),
+            (GoodCatalog.QingWu.Crop, GoodCatalog.QingWu.Unit, GoodCatalog.QingWu.QiPerUnit, GoodCatalog.QingWu.Grade, GoodCatalog.QingWu.Kind, GoodCatalog.QingWu.Family));
+        Assert.Equal(20, GoodCatalog.Raw.Count);                    // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋野草1
         Assert.Equal(200, GoodCatalog.QiFor("灵米", 2));            // 2 束含灵气 200
         Assert.Equal(3, GoodCatalog.UnitsIn("灵米", 300));          // 含灵气 300 = 3 束
         Assert.Equal(100.0, GoodCatalog.ParityStonesPerUnit("灵米")); // 1 石＝1 灵气：1 束含灵气 100 = 100 石平价
@@ -415,9 +517,9 @@ public class StageDGroupEcologyTests
         Assert.Equal(("万魂幡", "杆", 2400, 4, GoodKind.Processed, "法器"),
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
-        Assert.Equal(20, GoodCatalog.Raw.Count);           // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋杂货1
-        Assert.Equal(16, GoodCatalog.Processed.Count);     // 丹药8（七拍玄元丹＋十拍引气丹）＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
-        Assert.Equal(36, GoodCatalog.All.Count);           // wiki 目录 35 味＋青芜杂货市籍
+        Assert.Equal(20, GoodCatalog.Raw.Count);           // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋野草1
+        Assert.Equal(17, GoodCatalog.Processed.Count);     // 丹药9（七拍玄元丹＋十拍引气丹＋绘符再拍补气丹）＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
+        Assert.Equal(37, GoodCatalog.All.Count);           // wiki 目录 37 味（凡可卖者皆在册）
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 
@@ -474,7 +576,7 @@ public class StageDGroupEcologyTests
         Assert.All(GoodCatalog.Ores.Concat(GoodCatalog.BeastMaterials),
             u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Formations, u => Assert.Equal(GoodKind.Processed, u.Kind));
-        Assert.Equal(4, GoodCatalog.Edible.Count);         // 生食/市仓只认灵米/灵鱼肉/妖兽肉＋杂货
+        Assert.Equal(4, GoodCatalog.Edible.Count);         // 生食/市仓只认灵米/灵鱼肉/妖兽肉＋青芜
         Assert.Contains(GoodCatalog.BeastMeat, GoodCatalog.Edible); // 妖兽肉可生食（练气 1~3 层对口）
 
         // 兽材按单位成交：一瓶妖兽血（含灵气 100＝100 石平价），买家 100 石买下

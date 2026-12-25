@@ -64,8 +64,8 @@ public static class GoodCatalog
     public static readonly GoodUnit RedCopperOre = Pack("red_copper_ore");
     public static readonly GoodUnit MysticSilverOre = Pack("mystic_silver_ore");
 
-    // ── 野草（青芜）市籍：冷启动活路整株易主折卖——生态章之物，杂货桶不入目录味 ──
-    public static readonly GoodUnit Misc = Pack("misc");
+    // ── 原料·野草（青芜·旷野自生·冷启动活路整株易主折卖——货品目录在册）──
+    public static readonly GoodUnit QingWu = Pack("qing_wu");
 
     // ── 成品·丹药（按粒——口粮丹＋层段/门丹六方）──
     public static readonly GoodUnit RationPill = Pack("ration_pill");
@@ -75,13 +75,13 @@ public static class GoodCatalog
     public static readonly GoodUnit PeiYuanPill = Pack("pei_yuan_pill");
     public static readonly GoodUnit JiuZhuanPill = Pack("jiu_zhuan_pill");
 
-    // ── 成品·符笔（按支·绘符之器：净方妖筋一条，耐 24 画，磨废灵气归天）──
+    // ── 成品·符笔（按支·绘符之器：净方妖筋一条；一支终身可用，不磨废——笔认主，主亡笔灭）──
     public static readonly GoodUnit SpiritBrush = Pack("spirit_brush");
 
     // ── 成品·仙剑（按柄——仙剑首品·攻击之器）──
     public static readonly GoodUnit QingFengSword = Pack("qing_feng_sword");
 
-    // ── 成品·灵符（按张——储能消耗品：符含灵气＝引灵天地直取，见 TalismanRules）──
+    // ── 成品·灵符（按张——储能消耗品：符含灵气＝引灵自绘符人自身灵气引出，见 TalismanRules）──
     public static readonly GoodUnit FireBallTalisman = Pack("fire_ball_talisman");
 
     // ── 成品·阵法（阵旗/阵盘为布阵之料，护山阵/聚灵阵为组装之阵——工艺在器坊、归属在布阵）──
@@ -105,7 +105,7 @@ public static class GoodCatalog
     public static readonly IReadOnlyList<GoodUnit> All =
         ContentPack.Goods.Goods.Select(ToUnit).ToArray();
 
-    /// <summary>原料部类（包内 kind＝raw——药材＋谷米＋鱼鲜＋兽肉＋兽材＋矿石＋杂货）。</summary>
+    /// <summary>原料部类（包内 kind＝raw——药材＋谷米＋鱼鲜＋兽肉＋兽材＋矿石＋野草）。</summary>
     public static readonly IReadOnlyList<GoodUnit> Raw =
         All.Where(u => u.Kind == GoodKind.Raw).ToArray();
 
@@ -151,7 +151,7 @@ public static class GoodCatalog
     public static readonly IReadOnlyList<GoodUnit> Artifacts =
         All.Where(u => u.Family == "法器").ToArray();
 
-    /// <summary>生食/市仓原料（灵米＋灵鱼肉＋妖兽肉＋杂货〔野草〕）——仓与生食只看这一部，不把矿石、兽材、灵药、成品当生粮吃；组员在包 groups.edible。</summary>
+    /// <summary>生食/市仓原料（灵米＋灵鱼肉＋妖兽肉＋青芜〔野草〕）——仓与生食只看这一部，不把矿石、兽材、灵药、成品当生粮吃；组员在包 groups.edible。</summary>
     public static readonly IReadOnlyList<GoodUnit> Edible =
         ContentPack.Group("edible").Select(id => ToUnit(ContentPack.Good(id))).ToArray();
 
@@ -160,9 +160,9 @@ public static class GoodCatalog
     /// <summary>按稳定 ID 从内容包装配一个货品单位（id→GoodUnit；缺味抛错）。</summary>
     private static GoodUnit Pack(string id) => ToUnit(ContentPack.Good(id));
 
-    /// <summary>按品种取单位；未登记品种按「份、每份含灵气 100、原料杂项」兜底（兼容测试品种）。</summary>
+    /// <summary>按品种取单位；未登记品种按「份、每份含灵气 100、未登记原料」兜底（兼容测试品种）。</summary>
     public static GoodUnit Of(string crop)
-        => ByCrop.TryGetValue(crop, out var spec) ? spec : new GoodUnit(crop, "份", 100, 0, GoodKind.Raw, "杂项");
+        => ByCrop.TryGetValue(crop, out var spec) ? spec : new GoodUnit(crop, "份", 100, 0, GoodKind.Raw, "未登记");
 
     /// <summary>若干单位折合含灵气（内部记账口径）。</summary>
     public static long QiFor(string crop, long units)

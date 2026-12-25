@@ -84,7 +84,7 @@ const sidebar = [
         items: [
           { text: '5.1 坊市经营', link: '/economy/market' },
           { text: '5.2 挂单撮合', link: '/economy/orders' },
-          { text: '5.3 知识交易', link: '/economy/knowledge' },
+          { text: '5.3 知识与技艺', link: '/economy/knowledge' },
         ],
       },
       {
@@ -112,6 +112,7 @@ const sidebar = [
 ]
 
 export default defineConfig({
+  srcExclude: ['README.md'],
   vite: {
     plugins: [contentYaml as never],
     server: { fs: { allow: [repoRoot] } },

@@ -2,12 +2,12 @@
 // 六大系统架构图——环形循环（生态→生产→加工→成长→经济→组织→生态），围绕天地账本。
 // 盒子可点击跳转到对应页面。
 const systems = [
-  { num: '二', name: '自然生态', sub: '野草 · 游兽 · 温世节律', link: '/ecosystem/', angle: -90 },
-  { num: '三', name: '资源生产', sub: '灵田 · 矿洞 · 兽栏', link: '/production/', angle: -30 },
-  { num: '四', name: '专业加工', sub: '丹 · 绘符 · 百工器谱', link: '/crafting/', angle: 30 },
-  { num: '五', name: '生存成长', sub: '境界 · 丹药 · 涌现 · 生死', link: '/growth/cultivation', angle: 90 },
-  { num: '六', name: '流通经济', sub: '坊市 · 挂单 · 孤本 · 传授', link: '/economy/', angle: 150 },
-  { num: '七', name: '社会组织', sub: '占有 · 附庸 · 决斗 · 三社', link: '/society/', angle: 210 },
+  { num: '一', name: '自然生态', sub: '野草 · 游兽 · 旷野', link: '/ecosystem/', angle: -90 },
+  { num: '二', name: '资源生产', sub: '灵田 · 矿洞 · 兽栏', link: '/production/', angle: -30 },
+  { num: '三', name: '专业加工', sub: '丹 · 器 · 符 · 阵', link: '/crafting/', angle: 30 },
+  { num: '四', name: '生存成长', sub: '境界 · 丹药 · 技艺 · 生死', link: '/growth/cultivation', angle: 90 },
+  { num: '五', name: '流通经济', sub: '坊市 · 挂单 · 知识与技艺', link: '/economy/', angle: 150 },
+  { num: '六', name: '社会组织', sub: '占有 · 附庸 · 决斗 · 三社', link: '/society/', angle: 210 },
 ]
 
 const cx = 470
@@ -49,7 +49,7 @@ const ringArrows = systems.map((s, i) => {
 
     <!-- 中心：天地法则与统一账本 -->
     <rect x="360" y="248" width="220" height="104" rx="12" class="sm-core" />
-    <text x="470" y="280" class="sm-core-title">一 · 天地法则</text>
+    <text x="470" y="280" class="sm-core-title">天地法则</text>
     <text x="470" y="302" class="sm-core-sub">统一账本 · 恒等式</text>
     <text x="470" y="322" class="sm-core-sub">七条铁律</text>
     <text x="470" y="342" class="sm-core-link">/laws/</text>

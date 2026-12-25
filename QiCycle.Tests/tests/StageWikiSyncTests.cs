@@ -9,7 +9,7 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 内容包不变量守卫（2026-12-25 架构拍板——原「代码 ↔ wiki 手工镜像同步」测试升级）：
 ///   • content/*.yaml＝货品/配方/物种的**唯一正本**——C# 与 wiki 同读一份（手工镜像已废）；
-///   • 本组校验：包加载完整性（id/味名唯一、34 位口径〔33 味目录＋杂货市籍〕、规则组）、
+///   • 本组校验：包加载完整性（id/味名唯一、37 味目录全量在册、规则组）、
 ///     角色绑定一致（AlchemyRules 丹名 / CraftCatalog 器谱 / BeastCatalog 兽表与包互证）、
 ///     合炼守恒（每方用料含灵气之和＝成品蕴灵——灵符例外）、兽躯蕴灵合计（200/800/1400）；
 ///   • 二批（同日）：manuals.yaml（涌·一七诀名）与 realms.yaml（境界/门/灵根/对口段）并入——
@@ -22,26 +22,28 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：36 位（35 味目录＋青芜杂货市籍——七拍玄元丹＋十拍引气丹）＝ GoodCatalog 全表
-        Assert.Equal(36, pack.Count);
-        Assert.Equal(36, GoodCatalog.All.Count);
+        // 包加载完整：37 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
+        Assert.Equal(37, pack.Count);
+        Assert.Equal(37, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 35 味口径（原料 19＋成品 16——玄元丹＋引气丹）——杂货是青芜市籍、在册不列目录（wiki 侧过滤 catalog: false）
-        Assert.Equal(35, GoodCatalog.All.Where(u => u != GoodCatalog.Misc).Count());
-        Assert.Equal(19, GoodCatalog.Raw.Count - 1);
-        Assert.Equal(16, GoodCatalog.Processed.Count);
+        // 目录 37 味（原料 20＋成品 17——玄元丹＋引气丹＋补气丹＋青芜）
+        Assert.Equal(20, GoodCatalog.Raw.Count);
+        Assert.Equal(17, GoodCatalog.Processed.Count);
+        Assert.DoesNotContain(pack, g => g.Id == "misc");
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
-        Assert.Equal(new[] { "rice", "fish_meat", "beast_meat", "misc" }, ContentPack.Group("edible"));
+        Assert.Equal(new[] { "rice", "fish_meat", "beast_meat", "qing_wu" }, ContentPack.Group("edible"));
         Assert.Equal(new[] { "fish_meat", "beast_bone" }, ContentPack.Group("fish_pond"));
         Assert.Equal(4, GoodCatalog.Edible.Count);
         Assert.Equal(2, GoodCatalog.FishPondGoods.Count);
 
-        // 杂货市籍名与市场杂货桶同源（ChiefMarket.MiscCrop）
-        Assert.Equal(ChiefMarket.MiscCrop, GoodCatalog.Misc.Crop);
+        // 青芜在货品目录在册，与坊市青芜品种同源（ChiefMarket.QingWuCrop）
+        Assert.Equal(("青芜", "份", 100, 0, GoodKind.Raw, "野草"),
+            (GoodCatalog.QingWu.Crop, GoodCatalog.QingWu.Unit, GoodCatalog.QingWu.QiPerUnit, GoodCatalog.QingWu.Grade, GoodCatalog.QingWu.Kind, GoodCatalog.QingWu.Family));
+        Assert.Equal(ChiefMarket.QingWuCrop, GoodCatalog.QingWu.Crop);
 
         // 包字段 → GoodUnit 逐位转载一致（qi/grade/unit/family 无丢）
         foreach (var g in pack)
@@ -57,15 +59,17 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Recipes;
 
-        // 丹七方（2026-12-25 七拍增玄元丹——金丹期层丹）：AlchemyRules 角色绑定的六味丹名在包内都有配方、
-        // 按名查得到料、合炼守恒；玄元丹无机制角色绑定（金丹段对口纯数据驱动，LayerPillFor 包查询）
+        // 丹九方（2026-12-25 七拍增玄元丹——金丹期层丹；绘符再拍增补气丹——一丹配一符）：
+        // AlchemyRules 角色绑定的丹名在包内都有配方、按名查得到料、合炼守恒；玄元丹无机制角色绑定
+        // （金丹段对口纯数据驱动，LayerPillFor 包查询）
         var alchemy = AlchemyRules.Standard;
         var pillNames = new[]
         {
-            alchemy.RationPillName, alchemy.Tier1PillName, alchemy.Tier2PillName,
+            alchemy.IgnitionPillName, alchemy.RationPillName, alchemy.Tier1PillName, alchemy.Tier2PillName,
             alchemy.FoundationPillName, alchemy.FoundationLayerPillName, alchemy.CorePillName,
+            alchemy.QiReplenishPillName,
         };
-        Assert.Equal(8, pack.Pills.Count); // 丹房八方：六角色丹＋玄元丹＋引气丹（十拍开脉丹）
+        Assert.Equal(9, pack.Pills.Count); // 丹房九方：六角色丹＋玄元丹＋引气丹（十拍开脉丹）＋补气丹（绘符再拍）
         foreach (var n in pillNames)
         {
             Assert.Contains(pack.Pills, p => p.Product == n);
@@ -84,7 +88,7 @@ public class StageWikiSyncTests
             pack.Crafts.OrderBy(c => c.Product).Select(c => (c.Product, c.Grade, c.Kind)).ToList(),
             CraftCatalog.All.OrderBy(r => r.Product)
                 .Select(r => (r.Product, r.Grade, CraftCatalog.IsTalisman(r.Product) ? "talisman" : "craft")).ToList());
-        // 合炼守恒：器蕴灵＝各料之和（灵符方上不记料——天地直取，不守恒）
+        // 合炼守恒：器蕴灵＝各料之和（灵符方上不记料——自自身灵气引灵，不守恒）
         foreach (var r in CraftCatalog.All)
         {
             foreach (var i in r.Ingredients)

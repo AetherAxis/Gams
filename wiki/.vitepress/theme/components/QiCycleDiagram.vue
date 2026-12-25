@@ -20,7 +20,7 @@
     <rect x="255" y="36" width="175" height="86" rx="10" class="qc-box" />
     <text x="342" y="66" class="qc-title">劳动引灵</text>
     <text x="342" y="88" class="qc-sub">采 · 种 · 挖 · 猎</text>
-    <text x="342" y="106" class="qc-sub2">绘符（天地→符）</text>
+    <text x="342" y="106" class="qc-sub2">绘符（自身灵气→符）</text>
 
     <!-- 载体 -->
     <rect x="495" y="36" width="175" height="106" rx="10" class="qc-box" />
@@ -45,7 +45,7 @@
     <!-- 归还 -->
     <rect x="495" y="335" width="445" height="72" rx="10" class="qc-box qc-return" />
     <text x="717" y="363" class="qc-title">归还天地</text>
-    <text x="717" y="385" class="qc-sub">坐化 · 破败溃散 · 噬人溢出 · 用符做功 · 袋散消散</text>
+    <text x="717" y="385" class="qc-sub">坐化 · 破败散气 · 噬人溢出 · 用符做功 · 袋散消散</text>
     <text x="717" y="400" class="qc-sub2">全额归还钱包 · 一缕不灭</text>
 
     <!-- 钱包 → 劳动 -->

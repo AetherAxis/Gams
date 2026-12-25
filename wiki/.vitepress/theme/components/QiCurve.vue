@@ -130,7 +130,7 @@ const yTicks = [0, 10000, 20000, 30000, 40000, 50000].map(v => ({
       <text v-for="b in bands" :key="'b' + b.name" :x="(b.x1 + b.x2) / 2" :y="H - MB + 42" class="qc-realm" text-anchor="middle">{{ b.name }}</text>
 
       <text :x="ML" :y="H - 12" class="qc-cap">
-        纵轴＝累计炼化入体的灵气（缕·线性·凡品口径）——层进逐口攒（层丹批量）、破门一粒开门＋末层需求整笔兑现：跳一次门，上一个量级
+        纵轴＝累计炼化入体的灵气（缕·线性·凡品灵根）——层进逐口攒（层丹批量）、破门一粒开门＋末层需求整笔兑现：跳一次门，上一个量级
       </text>
     </svg>
   </figure>

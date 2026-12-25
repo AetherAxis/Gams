@@ -12,20 +12,20 @@ import { paramGroups } from '../data/params'
             <tr>
               <th>常量</th>
               <th>数值</th>
-              <th>代码位置</th>
+              <th>所在章节</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in g.rows" :key="r.name">
               <td>{{ r.name }}</td>
               <td class="pt-val">{{ r.value }}</td>
-              <td><code>{{ r.location }}</code></td>
+              <td>{{ r.location }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
-    <p class="pt-note">数值以各章正文为准（DESIGN.md 是唯一规格源）；本表是改代码时找位置的索引——调参后回实验室跑局复核。</p>
+    <p class="pt-note">数值以各章正文为准；本表为速查索引。</p>
   </div>
 </template>
 

@@ -54,6 +54,7 @@ public sealed class WildsWorld
     private readonly List<WildsSiteRules> _sites = new(); // 地点禀赋（空＝旧版单一旷野）
     private readonly Dictionary<string, WildsSiteRules> _siteByName = new();
     private readonly HashSet<string> _guardArraySites = new(); // 已布护山阵的地点（布阵落成——守地兽威 ×75%）
+    private long _arrayHold; // 布阵后封入阵中的阵材蕴灵（阵旗/阵盘→阵→田/守地——计入持有侧，恒等式不破）
     private readonly Dictionary<long, long> _liegeOf = new(); // 社·附庸：附庸 Serial → 主 Serial（一人一主，链各连各）
     private long _nextId = 1;
 
@@ -81,6 +82,8 @@ public sealed class WildsWorld
     public IReadOnlyList<WildsSiteRules> Sites => _sites;
     public bool HasRegisteredSites => _sites.Count > 0;
     public long HerbGatheredTotal { get; private set; }
+    /// <summary>野采青芜累计含灵气（缕）——整株易主一缕不增，与株数同记。</summary>
+    public long HerbGatheredStrandsTotal { get; private set; }
     public long BeastsSlainTotal { get; private set; }
     public long DevouredTotal { get; private set; }
     public long ChiefHuntsTotal { get; private set; }
@@ -149,6 +152,44 @@ public sealed class WildsWorld
         _wallet.Receive(returned);
         _ledger.RecordDeposit(Tick, $"{mortal.LedgerName}（{arrayName}·阵眼做功归天）", returned);
         return returned;
+    }
+
+    /// <summary>
+    /// 买阵自布（2026-12-25 拍板修正「买好阵法可以自己布」）：阵由阵法师合阵上成品架
+    /// （每阵各自 4 败的手艺账记在阵法师身上，成阵后是摆在架上待售的成品）；买家买下阵后
+    /// 自带阵者可自行布置——
+    ///   • 聚灵阵布于自家灵田（田主本人在田）——阵材蕴灵封入阵中（计入持有侧）；
+    ///   • 护山阵守于所在据点（当地住户）——同守地兽威 ×75%；
+    ///   • 另嵌阵眼灵石做功归天（聚灵阵 2 枚、护山阵 3 枚；石不足不成）。
+    /// 无阵在身/条件不符整笔不动（阵留袋中、不耗阵眼）。
+    /// </summary>
+    public bool PlaceArrayFromBag(Cultivator buyer, string arrayName, FarmPlot? plot = null, string? site = null)
+    {
+        if (!_mortals.Contains(buyer) || !ArrayRules.IsArray(arrayName)) return false;
+        if (arrayName == ArrayRules.SpiritGatherArrayName)
+        {
+            if (plot == null || !_farms.Contains(plot) || plot.HasSpiritGatherArray) return false;
+            if (plot.Holder != buyer.Id) return false; // 只能布自家灵田
+            if (LocationOf(buyer) != plot.Location) return false;
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(site) || HasGuardArrayAt(site)) return false;
+            if (LocationOf(buyer) != site) return false; // 只能布所在据点
+        }
+        var array = buyer.Pills.FirstOrDefault(p => p.Name == arrayName);
+        if (array == null) return false; // 无阵在身不成
+        var eyes = ArrayRules.EyeStonesOf(arrayName);
+        if (buyer.Stones < eyes) return false; // 嵌阵眼灵石不足——不成
+        var placed = arrayName == ArrayRules.SpiritGatherArrayName
+            ? plot!.PlaceSpiritGatherArray()
+            : PlaceGuardArray(site!);
+        if (!placed) return false;
+        buyer.TakePill(array);
+        _arrayHold += array.Qi.Strands; // 阵材蕴灵封入阵中
+        if (eyes > 0) BurnArrayEyeStones(buyer, eyes, arrayName);
+        buyer.MarkTrade();
+        return true;
     }
 
     /// <summary>某地有无矿洞（护山阵实效的落点：实验室现行口径——守地之阵只在矿地生效）。</summary>
@@ -229,15 +270,22 @@ public sealed class WildsWorld
     /// <summary>测试/编排用的灵气注入（来路要正：自钱包 Withdraw——账平才核得过）。</summary>
     public void EndowForTest(Cultivator mortal, long strands) => DrawForWork(mortal, strands, "编排");
 
+    /// <summary>测试/编排用：直接推进行程息数（不跑生态，验锁灵/冷却等时窗用）。</summary>
+    internal void AdvanceTicksForTest(long ticks) => Tick += ticks;
+
     /// <summary>
-    /// 绘符【引灵封存】（2026-12-24 拍板「灵符是储能装置、消耗品，不是被吸收的；绘符直接从天地
-    /// 采集灵气到符纸；代价是修士当天灵气被锁住——类似受伤，总灵气不变」）：
-    ///   • 前置：持笔（<see cref="Cultivator.BrushDurability"/>＞0）、未在锁灵期（百工无诀门槛同旧口径——符的门槛在笔与符身）；
-    ///   • 符身自市粮仓取一单位（载体灵气并入符）；差额**引灵**自天地钱包直取（留底
-    ///     <see cref="TalismanRules.WalletReserveStrands"/>——不抽干天地活气）；
-    ///   • 代价：绘符人锁灵 <see cref="TalismanRules.LockTicks"/> 息（不闯门/不再绘/战力伤员口径），
-    ///     笔耗一画（磨废则笔之灵气归天）——**灵气账上人的分毫不动**（锁的是可用性，不是数额）；
-    ///   • 成品上成品架，工费（符价−平价）自市钱袋付绘符人。
+    /// 绘符【引灵封存】（2026-12-24 拍板「灵符是储能装置、消耗品，不是被吸收的」；2026-12-25 拍板
+    /// 「改成从自己引灵才能画符，这样失败了材料+自己灵气就都没有了，当有足够吸收灵气的东西」）：
+    ///   • 前置：持笔（<see cref="Cultivator.HasBrush"/>——一支终身可用，不磨废）、未在锁灵期、
+    ///     自身随身灵气足额（<see cref="Cultivator.Qi"/> ≥ 引灵之数——自己引灵，不抽天地钱包）；
+    ///   • 符身自市粮仓取一单位（载体灵气并入符）；差额**引灵**自绘符人自身随身灵气引出；
+    ///   • 代价：绘符人锁灵 <see cref="TalismanRules.LockTicks"/> 息（不闯门/不再绘/战力伤员口径）；
+    ///   • 失败账（2026-12-25 拍板「符的失败帐，直接扣材料上，一个符师只需要一个笔啊」＋同拍「从自己引灵」＋
+    ///     「失败不是归天啊……加一个丹药吧，补气丹，这样画符配一个补气丹，就正好了」）：
+    ///     未掌握必败——**材料＋自己灵气都没了**：符身料按方扣仓、已引出的自身灵气作废，
+    ///     连同废符封存于市废符残气格（耗损——**不回天地钱包**，不是归天），照常锁灵、记一败；**不磨笔**；
+    ///   • 成品上成品架，对价（符价−符身料平价；火球符净方即 1445 石）自市钱袋付绘符人——
+    ///     自身引灵按平价偿还，一丹补气丹 850 正好补一画之耗。
     /// </summary>
     public Pill? CraftTalisman(ChiefMarket market, Cultivator drawer, string product)
     {
@@ -245,48 +293,46 @@ public sealed class WildsWorld
         var recipe = CraftCatalog.Of(product);
         if (recipe == null || !CraftCatalog.IsTalisman(product)) return null;
         if (drawer.QiLockedUntil > Tick) return null;                  // 锁灵期不画（一天一画的节奏闸）
-        if (drawer.BrushDurability <= 0) return null;                  // 无笔不画（门槛在笔与符身）
-        // 手艺门（2026-12-25 十拍「绘符也是靠前期失败的积累」）：未掌握必画废——锁灵照旧、笔耗一张
-        // （这一笔画废了——净方符零料损，学费是时间与笔），记一败；满 mastery 次后掌握（此后必成）。
+        if (!drawer.HasBrush) return null;                             // 无笔不画（门槛在笔与符身；一支笔终身用）
+        if (recipe.Ingredients.Count > 0 && !market.HasCraftIngredientsFor(product))
+            return null;                                                // 有符身方需符身在仓——缺符身不成符（净方符如火球符无料）
+        var drawn = CraftCatalog.DrawnStrandsOf(recipe);
+        if (drawn <= 0 || drawer.Qi.Strands < drawn)
+            return null;                                                // 自己引灵——自身随身灵气不足则画不成（先吸收足够灵气）
+        // 手艺门（2026-12-25 十拍「绘符也是靠前期失败的积累」＋同日拍板：失败直接扣材料＋自己灵气）：
+        // 未掌握必败——符身料按方扣仓、自身引出的灵气作废（同封存废符残气格耗损，不回天地钱包），
+        // 照常锁灵、记一败；一支符笔终身可用，绝不因失败或成符磨损。
         var mastery = ContentPack.MasteryOf(product);
         if (!drawer.IsCraftMastered(product, mastery))
         {
+            market.WasteTalismanMaterials(product);                    // 符身料按方扣仓（无符身则零）封存废符
+            drawer.Spend(Qi.Of(drawn));                                // 自己引灵照出——失败连灵气一并没了
+            _ledger.RecordTransfer(Tick, drawer.LedgerName, $"坊市·{market.Location}", Qi.Of(drawn));
+            market.RecordTalismanWaste(Qi.Of(drawn));                  // 作废灵气封存废符残气格——耗损不回天地钱包
             drawer.QiLockedUntil = Tick + TalismanRules.LockTicks;     // 锁灵照旧（画了一天）
-            drawer.WearBrushOne();                                      // 笔耗一画（画废也是一画）
-            drawer.RegisterCraftFail(product);
+            drawer.RegisterCraftFail(product);                         // 记一败（料已扣，不磨笔）
             return null;                                                // 废符——手艺未成
         }
-        if (recipe.Ingredients.Count > 0 && !market.HasCraftIngredientsFor(product))
-            return null;                                                // 有符身方需符身在仓——缺符身不成符（净方符如火球符无料，天地直取）
-        var drawn = CraftCatalog.DrawnStrandsOf(recipe);
-        if (drawn <= 0 || _wallet.Balance.Strands < drawn + TalismanRules.WalletReserveStrands)
-            return null;                                                // 引灵留底——不抽干天地活气
-        _wallet.Withdraw(Qi.Of(drawn));
-        _ledger.RecordTransfer(Tick, TalismanRules.DrawSource, $"坊市·{market.Location}", Qi.Of(drawn));
+        drawer.Spend(Qi.Of(drawn));                                    // 自身体内引灵入符（不抽天地钱包）
+        _ledger.RecordTransfer(Tick, drawer.LedgerName, $"坊市·{market.Location}", Qi.Of(drawn));
         var good = market.DrawTalisman(drawer, product, Qi.Of(drawn));
         if (good == null)
         {   // 防御回滚：料在检查后被并发耗用（单线程不会发生，账上不留破口）
-            _wallet.Receive(Qi.Of(drawn));
-            _ledger.RecordTransfer(Tick, $"坊市·{market.Location}", TalismanRules.DrawSource, Qi.Of(drawn));
+            drawer.Receive(Qi.Of(drawn));
+            _ledger.RecordTransfer(Tick, $"坊市·{market.Location}", drawer.LedgerName, Qi.Of(drawn));
             return null;
         }
-        drawer.QiLockedUntil = Tick + TalismanRules.LockTicks;         // 锁灵：类受伤，总灵气不变
-        var worn = drawer.WearBrushOne();                              // 笔耗一画；磨废归天
-        if (worn.IsPositive)
-        {
-            _wallet.Receive(worn);
-            _ledger.RecordDeposit(Tick, $"{drawer.LedgerName}（符笔磨废）", worn);
-        }
+        drawer.QiLockedUntil = Tick + TalismanRules.LockTicks;         // 锁灵：类受伤，可用性暂锁
         var carrierQi = Qi.Of(GoodCatalog.QiFor(product, 1) - drawn);
         _events.Add(new TalismanDrawn(Tick, drawer.Id, product, carrierQi, Qi.Of(drawn)));
         return good;
     }
 
-    /// <summary>符笔入手（架上市买——笔之灵气自丹格并入笔格：同人身故账不动，恒等式不动）。</summary>
+    /// <summary>符笔入手（架上市买——笔之灵气自丹格并入笔格：同人身故账不动，恒等式不动；一支终身可用）。</summary>
     public bool EquipBrush(Cultivator mortal, Pill brush)
     {
         if (!_mortals.Contains(mortal) || !mortal.TakePill(brush)) return false;
-        mortal.EquipBrush(brush.Qi, TalismanRules.BrushDurabilityDraws);
+        mortal.EquipBrush(brush.Qi);
         return true;
     }
 
@@ -692,6 +738,7 @@ public sealed class WildsWorld
         _herbs.Remove(herb);
         var qi = herb.TakeAll();
         HerbGatheredTotal++;
+        HerbGatheredStrandsTotal += qi.Strands;
         if (qi.IsPositive)
         {
             gatherer.Receive(qi);
@@ -699,6 +746,26 @@ public sealed class WildsWorld
         }
         _events.Add(new WildsHerbGathered(Tick, gatherer.Id, herb.Grade, qi));
         return qi;
+    }
+
+    /// <summary>
+    /// 青芜卖钱（青芜入货品目录）：野采一株青芜整株易主，按含灵折石——
+    /// 满 <see cref="GoodCatalog.QingWu"/> 一份（100 缕＝100 石）才成一份「青芜」卖入坊市：
+    /// 没长成一份的草不采不卖、计 0 份（青芜货品只从真长成的野草里来，人体余气不折青芜）；
+    /// 市有现石现结；市无现石寄售入仓、记应收待买家/丹师耗用后结付（不铸初值、不添一缕）；
+    /// 整株采下满份之外的余缕留在采草人身上（下次攒够再卖或自用）。
+    /// 返回实采灵气、入市单位数（现结＋寄售入仓）与市现付灵石。
+    /// </summary>
+    public (Qi Gathered, long Units, int PaidStones) GatherHerbAndSell(ChiefMarket market, WildsCarrier herb,
+        Cultivator gatherer)
+    {
+        var unitQi = GoodCatalog.QingWu.QiPerUnit;
+        if (!_herbs.Contains(herb) || herb.Stored.Strands < unitQi) return (Qi.Zero, 0, 0); // 没长成一份＝0：不采不卖
+        var gathered = GatherHerb(herb, gatherer);
+        var units = gathered.Strands / unitQi;
+        if (units <= 0) return (gathered, 0, 0);
+        var (sold, paid) = market.SellGoodsOrConsignInUnits(gatherer, units, GoodCatalog.QingWu.Crop);
+        return (gathered, sold, paid);
     }
 
     /// <summary>
@@ -733,8 +800,10 @@ public sealed class WildsWorld
         var sources = _cultRules.LayerSourcesFor(eater.RealmIndex, eater.Layer);
         var isCounterpart = (sources is not null && sources.Contains(pill.Name))
             || _cultRules.GatePillFor(eater.RealmIndex) == pill.Name;
+        // 补气丹（绘符再拍）：全额补自身随身灵气 850——不受层段折扣、不顶层进/破门口径。
+        var isReplenish = pill.Name == AlchemyRules.Standard.QiReplenishPillName;
         var (ingested, wasted) = eater.EatPill(pill, _cultRules.PillDigestTicks,
-            isCounterpart ? 100 : _cultRules.TierDiscountPercent);
+            isCounterpart || isReplenish ? 100 : _cultRules.TierDiscountPercent);
         if (wasted.IsPositive)
         {
             _wallet.Receive(wasted);
@@ -749,7 +818,7 @@ public sealed class WildsWorld
     /// 余量上卖单簿等客。成交：货与石**点对点易主**；挂单人殁或拿不出对价——单消零残留。
     /// </summary>
     public (Qi Sold, int StonesEarned) PlaceSellOrder(ChiefMarket market, Cultivator seller, Qi goods,
-        double pricePerStrand, string crop = ChiefMarket.MiscCrop)
+        double pricePerStrand, string crop = ChiefMarket.QingWuCrop)
     {
         var u = GoodCatalog.Of(crop);
         var (unitsSold, earned) = PlaceSellOrderInUnits(market, seller,
@@ -763,7 +832,7 @@ public sealed class WildsWorld
     /// 余量上卖单簿等客。成交时按「单位数 × 单位含灵气」点对点易主。
     /// </summary>
     public (long UnitsSold, int StonesEarned) PlaceSellOrderInUnits(ChiefMarket market, Cultivator seller,
-        long units, string crop = ChiefMarket.MiscCrop, double? stonesPerUnit = null)
+        long units, string crop = ChiefMarket.QingWuCrop, double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
         var pricePerUnit = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
@@ -815,7 +884,7 @@ public sealed class WildsWorld
     /// 新交易请直接调用 <see cref="PlaceBuyOrderInUnits"/>。
     /// </summary>
     public (Qi Bought, int StonesSpent) PlaceBuyOrder(ChiefMarket market, Cultivator buyer, Qi want,
-        double pricePerStrand, string crop = ChiefMarket.MiscCrop)
+        double pricePerStrand, string crop = ChiefMarket.QingWuCrop)
     {
         var u = GoodCatalog.Of(crop);
         var (unitsBought, spent) = PlaceBuyOrderInUnits(market, buyer,
@@ -828,7 +897,7 @@ public sealed class WildsWorld
     /// （纯意向——喊买不核石，成交那一刻才付）。
     /// </summary>
     public (long UnitsBought, int StonesSpent) PlaceBuyOrderInUnits(ChiefMarket market, Cultivator buyer,
-        long units, string crop = ChiefMarket.MiscCrop, double? stonesPerUnit = null)
+        long units, string crop = ChiefMarket.QingWuCrop, double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
         var pricePerUnit = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
@@ -1625,7 +1694,7 @@ public sealed class WildsWorld
         {
             mortalHold += m.Qi.Strands + m.Invested.Strands + m.Digesting.Strands; // 蕴藏药力占盘
             mortalHold += m.BannerQi.Strands + m.SoulBannerQi.Strands; // 万魂幡中残魂残灵＋幡身灵气——载体占盘（不增一缕）
-            mortalHold += m.BrushQi.Strands;  // 符笔之灵气——工具实物占盘（磨废/人亡归天）
+            mortalHold += m.BrushQi.Strands;  // 符笔之灵气——工具实物占盘（一支终身可用；人亡归天）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
             mortalHold += m.Stones * StoneSealedQi; // 随身灵石——每枚封灵 1 缕（灵石是载体，占盘）
         }
@@ -1635,6 +1704,7 @@ public sealed class WildsWorld
         {
             granaryHold += mkt.Granary.Strands;
             foreach (var pill in mkt.PillShelf) granaryHold += pill.Qi.Strands; // 丹架——成品亦载体
+            granaryHold += mkt.TalismanWasteStrands; // 绘符失败封存废符残气——耗损载体占盘（不回天地钱包）
             granaryHold += mkt.StoneStock * StoneSealedQi; // 市的钱库存石——每枚封灵 1（石是载体，占盘）
         }
         // 死则袋律：地面袋是第四格口袋（袋内封灵计入载体持有——袋是躺着的载体）
@@ -1656,7 +1726,7 @@ public sealed class WildsWorld
         var error = InitialPool.Strands
                     - _wallet.Balance.Strands
                     - herbHold - beastHold - mortalHold - granaryHold - bagHold
-                    - farmSeed - mineShaft - penHold;
+                    - farmSeed - mineShaft - penHold - _arrayHold;
         return new FieldAudit(Tick, error);
     }
 

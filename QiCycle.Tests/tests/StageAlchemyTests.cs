@@ -1,4 +1,5 @@
 ﻿using QiCycle.Application.Rng;
+using QiCycle.Content;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
@@ -10,7 +11,7 @@ using Xunit;
 namespace QiCycle.Tests;
 
 /// <summary>
-/// 阶梯七「荒野垦殖」炼制/丹药验收（2026-12-24 二拍四方＋三拍九转金丹＋四拍筑基期培元丹——丹房六方：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹）：
+/// 阶梯七「荒野垦殖」炼制/丹药验收（2026-12-24 二拍四方＋三拍九转金丹＋四拍筑基期培元丹——丹房六方：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹；后增玄元丹/引气丹/补气丹）：
 ///   炼制【丹房六方】：辟谷丹＝灵米＋灵鱼肉（200 缕·公开方）；凝元丹＝碧穗参×1（100·需凝元丹方）；
 ///   固元丹＝垂柳芝＋碧穗参（250·公开方）；筑基丹＝寒泉莲＋垂柳芝＋碧穗参（450·公开方·门丹）；
 ///   培元丹＝寒泉莲＋赤阳果＋垂柳芝（650·公开方·三阶·筑基期层进丹）；
@@ -367,7 +368,7 @@ public class StageAlchemyTests
         // 2026-12-24 拍板「QiCycle 只含 wiki（1~3 章）之物品」：工坊裁至 wiki 目录镜像——
         // 器（符笔/青锋剑）＋符（火球符）＋阵（阵旗/阵盘/护山阵/聚灵阵）＋法器（万魂幡，五拍回册）；
         // 丹房六方另在 AlchemyRules（成品十四方合计）。
-        // 合炼同口径（器蕴灵＝各料之和，不增一缕）；火球符为净方（方上不记料——引灵 850 天地直取）；
+        // 合炼同口径（器蕴灵＝各料之和，不增一缕）；火球符为净方（方上不记料——引灵 850 自自身灵气引出）；
         // 阵法组装亦守恒（旗盘是成品料）；万魂幡五料 2400 缕守恒。
         Assert.Equal(8, CraftCatalog.All.Count);
         foreach (var recipe in CraftCatalog.All)
@@ -423,12 +424,12 @@ public class StageAlchemyTests
     [Fact]
     public void 绘符_引灵封存_锁灵代价_符笔工费_买符挡劫归天()
     {
-        // 2026-12-24 拍板「灵符是储能装置，但是消耗品，不是被吸收的。修士绘符直接从天地采集灵气到
-        // 符纸。代价是修士当天的灵气被锁住——类似受伤，但总灵气不变。符纸和符笔两个材料」
-        // ＋同日裁至 wiki 镜像（火球符为净方——方上不记料，纸身不入账）：
-        //   • 符含灵气＝引灵（天地钱包直取 850）——封存守恒，一缕不多；
-        //   • 绘符人锁灵 12 息（总灵气不变，战力伤员口径）；符笔耐 24 画，磨废 180 缕归天；
-        //   • 工费＝符价 1445 − 符含灵气平价 850 ＝ 595 石，自市钱袋点对点付绘符人；
+        // 2026-12-24 拍板「灵符是储能装置，但是消耗品，不是被吸收的」＋2026-12-25 拍板
+        // 「改成从自己引灵才能画符，这样失败了材料+自己灵气就都没有了，当有足够吸收灵气的东西」：
+        //   • 符含灵气＝引灵（自绘符人自身随身灵气 850 缕引出封存，不抽天地钱包）——封存守恒，一缕不多；
+        //   • 绘符人锁灵 12 息（自身 850 缕已入符，可用性暂锁）；符笔一支终身可用、不磨废；
+        //   • 对价＝符价 1445 − 符身料平价 0（净方）＝ 1445 石，自市钱袋点对点付绘符人——
+        //     自身引灵 850 按平价偿还＋附加值 595（符价−总蕴灵）；补气丹 850 补一画正好；
         //   • 买符者持符护身：遇劫符化做功归天（RobberyWarded），人袋两全——**不是被吸收的**。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(73));
         var market = world.OpenMarket("炼制地");
@@ -445,34 +446,35 @@ public class StageAlchemyTests
         Assert.NotNull(brush);
         Assert.Equal(180, brush!.Qi.Strands);
 
-        // 器师买笔装笔：笔之灵气并入笔格（占盘不变），架上无笔、器师 BrushDurability＝24
+        // 器师买笔装笔：笔之灵气并入笔格（占盘不变），架上无笔、器师持笔（一支终身可用）
         world.MintStonesForTest(artisan, 1000);
         var boughtBrush = market.BuyPill(artisan, TalismanRules.BrushName);
         Assert.NotNull(boughtBrush);
         Assert.True(world.EquipBrush(artisan, boughtBrush!));
         Assert.Equal(180, artisan.BrushQi.Strands);
-        Assert.Equal(TalismanRules.BrushDurabilityDraws, artisan.BrushDurability);
+        Assert.True(artisan.HasBrush);
 
-        // 绘符（火球符净方——方上不记料）：引灵 850 自天地钱包直取（留底 3000）
-        // （先给器师备 500 缕随身灵气——验锁灵战力口径用）
-        world.EndowForTest(artisan, 500);
-        world.EndowMarketForTest(market, 595); // 市备 595 石现钱付工费
+        // 绘符（火球符净方——方上不记料）：自己引灵 850 自绘符人自身随身灵气引出（不抽天地钱包）
+        // （先给器师备 2000 缕随身灵气——850 入符、余 1150 验锁灵战力口径）
+        world.EndowForTest(artisan, 2000);
+        world.EndowMarketForTest(market, 1445); // 市备 1445 石现钱付对价
         artisan.MasterCraftForTest("火球符");   // 造局掌握（十拍绘符手艺律——已过 2 败学习期）
         var walletBefore = world.WalletBalance.Strands;
         var talisman = world.CraftTalisman(market, artisan, "火球符");
         Assert.NotNull(talisman);
         Assert.Equal(850, talisman!.Qi.Strands);
         Assert.Equal(1, talisman.Grade);
-        Assert.Equal(walletBefore - 850, world.WalletBalance.Strands); // 天地钱包直取 850（引灵）
-        Assert.Equal(1289, artisan.Stones);    // 1000 − 笔价 306 ＋ 工费 595（符价 1445 − 平价 850）
+        Assert.Equal(walletBefore, world.WalletBalance.Strands); // 自己引灵——天地钱包一缕未动
+        Assert.Equal(2139, artisan.Stones);    // 1000 − 笔价 306 ＋ 对价 1445（符价 1445 − 符身料平价 0）
         Assert.Single(market.PillShelf);
-        // 锁灵：总灵气不变（500 缕一缕不动），锁的是可用性——不再绘、战力伤员口径（只剩修为＋血气）
+        // 自己引灵：自身随身灵气 2000 − 850 ＝ 1150；锁灵：不再绘、战力伤员口径（只剩修为＋血气）
         Assert.True(artisan.QiLockedUntil > world.Tick);
-        Assert.Equal(500, artisan.Qi.Strands);  // 类受伤但总灵气不变——账上零转账
+        Assert.Equal(1150, artisan.Qi.Strands);
         Assert.Equal(5, world.StrengthOf(artisan)); // 战力伤员口径：随身灵气不计（0 修为＋5 血气）
         Assert.Null(world.CraftTalisman(market, artisan, "火球符")); // 锁灵期不再绘（一天一画）
-        // 笔耗一画：24 → 23
-        Assert.Equal(TalismanRules.BrushDurabilityDraws - 1, artisan.BrushDurability);
+        // 符笔一支终身可用、不磨废（灵气 180 缕与持笔状态不变）
+        Assert.True(artisan.HasBrush);
+        Assert.Equal(180, artisan.BrushQi.Strands);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
         // 买符护身（消耗品——持有待险，不是被吸收的）
@@ -496,6 +498,144 @@ public class StageAlchemyTests
         Assert.Empty(buyer.Pills);                                    // 符报废
         Assert.Equal(walletBeforeWard + 850, world.WalletBalance.Strands); // 做功归天——一缕不灭
         Assert.True(world.Cultivators.Contains(buyer));               // 人袋两全
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
+
+    [Fact]
+    public void 绘符失败_直接扣材料_废符封存不回天地钱包_符笔不磨_二败后方成()
+    {
+        // 2026-12-25 拍板「符的失败帐，直接扣材料上，一个符师只需要一个笔啊」＋同日拍板
+        // 「改成从自己引灵才能画符，这样失败了材料+自己灵气就都没有了，当有足够吸收灵气的东西」＋
+        // 「失败不是归天啊，我画一个符归天还得了。这样加一个丹药吧，补气丹，这样画符配一个补气丹，就正好了」：
+        //   • 符笔一支终身可用——成符/失败都不磨笔（笔之灵气 180 缕一直在笔格）；
+        //   • 自身灵气不足 850 时画不成（不记败、不锁灵）——先吸足灵气才能画；
+        //   • 失败账直接扣材料＋自己灵气：自身引灵 850 照出后作废、与废符封存于市废符残气格
+        //     （耗损·**不回天地钱包**——不是归天），符身料按方扣仓；火球符净方无符身 →
+        //     一败废自身灵气 850 缕；照常锁灵 12 息、记一败；
+        //   • 满 2 败方掌握（每符方各自计），第三画成符上架（自身灵气 850 封入符）、对价 1445 石照付。
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(74));
+        var market = world.OpenMarket("炼制地");
+        var drawer = world.BirthMortal("符师");
+        var donor = world.BirthMortal("捐客");
+        world.EndowForTest(donor, 180);
+        donor.Spend(Qi.Of(180));
+        market.DonateGoodsForTest(Qi.Of(180), "妖筋");
+        var artisan = world.BirthMortal("器师");
+        artisan.MasterCraftForTest(TalismanRules.BrushName);
+        Assert.NotNull(market.CraftGood(artisan, TalismanRules.BrushName));
+
+        world.MintStonesForTest(drawer, 1000);
+        var boughtBrush = market.BuyPill(drawer, TalismanRules.BrushName);
+        Assert.NotNull(boughtBrush);
+        Assert.True(world.EquipBrush(drawer, boughtBrush!));
+        Assert.True(drawer.HasBrush);
+        world.EndowMarketForTest(market, 1445); // 成符对价现钱
+
+        // 自己灵气不足：画不成、不记败、不锁灵（须先吸收足够灵气）
+        Assert.Equal(0, drawer.Qi.Strands);
+        Assert.Null(world.CraftTalisman(market, drawer, "火球符"));
+        Assert.Equal(0, drawer.CraftFailsOf("火球符"));
+        Assert.Equal(0, drawer.QiLockedUntil);
+
+        // 先吸足自身灵气：3000 缕（两败各耗 850、成符再封 850——三画后余 450）
+        world.EndowForTest(drawer, 3000);
+
+        // 第一败：自身引灵 850 照出后封存废符残气格——自身灵气少 850，废符耗损不回天地钱包
+        var walletBefore = world.WalletBalance.Strands;
+        Assert.Null(world.CraftTalisman(market, drawer, "火球符"));
+        Assert.Equal(1, drawer.CraftFailsOf("火球符"));
+        Assert.True(drawer.QiLockedUntil > world.Tick);
+        Assert.Equal(2150, drawer.Qi.Strands);                          // 3000 − 850：自己灵气没了
+        Assert.Equal(850, market.TalismanWasteStrands);                 // 封存废符（耗损载体占盘）
+        Assert.Equal(walletBefore, world.WalletBalance.Strands);        // 不回天地钱包
+        world.DrainMarketsCraftWaste();
+        Assert.Equal(walletBefore, world.WalletBalance.Strands);        //  Drain 只结算丹/器/阵学费——绘符废符不回天
+        Assert.Equal(850, market.TalismanWasteStrands);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());    // 耗损载体占盘——账仍平
+        Assert.True(drawer.HasBrush);
+        Assert.Equal(180, drawer.BrushQi.Strands);                      // 符笔不磨
+        // 锁灵期不画、不计败
+        Assert.Null(world.CraftTalisman(market, drawer, "火球符"));
+        Assert.Equal(1, drawer.CraftFailsOf("火球符"));
+
+        // 第二败
+        world.AdvanceTicksForTest(TalismanRules.LockTicks);
+        var walletBefore2 = world.WalletBalance.Strands;
+        Assert.Null(world.CraftTalisman(market, drawer, "火球符"));
+        Assert.Equal(2, drawer.CraftFailsOf("火球符"));
+        Assert.Equal(1300, drawer.Qi.Strands);                          // 2150 − 850
+        Assert.Equal(1700, market.TalismanWasteStrands);
+        Assert.Equal(walletBefore2, world.WalletBalance.Strands);
+        world.DrainMarketsCraftWaste();
+        Assert.Equal(walletBefore2, world.WalletBalance.Strands);
+        Assert.True(drawer.HasBrush);
+        Assert.Equal(180, drawer.BrushQi.Strands);
+
+        // 满二败掌握：第三画成符上架（自身引灵 850 封存进符）、对价 1445 石付符师
+        world.AdvanceTicksForTest(TalismanRules.LockTicks);
+        var walletBefore3 = world.WalletBalance.Strands;
+        var made = world.CraftTalisman(market, drawer, "火球符");
+        Assert.NotNull(made);
+        Assert.Equal(850, made!.Qi.Strands);
+        Assert.Equal(450, drawer.Qi.Strands);                           // 1300 − 850
+        Assert.Equal(walletBefore3, world.WalletBalance.Strands);       // 成符不动天地钱包
+        Assert.Single(market.PillShelf);
+        Assert.Equal(2139, drawer.Stones); // 1000 − 笔价 306 ＋ 对价 1445
+        Assert.Equal(1700, market.TalismanWasteStrands);                // 成功不添废符
+        Assert.True(drawer.HasBrush);
+        Assert.Equal(180, drawer.BrushQi.Strands);                      // 成符亦不磨笔
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
+
+    [Fact]
+    public void 补气丹_850缕全额补自身灵气_不受层段折扣_一丹配一符正好()
+    {
+        // 2026-12-25 绘符再拍「失败不是归天啊……加一个丹药吧，补气丹，这样画符配一个补气丹，就正好了」：
+        //   • 公开方·合炼守恒：灵米 7 束（700）＋垂柳芝 1 朵（150）＝850 缕·二阶·mastery 3；
+        //     价＝850×1.5＝1275 石；工费 425 石（＝丹价−原料平价）；
+        //   • 服后全额补自身随身灵气 850 缕：不受层段折扣（高阶修士亦全额），不顶层进/破门；
+        //   • 一符引灵 850＝一丹补气 850——画符配一丹正好（一画耗 850，一丹补 850）。
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(75));
+        var market = world.OpenMarket("炼制地");
+        var alchemist = world.BirthMortal("丹师");
+        var donor = world.BirthMortal("捐客");
+        world.EndowForTest(donor, 850);
+        donor.Spend(Qi.Of(850));
+        market.DonateGoodsForTest(Qi.Of(700), "灵米");
+        market.DonateGoodsForTest(Qi.Of(150), "垂柳芝");
+        world.EndowMarketForTest(market, 425); // 市备 425 石现钱付工费
+
+        var recipe = AlchemyRules.Standard.IngredientsOf("补气丹");
+        Assert.Equal(2, recipe.Count);
+        Assert.Equal(850, recipe.Sum(i => GoodCatalog.QiFor(i.Crop, i.Units)));
+        Assert.Equal(850, GoodCatalog.QiFor("补气丹", 1));
+        Assert.Equal(2, GoodCatalog.Of("补气丹").Grade);
+        Assert.Equal(3, ContentPack.MasteryOf("补气丹"));
+
+        alchemist.MasterCraftForTest("补气丹");
+        var pill = market.CraftPill(alchemist, "补气丹");
+        Assert.NotNull(pill);
+        Assert.Equal(850, pill!.Qi.Strands);
+        Assert.Equal(2, pill.Grade);
+        Assert.Equal(425, alchemist.Stones);                       // 1275 − 850
+        Assert.Equal(1275, ChiefMarket.PriceOfPill(AlchemyRules.Standard, pill));
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+
+        // 练气后期（tier 2）服补气丹：全额 850（不受层段折扣）——一丹正好补一符引灵 850
+        var drawer = world.BirthMortal("符师");
+        for (var i = 0; i < 6; i++) drawer.AdvanceLayer();
+        Assert.Equal(2, drawer.Tier);
+        Assert.Equal(850, CraftCatalog.DrawnStrandsOf(CraftCatalog.Of("火球符")!)); // 一符引灵 850
+        world.MintStonesForTest(drawer, 1275);
+        var bought = market.BuyPill(drawer, "补气丹");
+        Assert.NotNull(bought);
+        Assert.Equal(0, drawer.Stones);
+        var (ingested, wasted) = world.EatPill(drawer, bought!);
+        Assert.Equal(850, ingested.Strands);
+        Assert.Equal(0, wasted.Strands);
+        Assert.Equal(850, drawer.Digesting.Strands);               // 蕴藏一年（凡根 12 息；伪根折半 24 息）
+        for (var i = 0; i < 24; i++) { drawer.AgeOneTick(); drawer.TickDigest(); }
+        Assert.Equal(850, drawer.Qi.Strands);                      // 到期全额到账——正好一画之引灵
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 }

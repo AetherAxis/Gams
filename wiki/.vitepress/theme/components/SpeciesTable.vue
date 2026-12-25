@@ -33,11 +33,10 @@ const dropLabel = (d: BeastDrop): string => {
             <th>{{ kind === 'livestock' ? '栏 · 生境' : '生境' }}</th>
             <th v-if="kind === 'fauna'">自动分解</th>
             <th>{{ kind === 'flora' || kind === 'fauna' ? '生态位 · 用途' : '产出 · 用途' }}</th>
-            <th>状态</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="s in rows" :key="s.name" :class="{ pending: s.status !== '已落地' && s.status !== '已入册' }">
+          <tr v-for="s in rows" :key="s.name">
             <td class="sp-name">{{ s.name }}</td>
             <td>{{ s.alias || '—' }}</td>
             <td>{{ s.grade }}</td>
@@ -53,19 +52,10 @@ const dropLabel = (d: BeastDrop): string => {
               <template v-else>—（饿兽无料）</template>
             </td>
             <td v-html="mdInline(s.role)"></td>
-            <td class="sp-status">{{ s.status }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p v-if="kind === 'crop' || kind === 'livestock'" class="sp-note">
-      「已入册」＝已入货品目录（逐味拍板入册）；「⬜ 待入册」＝设计底案——
-      拍板后先补 DESIGN.md 附录A 与 QiCycle/GoodCatalog，再入货品目录与本表。
-    </p>
-    <p v-else class="sp-note">
-      「已落地」＝机制已在实验室运行（名字是百科侧的具体化）；「⬜ 待接线」＝占位候选——
-      拍板后同步 DESIGN.md 附录A 与 QiCycle/GoodCatalog，再入本表。
-    </p>
   </div>
 </template>
 

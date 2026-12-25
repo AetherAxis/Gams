@@ -46,8 +46,6 @@ export const priceOf = (qi: number, markup: number): number =>
 
 export const talismanRules = {
   lockTicks: 12,            // 锁灵时长（息）——「当天」的机制化身：世界局一年／实时口径六分钟
-  brushDurabilityDraws: 24, // 一支符笔可画张数（磨废归天）
-  walletReserve: 3000,      // 绘符引灵留底（缕）——不抽干天地活气
 } as const
 
 /* ── 派生量（全部计算得出，不另存数）── */

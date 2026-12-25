@@ -17,12 +17,13 @@ export interface Good {
   note?: string
   source?: 'wild' | 'manmade'
   craft?: 'alchemy' | 'artifact' | 'talisman' | 'formation'
-  /** 丹药角色（2026-12-25 七拍）：gate＝门丹（闯大境界）·stage＝层丹（小层层进）·ration＝口粮丹 */
-  pillRole?: 'gate' | 'stage' | 'ration'
+  /** 丹药角色（2026-12-25 七拍）：gate＝门丹（闯大境界）·stage＝层丹（小层层进）·ration＝口粮丹
+   *  ·ignition＝开脉丹（踏修行路）·supplement＝补气丹（绘符配丹·补自身灵气） */
+  pillRole?: 'gate' | 'stage' | 'ration' | 'ignition' | 'supplement'
 }
 
-/** 目录表 33 味——catalog: false 的市籍位（青芜杂货）在包但在册不列目录（拍板口径）。 */
-export const goods: Good[] = pack.goods.filter((g: Good & { catalog?: boolean }) => g.catalog !== false)
+/** 目录表 37 味——content/goods.yaml 全量在册（凡可卖者皆入货品目录）。 */
+export const goods: Good[] = pack.goods
 
 export const goodOf = (name: string): Good | undefined => goods.find(g => g.name === name)
 

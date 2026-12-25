@@ -14,6 +14,7 @@ namespace QiCycle.SimRunner;
 ///   --stage world|wars|market|stones|realms|mortals|carriers   —— 选阶梯（默认 world）
 ///   --greedy-harvest      —— 贪婪采集（见株割到死——v9 病根对照；单区阶梯用）
 ///   --no-wanderer         —— 无人开环局（世界局即全程无游方——上行链只剩村民与商队）
+///   --from-zero           —— 荒地稳态局 D 组从零起步（0 人开野、82 席全空、逐年补员）
 ///   --ab                  —— 浅采 vs 贪婪 A/B 对照（同种子、同阶梯；单区阶梯用）
 ///   --emergence           —— 自涌现实验（无预设职业/产业：野采 → 种养 → 采掘/炼制；默认 300 息）
 ///   --sweep 32            —— 32 种子扫局
@@ -45,6 +46,7 @@ internal static class Program
         var ab = false;
         var emergence = false;
         var ticksExplicit = false;
+        var fromZero = false;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -84,6 +86,7 @@ internal static class Program
                     break;
                 case "--ab": ab = true; break;
                 case "--emergence": emergence = true; break;
+                case "--from-zero": fromZero = true; break;
                 default:
                     Console.Error.WriteLine($"未知参数：{args[i]}");
                     return 2;
@@ -109,7 +112,7 @@ internal static class Program
         // 荒野稳态局（阶梯七 · WildsWorld）：三组对照（纯自然 / 一世扰动 / 人口再生产）——
         // 默认 12000 息（1000 年），--ticks 可改
         if (stage == Stage.Wilds)
-            return WildsSteadySim.Run(seed, ticksExplicit ? ticks : 12_000);
+            return WildsSteadySim.Run(seed, ticksExplicit ? ticks : 12_000, fromZero);
 
         // 世界局（阶梯六）：默认全量局 81 村 · 9 镇 · 1 市（现实口径：市辖 9 镇、镇辖 9 村，
         // 一郡一账总盘 2645 万＝81×10万＋9×100万＋935万）；--villages 99 --towns 8 为人口金字塔

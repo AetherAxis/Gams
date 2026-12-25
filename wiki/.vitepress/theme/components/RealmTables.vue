@@ -30,7 +30,7 @@ import { needOf } from '../data/realms'
     <table>
       <thead>
         <tr>
-          <th>破门</th><th>黄金窗口（岁）</th><th>窗口内成数</th><th>衰减 τ</th><th>一生限次</th><th>失败冷却</th><th>失败溃散</th>
+          <th>破门</th><th>黄金窗口（岁）</th><th>窗口内成数</th><th>衰减 τ</th><th>一生限次</th><th>失败冷却</th>
         </tr>
       </thead>
       <tbody>
@@ -41,11 +41,10 @@ import { needOf } from '../data/realms'
           <td>{{ g.tau }} 年</td>
           <td>{{ g.attempts }} 次</td>
           <td>{{ g.cooldownYears }} 年</td>
-          <td>{{ g.dissipatePct }}% 归天（四成留体）</td>
         </tr>
       </tbody>
     </table>
-    <p class="rt-note">突破必须吃对口门丹气顶满门需（硬前置）；服丹蕴藏闭关（一年）化毕掷门，破败六成溃散＋对口门丹气同额销记（余四成留身）。窗口外成数：p×exp(−(age−w1)/τ)。</p>
+    <p class="rt-note">突破必须服一粒化毕丹气的门丹（硬前置）；服丹蕴藏闭关（一年）化毕掷门，破成一粒门丹＋末层需求整笔炼入修为；破败一粒门丹白吃归天＋跌一层（跌回层已炼修为回吐归天，身上的气不动）。窗口外成数：p×exp(−(age−w1)/τ)。</p>
 
     <h3>灵根谱（降生掷定 · 一生不移）</h3>
     <table>

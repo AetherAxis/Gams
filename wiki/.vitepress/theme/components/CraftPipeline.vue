@@ -23,7 +23,7 @@ const crafts = [
     <text x="380" y="68" class="cp-sub">野生灵草 · 野生妖兽</text>
 
     <line x1="380" y1="88" x2="380" y2="126" class="cp-flow" marker-end="url(#cp-arrow)" />
-    <text x="392" y="112" class="cp-step">采集 · 猎杀（初步处理：剥皮 · 取骨 · 炮制 · 提炼）</text>
+    <text x="392" y="112" class="cp-step">采集 · 猎杀（杀兽即自动分解）</text>
 
     <!-- ② 原材料 -->
     <rect x="180" y="130" width="400" height="72" rx="10" class="cp-layer cp-raw" />
@@ -56,7 +56,7 @@ const crafts = [
 
     <!-- 账脚 -->
     <text x="380" y="536" class="cp-law">合炼守恒：产物蕴灵 ＝ 各料之和（不增一缕）</text>
-    <text x="380" y="560" class="cp-law">灵符例外：符含灵气 ＝ 引灵（天地直取；纸身不计）</text>
+    <text x="380" y="560" class="cp-law">灵符例外：符含灵气 ＝ 引灵（自自身灵气引出；纸身不计）</text>
     <text x="380" y="584" class="cp-law">做功归天：用符 · 运阵 · 盖房（材料成器，灵气归天）</text>
     <text x="380" y="622" class="cp-cap">附加值在形态不在灵气——生药吃下半损，丹全额可得</text>
   </svg>

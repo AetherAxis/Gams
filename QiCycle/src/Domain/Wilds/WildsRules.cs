@@ -248,7 +248,7 @@ public sealed class BuyOrder
 /// 收人的货（供养走交易——人卖收成，市以灵石付对价）、卖货（粮石对流——经济成环）、
 /// 炼制（三味合炼——按味取料，无方不炼）。
 /// 两格库房：灵石库存（枚——市攒下的「钱」）与粮仓（按品种分仓，记各品种所含灵气，
-/// **按品种分仓**：杂货默认仓＋三味药各自成仓，炼制按味取料）。
+/// **按品种分仓**：青芜、灵米与各味药各自成仓，炼制按味取料）。
 /// 坊市是修士（DESIGN 天地法则 5）：库存与粮仓计**市自己**名下，同等入账对账。
 /// 账：买功法是「人灵石 → 坊市库存」（枚数账换手，灵气账不动一缕）；
 /// 卖货是「坊市库存 → 人」＋「货 → 粮仓」对价两笔皆平；没有征收环节——全是自愿交易。
@@ -257,8 +257,14 @@ public sealed class ChiefMarket
 {
     // 手艺学费池（九拍）：炼制失败的废料挂账于此——聚合根息末/审计前 DrainCraftWaste 归天（散佚）
     private long _craftWaste;
+    // 绘符失败废符残气格（2026-12-25 绘符再拍「失败不是归天啊」）：失败的材料＋自身引灵封存于此，
+    // 永不回天地钱包、也不可再用——只作耗损载体占盘（审计恒等式计入持有，不回钱包）。
+    private long _talismanWaste;
 
-    /// <summary>取走并清零废料池（聚合根归天用——学费散佚归还天地钱包）。</summary>
+    /// <summary>绘符失败封存的废符残气（缕——材料＋自身引灵；占盘耗损，永不回天地钱包）。</summary>
+    public long TalismanWasteStrands => _talismanWaste;
+
+    /// <summary>取走并清零废料池（聚合根归天用——学费散佚归还天地钱包；不含绘符废符残气）。</summary>
     public Qi DrainCraftWaste()
     {
         var waste = Qi.Of(_craftWaste);
@@ -266,8 +272,32 @@ public sealed class ChiefMarket
         return waste;
     }
 
-    /// <summary>默认仓（无品种之货——粮、杂产走此仓）。</summary>
-    public const string MiscCrop = "杂货";
+    /// <summary>绘符失败：符身料按方扣仓、封存废符残气格（耗损不回天地钱包）——纸身不入账，无符身方（如火球符）返还 0。</summary>
+    public long WasteTalismanMaterials(string product)
+    {
+        var recipe = CraftCatalog.Of(product);
+        if (recipe == null || !CraftCatalog.IsTalisman(product) || recipe.Ingredients.Count == 0) return 0;
+        long wasted = 0;
+        foreach (var ing in recipe.Ingredients)
+        {
+            var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
+            ConsumeConsignments(ing.Crop, qi);
+            _granary[ing.Crop] -= qi;
+            _talismanWaste += qi; // 料废封存废符残气格——耗损、不回天地钱包
+            wasted += qi;
+        }
+        PayDues();
+        return wasted;
+    }
+
+    /// <summary>绘符失败：自身引灵封存废符残气格（耗损，不回天地钱包——不是归天）。</summary>
+    public void RecordTalismanWaste(Qi qi)
+    {
+        if (qi.IsPositive) _talismanWaste += qi.Strands;
+    }
+
+    /// <summary>青芜品种名（货品目录在册·坊市默认品种）。</summary>
+    public const string QingWuCrop = "青芜";
 
     /// <summary>寄售在库上限（全品种合计，按所含灵气计）——市无现石时赊账代卖的仓容封顶，防死库存锁死活气。
     /// 2026-12-24 百工扩市：原 4000 缕（40 石）被高阶药材堆满后堵死低阶药寄售路，扩至 12000 缕（120 石）。</summary>
@@ -481,7 +511,7 @@ public sealed class ChiefMarket
     /// 按品种单位卖货给市：<paramref name="units"/> 个单位（如 2 株碧穗参），每单位灵石价缺省按平价
     /// （1 石＝1 灵气；100 含灵气/株 → 100 石/株）。返回实收单位与实付灵石。
     /// </summary>
-    public (long Units, int PaidStones) SellGoodsInUnits(Cultivator seller, long units, string crop = MiscCrop,
+    public (long Units, int PaidStones) SellGoodsInUnits(Cultivator seller, long units, string crop = QingWuCrop,
         double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
@@ -493,7 +523,7 @@ public sealed class ChiefMarket
 
     /// <summary>按品种单位卖货或寄售（市无现石时余量寄售代卖）。返回实收单位与实付灵石。</summary>
     public (long Units, int PaidStones) SellGoodsOrConsignInUnits(Cultivator seller, long units,
-        string crop = MiscCrop, double? stonesPerUnit = null)
+        string crop = QingWuCrop, double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
         var price = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
@@ -509,7 +539,7 @@ public sealed class ChiefMarket
     /// 返回实收灵气（入粮仓）与实付灵石。
     /// </summary>
     public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, double stonesPerStrand,
-        string crop = MiscCrop)
+        string crop = QingWuCrop)
     {
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var goodsStrands = goods.Strands;
@@ -534,7 +564,7 @@ public sealed class ChiefMarket
     /// 第一枚石仍从矿工劳动里出（「灵石无初值」拍板）。寄售是代卖，不增灵气账。
     /// </summary>
     public (Qi Received, int PaidStones) SellGoodsOrConsign(Cultivator seller, Qi goods,
-        double stonesPerStrand, string crop = MiscCrop)
+        double stonesPerStrand, string crop = QingWuCrop)
     {
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var (received, paid) = SellGoods(seller, goods, stonesPerStrand, crop);
@@ -597,7 +627,7 @@ public sealed class ChiefMarket
     /// 买家石（买得起多少卖多少）、求购量；品种出对应仓。返回实得灵气（入买家体内）与实付灵石。
     /// </summary>
     public (Qi Sold, int PaidStones) BuyGoods(Cultivator buyer, Qi want, double stonesPerStrand,
-        string crop = MiscCrop)
+        string crop = QingWuCrop)
     {
         if (!want.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var stock = _granary.TryGetValue(crop, out var v) ? v : 0;
@@ -621,7 +651,7 @@ public sealed class ChiefMarket
     /// 按品种单位向市买货：要 <paramref name="wantUnits"/> 个单位，按每单位灵石价结算；
     /// 钱袋不足按买得起的整单位收量。返回实得单位与实付灵石。
     /// </summary>
-    public (long Units, int PaidStones) BuyGoodsInUnits(Cultivator buyer, long wantUnits, string crop = MiscCrop,
+    public (long Units, int PaidStones) BuyGoodsInUnits(Cultivator buyer, long wantUnits, string crop = QingWuCrop,
         double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
@@ -635,11 +665,11 @@ public sealed class ChiefMarket
     public void ReceiveStonesForTest(int count) => StoneStock += count;
 
     /// <summary>测试造局——货白送入仓（绕开卖方对价，只造库存；灵气账仍要来路正）。</summary>
-    internal void DonateGoodsForTest(Qi goods, string crop = MiscCrop)
+    internal void DonateGoodsForTest(Qi goods, string crop = QingWuCrop)
         => _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + goods.Strands;
 
     /// <summary>测试读数——从粮仓按品种出货（实取 = min(cap, 该品种持有)）。</summary>
-    internal Qi PullGranary(Qi cap, string crop = MiscCrop)
+    internal Qi PullGranary(Qi cap, string crop = QingWuCrop)
     {
         if (!_granary.TryGetValue(crop, out var hold) || hold <= 0) return Qi.Zero;
         var give = Math.Min(cap.Strands, hold);
@@ -797,14 +827,81 @@ public sealed class ChiefMarket
         return good;
     }
 
+    /// <summary>阵法师合阵的材料是否齐备（阵旗/阵盘为器坊成品，挂在成品架上按件取用；不扣料）。</summary>
+    public bool HasArrayMaterialsFor(string arrayName)
+    {
+        var recipe = CraftCatalog.Of(arrayName);
+        if (recipe == null || !ArrayRules.IsArray(arrayName) || recipe.Ingredients.Count == 0) return false;
+        return recipe.Ingredients.GroupBy(i => i.Crop)
+            .All(g => _pillShelf.Count(p => p.Name == g.Key) >= g.Sum(i => i.Units));
+    }
+
     /// <summary>
-    /// 绘符上架【绘符 · 引灵封存】（2026-12-24 拍板「灵符是储能装置、消耗品；绘符直接从天地
-    /// 引灵到符纸」）：**符不是合成物，是充了灵气的容器**——
+    /// 阵法师合阵【阵坊 · 阵谱】（2026-12-25 拍板修正「阵法你理解成跟炼器一样呗」）：
+    /// 与 <see cref="CraftGood"/> 同律——阵旗/阵盘自成品架按件取用（器坊成品料），
+    /// 未掌握此阵（每人每阵各自失败账，满 mastery 次方成）必败：料废挂池归天（学费）、记一败；
+    /// 满数必成：阵成上成品架（名、蕴灵、品阶），工费＝成品价−阵材平价自市钱袋付阵法师
+    /// （市无现石则欠着不付——同器坊口径）。缺料不成阵、不记败。
+    /// </summary>
+    public Pill? CraftArray(Cultivator? crafter, string productName)
+    {
+        var recipe = CraftCatalog.Of(productName);
+        if (recipe == null || !ArrayRules.IsArray(productName) || recipe.Ingredients.Count == 0) return null;
+        if (!HasArrayMaterialsFor(productName)) return null; // 缺阵材——不成阵
+        var materials = new List<Pill>();
+        foreach (var group in recipe.Ingredients.GroupBy(i => i.Crop))
+        {
+            var need = (int)group.Sum(i => i.Units);
+            materials.AddRange(_pillShelf.Where(p => p.Name == group.Key).Take(need));
+        }
+        var mastery = ContentPack.MasteryOf(productName);
+        if (crafter is not null && !crafter.IsCraftMastered(productName, mastery))
+        {
+            long wasted = 0;
+            foreach (var material in materials)
+            {
+                _pillShelf.Remove(material);
+                wasted += material.Qi.Strands;
+            }
+            if (wasted > 0) _craftWaste += wasted; // 料废挂池——DrainCraftWaste 归天（学费散佚）
+            PayDues();
+            crafter.RegisterCraftFail(productName);
+            return null; // 废阵——手艺未成（阵/器同律）
+        }
+        long totalQi = 0;
+        foreach (var material in materials)
+        {
+            _pillShelf.Remove(material);
+            totalQi += material.Qi.Strands;
+        }
+        PayDues();
+        var array = new Pill(productName, Qi.Of(totalQi), recipe.Grade);
+        _pillShelf.Add(array);
+        PillsCraftedTotal++;
+        GoodsCraftedTotal++;
+        if (crafter != null)
+        {
+            var price = CraftCatalog.PriceOf(recipe, totalQi);
+            var rawCost = (int)totalQi; // 1 石＝1 灵气：阵材平价即阵材蕴灵缕数
+            var fee = Math.Max(0, price - rawCost);
+            if (fee > 0 && StoneStock >= fee)
+            {
+                StoneStock -= fee;
+                crafter.ReceiveStones(fee);
+            }
+        }
+        return array;
+    }
+
+    /// <summary>
+    /// 绘符上架【绘符 · 引灵封存】（2026-12-24 拍板「灵符是储能装置、消耗品」；2026-12-25 改为
+    /// 从绘符人自身随身灵气引灵）：**符不是合成物，是充了灵气的容器**——
     ///   • 符身（纸/皮一单位）自粮仓取料，载体自带灵气并入符；
-    ///   • 差额（符含灵气−符身）为**引灵**，由 WildsWorld 自天地钱包划入（劳动引灵——来源「绘符劳动」）；
+    ///   • 差额（符含灵气−符身）为**引灵**，由 WildsWorld 自绘符人自身随身灵气引出（自己引灵——2026-12-25 拍板）；
     ///   • 符含灵气＝符身＋引灵（两源相加，一缕不多）；缺符身/引灵数额不恰则不成；
-    ///   • 工费＝符价−符含灵气平价（同器口径——溢价归绘符人，自市钱袋付）。
-    /// 绘符的代价（锁灵/笔耗）在 WildsWorld.CraftTalisman 结算，市这边只管料与货。
+    ///   • 绘符对价＝符价−符身料平价（火球符净方即符价 1445 石）：自身引灵平价 850 由市偿还
+    ///     ＋附加值 595（＝符价−总蕴灵）归绘符人，自市钱袋付。
+    /// 绘符的代价（锁灵；符笔一支终身可用，不磨）与失败扣料在 WildsWorld.CraftTalisman 结算，市这边只管料与货。
     /// </summary>
     public Pill? DrawTalisman(Cultivator? drawer, string product, Qi drawnQi)
     {
@@ -828,11 +925,12 @@ public sealed class ChiefMarket
         if (drawer != null)
         {
             var price = CraftCatalog.PriceOf(recipe, total);
-            var fee = (int)Math.Max(0, price - total); // 工费＝符价−符含灵气平价（1 石＝1 灵气）
-            if (fee > 0 && StoneStock >= fee)
+            // 对价＝符价−符身料平价（自身引灵是绘符人自带的料，按平价偿还＋附加值 595）
+            var due = (int)Math.Max(0, price - carrierQi);
+            if (due > 0 && StoneStock >= due)
             {
-                StoneStock -= fee;
-                drawer.ReceiveStones(fee);
+                StoneStock -= due;
+                drawer.ReceiveStones(due);
             }
         }
         return good;
@@ -878,8 +976,8 @@ public sealed record PillIngredient(string Crop, long Units);
 /// 炼制【丹房 · 丹谱】规则参数——**配方数据自内容包读（content/recipes.yaml·pills，2026-12-25 架构拍板）**：
 /// 加一方＝recipes.yaml 加一条＋跑测试；拍板流水见 YAML 头注。
 /// 本 record 只持**角色绑定**（哪个层段角色是哪味丹——规则侧配置，值须与包内 product 名一致，
-/// 由 StageWikiSyncTests 一致性测试校验）与定价参数。六方：辟谷丹（口粮）＋凝元/固元（层段）
-/// ＋筑基/九转金丹（门丹）＋培元丹（筑基期）。
+/// 由 StageWikiSyncTests 一致性测试校验）与定价参数。丹房九方：辟谷丹（口粮）＋凝元/固元（层段）
+/// ＋筑基/九转金丹（门丹）＋培元丹（筑基期）＋引气丹（开脉）＋玄元丹（金丹期）＋补气丹（补气配符）。
 /// 合炼守恒：丹蕴灵＝各味「单位数×单位含灵气」之和（加工不增不减——丹是包装，附加值在形态不在灵气）；
 /// 丹价：蕴灵平价折石 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
 /// </summary>
@@ -891,6 +989,7 @@ public sealed record AlchemyRules(
     string FoundationPillName = "筑基丹",
     string FoundationLayerPillName = "培元丹",
     string CorePillName = "九转金丹",
+    string QiReplenishPillName = "补气丹",  // 补气丹（绘符再拍：一符引灵 850＝一丹补气 850；全额补气不受层段折扣）
     int PillMarkupPercent = 50,
     int StoneSealedQi = 1)
 {
@@ -947,7 +1046,7 @@ public sealed record CultivationRules(
     ///   • 练气入二/三层＝灵米/灵鱼肉/妖兽肉/辟谷丹（口粮：生食半损·入体半数；辟谷丹全额）；
     ///   • 入四~六层＝凝元丹；入七~九层＝固元丹；筑基入中/后期＝培元丹；
     ///   • 末层走门（门丹）、金丹小层不设段——返回 null＝不做层段对口气限制。
-    /// 对口气按来源名记（Cultivator._pillQi），吃别的（野草杂货、错层丹等）不算。
+    /// 对口气按来源名记（Cultivator._pillQi），吃别的（青芜、错层丹等）不算。
     /// </summary>
     public IReadOnlyList<string>? LayerSourcesFor(int realmIndex, int layer)
     {

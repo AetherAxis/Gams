@@ -319,7 +319,7 @@ public class StageChiefMarketTests
         Assert.Equal(0, earned0);
         Assert.Equal(100, farmer.Qi.Strands);              // 不锁货：货还在卖家身上
         Assert.Equal(0, farmer.Stones);
-        Assert.Single(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 喊价上簿
+        Assert.Single(market.SellOrdersOf(ChiefMarket.QingWuCrop)); // 喊价上簿
         Assert.True(world.Audit().Passed);                 // 意向不入账——账分毫未动
 
         var (bought, spent) = world.PlaceBuyOrder(market, miner, Qi.Of(100), 0.03); // 愿价 0.03 ≥ 卖价 0.02——交叉
@@ -332,7 +332,7 @@ public class StageChiefMarketTests
         Assert.Equal(2, farmer.Stones);                    // 石点对点到手（不经市）
         Assert.Equal(0, market.StoneStock);                // 市不碰钱
         Assert.Equal(0, market.Granary.Strands);           // 市不经手货
-        Assert.Empty(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 吃完单消
+        Assert.Empty(market.SellOrdersOf(ChiefMarket.QingWuCrop)); // 吃完单消
         Assert.True(world.Audit().Passed);                 // 货只是易主——账平
         var match = world.DequeueEvents().OfType<OrderMatched>().Single();
         Assert.Equal(0.02, match.PricePerStrand);          // 成交价＝先挂方喊价
@@ -351,7 +351,7 @@ public class StageChiefMarketTests
         world.PlaceBuyOrder(market, miner, Qi.Of(200), 0.02); // 求购喊价——纯意向不锁金
 
         Assert.Equal(4, miner.Stones);                     // 不锁石：喊买不花一枚
-        Assert.Single(market.BuyOrdersOf(ChiefMarket.MiscCrop));
+        Assert.Single(market.BuyOrdersOf(ChiefMarket.QingWuCrop));
 
         world.EndowForTest(farmer, 200);
         var (sold, earned) = world.PlaceSellOrder(market, farmer, Qi.Of(200), 0.01); // 卖价 0.01 ≤ 买价 0.02——交叉
@@ -380,8 +380,8 @@ public class StageChiefMarketTests
 
         Assert.Equal(0, bought.Strands);                   // 各喊各的价——不成交
         Assert.Equal(0, spent);
-        Assert.Single(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 两簿对峙
-        Assert.Single(market.BuyOrdersOf(ChiefMarket.MiscCrop));  // 买家余量转挂等客
+        Assert.Single(market.SellOrdersOf(ChiefMarket.QingWuCrop)); // 两簿对峙
+        Assert.Single(market.BuyOrdersOf(ChiefMarket.QingWuCrop));  // 买家余量转挂等客
         Assert.Equal(100, farmer.Qi.Strands);              // 账分毫未动（意向不入账）
         Assert.Equal(3, miner.Stones);
         Assert.True(world.Audit().Passed);
@@ -404,7 +404,7 @@ public class StageChiefMarketTests
         world.EvolveOneTick();
 
         Assert.DoesNotContain(farmer, world.Cultivators);  // 人不在了
-        Assert.Empty(market.SellOrdersOf(ChiefMarket.MiscCrop)); // 人殁单消——喊价意向随人作废
+        Assert.Empty(market.SellOrdersOf(ChiefMarket.QingWuCrop)); // 人殁单消——喊价意向随人作废
         var passed = world.DequeueEvents().OfType<WildsMortalPassedAway>().Single();
         Assert.Equal(100, passed.Returned.Strands);       // 货（没锁过）随死亡全额归天——一缕不灭
 

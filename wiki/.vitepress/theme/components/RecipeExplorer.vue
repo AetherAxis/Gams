@@ -22,9 +22,9 @@ const tab = ref<Tab>(props.only ?? 'pills')
 
 const tabs: { key: Tab; label: string; desc: string }[] = [
   { key: 'pills', label: '丹方 · 合炼守恒', desc: '药味数＝丹阶，丹蕴灵＝各味之和；缺一味整笔不成' },
-  { key: 'talismans', label: '灵符 · 绘符引灵', desc: '符含灵气＝引灵（天地直取；符身之纸不含灵气、不入账）——储能消耗品' },
+  { key: 'talismans', label: '灵符 · 绘符引灵', desc: '符含灵气＝引灵（自绘符人自身随身灵气引出；符身之纸不含灵气、不入账）——储能消耗品' },
   { key: 'crafts', label: '器与笔 · 合炼守恒', desc: '器蕴灵＝各料之和，不增一缕；缺料不成器' },
-  { key: 'formations', label: '布阵 · 阵材组装', desc: '阵旗/阵盘照炼器守恒口径合炼（工艺在器坊、归属在布阵）；阵法＝组装成品——任何地方可布' },
+  { key: 'formations', label: '布阵 · 阵材组装', desc: '阵旗/阵盘照炼器守恒规则合炼（工艺在器坊、归属在布阵）；阵法＝组装成品——任何地方可布' },
 ]
 
 const pills = computed(() => pillRecipes.map(r => ({ ...r, qi: goodOf(r.product)!.qi, input: inputQiOf(r), price: pillPriceOf(r), fee: feeOf(r) })))
@@ -93,7 +93,7 @@ const formations = computed(() =>
           <span v-if="r.ingredients.length" class="rx-ing">符身：{{ r.ingredients[0].crop }} ×{{ r.ingredients[0].units }}<small>（{{ r.split.carrier }} 缕）</small></span>
           <span v-else class="rx-ing">符身：纸<small>（不含灵气 · 不入账）</small></span>
           <span class="rx-plus">＋</span>
-          <span class="rx-draw">引灵：天地钱包直取<small>（{{ r.split.drawn.toLocaleString() }} 缕）</small></span>
+          <span class="rx-draw">引灵：自身随身灵气引出<small>（先吸足 {{ r.split.drawn.toLocaleString() }} 缕方可画）</small></span>
           <span class="rx-eq">＝</span>
           <span class="rx-total">{{ r.product }} 1 张 · {{ r.split.total.toLocaleString() }} 缕</span>
         </div>
@@ -103,13 +103,14 @@ const formations = computed(() =>
           <span>工费 {{ r.fee.toLocaleString() }} 石</span>
         </div>
         <p class="rx-note">
-          用符＝做功归天（挡兽袭/挡劫，符身报废、人一缕不得）；绘符锁灵 {{ talismanRules.lockTicks }} 息（总灵气不变）。
+          用符＝做功归天（挡兽袭/挡劫，符身报废、人一缕不得）；绘符锁灵 {{ talismanRules.lockTicks }} 息（可用性暂锁）。
           <template v-if="r.note">{{ r.note }}</template>
         </p>
       </div>
       <p class="rx-side">
-        符笔：器坊合造（妖筋一条＝180 缕——2026-12-24 净方拍板，朱砂/兽血不用），一支耐 {{ talismanRules.brushDurabilityDraws }} 画，磨废归天；
-        绘符引灵留 {{ talismanRules.walletReserve.toLocaleString() }} 缕底，不抽干天地活气。
+        符笔：器坊合造（妖筋一条＝180 缕，朱砂/兽血不用），一个符师只需一支、终身可用、不磨废；
+        绘符失败直接扣材料＋自己灵气（自身引灵随废符封存耗损、不回天地钱包＋符身料扣仓）；补气丹 850 补一画 850 正好；
+        绘符须先吸收足够灵气——自身随身灵气不足引灵之数则画不成。
       </p>
     </div>
 
