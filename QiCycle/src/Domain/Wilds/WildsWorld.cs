@@ -51,6 +51,7 @@ public sealed class WildsWorld
     private readonly HashSet<string> _emergedKnowledge = new(); // 涌·一：已入世的技艺（一技一悟）
     private readonly List<WildsSiteRules> _sites = new(); // 地点禀赋（空＝旧版单一旷野）
     private readonly Dictionary<string, WildsSiteRules> _siteByName = new();
+    private readonly HashSet<string> _guardArraySites = new(); // 已布护山阵的地点（布阵落成——守地兽威 ×75%）
     private readonly Dictionary<long, long> _liegeOf = new(); // 社·附庸：附庸 Serial → 主 Serial（一人一主，链各连各）
     private long _nextId = 1;
 
@@ -117,6 +118,33 @@ public sealed class WildsWorld
     /// <summary>某地游兽。</summary>
     public IReadOnlyList<WildsCarrier> BeastsAt(string location)
         => _beasts.Where(b => b.Location == location).ToList();
+
+    /// <summary>某地是否已布护山阵（守地：兽威 ×75%；任何地方可布，不限矿地）。</summary>
+    public bool HasGuardArrayAt(string? location)
+        => location != null && _guardArraySites.Contains(location);
+
+    /// <summary>已布护山阵的地点。</summary>
+    public IReadOnlyCollection<string> GuardArraySites => _guardArraySites;
+
+    /// <summary>在某地布下护山阵（组装成品落成；阵眼灵石耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
+    public bool PlaceGuardArray(string location)
+    {
+        if (string.IsNullOrWhiteSpace(location)) return false;
+        return _guardArraySites.Add(location);
+    }
+
+    /// <summary>嵌阵眼灵石：灵石离手、封灵归还天地钱包（运阵做功归天——逐息耗散，一缕不灭）。</summary>
+    public Qi BurnArrayEyeStones(Cultivator mortal, int count, string arrayName)
+    {
+        if (count <= 0 || !_mortals.Contains(mortal)) return Qi.Zero;
+        var actual = Math.Min(count, mortal.Stones);
+        if (actual <= 0) return Qi.Zero;
+        mortal.SpendStones(actual);
+        var returned = Qi.Of(actual * StoneSealedQi);
+        _wallet.Receive(returned);
+        _ledger.RecordDeposit(Tick, $"{mortal.LedgerName}（{arrayName}·阵眼做功归天）", returned);
+        return returned;
+    }
 
     /// <summary>某地有无矿洞（护山阵实效的落点：实验室现行口径——守地之阵只在矿地生效）。</summary>
     public bool HasMineAt(string? location)
@@ -247,6 +275,63 @@ public sealed class WildsWorld
         return true;
     }
 
+    /// <summary>万魂幡入手（架上市买——幡之灵气自丹格并入幡格：同人占盘不动，恒等式不动）。</summary>
+    public bool EquipSoulBanner(Cultivator mortal, Pill banner)
+    {
+        if (!_mortals.Contains(mortal) || banner.Name != SoulRules.BannerName) return false;
+        if (!mortal.TakePill(banner)) return false;
+        mortal.EquipSoulBanner(banner.Qi);
+        return true;
+    }
+
+    /// <summary>
+    /// 开局旧藏万魂幡：自天地活气盘划出 strands 缕凝成一杆旧幡归持有人（世界局初置条件——
+    /// 劫修一脉承用；一缕不增，账内易主，恒等式分毫不动）。</summary>
+    public bool SeedSoulBanner(Cultivator mortal, long strands, string source)
+    {
+        if (!_mortals.Contains(mortal) || mortal.HasSoulBanner || strands <= 0) return false;
+        if (_wallet.Balance.Strands < strands) return false;
+        var qi = Qi.Of(strands);
+        _wallet.Withdraw(qi);
+        mortal.EquipSoulBanner(qi);
+        _ledger.RecordTransfer(Tick, source, mortal.LedgerName, qi);
+        return true;
+    }
+
+    /// <summary>万魂幡 · 摄魂：幡主杀人/劫杀/猎兽时从亡者残灵截取一魂入幡（不增一缕——自死者灵气划入幡中）。</summary>
+    private Qi CaptureSoulIfBanner(Cultivator killer, string victim, Qi victimQi)
+    {
+        if (!killer.HasSoulBanner || victimQi.Strands <= 0) return Qi.Zero;
+        var carrier = Qi.Of(Math.Min(victimQi.Strands, SoulRules.CarrierQiPerSoul));
+        killer.CaptureSoul(carrier);
+        _events.Add(new SoulCaptured(Tick, killer.Id, victim, carrier));
+        // 涌·一：幡主杀生摄魂——怨魂入幡，首例幡主自悟鬼修诀（一技一悟）
+        EmergeKnowledge(EmergenceCatalog.GhostManualName, "幡主杀生摄魂——怨魂入幡，自悟鬼修诀", killer);
+        return carrier;
+    }
+
+    /// <summary>授鬼修诀（入鬼修一途——炼魂的前提；知识不入灵气账）。</summary>
+    public bool TeachGhostCultivation(Cultivator mortal)
+    {
+        if (!_mortals.Contains(mortal)) return false;
+        mortal.LearnManual(EmergenceCatalog.GhostManualName);
+        mortal.EnableGhostPath();
+        return true;
+    }
+
+    /// <summary>
+    /// 万魂幡 · 炼魂：化去幡中最早一魂，残灵全额转入幡主随身灵气。
+    /// 非鬼修/无幡/幡中无魂皆不成（返回零，账分毫不动）。
+    /// </summary>
+    public Qi RefineSoul(Cultivator ghost)
+    {
+        if (!_mortals.Contains(ghost) || !ghost.IsGhostCultivator || !ghost.HasSoulBanner) return Qi.Zero;
+        if (ghost.Souls <= 0) return Qi.Zero;
+        var released = ghost.RefineOneSoul();
+        _events.Add(new SoulRefined(Tick, ghost.Id, released));
+        return released;
+    }
+
     /// <summary>
     /// 用符挡劫（自动触发——消耗品做功）：持符者遇险（兽袭/拦路劫）时**符化灵气归天**、险自解；
     /// 人一缕不得——**不是被吸收的**。返回被烧掉的符（null＝身上无符）。决斗不挡（赌身家的公平斗）。
@@ -284,7 +369,7 @@ public sealed class WildsWorld
         return m;
     }
 
-    /// <summary>测试/编排用给市备石（来路要正：钱包出封灵、市得石——用于单测市惠/工费等
+    /// <summary>测试/编排用给市备石（来路要正：钱包出封灵、市得石——用于单测工费等
     /// 需要有现石库存的场景；真世界市石只从买卖货款里来，不预铸）。</summary>
     public void EndowMarketForTest(ChiefMarket market, int count)
     {
@@ -305,8 +390,8 @@ public sealed class WildsWorld
         var site = SiteOf(location);
         var plot = new FarmPlot(FarmRules.Standard, _wallet, name, location, crop, _land,
             site?.FarmYieldPercent ?? 100);
-        plot.OnHarvested = farmer => // 涌·一：灵田之苦——首次丰收，收获者悟灵农诀（种田真的变快）
-            EmergeKnowledge(EmergenceCatalog.FarmingManual, "灵田之苦——一年才一熟，产出太慢", farmer);
+        plot.OnHarvested = farmer => // 涌·一：灵田之苦——首次丰收，收获者悟聚灵阵（布阵之法）
+            EmergeKnowledge(EmergenceCatalog.SpiritGatherArrayManual, "灵田之苦——一年才一熟，产出太慢", farmer);
         plot.OnHarvestSplit = (tenant, tenantShare, holderShare) =>
         {
             // 田·五：佃五主五——两笔易主（佃得、主得），灵气账零新增（租不产灵气只分收成）
@@ -324,7 +409,7 @@ public sealed class WildsWorld
                     _ledger.RecordTransfer(Tick, plot.Name, holder.LedgerName, holderShare);
                 }
             }
-            EmergeKnowledge(EmergenceCatalog.FarmingManual, "灵田之苦——一年才一熟，产出太慢", tenant);
+            EmergeKnowledge(EmergenceCatalog.SpiritGatherArrayManual, "灵田之苦——一年才一熟，产出太慢", tenant);
         };
         _farms.Add(plot);
         return plot;
@@ -365,7 +450,7 @@ public sealed class WildsWorld
     }
 
     /// <summary>
-    /// 开兽栏（三章·兽栏·世界局接线）：栏挂地点（如松风猎林——猎户就地捕获），共享天地钱包——
+    /// 开兽栏（三章·兽栏·世界局接线）：栏挂聚居地（猎户就地捕获），共享天地钱包——
     /// 栏中吸灵/饲料自天地钱包划出，恒等式并入世界总账（世界 Audit 计入栏四项持有）。
     /// 一世界一栏（照一地一业）；重复开栏返回既有栏。
     /// </summary>
@@ -478,12 +563,8 @@ public sealed class WildsWorld
                 if (Tick % site.BeastArriveEveryTicks == 0
                     && _beasts.Count(b => b.Location == site.Name) < site.MaxWildBeasts)
                 {
-                    var localPop = _mortals.Count(m => LocationOf(m) == site.Name);
                     var beast = new WildsCarrier(false, RollWildGrade(), site.Name);
                     var qi = _rng.NextLong(site.WanderingBeastQiMin, site.WanderingBeastQiMax);
-                    // 多了要抑制：地方超载→兽更凶（超载兽压），人口压力沿食物链反压回来
-                    if (localPop > site.MortalCapacity && site.ExcessBeastPressurePercent > 0)
-                        qi += qi * site.ExcessBeastPressurePercent / 100;
                     BeastArrives(beast, Qi.Of(qi), openingWave: false);
                 }
             }
@@ -561,9 +642,9 @@ public sealed class WildsWorld
     /// 直接服用生药（修士章）：**慢而半损**——余缕当场散佚归还天地钱包，转化份额**蕴藏**体内
     /// （原料难化，两年炼化期满才转为可用灵气）。转化率数值待拍可调。
     /// </summary>
-    public (Qi Ingested, Qi Wasted) EatRawHerb(Cultivator eater, Qi herb, int conversionPercent)
+    public (Qi Ingested, Qi Wasted) EatRawHerb(Cultivator eater, Qi herb, int conversionPercent, string? sourceName = null)
     {
-        var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent, _cultRules.RawHerbDigestTicks, _cultRules.TierDiscountPercent);
+        var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent, _cultRules.RawHerbDigestTicks, _cultRules.TierDiscountPercent, sourceName);
         if (wasted.IsPositive)
         {
             _wallet.Receive(wasted);
@@ -573,8 +654,10 @@ public sealed class WildsWorld
     }
 
     /// <summary>
-    /// 吃丹（丹 → 修士，日常修炼服丹——闯门的服丹走 <see cref="Breakthrough"/> 两段式）：
-    /// 药力蕴藏、一年炼化；**按丹的品阶折层段**——对口丹全额，低丹高人打对折。
+    /// 吃丹（丹 → 修士，日常修炼服药与闯门服药同入口）：药力蕴藏、一年炼化；
+    /// **按丹的品阶折层段**——对口丹全额，低丹高人打对折。丹气按丹名记来源：练气 1~3 层层进
+    /// 只认灵米/灵鱼肉/妖兽肉/辟谷丹（生食按入体半数记来源，见 EatRawHerb），三层以后层进与筑基门
+    /// 只认对口丹气（每一缕均须来自对应丹，吃别的不行）。
     /// </summary>
     public (Qi Ingested, Qi Wasted) EatPill(Cultivator eater, Pill pill)
     {
@@ -743,7 +826,7 @@ public sealed class WildsWorld
     /// 市·六【功法挂单 · 上架即对扫】——悟出者把孤本摆上书架：上架那一刻**对扫求购簿**，
     /// 成交对价**点对点归悟者**（市不经手）；无人交叉则孤本在架上等客（挂上了就挂上了）。
     /// </summary>
-    public (bool Sold, int StonesEarned) ListManualForSale(ChiefMarket market, Cultivator stocker,
+    public (bool Sold, int StonesEarned) ListManualForSale(ChiefMarket market, Cultivator? stocker,
         string manualName, int askStones)
     {
         if (askStones <= 0) return (false, 0);
@@ -759,7 +842,7 @@ public sealed class WildsWorld
             if (order.Buyer.Stones < order.BidStones) continue; // 付不起——跳过（求购意向不灭，继续等）
             if (!market.SellShelfManual(order.Buyer, manualName, order.BidStones)) continue; // 按先挂方（求购单）价结算
             market.RemoveManualBuyOrder(order, manualName);    // 成交即消费求购单
-            _events.Add(new ManualTraded(Tick, order.Buyer.Id, manualName, order.BidStones, stocker.Id));
+            _events.Add(new ManualTraded(Tick, order.Buyer.Id, manualName, order.BidStones, stocker?.Id));
             return (true, order.BidStones); // 孤本一本——成交即止
         }
         return (false, 0); // 无人交叉——孤本在架上等客
@@ -800,6 +883,9 @@ public sealed class WildsWorld
     /// <summary>公开实力读数（劫修挑目标/测试用——同一 PowerOf 口径）。</summary>
     public long StrengthOf(Cultivator m) => PowerOf(m);
 
+    /// <summary>拦路劫防守实力（公开读数——劫修挑「吃得下」的目标用）：苦主随身实力＋附庸互保三成。</summary>
+    public long RobberyDefenseOf(Cultivator victim) => PowerOf(victim) + GuardAlliancePowerOf(victim);
+
     /// <summary>
     /// 田·五：雇佃——持有者雇人耕种（佃不掏本钱，收成佃五主五；佃约随田走）。
     /// </summary>
@@ -829,7 +915,9 @@ public sealed class WildsWorld
         _homeOf.Remove(loser.Id.Serial);
         ReleaseVassalLinks(loser); // 社·附庸：败者之约随人灭（主亡自散/自身之约清）
         DuelsTotal++;
-        var spoils = totalSpoils;
+        // 万魂幡：杀人摄魂——幡主从败者残灵中截取一魂入幡（不增一缕，只在亡者与幡之间易主）
+        var soulCarrier = CaptureSoulIfBanner(winner, loser.LedgerName, totalSpoils);
+        var spoils = Qi.Of(totalSpoils.Strands - soulCarrier.Strands);
         if (spoils.IsPositive) winner.Receive(spoils);
         if (spoilsStones > 0) winner.ReceiveStones(spoilsStones);
         foreach (var p in spoilsPills) winner.ReceivePill(p); // 丹易主——随身尽归胜者
@@ -1030,6 +1118,10 @@ public sealed class WildsWorld
     /// 修·一：小层修炼——攒满本层需求（灵根折算后）掷小层成数（92/85/75，稳步）：
     /// 成则炼入修为、层进一；败则灵气分毫不动（原地再试）。
     /// **无诀不炼**：吐纳诀不在手，攒满也不掷——灵气在身可用，但炼不成修为。
+    /// **层进需对口气**（2026-12-24 二拍修正＋三拍补低段＋四拍补筑基期）：练气 1~3 层不吃丹可以，但每一缕层进
+    /// 灵气必须来自对口来源——入二/三层须来自灵米/灵鱼肉/妖兽肉/辟谷丹（灵米、灵鱼肉、妖兽肉为口粮，辟谷丹同对口）；
+    /// 入 4-6 层需凝元丹、入 7-9 层需固元丹；**筑基期小层（初→中→后）每一缕须来自培元丹**——吃别的不算；
+    /// 攒满对口气方掷小层成数，成则炼入对口气，败则分毫不动。
     /// </summary>
     public CultivateResult Cultivate(Cultivator mortal)
     {
@@ -1046,9 +1138,26 @@ public sealed class WildsWorld
             EmergeKnowledge(EmergenceCatalog.BreathingManual, "气满压不成修——攒满一身压不动，憋出吐纳诀", mortal);
             return CultivateResult.NoManual; // 无诀不炼：攒满也不掷（这一息仍封死）
         }
+        // 层进需对口气（2026-12-24 拍板）：练气 1~3 层不吃丹可以，但对口"丹"＝灵米/灵鱼肉/妖兽肉/辟谷丹
+        // （每一缕层进灵气皆须来自此三味）；三层以后每一缕层进灵气都必须来自对口丹药
+        // （4-6 层凝元丹、7-9 层固元丹；筑基期初→中→后培元丹）——吃别的不算。对口气未攒满：不掷，
+        // 练气三层（将入四层）卡层者本人悟凝元丹方（涌·一）。
+        var requiredSources = _cultRules.LayerSourcesFor(mortal.RealmIndex, mortal.Layer);
+        if (requiredSources != null)
+        {
+            if (mortal.PillQiStrandsOfAny(requiredSources) < need)
+            {
+                if (mortal.RealmIndex == 0 && mortal.Layer == 2)
+                    EmergeKnowledge(EmergenceCatalog.Tier1PillRecipe, "练气三层卡住——灵稻半效，中期无饭", mortal);
+                return CultivateResult.NeedPill;
+            }
+        }
         var cfg = _ladder.Realms[mortal.RealmIndex];
-        if (_rng.NextDouble() >= cfg.BreakChance) return CultivateResult.LayerChanceMissed; // 稳步：败不损
-        mortal.Refine(Qi.Of(need));
+        if (_rng.NextDouble() >= cfg.BreakChance) return CultivateResult.LayerChanceMissed; // 稳步：败不损（丹气仍在）
+        if (requiredSources != null)
+            mortal.RefinePillQi(Qi.Of(need), requiredSources);
+        else
+            mortal.Refine(Qi.Of(need));
         mortal.AdvanceLayer();
         _events.Add(new RealmLayerCultivated(Tick, mortal.Id, cfg.Name, mortal.Layer, Qi.Of(need)));
         if (mortal.RealmIndex == 0 && mortal.Layer == 3) // 涌·一：练气三层——Tier 升中段，灵稻半效显形
@@ -1079,7 +1188,9 @@ public sealed class WildsWorld
     }
 
     /// <summary>
-    /// 修·二：闯大境界之门——**两段式：服丹在先、破关在后**。
+    /// 修·二：闯大境界之门——**丹气为基：末层需求每一缕都须来自对应门丹**
+    /// （筑基门＝筑基丹；金丹门＝九转金丹）。门丹先服、一年蕴藏化毕成可用丹气；
+    /// 丹气未满不掷，药力未化则闭关（Retreating）。
     /// </summary>
     public BreakthroughResult Breakthrough(Cultivator mortal)
     {
@@ -1088,35 +1199,22 @@ public sealed class WildsWorld
             return BreakthroughResult.Capped; // 金丹之上无境——坐化是唯一出口
         if (!_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer))
             return BreakthroughResult.NotAtLastLayer;
-        var need = RootNeedOf(mortal);
-        if (mortal.Qi.Strands < need) return BreakthroughResult.NotFull;
         var gate = RealmGate.Standard[mortal.RealmIndex];
         if (mortal.GateAttempts >= gate.MaxAttempts) return BreakthroughResult.OutOfAttempts; // 掷完即此生无门
         if (mortal.GateCooldown > 0) return BreakthroughResult.Cooldown; // 败者疗伤
-        if (mortal.QiLockedUntil > Tick) return BreakthroughResult.Cooldown; // 绘符锁灵期——伤没好不掷门（总灵气不变，等就是）
-        var pillName = mortal.RealmIndex == 0 ? _cultRules.FoundationGatePill : _cultRules.CoreGatePill;
-        if (!mortal.HadGatePill)
-        {
-            var pill = mortal.Pills.FirstOrDefault(p => p.Name == pillName);
-            if (pill is null) return BreakthroughResult.NoPill; // 丹是钥匙——硬前置
-            var (pillIngested, pillWasted) = mortal.EatPill(pill, _cultRules.PillDigestTicks, _cultRules.TierDiscountPercent);
-            if (pillWasted.IsPositive)
-            {
-                _wallet.Receive(pillWasted); // 门丹高于末层修士——通常全额；错配丹折掉的部分散归天
-                _ledger.RecordDeposit(Tick, mortal.LedgerName, pillWasted);
-            }
-            mortal.HadGatePill = true;
-            _events.Add(new GatePillTaken(Tick, mortal.Id, pill.Name, pillIngested));
-            return BreakthroughResult.Retreating; // 闭关——化毕再来掷门
-        }
+        if (mortal.QiLockedUntil > Tick) return BreakthroughResult.Cooldown; // 绘符锁灵期——伤没好不掷门
         if (mortal.Digesting.IsPositive) return BreakthroughResult.Retreating; // 药力未化——闭关中
+        var need = RootNeedOf(mortal);
+        var pillName = mortal.RealmIndex == 0 ? _cultRules.FoundationGatePill : _cultRules.CoreGatePill;
+        if (mortal.PillQiStrandsOf(pillName) < need) return BreakthroughResult.NoPill; // 门丹丹气未满——攒得再满也进不了门
+        if (mortal.Qi.Strands < need) return BreakthroughResult.NotFull; // 防御式校验（丹气是随身灵气子集）
 
-        // 门丹已化（药力在身，qi 已含丹力）——掷门
+        // 丹气已满——掷门
         if (_rng.NextDouble() < GateChanceOf(mortal))
         {
-            // 破门：末层需求炼入、境界晋升、寿元抬至新境上限（取 max）
+            // 破门：末层需求（对口丹气）炼入、境界晋升、寿元抬至新境上限（取 max）
             var from = _ladder.Realms[mortal.RealmIndex].Name;
-            mortal.Refine(Qi.Of(need));
+            mortal.RefinePillQi(Qi.Of(need), pillName);
             var lifespanFloor = mortal.RealmIndex == 0
                 ? _cultRules.FoundationLifespanTicks
                 : _cultRules.CoreLifespanTicks;
@@ -1125,10 +1223,9 @@ public sealed class WildsWorld
                 _ladder.Realms[mortal.RealmIndex].Name, Qi.Of(need)));
             return BreakthroughResult.Success;
         }
-        // 门内掷败：攒份六成溃散归还天地（四成留体——重试重攒）、限次记一、冷却开始、门丹清名
+        // 门内掷败：攒份六成丹气溃散归还天地（四成留体——重试再补门丹）、限次记一、冷却开始
         var dissipated = Qi.Of(need * _cultRules.GateDissipatePercent / 100);
-        mortal.Dissipate(dissipated);
-        mortal.HadGatePill = false;
+        mortal.DissipatePillQi(dissipated, pillName);
         if (dissipated.IsPositive)
         {
             _wallet.Receive(dissipated);
@@ -1150,6 +1247,12 @@ public sealed class WildsWorld
     private void PassAway(Cultivator mortal, string deathBy, Cultivator? killer = null)
     {
         var returned = mortal.TakeAll();
+        // 万魂幡：劫杀摄魂——持幡胜者自亡者残灵截取一魂入幡（不增一缕，只在亡者与幡之间易主）
+        if (killer != null && _mortals.Contains(killer))
+        {
+            var carrier = CaptureSoulIfBanner(killer, mortal.LedgerName, returned);
+            returned = Qi.Of(returned.Strands - carrier.Strands);
+        }
         if (returned.IsPositive)
         {
             _wallet.Receive(returned);
@@ -1287,9 +1390,8 @@ public sealed class WildsWorld
         var beastPower = beast.Stored.Strands;
         if (target.Manuals.Contains(EmergenceCatalog.SmithingManual))
             targetPower += Math.Max(30, targetPower * 25 / 100); // 炼器诀实效：法器在手，兽斗更狠
-        if (beast.Location != null && HasMineAt(beast.Location)
-            && target.Manuals.Contains(EmergenceCatalog.MineGuardArray))
-            beastPower = beastPower * 75 / 100; // 护山阵实效：矿地守阵，兽威三尺
+        if (HasGuardArrayAt(beast.Location))
+            beastPower = beastPower * 75 / 100; // 护山阵实效：守地兽威 ×75%（布阵落成——任何地方可布）
         if (beast.Location != null && SiteOf(beast.Location) is { SettlementAidPercent: > 0 } site)
         {
             long strongestAlly = 0;
@@ -1307,7 +1409,10 @@ public sealed class WildsWorld
             var loot = beast.TakeAll();
             _beasts.Remove(beast);
             BeastsSlainTotal++;
-            var (ingested, wastedLoot) = target.Absorb(loot, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
+            // 万魂幡：猎兽摄魂——幡主从兽躯残灵中截取一魂入幡（不增一缕）
+            var soulCarrier = CaptureSoulIfBanner(target, $"妖兽{beast.Grade}阶", loot);
+            var afterSoul = Qi.Of(loot.Strands - soulCarrier.Strands);
+            var (ingested, wastedLoot) = target.Absorb(afterSoul, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
             _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
             if (wastedLoot.IsPositive)
             {
@@ -1444,6 +1549,7 @@ public sealed class WildsWorld
         foreach (var m in _mortals)
         {
             mortalHold += m.Qi.Strands + m.Invested.Strands + m.Digesting.Strands; // 蕴藏药力占盘
+            mortalHold += m.BannerQi.Strands + m.SoulBannerQi.Strands; // 万魂幡中残魂残灵＋幡身灵气——载体占盘（不增一缕）
             mortalHold += m.BrushQi.Strands;  // 符笔之灵气——工具实物占盘（磨废/人亡归天）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
             mortalHold += m.Stones * StoneSealedQi; // 随身灵石——每枚封灵 1 缕（灵石是载体，占盘）

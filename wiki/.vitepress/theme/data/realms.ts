@@ -1,6 +1,7 @@
 /**
  * 境界天梯、破境之门、灵根谱——镜像 DESIGN.md「五章·境界/大境界突破/灵根」
- * 与 QiCycle/src/Domain/Rules/（Codex / RealmGate / RealmLadder）。
+ * 与 QiCycle/src/Domain/Rules/（Codex / RealmGate / RealmLadder）
+ * ＋ WildsRules.cs（CultivationRules：寿元上限 2026-12-25 调整——金丹 500 年、元婴 1000 年）。
  */
 
 export interface Realm {
@@ -18,7 +19,16 @@ export interface Realm {
 export const realms: Realm[] = [
   { name: '炼气', layers: 9, base: 160, chancePct: 92, lifespanYears: 80 },
   { name: '筑基', layers: 3, base: 1900, chancePct: 85, lifespanYears: 200 },
-  { name: '金丹', layers: 3, base: 7600, chancePct: 75, lifespanYears: 300 },
+  { name: '金丹', layers: 3, base: 7600, chancePct: 75, lifespanYears: 500 },
+]
+
+/**
+ * 未来放出境界（2026-12-25 拍板寿元）：元婴——寿元上限 1000 年。
+ * 元婴境尚未入局（当前三境到金丹封顶：金丹圆满即人间至境）；层数/需气/门丹待放出时拍板。
+ * 镜像 QiCycle CultivationRules.NascentSoulLifespanTicks = 12000 息。
+ */
+export const futureRealms: { name: string; lifespanYears: number; note: string }[] = [
+  { name: '元婴', lifespanYears: 1000, note: '未来第四境（未入局）——寿元上限 1000 年；层数/需气/门丹待放出时拍板' },
 ]
 
 /** 某层需求（缕）：base × 1.35^层（灵根折算另见 realms.md——需求÷倍率）。 */

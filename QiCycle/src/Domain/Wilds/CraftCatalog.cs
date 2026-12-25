@@ -41,11 +41,12 @@ public static class TalismanRules
 }
 
 /// <summary>
-/// 百工谱——**2026-12-24 拍板裁至 wiki 目录镜像（七方）**：器（符笔/青锋剑）＋符（火球符）
-/// ＋阵（阵旗/阵盘/护山阵/聚灵阵）。仙剑/符笔/阵法每方用料含灵气之和恒等于成品单位含灵气
+/// 百工谱——**2026-12-24 拍板裁至 wiki 目录镜像（八方）**：器（符笔/青锋剑）＋符（火球符）
+/// ＋阵（阵旗/阵盘/护山阵/聚灵阵）＋法器（万魂幡——五拍「炼器里面加一个 万魂幡，然后劫修使用」）。
+/// 仙剑/符笔/阵法/法器每方用料含灵气之和恒等于成品单位含灵气
 /// （加工不增一缕）；火球符方上不记料（引灵 850 天地直取）。品阶越高工费溢价越高（价差＝阶差）。
-/// （成品八方含丹房辟谷丹方——彼方在 <see cref="AlchemyRules"/>，不入百工谱。）
-/// 已裁撤（未来随拍板回册）：聚灵/护身/破煞/天雷四符、流光/太虚/诛仙三剑、七法器（含万魂幡）。
+/// （成品共十四方：丹房六方在 <see cref="AlchemyRules"/>，百工谱八方在此——丹不入百工谱。）
+/// 已裁撤（未来随拍板回册）：聚灵/护身/破煞/天雷四符、流光/太虚/诛仙三剑、七法器之六（护心镜等）。
 /// </summary>
 public static class CraftCatalog
 {
@@ -63,6 +64,12 @@ public static class CraftCatalog
         // ── 阵法（组装成品：护山阵＝阵旗×2＋阵盘×1；聚灵阵＝阵旗×1＋阵盘×1——布阵者组装，另嵌灵石为眼〔钱不入方〕）──
         new CraftRecipe("护山阵", 1, new[] { new PillIngredient("阵旗", 2), new PillIngredient("阵盘", 1) }),
         new CraftRecipe("聚灵阵", 1, new[] { new PillIngredient("阵旗", 1), new PillIngredient("阵盘", 1) }),
+        // ── 法器（万魂幡：妖丹为核、火狐皮为面、兽骨为杆、妖筋为索、铁矿石为坠——合计 2400 缕·四阶）──
+        new CraftRecipe(SoulRules.BannerName, 4, new[]
+        {
+            new PillIngredient("妖丹", 1), new PillIngredient("火狐皮", 2),
+            new PillIngredient("兽骨", 4), new PillIngredient("妖筋", 4), new PillIngredient("铁矿石", 2),
+        }),
     };
 
     private static readonly Dictionary<string, CraftRecipe> ByProduct = All.ToDictionary(r => r.Product);

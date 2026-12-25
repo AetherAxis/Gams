@@ -164,36 +164,31 @@ public class StageFarmTests
     }
 
     [Fact]
-    public void 垦一_灵农诀在手_季长缩短_年化加快()
+    public void 垦一_聚灵阵布田_季长缩短_年化加快_增益在田不在人()
     {
-        var rules = FarmRules.Standard;             // 常季 12 息 · 灵农诀 8 息
+        var rules = FarmRules.Standard;             // 常季 12 息 · 聚灵阵布田 8 息
         var wallet = new GenesisWallet(Qi.Of(10_000));
         var plainPlot = new FarmPlot(rules, wallet, "凡田", "旷野");
-        var skilledPlot = new FarmPlot(rules, wallet, "熟田", "旷野");
-        var plain = NewFarmer(6);                   // 没买书的
-        var skilled = NewFarmer(7);                 // 灵农诀在手
-        var discoverer = NewFarmer(9);              // 悟出者（上架售诀——书必有主）
+        var arrayPlot = new FarmPlot(rules, wallet, "阵田", "旷野");
+        var plain = NewFarmer(6);
+        var other = NewFarmer(7);                   // 不持诀的旁人——阵在田不在人，照样提速
         Endow(wallet, plain, 300);
-        Endow(wallet, skilled, 300);
-        var market = new ChiefMarket("旷野");
-        market.StockManual(new ChiefManual("灵农诀", 0, discoverer)); // 悟出者上架（白送一本——本测只验季长）
-        Assert.True(market.BuyManual(skilled, "灵农诀"));
-        Assert.Contains("灵农诀", skilled.Manuals); // 习得记名册（知识不入灵气账）
+        Endow(wallet, other, 300);
+        Assert.True(arrayPlot.PlaceSpiritGatherArray()); // 聚灵阵布于田
 
-        // 各种各的田（占有一田一主——季长记在株上）
         Assert.Equal(100, plainPlot.Plant(plain, Qi.Of(100)).Strands);
-        Assert.Equal(100, skilledPlot.Plant(skilled, Qi.Of(100)).Strands);
+        Assert.Equal(100, arrayPlot.Plant(other, Qi.Of(100)).Strands);
 
-        // 第 8 息：灵农株已熟（收 200），凡株未到年——留田
-        for (var t = 0; t < 8; t++) { plainPlot.EvolveOneTick(); skilledPlot.EvolveOneTick(); }
-        Assert.Equal(200, skilledPlot.HarvestAll(skilled).Strands);
+        // 第 8 息：阵田已熟（收 200），凡田未到年——留田
+        for (var t = 0; t < 8; t++) { plainPlot.EvolveOneTick(); arrayPlot.EvolveOneTick(); }
+        Assert.Equal(200, arrayPlot.HarvestAll(other).Strands);
         Assert.Single(plainPlot.Crops);
-        // 第 12 息：凡株才熟
-        for (var t = 0; t < 4; t++) { plainPlot.EvolveOneTick(); skilledPlot.EvolveOneTick(); }
+        // 第 12 息：凡田才熟
+        for (var t = 0; t < 4; t++) { plainPlot.EvolveOneTick(); arrayPlot.EvolveOneTick(); }
         Assert.Equal(200, plainPlot.HarvestAll(plain).Strands);
         Assert.Empty(plainPlot.Crops);
-        Assert.True(plainPlot.Audit(Qi.Of(10_000), plain, skilled).Passed);  // 两人持有并账（田只看人与钱包）
-        Assert.True(skilledPlot.Audit(Qi.Of(10_000), plain, skilled).Passed);
+        Assert.True(plainPlot.Audit(Qi.Of(10_000), plain, other).Passed);  // 两人持有并账（田只看人与钱包）
+        Assert.True(arrayPlot.Audit(Qi.Of(10_000), plain, other).Passed);
     }
 
     [Fact]

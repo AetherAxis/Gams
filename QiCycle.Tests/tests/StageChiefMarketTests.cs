@@ -45,10 +45,10 @@ public class StageChiefMarketTests
         var villager = world.BirthMortal("孟小楼");
         var discoverer = world.BirthMortal("石悟者");
         var market = world.OpenMarket("旷野");
-        market.StockManual(new ChiefManual("灵农诀", 10, discoverer)); // 悟出者上架（涌现落点——价随书走）
+        market.StockManual(new ChiefManual("聚灵阵", 10, discoverer)); // 悟出者上架（涌现落点——价随书走）
         GiveStones(world, villager, 10);
 
-        var bought = market.BuyManual(villager, "灵农诀");
+        var bought = market.BuyManual(villager, "聚灵阵");
 
         Assert.True(bought);
         Assert.Equal(0, villager.Stones);                // 10 石整付出
@@ -67,19 +67,19 @@ public class StageChiefMarketTests
         var villager2 = world.BirthMortal("柳采薇");
         var discoverer = world.BirthMortal("石悟者");
         var market = world.OpenMarket("旷野");
-        market.StockManual(new ChiefManual("灵农诀", 10, discoverer)); // 悟出者上架孤本
+        market.StockManual(new ChiefManual("聚灵阵", 10, discoverer)); // 悟出者上架孤本
         GiveStones(world, villager1, 10);
         GiveStones(world, villager2, 12);
 
-        Assert.True(market.BuyManual(villager1, "灵农诀"));   // 第一人买走孤本
+        Assert.True(market.BuyManual(villager1, "聚灵阵"));   // 第一人买走孤本
         Assert.Empty(market.Shelf);                            // 卖了就没——架上再无此书
-        Assert.False(market.BuyManual(villager2, "灵农诀"));   // 第二人买不成（无第二份）
+        Assert.False(market.BuyManual(villager2, "聚灵阵"));   // 第二人买不成（无第二份）
 
         // 孤本流转：持书者转手再上架（价可自定）——习得永在（学会不会忘）
-        market.StockManual(new ChiefManual("灵农诀", 12, villager1));
-        Assert.True(market.BuyManual(villager2, "灵农诀"));
-        Assert.Contains("灵农诀", villager1.Manuals);          // 卖了孤本，名册还在
-        Assert.Contains("灵农诀", villager2.Manuals);
+        market.StockManual(new ChiefManual("聚灵阵", 12, villager1));
+        Assert.True(market.BuyManual(villager2, "聚灵阵"));
+        Assert.Contains("聚灵阵", villager1.Manuals);          // 卖了孤本，名册还在
+        Assert.Contains("聚灵阵", villager2.Manuals);
         Assert.True(world.Audit().Passed);                     // 知识不入灵气账——恒等式分毫不动
     }
 
@@ -210,11 +210,11 @@ public class StageChiefMarketTests
         var villager = world.BirthMortal("孟小楼");
         var discoverer = world.BirthMortal("石悟者");
         var market = world.OpenMarket("旷野");
-        market.StockManual(new ChiefManual("灵农诀", 10, discoverer)); // 架上有且仅有这一本（价 10 石）
+        market.StockManual(new ChiefManual("聚灵阵", 10, discoverer)); // 架上有且仅有这一本（价 10 石）
         GiveStones(world, villager, 5);
 
         Assert.False(market.BuyManual(villager, "不存在的功法")); // 无此书（架上没有——白给已撤）
-        Assert.False(market.BuyManual(villager, "灵农诀"));       // 石不足（5 < 10）
+        Assert.False(market.BuyManual(villager, "聚灵阵"));       // 石不足（5 < 10）
         Assert.Equal(5, villager.Stones);                          // 分文未动
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(0, market.ManualsSoldTotal);

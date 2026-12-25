@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { realms, gates, spiritRoots, gradeCaps } from '../data/realms'
+import { realms, futureRealms, gates, spiritRoots, gradeCaps } from '../data/realms'
 import { needOf } from '../data/realms'
 </script>
 
@@ -24,6 +24,7 @@ import { needOf } from '../data/realms'
       </tbody>
     </table>
     <p class="rt-note">金丹圆满即人间至境——再无门可破，寿尽坐化是唯一出口。需求＝base×1.35^层 ÷ 灵根倍率（资质决定消化速度，一缕不生不灭）。</p>
+    <p v-for="f in futureRealms" :key="f.name" class="rt-note"><strong>未来放出 · {{ f.name }}：</strong>{{ f.note }}（寿元上限 {{ f.lifespanYears }} 年）。</p>
 
     <h3>大境界之门</h3>
     <table>
@@ -44,7 +45,7 @@ import { needOf } from '../data/realms'
         </tr>
       </tbody>
     </table>
-    <p class="rt-note">突破必须吃丹（硬前置）；两段式——服丹蕴藏闭关（一年）→ 化毕掷门。窗口外成数：p×exp(−(age−w1)/τ)。</p>
+    <p class="rt-note">突破必须吃对口门丹气顶满门需（硬前置）；服丹蕴藏闭关（一年）化毕掷门，破败六成溃散＋对口门丹气同额销记（余四成留身）。窗口外成数：p×exp(−(age−w1)/τ)。</p>
 
     <h3>灵根谱（降生掷定 · 一生不移）</h3>
     <table>

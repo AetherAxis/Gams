@@ -15,7 +15,7 @@ namespace QiCycle.Tests;
 ///   **无诀不炼**（修炼入门必须知识）：吐纳诀不在手攒满也不掷——层进封死，受诀解封。
 ///   修·二【大境界之门】：吃丹硬前置（不吃丹攒得再满也进不了门）＋黄金窗口
 ///   （窗前×0.1/窗内×1.0/窗后指数衰减）＋一生限次＋门后冷却＋败散六成。
-///   修·三【破境延寿】：寿元抬至新境上限（筑基 200 年/金丹 300 年）。
+///   修·三【破境延寿】：寿元抬至新境上限（筑基 200 年/金丹 500 年；元婴 1000 年为未来第四境预置）。
 ///   修·四【寿尽坐化】：12 息＝1 年——寿尽全额归还天地、位子悬空（位子不随人走）。
 ///   修·五【灵根＝消化收率】：需求÷倍率（资质决定消化速度，不生一缕）。
 /// </summary>
@@ -33,22 +33,73 @@ public class StageCultivationTests
     /// <summary>测试用根（倍率定值——掷骰谱是 BirthMortal 的事）。</summary>
     private static SpiritRoot Root(double mult) => new($"测试根×{mult}", mult, 100);
 
-    /// <summary>直推年龄（绕开世界演化——测试只调年龄，不引兽）。</summary>
-    private static void AgeTo(Cultivator mortal, long ticks)
+    /// <summary>直推到指定年龄（绕开世界演化——测试只调年龄，不引兽）。</summary>
+    private static void AgeTo(Cultivator mortal, long targetAge)
     {
-        for (var i = 0; i < ticks; i++) mortal.AgeOneTick();
+        while (mortal.AgeInTicks < targetAge) mortal.AgeOneTick();
     }
 
-    /// <summary>逐层爬（每层 Endow 本层需求，掷到中为止——小层败不损灵气，原地再试是规则）。
+    /// <summary>炼化至体内药力清空（一年丹蕴藏期满）。</summary>
+    private static void SettleDigest(Cultivator mortal)
+    {
+        var guard = 0;
+        while (mortal.Digesting.IsPositive && guard++ < 120)
+        {
+            mortal.AgeOneTick();
+            mortal.TickDigest();
+        }
+    }
+
+    /// <summary>造局：自钱包注灵凝成指定丹（丹来路正、账平），服下并（默认）炼化至可用丹气。
+    /// 返回本次服下的丹气总额。</summary>
+    private static long FeedPillQi(WildsWorld world, Cultivator mortal, string pillName, long need,
+        bool settle = true)
+    {
+        var spec = GoodCatalog.Of(pillName);
+        var have = mortal.PillQiStrandsOf(pillName) + mortal.DigestingPillStrandsOf(pillName);
+        while (have < need)
+        {
+            world.EndowForTest(mortal, spec.QiPerUnit);
+            mortal.Spend(Qi.Of(spec.QiPerUnit));
+            mortal.ReceivePill(new Pill(pillName, Qi.Of(spec.QiPerUnit), spec.Grade));
+            have += spec.QiPerUnit;
+        }
+        long eaten = 0;
+        foreach (var pill in mortal.Pills.Where(p => p.Name == pillName).ToList())
+        {
+            world.EatPill(mortal, pill);
+            eaten += pill.Qi.Strands;
+        }
+        if (settle) SettleDigest(mortal);
+        return eaten;
+    }
+
+    /// <summary>逐层爬（练气 1~3 层对口＝灵米/灵鱼肉/妖兽肉/辟谷丹——造化用辟谷丹；4-6 层凝元丹、7-9 层固元丹；
+    /// 筑基期小层培元丹；金丹小层 Endow 本层需求；掷到中为止——小层败不损对口气，原地再试是规则）。
     /// 爬层先受业吐纳诀（修·一无诀不炼——诀不在手攒满也不掷）。</summary>
     private static void ClimbLayers(WildsWorld world, Cultivator mortal, int layers)
     {
         world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业入册（去重——多次爬层只记一次）
         for (var l = 0; l < layers; l++)
         {
-            world.EndowForTest(mortal, world.RootNeedOf(mortal));
+            var need = world.RootNeedOf(mortal);
+            // 层进需对口气（2026-12-24 拍板＋2026-12-25 六拍增妖兽肉）：练气 1~3 层＝灵米/灵鱼肉/妖兽肉/辟谷丹；4-6 层凝元丹、7-9 层固元丹——
+            // 每一缕层进灵气都须来自对口来源（吃别的不能顶用）
+            var sources = world.Cultivation.LayerSourcesFor(mortal.RealmIndex, mortal.Layer);
+            if (sources is { Count: 1 }) FeedPillQi(world, mortal, sources[0], need);
+            else if (sources is { Count: > 1 }) FeedPillQi(world, mortal, "辟谷丹", need);
+            else world.EndowForTest(mortal, need);
             while (world.Cultivate(mortal) != CultivateResult.Advanced) { }
         }
+    }
+
+    /// <summary>造局：自钱包注灵买指定口粮生食（半损）并炼化——入体半额记来源（灵米/灵鱼肉/妖兽肉）。</summary>
+    private static void FeedRawFood(WildsWorld world, Cultivator mortal, string crop, long need)
+    {
+        var raw = need * 100 / 50; // 生食转化 50%——吃下 2 倍才能得 need 缕入体
+        world.EndowForTest(mortal, raw);
+        world.EatRawHerb(mortal, Qi.Of(raw), 50, crop);
+        SettleDigest(mortal);
     }
 
     [Fact]
@@ -57,7 +108,8 @@ public class StageCultivationTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.1));
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0)); // 凡根：需求即原值
         world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业吐纳诀——修炼入门
-        world.EndowForTest(mortal, 160); // 炼气一层需求＝base 160
+        FeedRawFood(world, mortal, "灵米", 160); // 练气一层需求＝base 160：灵米（1~3 层对口"丹"）生食半额入体 160 缕
+        Assert.Equal(160, mortal.PillQiStrandsOf("灵米"));
 
         var result = world.Cultivate(mortal);
 
@@ -111,6 +163,7 @@ public class StageCultivationTests
         Assert.Equal(CultivateResult.NoManual, world.Cultivate(mortal)); // 封死在先（无涌现可蹭）
 
         world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业（涌现事件与买诀同型入口）
+        FeedRawFood(world, mortal, "灵米", 160); // 受诀后仍须对口来源：灵米半额入体 160 缕
 
         Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal)); // 解封——层进恢复
         Assert.Equal(1, mortal.Layer);
@@ -157,10 +210,11 @@ public class StageCultivationTests
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         ClimbLayers(world, mortal, 8);               // 炼气九层（末层）
         var need = world.RootNeedOf(mortal);
-        world.EndowForTest(mortal, need);            // 攒满末层需求
+        var qiBefore = mortal.Qi.Strands;
+        world.EndowForTest(mortal, need);            // 攒满末层需求（含爬层余气）
 
         Assert.Equal(BreakthroughResult.NoPill, world.Breakthrough(mortal)); // 无丹——攒得再满也进不了门
-        Assert.Equal(need, mortal.Qi.Strands);       // 灵气分毫未动
+        Assert.Equal(qiBefore + need, mortal.Qi.Strands); // 灵气分毫未动
         Assert.Equal(0, mortal.GateAttempts);
         Assert.True(world.Audit().Passed);
     }
@@ -172,14 +226,69 @@ public class StageCultivationTests
         var mortal = world.BirthMortal("金丹客", null, Root(1.0));
         mortal.AdvanceRealm(2400);                   // 造局：已是筑基
         ClimbLayers(world, mortal, 2);               // 筑基初→后期（末层）
-        world.EndowForTest(mortal, world.RootNeedOf(mortal) + 300);
-        mortal.Spend(Qi.Of(300)); // 造局来路：随身灵气让位给丹（账才平——丹不凭空生）
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3)); // 带错了丹
+        var need = world.RootNeedOf(mortal);
+        var gateQi = FeedPillQi(world, mortal, "筑基丹", need); // 服够筑基丹丹气——但金丹门要九转金丹
 
-        // →金丹要九转金丹：筑基丹不顶用（丹方与品阶对应——金丹丹方待炼制扩产拍板）
+        // →金丹要九转金丹：筑基丹丹气不顶用（丹名不对，吃别的都不算）
         Assert.Equal(BreakthroughResult.NoPill, world.Breakthrough(mortal));
-        Assert.Single(mortal.Pills);                 // 丹没被吃（没进门先没吃药）
+        Assert.True(mortal.PillQiStrandsOf("筑基丹") >= need); // 筑基丹气在身，却不是对口门丹
+        Assert.Equal(0, mortal.PillQiStrandsOf("九转金丹"));
+        Assert.Equal(85, mortal.PillQiStrandsOf("培元丹")); // 爬筑基两层余 85 缕培元丹气留体（非门丹，不顶金丹门）
+        Assert.Equal(gateQi + 85, mortal.Qi.Strands); // 培元丹余气 85＋筑基丹气 3600——丹气分毫未动
         Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 修一_筑基期层进需培元丹_普通灵气与错丹一概不顶()
+    {
+        // 2026-12-24 四拍「整个筑基期也需要，筑基期专门的丹药」：筑基期小层（初→中、中→后）
+        // 每一缕层进灵气须来自培元丹（三阶·公开方·650 缕/粒）——普通灵气/筑基丹/九转金丹一概不顶。
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(400_000), new SeededRng(61));
+        var mortal = world.BirthMortal("筑基客", null, Root(1.0));
+        mortal.AdvanceRealm(2400);                   // 造局：已是筑基初期
+        world.ReceiveManual(mortal, ChiefManual.BreathingName);
+        var need = world.RootNeedOf(mortal);         // 入筑基中期需 1900（基准根）
+
+        // 普通灵气攒满也不掷
+        world.EndowForTest(mortal, need);
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        Assert.Equal(0, mortal.Layer);
+        Assert.Equal(need, mortal.Qi.Strands);
+
+        // 错丹不顶用：筑基丹（门丹）/九转金丹（金丹门丹）都不算筑基期对口
+        FeedPillQi(world, mortal, "筑基丹", 450);
+        FeedPillQi(world, mortal, "九转金丹", 1350);
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        Assert.Equal(0, mortal.Layer);
+        Assert.True(mortal.PillQiStrandsOf("筑基丹") >= 450);
+        Assert.True(mortal.PillQiStrandsOf("九转金丹") >= 1350);
+
+        // 培元丹 2 粒＝1300 缕＜1900：仍不掷
+        FeedPillQi(world, mortal, "培元丹", 1300);
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        Assert.Equal(0, mortal.Layer);
+
+        // 第 3 粒：1950 ≥ 1900——每一缕都来自培元丹，层进成（入筑基中期），对口丹气只炼入 1900 缕
+        var pillsBefore = FeedPillQi(world, mortal, "培元丹", 1950); // 已服/化 1300，补 1 粒 650
+        Assert.Equal(650, pillsBefore);
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
+        Assert.Equal(1, mortal.Layer);
+        Assert.Equal(50, mortal.PillQiStrandsOf("培元丹")); // 余 50 缕培元丹气留体
+        Assert.Equal(450, mortal.PillQiStrandsOf("筑基丹")); // 错丹气仍在（但不顶层进）
+        Assert.Equal(1350, mortal.PillQiStrandsOf("九转金丹"));
+        Assert.True(world.Audit().Passed);
+
+        // 入筑基后期需 2565：手头 50 缕，服 4 粒＝2600＋50＝2650 ≥ 2565——层进成
+        var more = FeedPillQi(world, mortal, "培元丹", 2650);
+        Assert.Equal(2600, more);
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
+        Assert.Equal(2, mortal.Layer);
+        Assert.Equal(2650 - 2565, mortal.PillQiStrandsOf("培元丹"));
+        Assert.True(world.Audit().Passed);
+
+        // 筑基三层为末层：修炼改闯门（九转金丹），不再吃培元丹（LayerSourcesFor 为 null）
+        world.EndowForTest(mortal, world.RootNeedOf(mortal));
+        Assert.Equal(CultivateResult.AtLastLayer, world.Cultivate(mortal));
     }
 
     [Fact]
@@ -189,37 +298,33 @@ public class StageCultivationTests
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         ClimbLayers(world, mortal, 8);
         var need = world.RootNeedOf(mortal);
+        var qiBeforeGate = mortal.Qi.Strands;
         var investedBefore = mortal.Invested.Strands;
-        world.EndowForTest(mortal, need + 300);
-        mortal.Spend(Qi.Of(300)); // 造局来路：随身灵气让位给丹（账才平——丹不凭空生）
-        AgeTo(mortal, 300);       // 25 岁——黄金窗口内（22–80）
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
-
-        // 两段式第一段：服丹即蕴藏——闭关，本息不掷（炼化期是突破的时间瓶颈）
-        var take = world.Breakthrough(mortal);
-        Assert.Equal(BreakthroughResult.Retreating, take);
+        var gateQi = FeedPillQi(world, mortal, "筑基丹", need, settle: false); // 服足门丹（每一缕门需求都来自筑基丹）
         Assert.Empty(mortal.Pills);                     // 丹入口不退
-        Assert.Equal(300, mortal.Digesting.Strands);   // 药力蕴藏（闭关一年）
+        Assert.Equal(gateQi, mortal.Digesting.Strands); // 药力蕴藏（闭关一年）
 
-        // 闭关中再叩门：药力未化——仍不掷
+        // 闭关中叩门：药力未化——不掷
         Assert.Equal(BreakthroughResult.Retreating, world.Breakthrough(mortal));
 
-        for (var i = 0; i < 12; i++) { mortal.AgeOneTick(); mortal.TickDigest(); } // 闭关一年（312 息仍窗内）
-        Assert.Equal(need + 300, mortal.Qi.Strands);   // 药力到账——丹力并入随身灵气
+        AgeTo(mortal, 300);       // 25 岁——黄金窗口内（22–80）
+        SettleDigest(mortal);     // 闭关一年：丹气化毕
         Assert.Equal(0, mortal.Digesting.Strands);
+        Assert.Equal(qiBeforeGate + gateQi, mortal.Qi.Strands); // 丹气到账——可用丹气入随身灵气
+        Assert.Equal(gateQi, mortal.PillQiStrandsOf("筑基丹"));
 
-        // 两段式第二段：门丹在身（HadGatePill）——掷门
+        // 丹气已满（每一缕都来自筑基丹）——掷门
         var result = world.Breakthrough(mortal);
 
         Assert.Equal(BreakthroughResult.Success, result);   // 窗内 60% 成数——掷中
         Assert.Equal(1, mortal.RealmIndex);                 // 筑基
         Assert.Equal(0, mortal.Layer);                      // 新境界从初期重来
         Assert.Empty(mortal.Pills);                         // 丹已入口（吃下去就不退）
-        Assert.Equal(300, mortal.Qi.Strands);               // 丹力到账后掷门：need 炼入修为，300 留体
+        Assert.Equal(qiBeforeGate + gateQi - need, mortal.Qi.Strands); // 门需求炼入修为，余下丹气留体
+        Assert.Equal(gateQi - need, mortal.PillQiStrandsOf("筑基丹")); // 只炼化对口丹气
         Assert.Equal(investedBefore + need, mortal.Invested.Strands); // 末层需求炼入修为
-        Assert.Equal(2400, mortal.LifespanInTicks);         // 修三：寿元抬至筑基 200 年
+        Assert.Equal(2400, mortal.LifespanInTicks);         // 修三：寿元抬至筑基 200 年（金丹 500 年·元婴 1000 年）
         Assert.Equal(0, mortal.GateAttempts);               // 新境界有新的门
-        Assert.False(mortal.HadGatePill);                   // 晋升即清——新门要新钥匙
         Assert.True(world.Audit().Passed);
         var broken = world.DequeueEvents().OfType<RealmGateBroken>().Single();
         Assert.Equal("炼气", broken.FromRealm);
@@ -234,37 +339,29 @@ public class StageCultivationTests
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         ClimbLayers(world, mortal, 8);
         var need = world.RootNeedOf(mortal);
-        world.EndowForTest(mortal, need + 300);
-        mortal.Spend(Qi.Of(300)); // 造局来路：丹不凭空生
-        AgeTo(mortal, 300);
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
+        var qiBeforeGate = mortal.Qi.Strands;
+        var gateQi = FeedPillQi(world, mortal, "筑基丹", need); // 服足门丹并化毕
         var walletBefore = world.WalletBalance.Strands;
+        AgeTo(mortal, 300);
 
-        // 两段式：服丹闭关 → 一年炼化 → 掷门
-        Assert.Equal(BreakthroughResult.Retreating, world.Breakthrough(mortal));
-        for (var i = 0; i < 12; i++) { mortal.AgeOneTick(); mortal.TickDigest(); }
         var result = world.Breakthrough(mortal);
 
         Assert.Equal(BreakthroughResult.Fail, result);      // 窗内 60%——这次没掷中
         var dissipated = need * 60 / 100;
-        Assert.Equal(need + 300 - dissipated, mortal.Qi.Strands); // 攒份六成散、四成留体、丹力在体内
+        Assert.Equal(qiBeforeGate + gateQi - dissipated, mortal.Qi.Strands); // 攒份六成散、四成留体（皆门丹丹气）
+        Assert.Equal(gateQi - dissipated, mortal.PillQiStrandsOf("筑基丹")); // 剩余四成门丹丹气留体
         Assert.Equal(walletBefore + dissipated, world.WalletBalance.Strands); // 溃散归还天地
         Assert.Equal(1, mortal.GateAttempts);               // 一生限次记一
         Assert.Equal(36, mortal.GateCooldown);              // 门后冷却三年（36 息）
-        Assert.False(mortal.HadGatePill);                   // 掷毕清名——再闯再服新丹
         Assert.True(world.Audit().Passed);
         var failed = world.DequeueEvents().OfType<RealmGateFailed>().Single();
         Assert.Equal(dissipated, failed.Dissipated.Strands);
 
         // 冷却未过：疗伤未毕，门不开
-        world.EndowForTest(mortal, need + 300);
-        mortal.Spend(Qi.Of(300));
-        mortal.ReceivePill(new Pill("筑基丹", Qi.Of(300), 3));
         Assert.Equal(BreakthroughResult.Cooldown, world.Breakthrough(mortal));
 
         // 限次用尽：掷完即此生无门（直推到 5 次）
         for (var i = 0; i < 4; i++) mortal.SpendGateAttempt();
-        world.EndowForTest(mortal, need);
         Assert.Equal(BreakthroughResult.OutOfAttempts, world.Breakthrough(mortal)); // 此生无门
         Assert.True(world.Audit().Passed);
     }
@@ -293,7 +390,9 @@ public class StageCultivationTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(200_000), new SeededRng(73));
         var mortal = world.BirthMortal("至境者", null, Root(1.0));
         mortal.AdvanceRealm(2400);
-        mortal.AdvanceRealm(3600);                   // 造局：已是金丹
+        mortal.AdvanceRealm(6000);                   // 造局：已是金丹（寿元上限 500 年）
+        Assert.Equal(6000, mortal.LifespanInTicks);  // 2026-12-25 调整：金丹寿元 300→500 年
+        Assert.Equal(12000, world.Cultivation.NascentSoulLifespanTicks); // 元婴 1000 年（未来第四境预置，未入局）
         ClimbLayers(world, mortal, 2);               // 金丹初→后期（末层）
         world.EndowForTest(mortal, world.RootNeedOf(mortal));
 
@@ -346,5 +445,153 @@ public class StageCultivationTests
         var passed = world.DequeueEvents().OfType<WildsMortalPassedAway>().Single();
         Assert.Equal(50, passed.Returned.Strands);   // 归还额里含那半份药力
         Assert.True(world.Audit().Passed);           // 蕴藏离盘——账仍平
+    }
+
+    [Fact]
+    public void 修一_层进需对口气_练气1至3层灵米灵鱼肉妖兽肉辟谷丹_4至6凝元_7至9固元()
+    {
+        // 2026-12-24 二拍修正＋三拍补低段＋2026-12-25 六拍增妖兽肉：前三层提升不吃丹可以，
+        // 但对口"丹"＝灵米/灵鱼肉/妖兽肉/辟谷丹（每一缕层进灵气须来自此四味之一）；
+        // 三层以后每一缕层进灵气必须吃对应的丹（4-6 层凝元丹、7-9 层固元丹；筑基门筑基丹）
+        // ——吃别的不行，对口气不足不掷。
+        var rules = CultivationRules.Standard;
+        Assert.Null(rules.LayerPillFor(0, 0));             // 一层→二层：不吃丹（对口＝灵米/灵鱼肉/妖兽肉/辟谷丹）
+        Assert.Null(rules.LayerPillFor(0, 1));             // 二层→三层：不吃丹
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 0)); // 一层→二层：四味皆对口
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 1)); // 二层→三层：四味皆对口
+        Assert.Equal("凝元丹", rules.LayerPillFor(0, 2));  // 三层→四层：凝元丹
+        Assert.Equal(new[] { "凝元丹" }, rules.LayerSourcesFor(0, 2));
+        Assert.Equal("凝元丹", rules.LayerPillFor(0, 3));  // 四层→五层：凝元丹
+        Assert.Equal("凝元丹", rules.LayerPillFor(0, 4));  // 五层→六层：凝元丹
+        Assert.Equal("固元丹", rules.LayerPillFor(0, 5));  // 六层→七层：固元丹
+        Assert.Equal("固元丹", rules.LayerPillFor(0, 6));  // 七层→八层：固元丹
+        Assert.Equal("固元丹", rules.LayerPillFor(0, 7));  // 八层→九层：固元丹
+        Assert.Null(rules.LayerPillFor(0, 8));             // 九层末层：走闯门（筑基丹）
+        Assert.Null(rules.LayerSourcesFor(0, 8));
+        Assert.Equal("培元丹", rules.LayerPillFor(1, 0));  // 筑基初期→中期：培元丹
+        Assert.Equal(new[] { "培元丹" }, rules.LayerSourcesFor(1, 0));
+        Assert.Equal("培元丹", rules.LayerPillFor(1, 1));  // 筑基中期→后期：培元丹
+        Assert.Equal(new[] { "培元丹" }, rules.LayerSourcesFor(1, 1));
+        Assert.Null(rules.LayerPillFor(1, 2));             // 筑基后期末层：走闯门（九转金丹）
+        Assert.Null(rules.LayerSourcesFor(1, 2));
+        Assert.Null(rules.LayerPillFor(2, 0));             // 金丹小层不设层段丹
+        Assert.Null(rules.LayerSourcesFor(2, 0));
+
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));
+        var mortal = world.BirthMortal("层丹子", null, Root(1.0));
+        world.ReceiveManual(mortal, ChiefManual.BreathingName);
+
+        // 一层→二层：普通灵气不够——每一缕须来自对口"丹"（灵米/灵鱼肉/妖兽肉/辟谷丹）
+        world.EndowForTest(mortal, world.RootNeedOf(mortal));
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal)); // 普通灵气不顶层进
+        Assert.Equal(0, mortal.Layer);
+        FeedRawFood(world, mortal, "灵米", world.RootNeedOf(mortal));    // 灵米生食半额入体 160 缕（对口）
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
+        Assert.Equal(1, mortal.Layer);
+        Assert.Equal(0, mortal.PillQiStrandsOf("灵米"));                 // 对口灵气已炼入修为
+
+        // 二层→三层：灵鱼肉生食半额入体 216 缕（对口）——照样不吃丹可以
+        world.EndowForTest(mortal, world.RootNeedOf(mortal));             // 普通灵气仍不顶用
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        FeedRawFood(world, mortal, "灵鱼肉", world.RootNeedOf(mortal));
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
+        Assert.Equal(2, mortal.Layer);
+        Assert.Empty(mortal.Pills);
+
+        // 三层气满：无对口丹——不掷（NeedPill），卡层者本人悟凝元丹方；灵气分毫不动
+        // （4-6 层只认凝元丹，低段三味退出对口）
+        world.EndowForTest(mortal, world.RootNeedOf(mortal));
+        var before = mortal.Qi.Strands;
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        Assert.Equal(before, mortal.Qi.Strands);
+        Assert.Equal(2, mortal.Layer);
+        world.DequeueEvents();
+        Assert.Contains(EmergenceCatalog.Tier1PillRecipe, mortal.Manuals);
+
+        // 吃别的不行：固元丹（错层丹）＋辟谷丹（口粮丹）＋一堆普通灵气都不顶层进
+        FeedPillQi(world, mortal, "固元丹", 250);
+        FeedPillQi(world, mortal, "辟谷丹", 200);
+        var withWrongPills = mortal.Qi.Strands;
+        Assert.True(withWrongPills > world.RootNeedOf(mortal));
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        Assert.Equal(withWrongPills, mortal.Qi.Strands);       // 灵气/错丹气分毫不动
+        Assert.Equal(2, mortal.Layer);
+
+        // 凝元丹气不足（2 粒＝200 缕＜本层需求 292）——即便随身灵气远超需求也不掷
+        var need = world.RootNeedOf(mortal);
+        for (var i = 0; i < 2; i++)
+        {
+            world.EndowForTest(mortal, 100);
+            mortal.Spend(Qi.Of(100));
+            mortal.ReceivePill(new Pill("凝元丹", Qi.Of(100), 1));
+            world.EatPill(mortal, mortal.Pills.Last());
+        }
+        SettleDigest(mortal);
+        Assert.Equal(200, mortal.PillQiStrandsOf("凝元丹"));
+        Assert.True(mortal.Qi.Strands >= need);
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        Assert.Equal(2, mortal.Layer);
+
+        // 第 3 粒凝元丹：丹气 300 ≥ 需求 292——每一缕都来自凝元丹，层进成（只炼化对口丹气）
+        world.EndowForTest(mortal, 100);
+        mortal.Spend(Qi.Of(100));
+        mortal.ReceivePill(new Pill("凝元丹", Qi.Of(100), 1));
+        world.EatPill(mortal, mortal.Pills.Last());
+        SettleDigest(mortal);
+        var investedBefore = mortal.Invested.Strands;
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
+        Assert.Equal(3, mortal.Layer);                      // 入四层
+        Assert.Equal(300 - need, mortal.PillQiStrandsOf("凝元丹")); // 余 8 缕凝元丹气留体
+        Assert.Equal(250, mortal.PillQiStrandsOf("固元丹"));        // 错丹气仍在（但不能顶层进）
+        Assert.Equal(200, mortal.PillQiStrandsOf("辟谷丹"));
+        Assert.Equal(investedBefore + need, mortal.Invested.Strands);
+        Assert.True(world.Audit().Passed);
+    }
+
+    [Fact]
+    public void 修一_妖兽肉生食半损_练气1至3层对口_四层起退出对口()
+    {
+        // 2026-12-25 六拍原话：「动物妖兽自动分解时，还有一个妖兽肉，和灵鱼肉一样也是妖兽肉，
+        // 可以练气1层到3层直接吃吸收灵气。」——妖兽肉（份·100·凡品·兽肉·野生）入册：
+        // 妖兽自动分解必出（BeastMaterials 六味之一）；与灵鱼肉同为口粮，生食半损、
+        // 入体半额按「妖兽肉」记对口气，练气 1~3 层对口来源四味之一；四层起退出对口。
+        Assert.Equal(("妖兽肉", "份", 100, 0, GoodKind.Raw, "兽肉"),
+            (GoodCatalog.BeastMeat.Crop, GoodCatalog.BeastMeat.Unit, GoodCatalog.BeastMeat.QiPerUnit,
+             GoodCatalog.BeastMeat.Grade, GoodCatalog.BeastMeat.Kind, GoodCatalog.BeastMeat.Family));
+        Assert.Contains(GoodCatalog.BeastMeat, GoodCatalog.BeastMaterials); // 妖兽自动分解必出
+        Assert.Contains(GoodCatalog.BeastMeat, GoodCatalog.Edible);         // 可生食
+        var rules = CultivationRules.Standard;
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 0));
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 1));
+        Assert.Equal(new[] { "凝元丹" }, rules.LayerSourcesFor(0, 2)); // 三层→四层：妖兽肉不再对口
+
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));
+        var mortal = world.BirthMortal("肉食散修", null, Root(1.0));
+        world.ReceiveManual(mortal, ChiefManual.BreathingName);
+
+        // 一层→二层：普通灵气不顶；妖兽肉生食半损——吃下 2 倍、入体半数 160 缕记「妖兽肉」对口气
+        world.EndowForTest(mortal, world.RootNeedOf(mortal));
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        FeedRawFood(world, mortal, "妖兽肉", world.RootNeedOf(mortal));
+        Assert.Equal(world.RootNeedOf(mortal), mortal.PillQiStrandsOf("妖兽肉"));
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
+        Assert.Equal(1, mortal.Layer);
+        Assert.Equal(0, mortal.PillQiStrandsOf("妖兽肉")); // 对口灵气已炼入修为
+
+        // 二层→三层（练气三层）：妖兽肉照样对口
+        world.EndowForTest(mortal, world.RootNeedOf(mortal));
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        FeedRawFood(world, mortal, "妖兽肉", world.RootNeedOf(mortal));
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
+        Assert.Equal(2, mortal.Layer);
+
+        // 三层→四层：退出低段对口——再吃妖兽肉也不顶（须凝元丹）
+        var need = world.RootNeedOf(mortal);
+        world.EndowForTest(mortal, need);
+        FeedRawFood(world, mortal, "妖兽肉", need);
+        Assert.Equal(need, mortal.PillQiStrandsOf("妖兽肉")); // 记在「妖兽肉」名下，但不在本层对口名单
+        Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
+        Assert.Equal(2, mortal.Layer);
+        Assert.True(world.Audit().Passed);
     }
 }

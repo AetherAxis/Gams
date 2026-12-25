@@ -271,10 +271,10 @@ var produced := 0.0     # 账本：灵脉累计产出
 var npcs: Array = []
 var stones_market := 0     # 坊市灵石库存（每枚封灵 STONE_QI，计入 holdings）
 var market_open := false   # 坊市是否开张（演化：修士渐多方成集市；未开张则商队不来、无处买卖）
-var cap_realm := NPC_CAP_REALM  # 本区 NPC 境界封顶（村筑基 / 镇金丹 / 市元婴——地方养不起更高的）
+var cap_realm := NPC_CAP_REALM  # 本区 NPC 境界封顶（村筑基 / 镇金丹 / 市金丹——三境到金丹封顶；元婴为未来第四境、尚未入局）
 # —— 从属关系（村→镇→市）：全图 1045 万即一个「郡」的总灵气，三地是郡内三级 ——
 var area_name := ""          # 本区名（跨区流水的记账落款）
-var parent: Region = null    # 上级区：本区封顶修士迁往之地（市无上级——元婴即全郡之巅）
+var parent: Region = null    # 上级区：本区封顶修士迁往之地（市无上级——金丹即全郡之巅）
 var child: Region = null     # 下级区：本区坊市商队下乡收货之地（村无下级）
 var plant_max := PLANT_MAX   # 灵田规模（灵气入田是唯一导管，三地皆有田；都会另有郡治规格）
 var pop_max := MAX_POP       # 人口上限（每区一值：村是小庙，郡治修士如云）
@@ -1741,7 +1741,7 @@ func step(delta: float, log_cb: Callable = Callable(), player_stones := 0, playe
 			_npc_die(n, log_cb)
 			continue  # 数组缩短，i 不前进
 		# 修士上行（从属）：修为到了本地养不起的境界——村养不起筑基、镇养不起金丹，人就该走了
-		# （市无上级：元婴即全郡之巅，元婴修士留在云都）盘桓数年后束装启程，修为随身
+		# （市无上级：金丹即全郡之巅，金丹修士留在云都）盘桓数年后束装启程，修为随身
 		# 唯坐镇者不走：他收着下级的保护钱、占着地盘，走了租给谁收？（镇上唯一的金丹是老爷，多出来的金丹才上行）
 		if int(n["realm"]) >= cap_realm and parent != null and not (child != null and n == _lord()):
 			if float(n.get("leave", -1.0)) < 0.0:

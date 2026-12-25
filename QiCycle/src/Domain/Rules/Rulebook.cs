@@ -133,7 +133,7 @@ public sealed record Rulebook(
                 DigCooldown: 30.0),
             new WandererRules(
                 Present: withWanderer,
-                LifespansInTicks: new[] { 960L, 2400L, 3600L }, // 80/200/300 岁（DESIGN.md 3.1 玩家列）
+                LifespansInTicks: new[] { 960L, 2400L, 6000L }, // 80/200/500 岁（DESIGN.md 3.1 玩家列；2026-12-25 金丹 300→500）
                 HuntEvery: 150.0,
                 HuntJitter: 0.4),
             new MarketRules(

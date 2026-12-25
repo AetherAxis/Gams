@@ -14,7 +14,9 @@ namespace QiCycle.Tests;
 ///      （辟谷丹 300 石；百工器符 306~2346）；
 ///   二、**劫修**——买卖成交者被劫修盯上（买卖标记同息有效），实力高者胜（无骰）；
 ///      败者身死、只夺储物袋（灵石/丹药），不夺功法/田/修为；劫修失手则苦主反夺其袋；账恒平。
-///   （万魂幡/摄魂/炼魂随鬼修线撤出世界局——2026-12-24 裁至 wiki 目录镜像，幡线回册时重接。）
+///   三、**万魂幡（2026-12-24 五拍「炼器里面加一个 万魂幡，然后劫修使用」）**——
+///      入百工谱八方（四阶法器·2400 缕守恒·6240 石）；劫修持幡杀生摄魂一（残灵 50 入幡），
+///      首例摄魂自悟鬼修诀，炼魂全额入体；幡身与魂魄占盘计入恒等式。
 /// </summary>
 public class StageRobberyTests
 {
@@ -36,7 +38,7 @@ public class StageRobberyTests
         foreach (var u in GoodCatalog.All)
             Assert.Equal(u.QiPerUnit, GoodCatalog.ParityStonesPerUnit(u.Crop));
 
-        // 原料平价拉开层次（wiki 镜像 20 味）：铁矿石 60 / 灵米 100 / 灵鱼肉 100 / 妖兽血 100 / 兽骨 120 / 灵铁矿 120 / 妖筋 180 / 赤铜矿 180 / 火狐皮 240 / 玄银矿 300 / 蛟龙皮 480 / 妖丹 600
+        // 原料平价拉开层次（wiki 镜像 30 味）：铁矿石 60 / 灵米 100 / 灵鱼肉 100 / 妖兽血 100 / 兽骨 120 / 灵铁矿 120 / 妖筋 180 / 赤铜矿 180 / 火狐皮 240 / 赤阳果 300 / 玄银矿 300 / 紫髓芝 450 / 蛟龙皮 480 / 妖丹 600 / 玉髓莲 600
         Assert.Equal(60, GoodCatalog.ParityStonesPerUnit("铁矿石"));
         Assert.Equal(100, GoodCatalog.ParityStonesPerUnit("灵米"));
         Assert.Equal(100, GoodCatalog.ParityStonesPerUnit("灵鱼肉"));

@@ -20,7 +20,7 @@ public sealed record BeastPenRules(
     public static BeastPenRules Standard => new();
 
     /// <summary>
-    /// 温养档（世界局·松风兽栏用，2026-12-24「继续」自主裁定）：吸灵 2、产肥 1、荒年底线 2000——
+    /// 温养档（世界局·聚居地兽栏用，2026-12-24「继续」自主裁定）：吸灵 2、产肥 1、荒年底线 2000——
     /// 栏与田争灵时兽先饿：底线之上才吸，岁施改土梯度随丰荒自节奏（逐世纪铺开，不再一跑满田上品）。
     /// </summary>
     public static BeastPenRules Pastoral => new(IntakePerBeastPerTick: 2, FertilizerPerBeastPerTick: 1,

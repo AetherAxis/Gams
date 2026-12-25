@@ -39,7 +39,7 @@ public class StageEmergenceTests
     };
 
     [Fact]
-    public void 涌一_灵田之苦_首次丰收收获者悟灵农诀()
+    public void 涌一_灵田之苦_首次丰收收获者悟聚灵阵()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.5));
         var farmer = world.BirthMortal("孟小楼", null, Root(1.0));
@@ -51,17 +51,18 @@ public class StageEmergenceTests
         var harvest = plot.HarvestAll(farmer);
 
         Assert.True(harvest.IsPositive);                          // 一年一熟——收成到手
-        Assert.Contains(EmergenceCatalog.FarmingManual, farmer.Manuals); // 痛点显形：一年才一熟——收获者悟
+        Assert.Contains(EmergenceCatalog.SpiritGatherArrayManual, farmer.Manuals); // 痛点显形：一年才一熟——收获者悟
         var e = world.DequeueEvents().OfType<KnowledgeEmerged>().Single();
-        Assert.Equal(EmergenceCatalog.FarmingManual, e.ManualName);
+        Assert.Equal(EmergenceCatalog.SpiritGatherArrayManual, e.ManualName);
         Assert.Equal(farmer.Id, e.Id);
         Assert.True(world.Audit().Passed);                        // 知识不入灵气账——恒等式分毫不动
 
-        // 一技一悟：技艺已在世，第二次丰收不再生（且实效已生效——8 息即熟）
+        // 一技一悟：技艺已在世，第二次丰收不再生；悟得布阵之法后布阵于田——季长 12→8
+        Assert.True(plot.PlaceSpiritGatherArray());
         world.EndowForTest(farmer, 100);
         Assert.Equal(100, plot.Plant(farmer, Qi.Of(100)).Strands);
         for (var t = 0; t < 8; t++) plot.EvolveOneTick();
-        Assert.True(plot.HarvestAll(farmer).IsPositive);          // 灵农诀在手——季长 12→8
+        Assert.True(plot.HarvestAll(farmer).IsPositive);          // 聚灵阵布田——季长 12→8
         Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>());
     }
 
@@ -123,6 +124,11 @@ public class StageEmergenceTests
         Assert.Equal(160, full.Qi.Strands);                 // 涌现不耗气——账分毫不动
         Assert.True(world.Audit().Passed);
 
+        // 悟出后仍须对口来源：练气 1~3 层每一缕层进灵气须来自灵米/灵鱼肉/辟谷丹
+        world.EndowForTest(full, 320);
+        world.EatRawHerb(full, Qi.Of(320), 50, "灵米"); // 灵米生食半额入体 160 缕
+        while (full.Digesting.IsPositive) { full.AgeOneTick(); full.TickDigest(); } // 嚼化入对口气（生药炼化期）
+        Assert.Equal(160, full.PillQiStrandsOf("灵米"));
         Assert.Equal(CultivateResult.Advanced, world.Cultivate(full)); // 悟出即解封——下一息层进
         Assert.Equal(1, full.Layer);
 
@@ -142,16 +148,34 @@ public class StageEmergenceTests
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         world.ReceiveManual(mortal, ChiefManual.BreathingName);   // 受业吐纳诀——能层进（无诀不炼）
 
-        world.EndowForTest(mortal, 160);                          // 一层
+        // 练气 1~3 层对口"丹"＝灵米/灵鱼肉/辟谷丹——造局服辟谷丹（全额入丹气）
+        void FeedRation()
+        {
+            var need = world.RootNeedOf(mortal);
+            var have = mortal.PillQiStrandsOf("辟谷丹") + mortal.DigestingPillStrandsOf("辟谷丹");
+            while (have < need)
+            {
+                world.EndowForTest(mortal, 200);
+                mortal.Spend(Qi.Of(200));
+                mortal.ReceivePill(new Pill("辟谷丹", Qi.Of(200), 0));
+                world.EatPill(mortal, mortal.Pills.Last());
+                have += 200;
+            }
+            while (mortal.Digesting.IsPositive) { mortal.AgeOneTick(); mortal.TickDigest(); }
+        }
+
+        FeedRation();
         while (world.Cultivate(mortal) != CultivateResult.Advanced) { }
         Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>()); // 一二层不触发——痛点未显形
 
-        world.EndowForTest(mortal, world.RootNeedOf(mortal));     // 二层
+        FeedRation();                                             // 二层
         while (world.Cultivate(mortal) != CultivateResult.Advanced) { }
         Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>());
 
-        world.EndowForTest(mortal, world.RootNeedOf(mortal));     // 三层——Tier 升中段，灵稻半效显形
-        while (world.Cultivate(mortal) != CultivateResult.Advanced) { }
+        world.EndowForTest(mortal, world.RootNeedOf(mortal));     // 三层气满——将入四层（中期）需凝元丹：无丹卡层
+        var blocked = world.Cultivate(mortal);
+        Assert.Equal(CultivateResult.NeedPill, blocked);          // 层进需丹——无对口层丹不掷
+        Assert.Equal(2, mortal.Layer);                            // 仍在三层（未层进）
 
         Assert.Contains(EmergenceCatalog.Tier1PillRecipe, mortal.Manuals); // 卡层者本人悟丹方
         var e = world.DequeueEvents().OfType<KnowledgeEmerged>().Single();

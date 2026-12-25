@@ -1,4 +1,4 @@
-using QiCycle.Domain.Common;
+﻿using QiCycle.Domain.Common;
 using QiCycle.Domain.Mortals;
 
 namespace QiCycle.Domain.Events;
@@ -47,18 +47,12 @@ public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Lo
 public sealed record RealmLayerCultivated(long Tick, CultivatorId Id, string RealmName, int NewLayer, Qi Refined) : IDomainEvent;
 
 /// <summary>
-/// 修·二：大境界破成（末层需求炼入修为、境界晋升、寿元抬至新境上限——丹已入口、门已过）。
+/// 修·二：大境界破成（末层对口门丹气炼入修为、境界晋升、寿元抬至新境上限——门已过）。
 /// </summary>
 public sealed record RealmGateBroken(long Tick, CultivatorId Id, string FromRealm, string ToRealm, Qi Refined) : IDomainEvent;
 
-/// <summary>修·二：大境界破败（本层攒份六成溃散归还天地、门后冷却开始、限次记一次）。</summary>
+/// <summary>修·二：大境界破败（本层攒份六成溃散归还天地、对口门丹气同额销记、门后冷却开始、限次记一次）。</summary>
 public sealed record RealmGateFailed(long Tick, CultivatorId Id, string Realm, Qi Dissipated, int AttemptNo) : IDomainEvent;
-
-/// <summary>
-/// 修·二：服下门丹（两段式第一段——药力蕴藏、闭关开始；丹入口不退，
-/// 炼化期满才可掷门）。
-/// </summary>
-public sealed record GatePillTaken(long Tick, CultivatorId Id, string PillName, Qi Qi) : IDomainEvent;
 
 /// <summary>
 /// 药力炼化到账（丹/生药通用——蕴藏期满转可用灵气；「闭关一年，破关而出」的时点）。
@@ -79,6 +73,17 @@ public sealed record DuelSettled(long Tick, string Location, CultivatorId Challe
 /// </summary>
 public sealed record RobberyResolved(long Tick, CultivatorId RobberId, CultivatorId VictimId, string Location,
     bool RobberWon, int StonesLooted, int PillsLooted, bool Warded = false) : IDomainEvent;
+
+/// <summary>
+/// 万魂幡 · 摄魂（劫修持幡杀生）：幡主杀人/劫杀/猎兽时从亡者残灵中截取一魂入幡
+/// （残灵 50 自死者灵气划入幡中，不增一缕）。
+/// </summary>
+public sealed record SoulCaptured(long Tick, CultivatorId KillerId, string Victim, Qi CarrierQi) : IDomainEvent;
+
+/// <summary>
+/// 万魂幡 · 炼魂：幡主化去幡中一魂，残灵全额转入随身灵气（幡中灵气 → 幡主随身灵气，账内易主）。
+/// </summary>
+public sealed record SoulRefined(long Tick, CultivatorId GhostId, Qi ReleasedQi) : IDomainEvent;
 
 /// <summary>
 /// 绘符（2026-12-24 拍板：灵符＝储能消耗品）：器师引天地灵气封入符身——符含灵气＝符身＋引灵
@@ -157,7 +162,7 @@ public sealed record PlotTenanted(long Tick, CultivatorId HolderId, CultivatorId
 
 /// <summary>
 /// 涌·一：痛点生技艺——知识涌现（矿死人石遗落→护山阵 · 人被妖兽杀→炼器诀 ·
-/// 灵田之慢→灵农诀 · 练气三层卡→凝元丹方）。悟出记**一人**名册（知识不白给，
+/// 灵田之慢→聚灵阵 · 练气三层卡→凝元丹方）。悟出记**一人**名册（知识不白给，
 /// 扩散靠上架售诀/传授）；一技一悟（技艺已在世，第二次痛点不再生）。
 /// </summary>
 public sealed record KnowledgeEmerged(long Tick, CultivatorId Id, string ManualName, string Pain) : IDomainEvent;

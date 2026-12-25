@@ -25,7 +25,7 @@ public sealed record LandRules(
 /// 「村不再每息获取灵气。只有种植了才能按年获取灵气啊」）：
 /// 一年（12 息）一熟；种苗至多 1000 缕/株（一株之量）；一块田同时 3 株；
 /// 年增益＝种苗蕴灵（翻倍收成——河对岸坑田「泉眼 2×」同型先例）。
-/// 灵农诀在手季长缩短（12 → 8 息，年化 ×1.5——「买了灵农诀，种田真的变快」，数值可调）。
+/// 灵田布上聚灵阵后季长缩短（12 → 8 息，年化 ×1.5——**增益在田不在人**，谁种都提速；原灵农诀改阵）。
 /// 渔泽同型复用（投苗按年翻倍收成）。
 /// </summary>
 public sealed record FarmRules(
@@ -33,7 +33,6 @@ public sealed record FarmRules(
     int PlotCapacity = 3,
     long SeedCapStrands = 1_000,
     int SkilledSeasonTicks = 8,
-    string SkilledManualName = "灵农诀",
     long SoilUpgradeCostToMid = 1_000,  // 改土费用：下→中（灵肥缕数——三章·兽栏·品阶的来路）
     long SoilUpgradeCostToHigh = 2_000) // 改土费用：中→上（累进——上品封顶不再施）
 {
@@ -46,7 +45,7 @@ public sealed class PlotCrop
     public long SeedStrands { get; }
     public long PlantedTick { get; }
 
-    /// <summary>这一株的季长（灵农诀在手者的株熟得快——同田可以混着快慢株）。</summary>
+    /// <summary>这一株的季长（布上聚灵阵的田株熟得快——同田可以混着快慢株）。</summary>
     public int SeasonTicks { get; }
 
     internal PlotCrop(long seedStrands, long plantedTick, int seasonTicks)
@@ -139,11 +138,17 @@ public sealed class FarmPlot
     /// <summary>土壤品阶（0 下/1 中/2 上——三章·兽栏改土沉淀推升；种苗上限随品阶 1000→2000→3000 缕/株）。</summary>
     public int SoilGrade => _soilGrade;
 
+    /// <summary>灵田是否已布聚灵阵（增益在田不在人：布上即生效、谁种都提速，季长 12→8）。</summary>
+    public bool HasSpiritGatherArray { get; private set; }
+
+    /// <summary>布上聚灵阵（组装成品落田——阵眼灵石耗散由聚合根结算；同田只一座）。</summary>
+    public bool PlaceSpiritGatherArray() => HasSpiritGatherArray ? false : (HasSpiritGatherArray = true);
+
     /// <summary>
     /// 播种：付出随身灵气为种苗（人 → 田易主）。田满、身无分文或零种子则不下田；
     /// **下种即占**（田·一）：无主田上播种者即成为持有者；有主田他人下种**整笔不成**
     /// （先占先得——要田去夺，夺产不夺命）。
-    /// 灵农诀在手者的株季长缩短（8 息——年化 ×1.5）。
+    /// 布上聚灵阵的田株季长缩短（8 息——年化 ×1.5，增益在田不在人）。
     /// </summary>
     public Qi Plant(Cultivator farmer, Qi seed)
     {
@@ -159,9 +164,7 @@ public sealed class FarmPlot
         var claimed = Holder == null;
         if (claimed) Holder = farmer.Id; // 下种即占（先占先得）
         farmer.Spend(Qi.Of(actual));
-        var season = farmer.Manuals.Contains(_rules.SkilledManualName)
-            ? _rules.SkilledSeasonTicks
-            : _rules.SeasonTicks;
+        var season = HasSpiritGatherArray ? _rules.SkilledSeasonTicks : _rules.SeasonTicks;
         _crops.Add(new PlotCrop(actual, Tick, season));
         _ledger.RecordTransfer(Tick, farmer.LedgerName, Name, Qi.Of(actual));
         if (claimed) _events.Add(new PlotClaimed(Tick, farmer.Id, Name, Location));
@@ -281,11 +284,11 @@ public sealed class FarmPlot
             return Qi.Of(tenantShare);
         }
         farmer.Receive(Qi.Of(total));
-        OnHarvested?.Invoke(farmer); // 涌·一：灵田之苦——丰收之刻（世界挂钩：首次丰收，收获者悟灵农诀）
+        OnHarvested?.Invoke(farmer); // 涌·一：灵田之苦——丰收之刻（世界挂钩：首次丰收，收获者悟聚灵阵）
         return Qi.Of(total);
     }
 
-    /// <summary>丰收钩子（涌·一痛点生技艺——由 WildsWorld.OpenFarm 接线：首次丰收，收获者悟灵农诀）。</summary>
+    /// <summary>丰收钩子（涌·一痛点生技艺——由 WildsWorld.OpenFarm 接线：首次丰收，收获者悟聚灵阵）。</summary>
     internal Action<Cultivator>? OnHarvested;
 
     /// <summary>佃收分成钩子（田·五——由 WildsWorld 接线：主得两笔易主的另一半）。</summary>

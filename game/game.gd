@@ -69,7 +69,7 @@ const REALMS: Array = [
 	{
 		"name": "金丹期",
 		"stages": ["初期", "中期", "后期"],
-		"base": 7600.0, "rate": 40.0, "chance": 0.75, "bonus_life": 60.0,
+		"base": 7600.0, "rate": 40.0, "chance": 0.75, "bonus_life": 440.0,  # 寿元上限 60+440=500 年（2026-12-25 调整：原 60→120）
 		"gongfa": "金丹九转功", "gongfa_mult": 2.4,
 	},
 ]

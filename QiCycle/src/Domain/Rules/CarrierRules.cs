@@ -39,7 +39,7 @@ public sealed record StoneRules(
 
 /// <summary>
 /// 游方修士规则（阶梯四——玩家代理，压力位）。玩家是青禾村第一个觉醒灵根的凡人
-/// （DESIGN.md 2.2），寿元随境界 80/200/300 岁（DESIGN.md 3.1 玩家列——不掷骰，是上限）；
+/// （DESIGN.md 2.2），寿元随境界 80/200/500 岁（DESIGN.md 3.1 玩家列——不掷骰，是上限）；
 /// 猎妖挑最弱的一头（整头易主）、挥镐挖矿、饥馑时碎石补缺（灵石是底牌，DESIGN.md 2.7）；
 /// 寿尽坐化归还修为、转世重修（灵根重掷）——灵石随身传承（DESIGN.md 2.7 遗产存续）。
 /// 诚实声明：实验室的玩家为简化代理（无奇遇事件、无坊市购物——待后续阶梯），
@@ -47,7 +47,7 @@ public sealed record StoneRules(
 /// </summary>
 public sealed record WandererRules(
     bool Present,                    // 游方修士在局（false = 无人开环：妖兽与矿皆死期存款）
-    IReadOnlyList<long> LifespansInTicks, // 寿元随境界（息：80/200/300 岁 → 960/2400/3600）
+    IReadOnlyList<long> LifespansInTicks, // 寿元随境界（息：80/200/500 岁 → 960/2400/6000）
     double HuntEvery,                // 猎妖节律（息/次期望）
     double HuntJitter)               // 猎妖节律抖动（×[1−j, 1+j]）
 {

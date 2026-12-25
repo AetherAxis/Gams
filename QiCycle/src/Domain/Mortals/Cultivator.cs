@@ -134,18 +134,22 @@ public sealed class Cultivator
         var eff = TierEfficiencyPercent(0, tierDiscountPercent);
         var ingested = amount.Strands * eff / 100;
         var wasted = amount.Strands - ingested;
-        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks)));
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks), null));
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
     /// <summary>聚合根入账：付出随身灵气（播种等付出行为的出账口——与 Receive 对偶；
     /// 阶梯七垦·一：种苗从人付给田，劳动有来路也有去路）。</summary>
-    internal void Spend(Qi amount) => Qi -= amount;
+    internal void Spend(Qi amount)
+    {
+        Qi -= amount;
+        TrimPillQiToQi();
+    }
 
     private readonly List<string> _manuals = new();
 
     /// <summary>已习功法册（政·五买功法记名——知识不是灵气、不占盘不入账；
-    /// 名册供技能实效查证：灵农诀在手，种田真的变快）。</summary>
+    /// 名册供技能实效查证：聚灵阵布田，种田真的变快）。</summary>
     public IReadOnlyList<string> Manuals => _manuals;
 
     private readonly List<string> _authoredManuals = new();
@@ -161,7 +165,7 @@ public sealed class Cultivator
     }
 
     /// <summary>鬼修诀名（学得此诀即入鬼修一途——炼魂的前提；知识不入灵气账）。
-    /// 万魂幡未入册（2026-12-24 裁至 wiki 目录）——此诀悬而不出，幡线回册时重接。</summary>
+    /// 万魂幡 2026-12-24 五拍回册（劫修持幡）——首例摄魂时幡主自悟此诀。</summary>
     public const string GhostPathManualName = "鬼修诀";
 
     /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
@@ -206,17 +210,85 @@ public sealed class Cultivator
         return worn;
     }
 
-    // ── 鬼修（万魂幡未入册——2026-12-24 裁至 wiki 目录：幡/摄魂/炼魂机制随撤，
-    //    鬼修诀仍在七诀名册悬而不出，幡线回册时重接）──
+    // ── 万魂幡 · 鬼修（2026-12-24 五拍「炼器里面加一个 万魂幡，然后劫修使用」）──
+    private readonly List<Qi> _soulQi = new();
 
-    /// <summary>是否鬼修（习得鬼修诀——名册记号；幡线未回册前无实效）。</summary>
+    /// <summary>是否持有万魂幡（摄魂载体——无幡不摄）。</summary>
+    public bool HasSoulBanner { get; private set; }
+
+    /// <summary>幡身本身之灵气（法器实物载体，占盘计入恒等式；0＝无幡）。人亡随 TakeAll 归天或归胜者。</summary>
+    public Qi SoulBannerQi { get; private set; }
+
+    /// <summary>是否鬼修（习得鬼修诀——非鬼修不炼魂）。</summary>
     public bool IsGhostCultivator { get; private set; }
 
-    private readonly List<(Qi Amount, long DueAge)> _digesting = new();
+    /// <summary>幡中魂魄数（一魂一条；独立于灵气缕数的魂数账）。</summary>
+    public int Souls => _soulQi.Count;
+
+    /// <summary>幡中残灵合计（占盘——计入灵气恒等式，不增一缕）。</summary>
+    public Qi BannerQi => Qi.Of(_soulQi.Sum(q => q.Strands));
+
+    /// <summary>得万魂幡（法器入手——自丹格并入幡格，摄魂的前提）。</summary>
+    internal void EquipSoulBanner(Qi bannerQi)
+    {
+        HasSoulBanner = true;
+        SoulBannerQi = bannerQi;
+    }
+
+    /// <summary>入鬼修一途（习得鬼修诀——炼魂的前提）。</summary>
+    internal void EnableGhostPath() => IsGhostCultivator = true;
+
+    /// <summary>摄魂：从亡者截取的一魂（连同其残灵）入幡——需持幡；一魂记一笔。</summary>
+    internal void CaptureSoul(Qi carrierQi)
+    {
+        if (!HasSoulBanner) return;
+        _soulQi.Add(carrierQi);
+    }
+
+    /// <summary>炼魂：化去幡中最早一魂，残灵全额转入随身灵气（账内易主，不增一缕）。</summary>
+    internal Qi RefineOneSoul()
+    {
+        if (_soulQi.Count == 0) return Qi.Zero;
+        var released = _soulQi[0];
+        _soulQi.RemoveAt(0);
+        Qi += released;
+        return released;
+    }
+
+    private readonly List<(Qi Amount, long DueAge, string? PillName)> _digesting = new();
+
+    /// <summary>丹气（可用、按来源记）：练气层进与破门须「每一缕灵气」来自对口来源——
+    /// 1~3 层对口＝灵米/灵鱼肉/妖兽肉/辟谷丹（灵米、灵鱼肉、妖兽肉以名记生食所得；辟谷丹按丹名记），
+    /// 4~6 层凝元丹、7~9 层固元丹、门丹筑基丹/九转金丹。吃别的东西不入此项，不可顶用。
+    /// 随灵气花用/溃散按比例削记，死时清零。</summary>
+    private readonly Dictionary<string, long> _pillQi = new();
 
     /// <summary>药力蕴藏（吃下未炼化——占盘但**不计战力、不计攒满**：修炼与闯门
     /// 只认已炼化灵气，药力在身未化等于没有；坐化/转世随全额归还，一缕不灭）。</summary>
     public Qi Digesting => Qi.Of(_digesting.Sum(d => d.Amount.Strands));
+
+    /// <summary>可用丹气（指定丹名，已炼化入随身灵气并可作该层进/门之用）。</summary>
+    public long PillQiStrandsOf(string pillName) => _pillQi.GetValueOrDefault(pillName);
+
+    /// <summary>可用对口气（多个来源合计：1~3 层灵米/灵鱼肉/妖兽肉/辟谷丹、或单一层丹/门丹）。</summary>
+    public long PillQiStrandsOfAny(IEnumerable<string> sourceNames)
+    {
+        long sum = 0;
+        foreach (var name in sourceNames) sum += _pillQi.GetValueOrDefault(name);
+        return sum;
+    }
+
+    /// <summary>蕴藏中丹气（指定丹名，尚未炼化——不计攒满）。</summary>
+    public long DigestingPillStrandsOf(string pillName)
+        => _digesting.Where(d => d.PillName == pillName).Sum(d => d.Amount.Strands);
+
+    /// <summary>蕴藏中对口来源（多个来源合计，尚未炼化——不计攒满）。</summary>
+    public long DigestingPillStrandsOfAny(IEnumerable<string> sourceNames)
+    {
+        long sum = 0;
+        foreach (var name in sourceNames) sum += DigestingPillStrandsOf(name);
+        return sum;
+    }
 
     /// <summary>
     /// 每息炼化步：到期笔转可用灵气（世界时序在年龄步后驱动）。
@@ -231,6 +303,8 @@ public sealed class Cultivator
             if (AgeInTicks < _digesting[i].DueAge) continue;
             settled += _digesting[i].Amount.Strands;
             Qi += _digesting[i].Amount;
+            if (_digesting[i].PillName is { } pillName)
+                _pillQi[pillName] = _pillQi.GetValueOrDefault(pillName) + _digesting[i].Amount.Strands;
             _digesting.RemoveAt(i);
         }
         return settled == 0 ? Qi.Zero : Qi.Of(settled);
@@ -248,7 +322,7 @@ public sealed class Cultivator
         var eff = TierEfficiencyPercent(pill.Grade, tierDiscountPercent);
         var ingested = pill.Qi.Strands * eff / 100;
         var wasted = pill.Qi.Strands - ingested;
-        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks)));
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks), pill.Name));
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
@@ -259,14 +333,16 @@ public sealed class Cultivator
     /// （DESIGN 修士章「直接服用……转化率低」；最初期有点用，正路是卖给镇里合炼成丹）。
     /// 散佚归还不是修士的事——由聚合根送回钱包（Cultivator 不持钱包引用）。
     /// </summary>
-    internal (Qi Ingested, Qi Wasted) EatRawHerb(Qi herb, int conversionPercent, long digestTicks, int tierDiscountPercent)
+    internal (Qi Ingested, Qi Wasted) EatRawHerb(Qi herb, int conversionPercent, long digestTicks, int tierDiscountPercent,
+        string? sourceName = null)
     {
         var percent = Math.Clamp(conversionPercent, 0, 100);
         var eff = TierEfficiencyPercent(0, tierDiscountPercent);
         var ingested = herb.Strands * percent / 100 * eff / 100; // 生食转化 × 层段折扣
         var wasted = herb.Strands - ingested;
         Qi -= Qi.Of(herb.Strands);      // 整株吃下
-        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks))); // 药力蕴藏——生药难化
+        TrimPillQiToQi();
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks), sourceName)); // 药力蕴藏——生药难化；来源对口者按名记
         return (Qi.Of(ingested), Qi.Of(wasted));
     }
 
@@ -275,10 +351,74 @@ public sealed class Cultivator
     {
         Qi -= need;
         Invested += need;
+        TrimPillQiToQi();
+    }
+
+    /// <summary>层进/破门成功：只炼入对口丹气（2026-12-24 二拍严律——三层以后每一缕都须来自对口丹，吃别的不行）。</summary>
+    internal void RefinePillQi(Qi need, string pillName)
+    {
+        Qi -= need;
+        Invested += need;
+        DeductPillQi(pillName, need.Strands);
+        TrimPillQiToQi();
+    }
+
+    /// <summary>层进成功（多来源对口气：1~3 层灵米/灵鱼肉/妖兽肉/辟谷丹）——按来源次序销记，合计足额即炼入修为。</summary>
+    internal void RefinePillQi(Qi need, IReadOnlyList<string> sourceNames)
+    {
+        Qi -= need;
+        Invested += need;
+        long left = need.Strands;
+        foreach (var name in sourceNames)
+        {
+            if (left <= 0) break;
+            var take = Math.Min(_pillQi.GetValueOrDefault(name), left);
+            if (take <= 0) continue;
+            DeductPillQi(name, take);
+            left -= take;
+        }
+        TrimPillQiToQi();
+    }
+
+    /// <summary>破门失败：从攒份中溃散归天（同时销记对口丹气）。</summary>
+    internal void DissipatePillQi(Qi amount, string pillName)
+    {
+        Qi -= amount;
+        DeductPillQi(pillName, amount.Strands);
+        TrimPillQiToQi();
+    }
+
+    private void DeductPillQi(string pillName, long strands)
+    {
+        if (strands <= 0) return;
+        var remain = _pillQi.GetValueOrDefault(pillName) - strands;
+        if (remain > 0) _pillQi[pillName] = remain;
+        else _pillQi.Remove(pillName);
+    }
+
+    /// <summary>随身灵气被花用/溃散后，丹气记号不得超过剩余随身灵气（先削多的一笔）。</summary>
+    private void TrimPillQiToQi()
+    {
+        long tagged = 0;
+        foreach (var v in _pillQi.Values) tagged += v;
+        var excess = tagged - Math.Max(0, Qi.Strands);
+        while (excess > 0)
+        {
+            var key = _pillQi.OrderByDescending(kv => kv.Value).Select(kv => kv.Key).First();
+            var v = _pillQi[key];
+            var cut = Math.Min(v, excess);
+            if (v - cut > 0) _pillQi[key] = v - cut;
+            else _pillQi.Remove(key);
+            excess -= cut;
+        }
     }
 
     /// <summary>突破失败：四成灵气溃散（聚合根负责送回钱包）。</summary>
-    internal void Dissipate(Qi amount) => Qi -= amount;
+    internal void Dissipate(Qi amount)
+    {
+        Qi -= amount;
+        TrimPillQiToQi();
+    }
 
     /// <summary>层进一（聚合根随后裁决境界晋升或封顶）。</summary>
     internal void AdvanceLayer() => Layer++;
@@ -291,16 +431,11 @@ public sealed class Cultivator
         Layer = 0;
         GateAttempts = 0;
         GateCooldown = 0;
-        HadGatePill = false;   // 新境界有新的门——新钥匙要新服
         LifespanInTicks = Math.Max(LifespanInTicks, lifespanFloorTicks);
     }
 
     /// <summary>门内掷过一次（v16 一生限次计数）。</summary>
     internal void SpendGateAttempt() => GateAttempts++;
-
-    /// <summary>本境门丹已服（修·二两段式：服丹在先、破关在后——掷毕/晋升/转世即清；
-    /// 生食攒满而未服丹，攒得再满也进不了门）。</summary>
-    internal bool HadGatePill { get; set; }
 
     /// <summary>钉在最后一层、封顶（本地天梯之巅）。</summary>
     internal void MarkCapped(int lastLayer)
@@ -317,10 +452,14 @@ public sealed class Cultivator
     /// 持石不在此列——实物随身传承。药力未化不灭，只是人没了。笔认主，主亡笔灭——灵气并入随身结算）。</summary>
     internal Qi TakeAll()
     {
-        var total = Qi + Invested + Digesting + BrushQi;
+        var total = Qi + Invested + Digesting + BannerQi + SoulBannerQi + BrushQi;
         Qi = Qi.Zero;
         Invested = Qi.Zero;
         _digesting.Clear();
+        _pillQi.Clear();
+        _soulQi.Clear();
+        HasSoulBanner = false;
+        SoulBannerQi = Qi.Zero;
         BrushQi = Qi.Zero;
         BrushDurability = 0;
         QiLockedUntil = 0;
@@ -367,10 +506,13 @@ public sealed class Cultivator
         GateAttempts = 0;   // 转世重修：新的命，新的门
         GateCooldown = 0;
         _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
+        _pillQi.Clear();
+        _soulQi.Clear();    // 幡中残魂随前世魂散
+        HasSoulBanner = false;
+        SoulBannerQi = Qi.Zero;
         BrushQi = Qi.Zero;  // 笔认主，主亡笔灭（转世不带旧笔）
         BrushDurability = 0;
         QiLockedUntil = 0;
-        HadGatePill = false;
     }
 
     /// <summary>
