@@ -27,68 +27,6 @@ public sealed class ManualBuyOrder
 }
 
 /// <summary>
-/// 涌·一诀名目录——**自内容包读（content/manuals.yaml，2026-12-25 二批并入）**：
-/// 机制键（id）绑定涌现机制（谁疼谁悟/一技一悟——逻辑在代码），诀名与叙事是皮进包；
-/// 换皮一处改（名字是皮）。四诀（九拍撤丹方诀、十拍撤吐纳诀——修行之门改引气丹）：
-/// 聚灵阵/护山阵/炼器诀/鬼修诀。
-/// </summary>
-public static class EmergenceCatalog
-{
-    // 2026-12-25 十一拍「诀谱清空」＋十二拍「没有可传授的知识——一切技能都靠失败积累」：
-    // 聚灵/护山阵归手艺（做好成品直接用·组装靠烧）、炼器诀撤（配方+剑就行——战力加成同撤）、
-    // 鬼修改两步手艺（造幡 mastery 0＝免败＋用幡 3 败「积累过后才入」）。世上再无「诀」——
-    // 涌·一目录空、传授/孤本/求购全线休眠（类保留：未来知识随拍板回册再接线）。
-}
-
-/// <summary>
-/// 万魂幡 · 摄魂炼魂（2026-12-24 五拍「炼器里面加一个 万魂幡，然后劫修使用」）：
-///   • 万魂幡（法器·杆·2400 含灵气·四阶）是摄魂载体：幡主杀生（决斗胜出/猎杀妖兽/劫杀得手）时，
-///     从亡者/妖兽的残灵中截取一魂；每魂自带 <see cref="CarrierQiPerSoul"/> 含灵气（自死者灵气划入，
-///     不增一缕——只在「人/兽 → 幡」之间易主）；
-///   • 幡由器坊合造（百工谱八方之一：妖丹×1＋火狐皮×2＋兽骨×4＋妖筋×4＋铁矿石×2＝2400 缕），
-///     劫修自市上买入后装幡持用；幡之灵气计入持有恒等式（SoulBannerQi，人亡随 TakeAll 归天或归胜者）；
-///   • 只有习得【鬼修诀】的幡主才能炼魂：<see cref="WildsWorld.RefineSoul"/> 化去一魂，残灵全额入体；
-///   • 无幡不摄、未入鬼修不炼；幡主坐化/被噬/伏诛，幡中残灵与幡之灵气随 TakeAll 一并归天或归胜者，账仍平。
-/// </summary>
-public static class SoulRules
-{
-    /// <summary>一魂所携残灵（含灵气）：摄魂时自死者/妖兽灵气中划入幡中，炼魂时全额归幡主。</summary>
-    public const long CarrierQiPerSoul = 50;
-
-    /// <summary>万魂幡名（GoodCatalog 已登记：法器·杆·2400·四阶）。</summary>
-    public const string BannerName = "万魂幡";
-
-    /// <summary>用幡手艺（2026-12-25 十一拍·鬼修第二步）：摄魂失败次数门槛——入不了幡直到烧满此数
-    /// （「先买万魂幡，一开始是入不了幡，然后积累过后才入」——造幡免败（mastery 0）是第一步、用幡此数是第二步）。</summary>
-    public const int UseMasteryFails = 3;
-}
-
-/// <summary>
-/// 社·附庸（2026-12-24 自主拍板「直接全部干完」）：
-///   • 投靠自愿——同地修士可投一主：一人一主（主可多附庸）、链各连各（非传递）、不互投；
-///   • 岁贡一成（义务·负向）——每年岁首附庸向主贡身家一成（<see cref="PoorTributeExemptStones"/>
-///     石以下免贡：穷附庸不掏）；点对点移石，枚数账；
-///   • 人祸互保（正向）——拦路劫结算时苦主一侧计入同地主/附庸 <see cref="GuardAidPercent"/> 成实力
-///     （天灾兽袭走聚落互保，不叠不混；决斗/夺田是私约名分之争，附庸不插手——弱者翻盘的路不能堵）；
-///   • 去留自由（请辞零残留）；主亡自散（附庸之约随主灭——名分随人灭）。
-/// </summary>
-public static class VassalRules
-{
-    /// <summary>岁贡比例（%——身家一成）。</summary>
-    public const int TributePercent = 10;
-
-    /// <summary>免贡线（石）——身家不足此数不贡：穷附庸不掏。</summary>
-    public const int PoorTributeExemptStones = 10;
-
-    /// <summary>人祸互保出力比例（%）——同地主/附庸各以三成实力入苦主一侧。</summary>
-    public const int GuardAidPercent = 30;
-}
-
-/// <summary>
-/// 挂卖单（喊价——「我有货，这个价卖」）：**纯意向，不锁货不锁金**（知识不是灵气、
-/// 意向不入任何账）；货还在挂单人身上，成交那一刻才点对点易主（撮合见 WildsWorld——
-/// 来人对扫，按先挂方价格结算）。挂单人殁则意向作废单消（货随死亡结算走，零残留）。
-/// </summary>
 public sealed class SellOrder
 {
     public required Cultivator Seller { get; init; }

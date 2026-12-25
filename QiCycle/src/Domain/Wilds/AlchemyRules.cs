@@ -1,3 +1,4 @@
+/// <summary>
 namespace QiCycle.Domain.Wilds;
 
 using QiCycle.Content;
