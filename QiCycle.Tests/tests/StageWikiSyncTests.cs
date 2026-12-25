@@ -22,17 +22,17 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：35 位（34 味目录＋青芜杂货市籍——2026-12-25 七拍增玄元丹）＝ GoodCatalog 全表
-        Assert.Equal(35, pack.Count);
-        Assert.Equal(35, GoodCatalog.All.Count);
+        // 包加载完整：36 位（35 味目录＋青芜杂货市籍——七拍玄元丹＋十拍引气丹）＝ GoodCatalog 全表
+        Assert.Equal(36, pack.Count);
+        Assert.Equal(36, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 34 味口径（原料 19＋成品 15——七拍玄元丹）——杂货是青芜市籍、在册不列目录（wiki 侧过滤 catalog: false）
-        Assert.Equal(34, GoodCatalog.All.Where(u => u != GoodCatalog.Misc).Count());
+        // 目录 35 味口径（原料 19＋成品 16——玄元丹＋引气丹）——杂货是青芜市籍、在册不列目录（wiki 侧过滤 catalog: false）
+        Assert.Equal(35, GoodCatalog.All.Where(u => u != GoodCatalog.Misc).Count());
         Assert.Equal(19, GoodCatalog.Raw.Count - 1);
-        Assert.Equal(15, GoodCatalog.Processed.Count);
+        Assert.Equal(16, GoodCatalog.Processed.Count);
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
         Assert.Equal(new[] { "rice", "fish_meat", "beast_meat", "misc" }, ContentPack.Group("edible"));
@@ -65,7 +65,7 @@ public class StageWikiSyncTests
             alchemy.RationPillName, alchemy.Tier1PillName, alchemy.Tier2PillName,
             alchemy.FoundationPillName, alchemy.FoundationLayerPillName, alchemy.CorePillName,
         };
-        Assert.Equal(7, pack.Pills.Count); // 丹房七方：六角色丹＋玄元丹（金丹期层丹）
+        Assert.Equal(8, pack.Pills.Count); // 丹房八方：六角色丹＋玄元丹＋引气丹（十拍开脉丹）
         foreach (var n in pillNames)
         {
             Assert.Contains(pack.Pills, p => p.Product == n);
@@ -95,13 +95,10 @@ public class StageWikiSyncTests
         }
 
         // 涌·一七诀名：content/manuals.yaml ↔ EmergenceCatalog（机制键 id 绑定诀名——2026-12-25 二批并入）
-        Assert.Equal(7, ContentPack.Manuals.Manuals.Count);
-        Assert.Equal(ContentPack.Manual("breathing").Name, EmergenceCatalog.BreathingManual);
+        Assert.Equal(4, ContentPack.Manuals.Manuals.Count); // 九拍撤丹方诀、十拍撤吐纳诀——涌·一四诀（聚灵阵/护山阵/炼器诀/鬼修诀）
         Assert.Equal(ContentPack.Manual("spirit_gather_array").Name, EmergenceCatalog.SpiritGatherArrayManual);
         Assert.Equal(ContentPack.Manual("mine_guard_array").Name, EmergenceCatalog.MineGuardArray);
         Assert.Equal(ContentPack.Manual("smithing").Name, EmergenceCatalog.SmithingManual);
-        Assert.Equal(ContentPack.Manual("tier1_pill_recipe").Name, EmergenceCatalog.Tier1PillRecipe);
-        Assert.Equal(ContentPack.Manual("core_pill_recipe").Name, EmergenceCatalog.CorePillRecipe);
         Assert.Equal(ContentPack.Manual("ghost_manual").Name, EmergenceCatalog.GhostManualName);
         Assert.Equal(EmergenceCatalog.GhostManualName, Cultivator.GhostPathManualName); // 同源同包
 

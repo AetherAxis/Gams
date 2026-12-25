@@ -146,8 +146,8 @@ public sealed class WildsCarrier
 /// 知识永不灭：书在架上，谁攒够对价谁学。</summary>
 public sealed record ChiefManual(string Name, int StonePrice, Cultivator? Stocker = null)
 {
-    /// <summary>吐纳诀名（修·一硬前置——无诀不炼：诀不在手，攒满也不掷）。</summary>
-    public const string BreathingName = "吐纳诀";
+    /// <summary>吐纳诀已废止（2026-12-25 十拍「吐纳诀去掉，改成引气丹」）——修行之门改丹药开脉；
+    /// 本类只余孤本书架的通用形态。</summary>
 }
 
 /// <summary>功法求购单（喊价——「我要诀，出这个价」）：纯意向不锁金（石在挂买人身上，
@@ -162,7 +162,8 @@ public sealed class ManualBuyOrder
 /// <summary>
 /// 涌·一诀名目录——**自内容包读（content/manuals.yaml，2026-12-25 二批并入）**：
 /// 机制键（id）绑定涌现机制（谁疼谁悟/一技一悟——逻辑在代码），诀名与叙事是皮进包；
-/// 换皮一处改（吐纳诀→吐纳功…）。七诀：吐纳/聚灵阵/护山阵/炼器/凝元丹方/九转金丹方/鬼修诀。
+/// 换皮一处改（名字是皮）。四诀（九拍撤丹方诀、十拍撤吐纳诀——修行之门改引气丹）：
+/// 聚灵阵/护山阵/炼器诀/鬼修诀。
 /// </summary>
 public static class EmergenceCatalog
 {
@@ -175,17 +176,9 @@ public static class EmergenceCatalog
     /// <summary>炼器诀：人被妖兽杀（最强幸存者悟）——对兽战力 +25%（至少 +30）。</summary>
     public static string SmithingManual => ContentPack.Manual("smithing").Name;
 
-    /// <summary>凝元丹方：练气三层卡住（首个卡层者悟）——有方有料方能开炉，无方不炼。</summary>
-    public static string Tier1PillRecipe => ContentPack.Manual("tier1_pill_recipe").Name;
-
-    /// <summary>吐纳诀：气满压不成修（世上第一个气满者悟）——无诀不炼的解钥；一技一悟，后来者靠交易。</summary>
-    public static string BreathingManual => ContentPack.Manual("breathing").Name;
-
     /// <summary>鬼修诀：首例摄魂（幡主自悟）——入鬼修一途（与 Cultivator.GhostPathManualName 同源同包）。</summary>
     public static string GhostManualName => ContentPack.Manual("ghost_manual").Name;
 
-    /// <summary>九转金丹方：筑基三层卡住（首个到者悟）——四阶门丹之方，无方不炼。</summary>
-    public static string CorePillRecipe => ContentPack.Manual("core_pill_recipe").Name;
 }
 
 /// <summary>
@@ -266,6 +259,17 @@ public sealed class BuyOrder
 /// </summary>
 public sealed class ChiefMarket
 {
+    // 手艺学费池（九拍）：炼制失败的废料挂账于此——聚合根息末/审计前 DrainCraftWaste 归天（散佚）
+    private long _craftWaste;
+
+    /// <summary>取走并清零废料池（聚合根归天用——学费散佚归还天地钱包）。</summary>
+    public Qi DrainCraftWaste()
+    {
+        var waste = Qi.Of(_craftWaste);
+        _craftWaste = 0;
+        return waste;
+    }
+
     /// <summary>默认仓（无品种之货——粮、杂产走此仓）。</summary>
     public const string MiscCrop = "杂货";
 
@@ -679,16 +683,10 @@ public sealed class ChiefMarket
     public Pill? CraftPill(Cultivator? crafter, string pillName, AlchemyRules? rules = null)
     {
         var r = rules ?? AlchemyRules.Standard;
-        // 配方表在内容包（content/recipes.yaml·pills）——查得到方即可能炼；
-        // 丹阶自目录读（GoodCatalog 与包逐位一致由 StageWikiSyncTests 校验）。
+        // 配方表在内容包（content/recipes.yaml·pills）——**配方全公开（九拍：凝元丹方/九转金丹方
+        // 「无方不炼」废止，涌·一撤下两条丹方诀——七诀变五诀）；掌握靠单人烧料试错**（手艺门在 CraftByRecipe）。
         var recipe = r.IngredientsOf(pillName);
         if (recipe.Count == 0) return null; // 包无此方——不炼
-        // 无方不炼仅两味（涌·一悬诀：凝元丹方/九转金丹方须在丹师名册）；其余皆公开方
-        // （2026-12-25 七拍修：原六角色白名单 if 链——玄元丹等包新方落不到分支，炼不出）。
-        if (pillName == r.Tier1PillName && (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe)))
-            return null; // 无方不炼（凝元丹方须在丹师名册）
-        if (pillName == r.CorePillName && (crafter == null || !crafter.Manuals.Contains(EmergenceCatalog.CorePillRecipe)))
-            return null; // 无方不炼（九转金丹方须在丹师名册——悬诀可悟可传）
         return CraftByRecipe(r, crafter, pillName, GoodCatalog.Of(pillName).Grade);
     }
 
@@ -703,6 +701,23 @@ public sealed class ChiefMarket
         if (recipe.Count == 0) return null;
         foreach (var ing in recipe)
             if (GranaryUnitsOf(ing.Crop) < ing.Units) return null; // 缺味——不成丹
+        // 手艺门（2026-12-25 九拍「配方所有人都有，只不过要失败多少次才能最终成功；知识的涌现
+        // 靠失败积累、单人的」）：未掌握必败——料入炉全废（挂市废料池、聚合根归天＝学费），记一败；
+        // 失败满 mastery 次即掌握，此后每炉必成（才能炼丹赚钱）。单人账不可传；crafter==null（无丹师口径）免检。
+        var mastery = ContentPack.MasteryOf(name);
+        if (crafter is not null && !crafter.IsCraftMastered(name, mastery))
+        {
+            foreach (var ing in recipe)
+            {
+                var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
+                ConsumeConsignments(ing.Crop, qi);
+                _granary[ing.Crop] -= qi;
+                _craftWaste += qi; // 废料挂账——DrainCraftWaste 归天（学费散佚）
+            }
+            PayDues();
+            crafter.RegisterCraftFail(name);
+            return null; // 废丹——手艺未成（学习过程的第 N 败）
+        }
         long totalQi = 0;
         foreach (var ing in recipe)
         {
@@ -744,6 +759,21 @@ public sealed class ChiefMarket
         if (recipe == null || recipe.Ingredients.Count == 0 || CraftCatalog.IsTalisman(productName)) return null;
         foreach (var ing in recipe.Ingredients)
             if (GranaryUnitsOf(ing.Crop) < ing.Units) return null; // 缺料——不成器
+        // 手艺门（九拍·丹/器/阵方同律「炼器也是这样」）：未掌握必败——料全废挂池（学费）、记一败；满数必成。
+        var mastery = ContentPack.MasteryOf(productName);
+        if (crafter is not null && !crafter.IsCraftMastered(productName, mastery))
+        {
+            foreach (var ing in recipe.Ingredients)
+            {
+                var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
+                ConsumeConsignments(ing.Crop, qi);
+                _granary[ing.Crop] -= qi;
+                _craftWaste += qi;
+            }
+            PayDues();
+            crafter.RegisterCraftFail(productName);
+            return null; // 废器——手艺未成（器/阵组装同丹律）
+        }
         long totalQi = 0;
         foreach (var ing in recipe.Ingredients)
         {
@@ -858,6 +888,7 @@ public sealed record PillIngredient(string Crop, long Units);
 /// 丹价：蕴灵平价折石 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
 /// </summary>
 public sealed record AlchemyRules(
+    string IgnitionPillName = "引气丹",  // 开脉丹（十拍：吐纳诀废止——修行之门；吃下即开脉）
     string RationPillName = "辟谷丹",
     string Tier1PillName = "凝元丹",
     string Tier2PillName = "固元丹",
@@ -948,7 +979,7 @@ public enum CultivateResult
     /// <summary>攒的还不够本层需求（先去劳动）。</summary>
     NotFull,
     /// <summary>诀不在手（无诀不炼——攒满也不掷，灵气原地不动：散气不入脉）。</summary>
-    NoManual,
+    NoIgnition, // 修行未启（十拍：未服引气丹——开脉靠药不靠诀，攒满也压不动层）
     /// <summary>末层已破满——再往上是门，走 Breakthrough。</summary>
     AtLastLayer,
     /// <summary>天梯之巅（金丹圆满即人间至境——再无层可破）。</summary>

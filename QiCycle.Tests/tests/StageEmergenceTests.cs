@@ -107,36 +107,34 @@ public class StageEmergenceTests
     }
 
     [Fact]
-    public void 涌一_气满压不动_憋出吐纳诀_悟出即解封()
+    public void 修行之门_引气丹开脉_未服攒满不掷_开脉后口粮层进()
     {
-        // 2026-12-23 拍板「触发器换一种方式」：带气者被噬撤换——气满者本人憋出（谁满谁疼谁悟）
+        // 十拍（2026-12-25）「吐纳诀去掉，改成引气丹」：修行之门是丹药开脉——未服引气丹攒满也不掷
         var world = new WildsWorld(QuietWorld, Qi.Of(10_000), new ScriptedRng(0.1));
         var full = world.BirthMortal("孟气满", null, Root(1.0));
         world.EndowForTest(full, 160);                      // 攒满一层需求——压不动（无诀）
 
         var result = world.Cultivate(full);
 
-        Assert.Equal(CultivateResult.NoManual, result);     // 这一掷仍不掷——败后才开窍
-        Assert.Contains(EmergenceCatalog.BreathingManual, full.Manuals); // 气满者本人悟出吐纳诀
-        var e = world.DequeueEvents().OfType<KnowledgeEmerged>().Single();
-        Assert.Equal(EmergenceCatalog.BreathingManual, e.ManualName);
-        Assert.Equal(full.Id, e.Id);
-        Assert.Equal(160, full.Qi.Strands);                 // 涌现不耗气——账分毫不动
+        Assert.Equal(CultivateResult.NoIgnition, result);   // 修行未启——攒满也不掷（开脉靠药不靠诀）
+        Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>()); // 十拍：气满不涌现「诀」——修行之门是引气丹
+        Assert.Equal(160, full.Qi.Strands);                 // 账分毫不动
         Assert.True(world.Audit().Passed);
 
-        // 悟出后仍须对口来源：练气 1~3 层每一缕层进灵气须来自灵米/灵鱼肉/辟谷丹
+        // 服引气丹开脉（十拍「吃了引气丹踏上修行路」）——造局用测试后门直开脉
+        full.StartCultivationForTest();
         world.EndowForTest(full, 320);
         world.EatRawHerb(full, Qi.Of(320), 50, "灵米"); // 灵米生食半额入体 160 缕
         while (full.Digesting.IsPositive) { full.AgeOneTick(); full.TickDigest(); } // 嚼化入对口气（生药炼化期）
         Assert.Equal(160, full.PillQiStrandsOf("灵米"));
-        Assert.Equal(CultivateResult.Advanced, world.Cultivate(full)); // 悟出即解封——下一息层进
+        Assert.Equal(CultivateResult.Advanced, world.Cultivate(full)); // 开脉即修行——下一息层进
         Assert.Equal(1, full.Layer);
 
         // 一技一悟：第二个气满者再无涌现（封死如旧——后来者只能靠交易得诀）
         var latecomer = world.BirthMortal("石后来", null, Root(1.0));
         world.EndowForTest(latecomer, 160);
-        Assert.Equal(CultivateResult.NoManual, world.Cultivate(latecomer));
-        Assert.DoesNotContain(EmergenceCatalog.BreathingManual, latecomer.Manuals);
+        Assert.Equal(CultivateResult.NoIgnition, world.Cultivate(latecomer));
+        Assert.False(latecomer.HasStartedCultivation); // 后来者仍未开脉（吃引气丹才开）
         Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>());
         Assert.True(world.Audit().Passed);                  // 知识不入灵气账
     }
@@ -146,7 +144,7 @@ public class StageEmergenceTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
-        world.ReceiveManual(mortal, ChiefManual.BreathingName);   // 受业吐纳诀——能层进（无诀不炼）
+        mortal.StartCultivationForTest();                 // 造局开脉（十拍：引气丹）
 
         // 练气 1~3 层对口"丹"＝灵米/灵鱼肉/辟谷丹——造局服辟谷丹（全额入丹气）
         void FeedRation()
@@ -177,10 +175,9 @@ public class StageEmergenceTests
         Assert.Equal(CultivateResult.NeedPill, blocked);          // 层进需丹——无对口层丹不掷
         Assert.Equal(2, mortal.Layer);                            // 仍在三层（未层进）
 
-        Assert.Contains(EmergenceCatalog.Tier1PillRecipe, mortal.Manuals); // 卡层者本人悟丹方
-        var e = world.DequeueEvents().OfType<KnowledgeEmerged>().Single();
-        Assert.Equal(EmergenceCatalog.Tier1PillRecipe, e.ManualName);
-        Assert.Equal(mortal.Id, e.Id);
+        // 九拍：丹方诀撤出涌·一（配方公开·手艺单人烧料试错）——卡层不再涌现「方」（疼的是没丹，不是没方）
+        Assert.DoesNotContain(world.DequeueEvents().OfType<KnowledgeEmerged>().ToList(),
+            e => e.ManualName.Contains("丹方"));
         Assert.True(world.Audit().Passed);                        // 知识不入灵气账
     }
 }

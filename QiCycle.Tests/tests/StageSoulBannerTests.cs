@@ -71,6 +71,7 @@ public class StageSoulBannerTests
             market.DonateGoodsForTest(Qi.Of(GoodCatalog.QiFor(ing.Crop, ing.Units)), ing.Crop);
         Assert.True(market.HasCraftIngredientsFor(SoulRules.BannerName));
         world.EndowMarketForTest(market, 3840);
+        artisan.MasterCraftForTest(SoulRules.BannerName);   // 造局掌握（九拍手艺律——已过学习期）
         var made = market.CraftGood(artisan, SoulRules.BannerName);
         Assert.NotNull(made);
         Assert.Equal(2400, made!.Qi.Strands);

@@ -43,6 +43,8 @@ public sealed class PackPill
     public string Product { get; set; } = "";
     public int Grade { get; set; }
     public List<PackIngredient> Ingredients { get; set; } = new();
+    /// <summary>掌握所需失败次数（九拍·烧废 N 炉方成手艺——单人不可传；0＝免检）。</summary>
+    public int Mastery { get; set; }
     public string? Target { get; set; }
     public string? Note { get; set; }
 }
@@ -54,6 +56,8 @@ public sealed class PackCraft
     public int Grade { get; set; }
     public string Kind { get; set; } = "craft";
     public List<PackIngredient> Ingredients { get; set; } = new();
+    /// <summary>掌握所需失败次数（九拍——丹/器/阵方同律；talisman 不适用）。</summary>
+    public int Mastery { get; set; }
     public string? Note { get; set; }
 }
 
@@ -236,6 +240,12 @@ public static class ContentPack
         => Goods.Groups is not null && Goods.Groups.TryGetValue(name, out var members)
             ? members
             : Array.Empty<string>();
+
+    /// <summary>某方掌握所需失败次数（丹/器/阵方合查——九拍·单人失败积累；未知方或绘符返回 0＝免检）。</summary>
+    public static int MasteryOf(string product)
+        => Recipes.Pills.FirstOrDefault(p => p.Product == product)?.Mastery
+           ?? Recipes.Crafts.FirstOrDefault(c => c.Product == product)?.Mastery
+           ?? 0;
 
     /// <summary>按 ID 取具名妖兽物种（无此 id 返回 null——如灵鱼/灵牛捕而不杀，无分解表）。</summary>
     public static PackSpecies? Beast(string id)

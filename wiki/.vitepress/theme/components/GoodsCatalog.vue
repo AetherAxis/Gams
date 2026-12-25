@@ -46,9 +46,9 @@ const qiOf = (crop: string, units: number) => {
   return g ? g.qi * units : 0
 }
 
-/** 丹药角色（2026-12-25 七拍「丹药那里给备注清楚，门丹还是层丹」）：门丹＝闯大境界、层丹＝小层层进、口粮丹＝低段对口 */
+/** 丹药角色（七拍「丹药那里给备注清楚，门丹还是层丹」＋十拍开脉丹）：门丹＝闯大境界、层丹＝小层层进、口粮丹＝低段对口、开脉丹＝踏入修行路 */
 const roleLabel = (role?: string) =>
-  role === 'gate' ? '门丹' : role === 'stage' ? '层丹' : role === 'ration' ? '口粮丹' : ''
+  role === 'gate' ? '门丹' : role === 'stage' ? '层丹' : role === 'ration' ? '口粮丹' : role === 'ignition' ? '开脉丹' : ''
 
 // ── tab 分组（2026-12-25 拍板：目录不平铺，tab 切换；默认「全部」＝原全链通读）──
 type TabKey = 'all' | 'wild' | 'manmade' | 'pill' | 'artifact' | 'talisman' | 'formation'
@@ -156,7 +156,7 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
           </tbody>
         </table>
       </div>
-      <p class="gc-side"><b>门丹</b>＝末层闯大境界之门的敲门砖——**一粒开门**（一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为、气陡升、境界跳档；门败一粒白吃归天＋跌一层、靠层丹补回）；<b>层丹</b>＝小层层进之丹（层需每缕皆须此丹——批量吃、按小层成数 92/85/75 掷进层，掷败灵气不动原地再试）；<b>口粮丹</b>＝低段层进对口来源之一（丹食全额、生食类口粮半损）——见 <a href="/crafting/alchemy">3.1 炼丹</a>。</p>
+      <p class="gc-side"><b>门丹</b>＝末层闯大境界之门的敲门砖——**一粒开门**（一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为、气陡升、境界跳档；门败一粒白吃归天＋跌一层、靠层丹补回）；<b>层丹</b>＝小层层进之丹（层需每缕皆须此丹——批量吃、按小层成数 92/85/75 掷进层，掷败灵气不动原地再试）；<b>口粮丹</b>＝低段层进对口来源之一（丹食全额、生食类口粮半损）；<b>开脉丹</b>＝修行之门（引气丹·十拍「吐纳诀去掉，改成引气丹」——一服开脉永久有效，第一颗出现前无人能修）——手艺皆公开方试错掌握（烧废 N 炉方成，见 <a href="/crafting/alchemy">3.1 炼丹</a>）。</p>
     </section>
 
     <!-- 成品 · 器物 -->
@@ -376,6 +376,10 @@ watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
   font-size: 0.85em;
   white-space: nowrap;
   color: var(--vp-c-text-2);
+}
+.gc-role-ignition {
+  color: var(--vp-c-brand-1);
+  font-weight: 700;
 }
 .gc-role-gate {
   color: var(--vp-c-brand-1);

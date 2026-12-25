@@ -77,7 +77,7 @@ public class StageCultivationTests
     /// 爬层先受业吐纳诀（修·一无诀不炼——诀不在手攒满也不掷）。</summary>
     private static void ClimbLayers(WildsWorld world, Cultivator mortal, int layers)
     {
-        world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业入册（去重——多次爬层只记一次）
+        mortal.StartCultivationForTest(); // 造局开脉（十拍：吃了引气丹才修行——测试直接开脉）
         for (var l = 0; l < layers; l++)
         {
             var need = world.RootNeedOf(mortal);
@@ -105,7 +105,7 @@ public class StageCultivationTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new ScriptedRng(0.1));
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0)); // 凡根：需求即原值
-        world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业吐纳诀——修炼入门
+        mortal.StartCultivationForTest(); // 造局开脉（十拍：吃引气丹踏上修行路）
         FeedRawFood(world, mortal, "灵米", 160); // 练气一层需求＝base 160：灵米（1~3 层对口"丹"）生食半额入体 160 缕
         Assert.Equal(160, mortal.PillQiStrandsOf("灵米"));
 
@@ -130,14 +130,14 @@ public class StageCultivationTests
         var first = world.BirthMortal("王首满", null, Root(1.0));
         world.EndowForTest(first, 160);
         world.Cultivate(first);
-        Assert.Single(world.DequeueEvents().OfType<KnowledgeEmerged>()); // 首满者憋出
+        Assert.Empty(world.DequeueEvents().OfType<KnowledgeEmerged>()); // 十拍：首满者不憋「诀」——修行之门是引气丹
 
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         world.EndowForTest(mortal, 160); // 攒满一层需求——但没吐纳诀
 
         var result = world.Cultivate(mortal);
 
-        Assert.Equal(CultivateResult.NoManual, result);   // 无诀不炼：攒满也不掷
+        Assert.Equal(CultivateResult.NoIgnition, result);   // 修行未启（未服引气丹）：攒满也不掷——开脉靠药不靠诀
         Assert.Equal(160, mortal.Qi.Strands);             // 灵气原地不动（在身可用——防身/交易）
         Assert.Equal(0, mortal.Invested.Strands);          // 炼不成修为——散气不入脉
         Assert.Equal(0, mortal.Layer);                     // 层进封死
@@ -158,9 +158,9 @@ public class StageCultivationTests
 
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         world.EndowForTest(mortal, 160);
-        Assert.Equal(CultivateResult.NoManual, world.Cultivate(mortal)); // 封死在先（无涌现可蹭）
+        Assert.Equal(CultivateResult.NoIgnition, world.Cultivate(mortal)); // 封死在先（未开脉——无丹可蹭）
 
-        world.ReceiveManual(mortal, ChiefManual.BreathingName); // 受业（涌现事件与买诀同型入口）
+        mortal.StartCultivationForTest(); // 开脉（十拍：引气丹开脉——无「受业」入口）
         FeedRawFood(world, mortal, "灵米", 160); // 受诀后仍须对口来源：灵米半额入体 160 缕
 
         Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal)); // 解封——层进恢复
@@ -244,7 +244,7 @@ public class StageCultivationTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(400_000), new SeededRng(61));
         var mortal = world.BirthMortal("筑基客", null, Root(1.0));
         mortal.AdvanceRealm(2400);                   // 造局：已是筑基初期
-        world.ReceiveManual(mortal, ChiefManual.BreathingName);
+        mortal.StartCultivationForTest(); // 造局开脉（十拍：引气丹）
         var need = world.RootNeedOf(mortal);         // 入筑基中期需 1900（基准根）
 
         // 普通灵气攒满也不掷
@@ -488,7 +488,7 @@ public class StageCultivationTests
 
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));
         var mortal = world.BirthMortal("层丹子", null, Root(1.0));
-        world.ReceiveManual(mortal, ChiefManual.BreathingName);
+        mortal.StartCultivationForTest(); // 造局开脉（十拍：引气丹）
 
         // 一层→二层：普通灵气不够——每一缕须来自对口"丹"（灵米/灵鱼肉/妖兽肉/辟谷丹）
         world.EndowForTest(mortal, world.RootNeedOf(mortal));
@@ -515,7 +515,7 @@ public class StageCultivationTests
         Assert.Equal(before, mortal.Qi.Strands);
         Assert.Equal(2, mortal.Layer);
         world.DequeueEvents();
-        Assert.Contains(EmergenceCatalog.Tier1PillRecipe, mortal.Manuals);
+        // 九拍：丹方诀撤出涌·一——卡层不再悟「方」（配方公开，疼的是没丹）
 
         // 吃别的不行：固元丹（错层丹）＋辟谷丹（口粮丹）＋一堆普通灵气都不顶层进
         FeedPillQi(world, mortal, "固元丹", 250);
@@ -576,7 +576,7 @@ public class StageCultivationTests
 
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));
         var mortal = world.BirthMortal("肉食散修", null, Root(1.0));
-        world.ReceiveManual(mortal, ChiefManual.BreathingName);
+        mortal.StartCultivationForTest(); // 造局开脉（十拍：引气丹）
 
         // 一层→二层：普通灵气不顶；妖兽肉生食半损——吃下 2 倍、入体半数 160 缕记「妖兽肉」对口气
         world.EndowForTest(mortal, world.RootNeedOf(mortal));

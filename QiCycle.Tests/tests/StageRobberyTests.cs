@@ -146,6 +146,7 @@ public class StageRobberyTests
         donor.Spend(Qi.Of(200));
         market.DonateGoodsForTest(Qi.Of(100), "灵米");
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉");
+        seller.MasterCraftForTest("辟谷丹");           // 造局掌握（九拍手艺律）
         Assert.NotNull(market.CraftPill(seller, "辟谷丹"));
         var pillBuyer = NewMan(world, "丹客");
         world.MintStonesForTest(pillBuyer, 300);

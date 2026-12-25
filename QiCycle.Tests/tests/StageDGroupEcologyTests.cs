@@ -111,13 +111,14 @@ public class StageDGroupEcologyTests
         // 2026-12-24 二拍＋三拍：凝元丹需凝元丹方＋碧穗参；九转金丹需九转金丹方＋赤阳果/紫髓芝/玉髓莲——仓无料皆不成丹
         Assert.Null(market.CraftPill("凝元丹"));
         Assert.Null(market.CraftPill("九转金丹"));
-        alchemist.LearnManual(EmergenceCatalog.Tier1PillRecipe);
-        alchemist.LearnManual(EmergenceCatalog.CorePillRecipe);
+        alchemist.MasterCraftForTest("凝元丹");            // 造局掌握（九拍：配方公开、手艺试错）
+        alchemist.MasterCraftForTest("九转金丹");
         Assert.Null(market.CraftPill(alchemist, "凝元丹")); // 缺碧穗参——缺一味不成丹
         Assert.Null(market.CraftPill(alchemist, "九转金丹")); // 缺高阶三味料——缺一味不成丹
         Assert.Equal(200, market.Granary.Strands);
 
-        // 辟谷丹是公开方——无诀即可炼（口粮丹：丹房不设门）
+        // 辟谷丹是公开方（九拍：手艺过了学习期即成——丹房不设诀门）
+        alchemist.MasterCraftForTest("辟谷丹");
         var pill = market.CraftPill(alchemist, "辟谷丹");
         Assert.NotNull(pill);
         Assert.Equal(200, pill!.Qi.Strands);  // 100＋100——加工守恒
@@ -357,6 +358,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(100, market.Granary.Strands);
 
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉"); // 补 1 份 = 两味齐
+        alchemist.MasterCraftForTest("辟谷丹");           // 造局掌握（九拍手艺律）
         var pill = market.CraftPill(alchemist, "辟谷丹");
         Assert.NotNull(pill);
         Assert.Equal(200, pill!.Qi.Strands);            // 100＋100 = 200
@@ -400,8 +402,8 @@ public class StageDGroupEcologyTests
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
         Assert.Equal(20, GoodCatalog.Raw.Count);           // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋杂货1
-        Assert.Equal(15, GoodCatalog.Processed.Count);     // 丹药7（七拍＋玄元丹）＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
-        Assert.Equal(35, GoodCatalog.All.Count);           // wiki 目录 34 味＋青芜杂货市籍
+        Assert.Equal(16, GoodCatalog.Processed.Count);     // 丹药8（七拍玄元丹＋十拍引气丹）＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
+        Assert.Equal(36, GoodCatalog.All.Count);           // wiki 目录 35 味＋青芜杂货市籍
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 

@@ -104,14 +104,14 @@ public class StageAlchemyTests
         market.DonateGoodsForTest(Qi.Of(150), "垂柳芝"); // 再 1 朵——培元×1（固元/筑基另用前 2 朵）
         Assert.Equal(3000, market.Granary.Strands);
 
-        Assert.Null(market.CraftPill(null, "凝元丹"));       // 无丹师无方——不成丹
         var alchemist = world.BirthMortal("丹师");
-        Assert.Null(market.CraftPill(alchemist, "凝元丹")); // 无凝元丹方——无方不炼
-        Assert.Null(market.CraftPill(alchemist, "九转金丹")); // 无九转金丹方——有料亦无方不炼
+        // 九拍·手艺试错：配方公开但未掌握——必败（料入炉全废挂池、记一败；mastery 满后必成）
+        Assert.Null(market.CraftPill(alchemist, "凝元丹"));   // 第 1 败（mastery 2——还差一败）
+        Assert.Null(market.CraftPill(alchemist, "凝元丹"));   // 第 2 败——学费烧满，此后必成（料×2 已烧）
         Assert.Equal(0, market.PillsCraftedTotal);
-        Assert.Equal(3000, market.Granary.Strands);          // 原料留仓不动
+        world.DrainMarketsCraftWaste();                       // 学费归天（审计口径）
 
-        alchemist.LearnManual(EmergenceCatalog.CorePillRecipe);
+        alchemist.MasterCraftForTest("九转金丹");             // 造局：跳过九转学习期（直接掌握）
         var core = market.CraftPill(alchemist, "九转金丹");
         Assert.NotNull(core);
         Assert.Equal(1350, core!.Qi.Strands);                // 赤阳果 300＋紫髓芝 450＋玉髓莲 600 守恒
@@ -119,16 +119,20 @@ public class StageAlchemyTests
         Assert.Equal(2025, ChiefMarket.PillPrice(AlchemyRules.Standard, core)); // 1350×1.5
         Assert.Equal(675, alchemist.Stones);                 // 工费＝2025−1350＝675 石（市→丹师）
         Assert.Null(market.CraftPill(alchemist, "九转金丹")); // 高阶三味已尽——缺料不成丹
-        Assert.Equal(1650, market.Granary.Strands);          // 原料留仓不动
+        Assert.Equal(1450, market.Granary.Strands);          // 3000−1350（九转料）−200（凝元 2 败学费：碧穗参×2 归天）
 
-        alchemist.LearnManual(EmergenceCatalog.Tier1PillRecipe); // 受诀（交易/传授——涌·一落点）
-        var ning = market.CraftPill(alchemist, "凝元丹");
+        var ning = market.CraftPill(alchemist, "凝元丹");     // 已烧满 2 败（上段）——手艺成，必出
         Assert.NotNull(ning);
         Assert.Equal(100, ning!.Qi.Strands);                 // 碧穗参 1 株＝100 缕守恒
         Assert.Equal(1, ning.Grade);
         Assert.Equal(150, ChiefMarket.PillPrice(AlchemyRules.Standard, ning)); // 100×1.5
 
-        var publicSmith = world.BirthMortal("散炼");         // 无诀丹师——固元/筑基是公开方
+        var publicSmith = world.BirthMortal("散炼");         // 散炼丹师（九拍：配方公开——手艺过了学习期即人人可炼）
+        foreach (var n in new[] { "固元丹", "筑基丹", "培元丹", "辟谷丹" }) publicSmith.MasterCraftForTest(n);
+        // 补料（碧穗参已被学费×2 与凝元成丹耗尽——散炼段重备固元/筑基之料）
+        world.EndowForTest(donor, 450); donor.Spend(Qi.Of(450));  // 配平捐料（Endow+Spend＝捐额）
+        market.DonateGoodsForTest(Qi.Of(300), "碧穗参"); // 3 株（固元 1＋筑基 1＋余 1）
+        market.DonateGoodsForTest(Qi.Of(150), "垂柳芝"); // 1 朵（固元 1——筑基/培元用原有）
         var gu = market.CraftPill(publicSmith, "固元丹");
         Assert.NotNull(gu);
         Assert.Equal(250, gu!.Qi.Strands);                   // 垂柳芝 150＋碧穗参 100
@@ -404,6 +408,7 @@ public class StageAlchemyTests
         Assert.Null(market.CraftGood(artisan, "火球符")); // 灵符不走合炼——CraftGood 门禁挡下
 
         world.EndowMarketForTest(market, 420); // 市备 420 石现钱付工费（来路：钱包封灵→市）
+        artisan.MasterCraftForTest("青锋剑");  // 造局掌握（九拍手艺律——器师已过学习期）
         var made = market.CraftGood(artisan, "青锋剑");
         Assert.NotNull(made);
         Assert.Equal(600, made!.Qi.Strands);
@@ -435,6 +440,7 @@ public class StageAlchemyTests
         donor.Spend(Qi.Of(180));
         market.DonateGoodsForTest(Qi.Of(180), "妖筋");
         Assert.True(market.HasCraftIngredientsFor(TalismanRules.BrushName));
+        artisan.MasterCraftForTest(TalismanRules.BrushName);   // 造局掌握（九拍手艺律）
         var brush = market.CraftGood(artisan, TalismanRules.BrushName);
         Assert.NotNull(brush);
         Assert.Equal(180, brush!.Qi.Strands);
@@ -451,6 +457,7 @@ public class StageAlchemyTests
         // （先给器师备 500 缕随身灵气——验锁灵战力口径用）
         world.EndowForTest(artisan, 500);
         world.EndowMarketForTest(market, 595); // 市备 595 石现钱付工费
+        artisan.MasterCraftForTest("火球符");   // 造局掌握（十拍绘符手艺律——已过 2 败学习期）
         var walletBefore = world.WalletBalance.Strands;
         var talisman = world.CraftTalisman(market, artisan, "火球符");
         Assert.NotNull(talisman);

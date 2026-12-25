@@ -48,6 +48,16 @@ public sealed class Cultivator
     /// 炼气 0-2 · 筑基 3-5 · 金丹 6-8）：吸收效率的档位（对低阶药打折的依据）。</summary>
     public int Tier => RealmIndex * 3 + Layer / 3;
 
+    /// <summary>修行已开脉（2026-12-25 十拍「吃了引气丹踏上修行路」——吐纳诀废止：开脉靠药不靠诀，
+    /// 一服即成永久有效）。</summary>
+    public bool HasStartedCultivation { get; private set; }
+
+    /// <summary>服引气丹开脉（WildsWorld.EatPill 判名触发——「踏上修行路」）。</summary>
+    internal void StartCultivation() => HasStartedCultivation = true;
+
+    /// <summary>测试后门：直接开脉（造局用——跳过引气丹）。</summary>
+    internal void StartCultivationForTest() => HasStartedCultivation = true;
+
     /// <summary>本地封顶（天梯之巅：修为到此为止，无层可破、无药可采）。</summary>
     public bool IsCapped { get; private set; }
 
@@ -178,6 +188,22 @@ public sealed class Cultivator
     }
 
     private readonly List<Pill> _pills = new();
+
+    // ── 手艺账（2026-12-25 九拍「知识的涌现靠失败积累、单人的」）：方名→已烧废次数。
+    // 丹/器/阵方全公开，但掌握靠每人自己烧料试错（废料散归天＝学费）；不可传授、孤本无效。
+    private readonly Dictionary<string, int> _craftFails = new();
+
+    /// <summary>手艺失败账（方名→已烧废次数——单人账，他人不共享）。</summary>
+    internal int CraftFailsOf(string name) => _craftFails.GetValueOrDefault(name);
+
+    /// <summary>记一次烧废（料已散归天——市废料池经聚合根结算）。</summary>
+    internal void RegisterCraftFail(string name) => _craftFails[name] = CraftFailsOf(name) + 1;
+
+    /// <summary>手艺掌握（失败满 mastery 即成——此后每炉必成）。</summary>
+    internal bool IsCraftMastered(string name, int mastery) => mastery <= 0 || CraftFailsOf(name) >= mastery;
+
+    /// <summary>测试后门：直接掌握（跳过烧料学习期——造局用）。</summary>
+    internal void MasterCraftForTest(string name) => _craftFails[name] = int.MaxValue;
 
     /// <summary>随身丹药（载体——蕴灵计入持有；丹是加工品：炼化快而全额，破境的钥匙）。</summary>
     public IReadOnlyList<Pill> Pills => _pills;

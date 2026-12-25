@@ -359,7 +359,7 @@ public static class WildsSteadySim
                 var shelfCounts = string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
                 Console.WriteLine($"        层进 {layerTotal} · 破门 {gateBroken} · 在境 筑基{realm1}/金丹{realm2}"
                     + $" · 人均寿 {PopStat(world)} · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
-                var manuals = string.Join("/", new[] { ChiefManual.BreathingName, EmergenceCatalog.SpiritGatherArrayManual, EmergenceCatalog.MineGuardArray, EmergenceCatalog.SmithingManual, EmergenceCatalog.Tier1PillRecipe, EmergenceCatalog.CorePillRecipe, EmergenceCatalog.GhostManualName }
+                var manuals = string.Join("/", new[] { EmergenceCatalog.SpiritGatherArrayManual, EmergenceCatalog.MineGuardArray, EmergenceCatalog.SmithingManual, EmergenceCatalog.GhostManualName }
                     .Select(n => $"{n[..2]}{world.Cultivators.Count(m => m.Manuals.Contains(n))}"));
                 Console.WriteLine($"        诀 {manuals} · 成品架[{shelfCounts}] · 粮仓 "
                     + string.Join("/", GoodCatalog.Edible.Select(u => FormatStack(market, u.Crop))));
@@ -375,8 +375,8 @@ public static class WildsSteadySim
                 + $" · 矿 {mines.Sum(mi => mi.Shaft.Count)}工石·丰{string.Join("/", mines.Select(mi => mi.YieldPercent + "%"))}"
                 + $" · 野草 {herbc.Count}株（含灵气 {herbc.Sum(h => h.Stored.Strands)}） · 兽 {beastc.Count}头（含灵气 {beastc.Sum(b => b.Stored.Strands)}）");
         }
-        var breathingAlive = world.Cultivators.Any(m => m.Manuals.Contains(ChiefManual.BreathingName))
-            || market.Shelf.Any(b => b.Name == ChiefManual.BreathingName);
+        var breathingAlive = world.Cultivators.Any(m => m.HasStartedCultivation)   // 十拍：文明火种＝开脉者在世
+            || market.PillShelf.Any(p => p.Name == "引气丹");                        // 或丹架有引气丹（火种未绝）
         var finalRealm = world.Cultivators.Count == 0 ? "文明熄灭（无人）"
             : gateBroken > 0
                 ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal} · 孤本传 {market.ManualsSoldTotal} 手）"
@@ -519,22 +519,9 @@ public static class WildsSteadySim
     /// 受业者不可再教（教权只在自悟名册）；老师殁则此路断——学费通道随老师生灭。</summary>
     private static long TryTeachManuals(WildsWorld world, ChiefMarket market)
     {
-        long taught = 0;
-        var name = ChiefManual.BreathingName;
-        var book = market.Shelf.FirstOrDefault(b => b.Name == name);
-        foreach (var student in world.Cultivators
-                     .Where(m => !m.Manuals.Contains(name) && m.Stones >= TuitionStones + 300)
-                     .ToList())
-        {
-            if (book != null && book.StonePrice <= student.Stones) continue; // 书市买得起——先走书市
-            var teacher = world.Cultivators
-                .Where(t => t != student && t.AuthoredManuals.Contains(name)
-                    && world.LocationOf(t) == world.LocationOf(student))
-                .FirstOrDefault();
-            if (teacher == null) continue;
-            if (world.TeachManual(teacher, student, name, TuitionStones)) taught++;
-        }
-        return taught;
+        // 十拍：吐纳诀废止（修行之门改引气丹——药不传授、无师可拜）——吐纳传授通道撤除；
+        // 四诀的传承走孤本书市与各自的涌现机制（本方法保留签名防调用面波及）。
+        return 0;
     }
 
     private static bool BelongsTo(string key, RoleSlot slot)
@@ -724,8 +711,6 @@ public static class WildsSteadySim
     {
         if (m.Stones <= 0) return;
         var bid = Math.Min(ManualAskStones, m.Stones);
-        if (!m.Manuals.Contains(ChiefManual.BreathingName))
-            world.PlaceManualBuyOrder(market, m, ChiefManual.BreathingName, bid);
         switch (role)
         {
             case Endeavor.Farmer:
@@ -743,11 +728,7 @@ public static class WildsSteadySim
                     world.PlaceManualBuyOrder(market, m, EmergenceCatalog.SmithingManual, Math.Min(ManualAskStones, m.Stones));
                 break;
             case Endeavor.Alchemist:
-                if (!m.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.Tier1PillRecipe, Math.Min(ManualAskStones, m.Stones));
-                if (!m.Manuals.Contains(EmergenceCatalog.CorePillRecipe))
-                    world.PlaceManualBuyOrder(market, m, EmergenceCatalog.CorePillRecipe, Math.Min(ManualAskStones, m.Stones));
-                break;
+                break; // 九拍：丹方诀撤出涌·一——手艺靠烧料试错（单人），孤本买不到丹术
             case Endeavor.Artisan:
                 if (!m.Manuals.Contains(EmergenceCatalog.SmithingManual))
                     world.PlaceManualBuyOrder(market, m, EmergenceCatalog.SmithingManual, Math.Min(ManualAskStones, m.Stones));
@@ -913,13 +894,14 @@ public static class WildsSteadySim
         //   → 玄元丹（四阶金丹期层丹·公开方·备 3 粒——金丹小层层进批量吃）
         //   → 固元丹（二阶·公开方·备 3 粒）→ 凝元丹（一阶·需凝元丹方在身·备 4 粒）
         //   → 辟谷丹（口粮丹·公开方·备 2 粒）。
-        // 九转金丹方须先由筑基三层卡住者悟出并经书市传至丹师。
-        if (m.Manuals.Contains(EmergenceCatalog.CorePillRecipe) && TryCraftPill(market, m, "九转金丹", 1)) return;
+        // 配方全公开（九拍）——丹师按市况试烧；未掌握的方反复烧料学习（学费归天），满数必成
+        if (TryCraftPill(market, m, "九转金丹", 1)) return;
         if (TryCraftPill(market, m, "筑基丹", 1)) return;
         if (TryCraftPill(market, m, "培元丹", 4)) return;
         if (TryCraftPill(market, m, "玄元丹", 3)) return;
         if (TryCraftPill(market, m, "固元丹", 3)) return;
-        if (m.Manuals.Contains(EmergenceCatalog.Tier1PillRecipe) && TryCraftPill(market, m, "凝元丹", 4)) return;
+        if (TryCraftPill(market, m, "凝元丹", 4)) return;
+        TryCraftPill(market, m, "引气丹", 6);   // 文明火种优先（十拍：丹架常备引气丹——未开脉者见丹即买吃）
         TryCraftPill(market, m, "辟谷丹", 2);
     }
 
@@ -1125,16 +1107,14 @@ public static class WildsSteadySim
     /// <summary>角色要诀：吐纳诀人人要（无诀不炼），再各有本业诀（农夫灵农、矿工护山、猎户炼器、丹师丹方）。</summary>
     private static string[] NeededManuals(Endeavor role)
     {
-        var list = new List<string> { ChiefManual.BreathingName };
+        var list = new List<string>();   // 十拍：吐纳诀撤出（修行之门改引气丹）
         switch (role)
         {
             case Endeavor.Farmer: list.Add(EmergenceCatalog.SpiritGatherArrayManual); break;
             case Endeavor.Miner: list.Add(EmergenceCatalog.MineGuardArray); break;
             case Endeavor.Hunter: list.Add(EmergenceCatalog.SmithingManual); break;
             case Endeavor.Alchemist:
-                list.Add(EmergenceCatalog.Tier1PillRecipe);
-                list.Add(EmergenceCatalog.CorePillRecipe);
-                break;
+                break; // 九拍：丹术无诀可传（手艺单人烧料试错——孤本/受业不适用）
             case Endeavor.Artisan:
                 list.Add(EmergenceCatalog.SmithingManual);
                 break;
@@ -1148,20 +1128,21 @@ public static class WildsSteadySim
     /// <summary>世上已有、自己还缺的要诀——先攒石买方（孤本在架/有人会即算已有），暂不拿石买散丹。</summary>
     private static bool SavingForManual(WildsWorld world, ChiefMarket market, Cultivator m, Endeavor role)
     {
-        // 只为首诀（吐纳诀）攒石：无诀不能层进。本业副诀（聚灵阵/护山阵/炼器诀/丹方）是增效，
-        // 不该拦住买对口丹修身——卡在练气三层却为千石副诀空攒，层进永远上不去。
-        var name = ChiefManual.BreathingName;
-        if (m.Manuals.Contains(name)) return false;
-        var book = market.Shelf.FirstOrDefault(b => b.Name == name);
-        if (book == null && !world.Cultivators.Any(x => x.Manuals.Contains(name))) return false;
-        var target = book?.StonePrice ?? ManualAskStones;
-        return m.Stones < target;
+        // 十拍：吐纳诀废止——修行之门是引气丹（丹价百石级，无需攒石）——首诀攒石逻辑撤除，恒 false。
+        return false;
     }
 
     private static void ConsumePills(WildsWorld world, ChiefMarket market, Cultivator m, bool savingForManual,
         ref long talismanBought, Endeavor role)
     {
-        if (savingForManual) return; // 攒石买诀优先（无诀不炼——一诀在手胜过几枚散丹）
+        if (savingForManual) return; // 攒石买诀优先（十拍后常 false——首诀攒石已撤）
+        // 修行之门（十拍「吃了引气丹踏上修行路」）：未开脉者见丹架有引气丹即买吃——一服开脉
+        if (!m.HasStartedCultivation
+            && market.PillShelf.Any(p => p.Name == "引气丹"))
+        {
+            var ignition = market.BuyPill(m, "引气丹");
+            if (ignition != null) { world.EatPill(m, ignition); return; }
+        }
         var need = world.RootNeedOf(m);
         // 层进需对口气（2026-12-24 拍板）：练气 1~3 层的对口"丹"＝灵米/灵鱼肉/妖兽肉/辟谷丹（可无丹——
         // 灵米、灵鱼肉、妖兽肉是口粮；辟谷丹同对口、丹食全额）；4-6 层凝元丹、7-9 层固元丹；

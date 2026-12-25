@@ -1,4 +1,5 @@
-﻿using QiCycle.Domain.Accounting;
+﻿using QiCycle.Content;
+using QiCycle.Domain.Accounting;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
 using QiCycle.Domain.Farming;
@@ -244,7 +245,17 @@ public sealed class WildsWorld
         var recipe = CraftCatalog.Of(product);
         if (recipe == null || !CraftCatalog.IsTalisman(product)) return null;
         if (drawer.QiLockedUntil > Tick) return null;                  // 锁灵期不画（一天一画的节奏闸）
-        if (drawer.BrushDurability <= 0) return null;                  // 无笔不画（百工无诀门槛同旧口径——符的门槛在笔与符身）
+        if (drawer.BrushDurability <= 0) return null;                  // 无笔不画（门槛在笔与符身）
+        // 手艺门（2026-12-25 十拍「绘符也是靠前期失败的积累」）：未掌握必画废——锁灵照旧、笔耗一张
+        // （这一笔画废了——净方符零料损，学费是时间与笔），记一败；满 mastery 次后掌握（此后必成）。
+        var mastery = ContentPack.MasteryOf(product);
+        if (!drawer.IsCraftMastered(product, mastery))
+        {
+            drawer.QiLockedUntil = Tick + TalismanRules.LockTicks;     // 锁灵照旧（画了一天）
+            drawer.WearBrushOne();                                      // 笔耗一画（画废也是一画）
+            drawer.RegisterCraftFail(product);
+            return null;                                                // 废符——手艺未成
+        }
         if (recipe.Ingredients.Count > 0 && !market.HasCraftIngredientsFor(product))
             return null;                                                // 有符身方需符身在仓——缺符身不成符（净方符如火球符无料，天地直取）
         var drawn = CraftCatalog.DrawnStrandsOf(recipe);
@@ -421,6 +432,10 @@ public sealed class WildsWorld
 
     /// <summary>涌·一：痛点生技艺——谁疼谁悟。悟出记**一人**名册（并记**自悟名册**——教权所在，
     /// 只有自悟者可传授）；一技一悟；知识不入灵气账。</summary>
+    /// <summary>测试后门：直接标记某修士自悟某诀（十拍后造局用——真实涌现走各机制触发点）。</summary>
+    public void EmergeKnowledgeForTest(string manualName, Cultivator learner)
+        => EmergeKnowledge(manualName, "测试造局", learner);
+
     private void EmergeKnowledge(string manualName, string pain, Cultivator? learner)
     {
         if (learner == null || _emergedKnowledge.Contains(manualName)) return;
@@ -515,8 +530,23 @@ public sealed class WildsWorld
         return top;
     }
 
+    /// <summary>结算各市手艺学费（九拍）：炼制废料散佚归还天地钱包——息首与审计前各结算一次（幂等）。</summary>
+    public void DrainMarketsCraftWaste()
+    {
+        foreach (var market in _markets.Values)
+        {
+            var waste = market.DrainCraftWaste();
+            if (waste.IsPositive)
+            {
+                _wallet.Receive(waste);
+                _ledger.RecordDeposit(Tick, $"坊市·{market.Location}", waste);
+            }
+        }
+    }
+
     public void EvolveOneTick()
     {
+        DrainMarketsCraftWaste(); // 息首：上息炼制废料归天（九拍·手艺学费散佚）
         Tick++;
 
         // 修·四：岁月不饶人——年龄长一息、药力炼化到账、门后冷却递减；寿尽坐化（袋落走钟）
@@ -696,6 +726,8 @@ public sealed class WildsWorld
     /// </summary>
     public (Qi Ingested, Qi Wasted) EatPill(Cultivator eater, Pill pill)
     {
+        // 引气丹开脉（十拍「吃了引气丹踏上修行路」——吐纳诀废止）：一服即成、永久有效
+        if (pill.Name == AlchemyRules.Standard.IgnitionPillName) eater.StartCultivation();
         // 对口丹全额（2026-12-25 七拍修——EatPill 注释「对口丹全额、低丹高人打对折」的落地）：
         // 层丹/门丹/口粮对口来源不受层段折扣（六方层丹原是阶数恰与段位齐才碰巧全额；
         // 玄元丹〔4 阶〕对金丹段〔Tier 6〕差两段被折 25%，丹气永远攒不满——NeedPill 死循环）。
@@ -1179,12 +1211,8 @@ public sealed class WildsWorld
             return CultivateResult.AtLastLayer; // 末层满不满，都去闯门
         var need = RootNeedOf(mortal);
         if (mortal.Qi.Strands < need) return CultivateResult.NotFull;
-        if (!mortal.Manuals.Contains(ChiefManual.BreathingName))
-        {
-            // 涌·一：气满压不动——世上第一个攒满本层需求却压不成修的人，自己悟出吐纳诀
-            EmergeKnowledge(EmergenceCatalog.BreathingManual, "气满压不成修——攒满一身压不动，憋出吐纳诀", mortal);
-            return CultivateResult.NoManual; // 无诀不炼：攒满也不掷（这一息仍封死）
-        }
+        if (!mortal.HasStartedCultivation)
+            return CultivateResult.NoIgnition; // 修行未启（十拍：未服引气丹——攒满也压不动层；开脉靠药不靠诀）
         // 层进需对口气（2026-12-24 拍板）：练气 1~3 层不吃丹可以，但对口"丹"＝灵米/灵鱼肉/妖兽肉/辟谷丹
         // （每一缕层进灵气皆须来自此三味）；三层以后每一缕层进灵气都必须来自对口丹药
         // （4-6 层凝元丹、7-9 层固元丹；筑基期初→中→后培元丹）——吃别的不算。对口气未攒满：不掷，
@@ -1194,9 +1222,7 @@ public sealed class WildsWorld
         {
             if (mortal.PillQiStrandsOfAny(requiredSources) < need)
             {
-                if (mortal.RealmIndex == 0 && mortal.Layer == 2)
-                    EmergeKnowledge(EmergenceCatalog.Tier1PillRecipe, "练气三层卡住——灵稻半效，中期无饭", mortal);
-                return CultivateResult.NeedPill;
+                return CultivateResult.NeedPill; // 卡层之疼仍在（九拍：方公开——疼的是没丹，不是没方）
             }
         }
         var cfg = _ladder.Realms[mortal.RealmIndex];
@@ -1207,11 +1233,7 @@ public sealed class WildsWorld
             mortal.Refine(Qi.Of(need));
         mortal.AdvanceLayer();
         _events.Add(new RealmLayerCultivated(Tick, mortal.Id, cfg.Name, mortal.Layer, Qi.Of(need)));
-        if (mortal.RealmIndex == 0 && mortal.Layer == 3) // 涌·一：练气三层——Tier 升中段，灵稻半效显形
-            EmergeKnowledge(EmergenceCatalog.Tier1PillRecipe, "练气三层卡住——灵稻半效，中期无饭", mortal);
-        if (mortal.RealmIndex == 1 && mortal.Layer == 2) // 涌·一：筑基三层——金丹门前无丹可叩，九转金丹方显形
-            EmergeKnowledge(EmergenceCatalog.CorePillRecipe, "筑基三层卡住——金丹门前无丹可叩", mortal);
-        return CultivateResult.Advanced;
+        return CultivateResult.Advanced; // 九拍：两条丹方诀撤出涌·一（配方公开——手艺靠单人烧料试错涌现）
     }
 
     /// <summary>受业入册（修·一知识入口——功法记入个人名册，知识不入灵气账）。</summary>
@@ -1598,6 +1620,7 @@ public sealed class WildsWorld
 
     public FieldAudit Audit()
     {
+        DrainMarketsCraftWaste(); // 审计前：结算挂账废料归天（任何时点核账都平——九拍手艺学费）
         long herbHold = 0;
         foreach (var h in _herbs) herbHold += h.Stored.Strands;
         long beastHold = 0;
