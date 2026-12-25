@@ -784,8 +784,12 @@ public static class WildsSteadySim
         var sources = world.Cultivation.LayerSourcesFor(m.RealmIndex, m.Layer);
         if (sources == null && world.Ladder.IsLastLayer(m.RealmIndex, m.Layer))
         {
+            // 门丹一粒开门（2026-12-25 八拍）：末层修士只备一粒化毕丹气（不足一粒才当「对口」去买）；
+            // 已有一粒在手——末层需求用普通气攒（口粮照吃，层进不认但气在身）
             var gate = world.Cultivation.GatePillFor(m.RealmIndex);
-            if (gate is not null) sources = new[] { gate };
+            if (gate is not null
+                && m.PillQiStrandsOf(gate) + m.DigestingPillStrandsOf(gate) < GoodCatalog.Of(gate).QiPerUnit)
+                sources = new[] { gate };
         }
         return sources == null ? 0 : m.PillQiStrandsOfAny(sources);
     }

@@ -296,11 +296,13 @@ public class StageCultivationTests
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         ClimbLayers(world, mortal, 8);
         var need = world.RootNeedOf(mortal);
+        var pillQi = GoodCatalog.Of("筑基丹").QiPerUnit;   // 一粒门丹蕴灵（敲门砖——450 缕）
         var qiBeforeGate = mortal.Qi.Strands;
         var investedBefore = mortal.Invested.Strands;
-        var gateQi = FeedPillQi(world, mortal, "筑基丹", need, settle: false); // 服足门丹（每一缕门需求都来自筑基丹）
-        Assert.Empty(mortal.Pills);                     // 丹入口不退
-        Assert.Equal(gateQi, mortal.Digesting.Strands); // 药力蕴藏（闭关一年）
+        var gateQi = FeedPillQi(world, mortal, "筑基丹", pillQi, settle: false); // 服一粒门丹（一粒开门——2026-12-25 八拍）
+        world.EndowForTest(mortal, need);                  // 末层需求攒满（普通灵气——攒满是层丹的事，门丹只管开门）
+        Assert.Empty(mortal.Pills);                        // 丹入口不退
+        Assert.Equal(gateQi, mortal.Digesting.Strands);    // 药力蕴藏（闭关一年）
 
         // 闭关中叩门：药力未化——不掷
         Assert.Equal(BreakthroughResult.Retreating, world.Breakthrough(mortal));
@@ -308,19 +310,19 @@ public class StageCultivationTests
         AgeTo(mortal, 300);       // 25 岁——黄金窗口内（22–80）
         SettleDigest(mortal);     // 闭关一年：丹气化毕
         Assert.Equal(0, mortal.Digesting.Strands);
-        Assert.Equal(qiBeforeGate + gateQi, mortal.Qi.Strands); // 丹气到账——可用丹气入随身灵气
+        Assert.Equal(qiBeforeGate + gateQi + need, mortal.Qi.Strands); // 丹气到账＋末层需求在身
         Assert.Equal(gateQi, mortal.PillQiStrandsOf("筑基丹"));
 
-        // 丹气已满（每一缕都来自筑基丹）——掷门
+        // 一粒门丹在手＋气满——掷门
         var result = world.Breakthrough(mortal);
 
         Assert.Equal(BreakthroughResult.Success, result);   // 窗内 60% 成数——掷中
         Assert.Equal(1, mortal.RealmIndex);                 // 筑基
         Assert.Equal(0, mortal.Layer);                      // 新境界从初期重来
         Assert.Empty(mortal.Pills);                         // 丹已入口（吃下去就不退）
-        Assert.Equal(qiBeforeGate + gateQi - need, mortal.Qi.Strands); // 门需求炼入修为，余下丹气留体
-        Assert.Equal(gateQi - need, mortal.PillQiStrandsOf("筑基丹")); // 只炼化对口丹气
-        Assert.Equal(investedBefore + need, mortal.Invested.Strands); // 末层需求炼入修为
+        Assert.Equal(qiBeforeGate, mortal.Qi.Strands);      // 一粒门丹＋末层需求整笔炼入修为（气陡升）
+        Assert.Equal(0, mortal.PillQiStrandsOf("筑基丹"));  // 一粒门丹全炼入
+        Assert.Equal(investedBefore + need + pillQi, mortal.Invested.Strands); // 末层需求＋一粒门丹炼入修为
         Assert.Equal(2400, mortal.LifespanInTicks);         // 修三：寿元抬至筑基 200 年（金丹 500 年·元婴 1000 年）
         Assert.Equal(0, mortal.GateAttempts);               // 新境界有新的门
         Assert.True(world.Audit().Passed);
@@ -330,33 +332,42 @@ public class StageCultivationTests
     }
 
     [Fact]
-    public void 修二_破境窗内败_六成溃散归天_限次记一_冷却三年()
+    public void 修二_破境窗内败_一粒门丹白吃归天_跌一层靠层丹补_限次记一_冷却三年()
     {
         // 剧本 0.9：小层成数 92% 层层过（0.9<0.92）→ 门掷 0.9 ≥ 60%——必败
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.9));
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         ClimbLayers(world, mortal, 8);
         var need = world.RootNeedOf(mortal);
+        var pillQi = GoodCatalog.Of("筑基丹").QiPerUnit;  // 一粒门丹蕴灵（敲门砖——450 缕）
         var qiBeforeGate = mortal.Qi.Strands;
-        var gateQi = FeedPillQi(world, mortal, "筑基丹", need); // 服足门丹并化毕
+        var investedBefore = mortal.Invested.Strands;
+        var droppedNeed = world.Ladder.NeedOf(0, 7);      // 跌回层（八层）需求——修为回吐量
+        var gateQi = FeedPillQi(world, mortal, "筑基丹", pillQi); // 服一粒门丹并化毕（一粒开门——八拍）
+        world.EndowForTest(mortal, need);                 // 末层需求攒满（普通灵气）
         var walletBefore = world.WalletBalance.Strands;
         AgeTo(mortal, 300);
 
         var result = world.Breakthrough(mortal);
 
         Assert.Equal(BreakthroughResult.Fail, result);      // 窗内 60%——这次没掷中
-        var dissipated = need * 60 / 100;
-        Assert.Equal(qiBeforeGate + gateQi - dissipated, mortal.Qi.Strands); // 攒份六成散、四成留体（皆门丹丹气）
-        Assert.Equal(gateQi - dissipated, mortal.PillQiStrandsOf("筑基丹")); // 剩余四成门丹丹气留体
-        Assert.Equal(walletBefore + dissipated, world.WalletBalance.Strands); // 溃散归还天地
+        Assert.Equal(qiBeforeGate + gateQi + need - pillQi, mortal.Qi.Strands); // 一粒门丹白吃（全额散归天）——末层攒的气留身（重修之资）
+        Assert.Equal(0, mortal.PillQiStrandsOf("筑基丹")); // 门丹丹气全散（相当于没吃）
+        Assert.Equal(walletBefore + pillQi + droppedNeed, world.WalletBalance.Strands); // 一粒药力＋跌层修为回吐归还天地（守恒）
+        Assert.Equal(7, mortal.Layer);                     // 跌一层：九层 → 八层（境界跌落——爬回靠固元丹层丹补）
+        Assert.Equal(investedBefore - droppedNeed, mortal.Invested.Strands); // 跌回层（八层）修为回吐——元气大伤
         Assert.Equal(1, mortal.GateAttempts);               // 一生限次记一
         Assert.Equal(36, mortal.GateCooldown);              // 门后冷却三年（36 息）
         Assert.True(world.Audit().Passed);
         var failed = world.DequeueEvents().OfType<RealmGateFailed>().Single();
-        Assert.Equal(dissipated, failed.Dissipated.Strands);
+        Assert.Equal(pillQi, failed.Dissipated.Strands);
 
-        // 冷却未过：疗伤未毕，门不开
-        Assert.Equal(BreakthroughResult.Cooldown, world.Breakthrough(mortal));
+        // 跌层后已非末层（九层→八层）——冷却未过且位置未回，门不开（先吃固元丹爬回九层才谈再叩）
+        Assert.Equal(BreakthroughResult.NotAtLastLayer, world.Breakthrough(mortal));
+
+        // 跌落靠层丹补（八拍实义）：固元丹层进爬回九层（重攒八层需求＋对口丹气）
+        ClimbLayers(world, mortal, 1);
+        Assert.Equal(8, mortal.Layer); // 九层（层丹补回——「境界跌落是靠之前的层丹补」）
 
         // 限次用尽：掷完即此生无门（直推到 5 次）
         for (var i = 0; i < 4; i++) mortal.SpendGateAttempt();

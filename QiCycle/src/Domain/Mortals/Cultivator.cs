@@ -425,6 +425,18 @@ public sealed class Cultivator
     /// <summary>层进一（聚合根随后裁决境界晋升或封顶）。</summary>
     internal void AdvanceLayer() => Layer++;
 
+    /// <summary>闯门败跌一层（2026-12-25 八拍「失败了相当于没吃，境界跌落是靠之前的层丹补」）：
+    /// 位置回一层＋跌回层的已炼修为回吐（元气大伤——那层散了要重修：攒层需求＋层段层丹重掷进）。
+    /// 修士身上的气不动（元气可再用于重修），层丹丹气在层进时已销——重爬须再吃层丹。</summary>
+    internal void DropLayer(long lostStrands)
+    {
+        if (Layer == 0) return; // 境首层不跌（防御——闯门必在末层，末层非零）
+        Layer--;
+        Invested = Invested.Strands >= lostStrands
+            ? Invested - Qi.Of(lostStrands)
+            : Qi.Zero; // 修为回吐（该层炼入撤销——防御不穿底）
+    }
+
     /// <summary>大境界晋升：层归零，寿元抬至新境界上限（取 max）；
     /// 门限清零——新境界有新的门。</summary>
     internal void AdvanceRealm(long lifespanFloorTicks)

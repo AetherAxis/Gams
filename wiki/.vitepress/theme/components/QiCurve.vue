@@ -26,7 +26,9 @@ realms.forEach((r, ri) => {
     nodes.push({ key: `${r.name}-${li}`, xLabel: layerTag(r.name, li), cum, realm: r.name, isGate: false })
   })
   if (ri < realms.length - 1) {
-    cum += layers[layers.length - 1].need
+    // 门笔（八拍·一粒开门）：末层需求（普通灵气攒满）＋一粒门丹蕴灵——破门整笔炼入修为
+    const pillQi = qiFor(gates[ri]?.pill ?? '', 1) || 0
+    cum += layers[layers.length - 1].need + pillQi
     nodes.push({ key: `gate-${ri}`, xLabel: '门', cum, realm: realms[ri + 1].name, isGate: true })
   }
 })
@@ -56,12 +58,13 @@ const segs = realms.map(r => ({
 const realmClass: Record<string, string> = { 炼气: 'qi', 筑基: 'zhu', 金丹: 'jin' }
 
 // 两笔门丹跳升（前段末 → 门节点）：虚线陡升＋标注
-const jumps = gates.map((g, gi) => {
-  const from = points[points.findIndex(p => p.isGate && p.realm === g.to) - 1]
-  const to = points.find(p => p.isGate && p.realm === g.to)!
+// 门笔（2026-12-25 八拍·门丹一粒开门）：末层需求＋一粒门丹蕴灵——破门整笔炼入修为（气陡升）
+const jumps = gates.map((g) => {
+  const gi = points.findIndex(p => p.isGate && p.realm === g.to)
+  const from = points[gi - 1]                       // 前境末层点
+  const to = points[gi]!                            // 门节点（cum 已含 need＋一粒）
   const pillQi = qiFor(g.pill, 1)
-  const grains = Math.ceil((to.cum - from.cum) / pillQi)
-  return { from, to, pill: g.pill, strands: to.cum - from.cum, grains }
+  return { from, to, pill: g.pill, strands: to.cum - from.cum, pillQi }
 })
 
 // 背景带（按段节点范围）
@@ -98,7 +101,7 @@ const yTicks = [0, 10000, 20000, 30000, 40000, 50000].map(v => ({
         <line :x1="j.from.px" :y1="j.from.py" :x2="j.to.px" :y2="j.to.py" class="qc-jump" />
         <line :x1="j.to.px" :y1="j.to.py" :x2="j.to.px" :y2="H - MB" class="qc-gate-line" />
         <text :x="j.to.px + 8" :y="j.to.py - 8" class="qc-gate-label">
-          +{{ j.strands.toLocaleString() }} 缕·{{ j.pill }}×{{ j.grains }} 粒
+          +{{ j.strands.toLocaleString() }} 缕（末层需求＋{{ j.pill }}×1 开门）
         </text>
       </g>
 
@@ -127,7 +130,7 @@ const yTicks = [0, 10000, 20000, 30000, 40000, 50000].map(v => ({
       <text v-for="b in bands" :key="'b' + b.name" :x="(b.x1 + b.x2) / 2" :y="H - MB + 42" class="qc-realm" text-anchor="middle">{{ b.name }}</text>
 
       <text :x="ML" :y="H - 12" class="qc-cap">
-        纵轴＝累计炼化入体的灵气（缕·线性·凡品口径）——层进逐口攒、破门一笔兑现：跳一次门，上一个量级
+        纵轴＝累计炼化入体的灵气（缕·线性·凡品口径）——层进逐口攒（层丹批量）、破门一粒开门＋末层需求整笔兑现：跳一次门，上一个量级
       </text>
     </svg>
   </figure>

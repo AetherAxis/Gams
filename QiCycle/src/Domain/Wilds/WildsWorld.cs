@@ -1157,6 +1157,10 @@ public sealed class WildsWorld
         return Math.Max(1, (long)Math.Round(need / mortal.Root.Mult));
     }
 
+    /// <summary>指定层的灵根折算需求（跌层回吐用——与层进炼入同口径，账才平）。</summary>
+    private long RootNeedOfLayer(Cultivator mortal, int layer)
+        => Math.Max(1, (long)Math.Round(_ladder.NeedOf(mortal.RealmIndex, layer) / mortal.Root.Mult));
+
     /// <summary>
     /// 修·一：小层修炼——攒满本层需求（灵根折算后）掷小层成数（92/85/75，稳步）：
     /// 成则炼入修为、层进一；败则灵气分毫不动（原地再试）。
@@ -1231,9 +1235,15 @@ public sealed class WildsWorld
     }
 
     /// <summary>
-    /// 修·二：闯大境界之门——**丹气为基：末层需求每一缕都须来自对应门丹**
-    /// （筑基门＝筑基丹；金丹门＝九转金丹）。门丹先服、一年蕴藏化毕成可用丹气；
-    /// 丹气未满不掷，药力未化则闭关（Retreating）。
+    /// 修·二：闯大境界之门——**门丹一粒开门（2026-12-25 八拍「门丹每次都吃一粒就够了；
+    /// 失败了相当于没吃，境界跌落是靠之前的层丹补」）**：
+    ///   • 门槛三样：末层气满（普通灵气攒满末层需求——攒满是层丹的事，不再要求门需每缕皆须门丹）
+    ///     ＋**一粒化毕的门丹丹气在手**（敲门砖——服丹闭关一年化毕）＋黄金窗口/一生限次/冷却；
+    ///   • 门成：一粒门丹丹气＋末层需求**整笔炼入修为**（气陡升一大截）＋境界晋升（寿元/倍率/
+    ///     需求量级整档跳——跨一个大境界，天差地别）；
+    ///   • 门败：**一粒门丹白吃**（药力全额散归天——相当于没吃）＋**跌一层**（位置回一层＋跌回层
+    ///     已炼修为回吐——元气大伤；爬回靠之前的层丹：炼气末跌→固元丹补、筑基末跌→培元丹补）
+    ///     ＋限次记一＋门后冷却。原「六成溃散」废止（跌层取代——气不动、层丹重攒）。
     /// </summary>
     public BreakthroughResult Breakthrough(Cultivator mortal)
     {
@@ -1249,33 +1259,43 @@ public sealed class WildsWorld
         if (mortal.Digesting.IsPositive) return BreakthroughResult.Retreating; // 药力未化——闭关中
         var need = RootNeedOf(mortal);
         var pillName = _cultRules.GatePillFor(mortal.RealmIndex)!;
-        if (mortal.PillQiStrandsOf(pillName) < need) return BreakthroughResult.NoPill; // 门丹丹气未满——攒得再满也进不了门
-        if (mortal.Qi.Strands < need) return BreakthroughResult.NotFull; // 防御式校验（丹气是随身灵气子集）
+        var pillQi = GoodCatalog.Of(pillName).QiPerUnit;  // 一粒门丹蕴灵（敲门砖的分量）
+        if (mortal.PillQiStrandsOf(pillName) < pillQi) return BreakthroughResult.NoPill; // 一粒门丹不在手（化毕丹气）
+        if (mortal.Qi.Strands < need + pillQi) return BreakthroughResult.NotFull; // 末层需求＋一粒门丹俱备
 
-        // 丹气已满——掷门
+        // 掷门
         if (_rng.NextDouble() < GateChanceOf(mortal))
         {
-            // 破门：末层需求（对口丹气）炼入、境界晋升、寿元抬至新境上限（取 max）
+            // 破门：一粒门丹＋末层需求整笔炼入修为（气陡升）、境界晋升、寿元抬至新境上限（取 max）
             var from = _ladder.Realms[mortal.RealmIndex].Name;
-            mortal.RefinePillQi(Qi.Of(need), pillName);
+            mortal.RefinePillQi(Qi.Of(pillQi), pillName); // 一粒门丹丹气入修为
+            mortal.Refine(Qi.Of(need));                   // 末层需求（普通灵气）入修为
             var lifespanFloor = _cultRules.LifespanTicksFor(mortal.RealmIndex + 1);
             mortal.AdvanceRealm(lifespanFloor);
             _events.Add(new RealmGateBroken(Tick, mortal.Id, from,
-                _ladder.Realms[mortal.RealmIndex].Name, Qi.Of(need)));
+                _ladder.Realms[mortal.RealmIndex].Name, Qi.Of(need + pillQi)));
             return BreakthroughResult.Success;
         }
-        // 门内掷败：攒份六成丹气溃散归还天地（四成留体——重试再补门丹）、限次记一、冷却开始
-        var dissipated = Qi.Of(need * _cultRules.GateDissipatePercent / 100);
-        mortal.DissipatePillQi(dissipated, pillName);
-        if (dissipated.IsPositive)
+        // 门败：一粒门丹白吃（全额散归天——相当于没吃）＋跌一层（跌回层修为回吐，靠层丹爬回）、限次记一、冷却
+        var wasted = Qi.Of(pillQi);
+        mortal.DissipatePillQi(wasted, pillName);
+        if (wasted.IsPositive)
         {
-            _wallet.Receive(dissipated);
-            _ledger.RecordDeposit(Tick, mortal.LedgerName, dissipated);
+            _wallet.Receive(wasted);
+            _ledger.RecordDeposit(Tick, mortal.LedgerName, wasted);
+        }
+        mortal.DropLayer(RootNeedOfLayer(mortal, mortal.Layer - 1)); // 跌一层：跌回层修为回吐（该修士灵根口径——层进炼入即按此折）
+        // 修为回吐归天（守恒：修为凭空消失即破账——跌落的份量归钱包；量与炼入口径一致）
+        var dropped = Qi.Of(RootNeedOfLayer(mortal, mortal.Layer));
+        if (dropped.IsPositive)
+        {
+            _wallet.Receive(dropped);
+            _ledger.RecordDeposit(Tick, mortal.LedgerName, dropped);
         }
         mortal.SpendGateAttempt();
         mortal.GateCooldown = gate.CooldownTicks;
         _events.Add(new RealmGateFailed(Tick, mortal.Id, _ladder.Realms[mortal.RealmIndex].Name,
-            dissipated, mortal.GateAttempts));
+            wasted, mortal.GateAttempts));
         return BreakthroughResult.Fail;
     }
 
