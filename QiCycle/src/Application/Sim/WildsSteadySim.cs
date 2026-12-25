@@ -90,7 +90,7 @@ public static partial class WildsSteadySim
 
         var market = world.OpenMarket(home); // 市常开、空钱袋开张——灵石无初值：第一枚石从矿工劳动铸出，市无石时寄售代卖
         var plotList = new List<FarmPlot>();
-        for (var i = 1; i <= 10; i++) plotList.Add(world.OpenFarm($"灵稻田{i}", home, "灵米"));
+        for (var i = 1; i <= 10; i++) plotList.Add(world.OpenFarm($"灵稻田{i}", home, GoodCatalog.Rice.Crop));
         // 药田（一田一味·2026-12-24 二拍；三拍严律供料重配）：三层以后每一缕层进灵气都须来自对口丹，
         // 三味灵药从辅料变主料——碧穗参为三丹共料（凝元/固元/筑基），须主田；垂柳芝次之，寒泉莲只供门丹。
         // 2026-12-24 三拍「九转金丹 那你入册呀」：高阶三味灵药（赤阳果/紫髓芝/玉髓莲）入册，
