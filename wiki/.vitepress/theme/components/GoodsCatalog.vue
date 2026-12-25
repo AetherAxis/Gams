@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { goods, gradeLabel, type Good } from '../data/goods'
 import {
   pillRecipes,
@@ -45,6 +45,30 @@ const qiOf = (crop: string, units: number) => {
   const g = goods.find(x => x.name === crop)
   return g ? g.qi * units : 0
 }
+
+// ── tab 分组（2026-12-25 拍板：目录不平铺，tab 切换；默认「全部」＝原全链通读）──
+type TabKey = 'all' | 'wild' | 'manmade' | 'pill' | 'artifact' | 'talisman' | 'formation'
+const active = ref<TabKey>('all')
+
+const tabs = computed(() => [
+  { key: 'all' as TabKey, label: '全部', n: wild.value.length + manmade.value.length + pills.value.length + artifacts.value.length + talismans.value.length + formations.value.length },
+  { key: 'wild' as TabKey, label: '原料 · 野生', n: wild.value.length },
+  { key: 'manmade' as TabKey, label: '原料 · 人工', n: manmade.value.length },
+  { key: 'pill' as TabKey, label: '丹药', n: pills.value.length },
+  { key: 'artifact' as TabKey, label: '器物', n: artifacts.value.length },
+  { key: 'talisman' as TabKey, label: '符箓', n: talismans.value.length },
+  { key: 'formation' as TabKey, label: '阵法', n: formations.value.length },
+])
+
+// URL hash 记住当前 tab（#tab-formation 之类——刷新/分享不丢；replaceState 不污染后退历史）
+const TAB_KEYS: TabKey[] = ['all', 'wild', 'manmade', 'pill', 'artifact', 'talisman', 'formation']
+onMounted(() => {
+  const h = location.hash.replace(/^#/, '')
+  if (h.startsWith('tab-') && TAB_KEYS.includes(h.slice(4) as TabKey)) active.value = h.slice(4) as TabKey
+})
+watch(active, k => history.replaceState(null, '', `#tab-${k}`))
+// 搜索天然跨组：输入即回「全部」看全部命中；也可点 tab 在单组内过滤
+watch(query, q => { if (q && active.value !== 'all') active.value = 'all' })
 </script>
 
 <template>
@@ -63,8 +87,15 @@ const qiOf = (crop: string, units: number) => {
     </p>
 
     <template v-else>
+    <div class="gc-tabs" role="tablist" aria-label="货品分组">
+      <button v-for="t in tabs" :key="t.key" class="gc-tab" :class="{ on: active === t.key }"
+        role="tab" :aria-selected="active === t.key" @click="active = t.key">
+        {{ t.label }}<small>{{ t.n }}</small>
+      </button>
+    </div>
+
     <!-- 原料 · 野生（一 · 自然生态） -->
-    <section class="gc-sec">
+    <section v-show="active === 'all' || active === 'wild'" class="gc-sec">
       <h3>原料 · 野生 <span class="gc-ch">一 · 自然生态</span><span class="gc-n">{{ wild.length }} 种</span></h3>
       <div class="gc-scroll">
         <table>
@@ -84,7 +115,7 @@ const qiOf = (crop: string, units: number) => {
     </section>
 
     <!-- 原料 · 人工（二 · 资源生产） -->
-    <section class="gc-sec">
+    <section v-show="active === 'all' || active === 'manmade'" class="gc-sec">
       <h3>原料 · 人工 <span class="gc-ch">二 · 资源生产</span><span class="gc-n">{{ manmade.length }} 种</span></h3>
       <div class="gc-scroll">
         <table>
@@ -104,7 +135,7 @@ const qiOf = (crop: string, units: number) => {
     </section>
 
     <!-- 成品 · 丹药 -->
-    <section class="gc-sec">
+    <section v-show="active === 'all' || active === 'pill'" class="gc-sec">
       <h3>成品 · 丹药 <span class="gc-ch">3.1 炼丹</span><span class="gc-n">{{ pills.length }} 种 · 溢价 50%</span></h3>
       <div class="gc-scroll">
         <table>
@@ -128,7 +159,7 @@ const qiOf = (crop: string, units: number) => {
     </section>
 
     <!-- 成品 · 器物 -->
-    <section class="gc-sec">
+    <section v-show="active === 'all' || active === 'artifact'" class="gc-sec">
       <h3>成品 · 器物 <span class="gc-ch">3.2 炼器</span><span class="gc-n">{{ artifacts.length }} 种 · 器坊出品</span></h3>
       <div class="gc-scroll">
         <table>
@@ -153,7 +184,7 @@ const qiOf = (crop: string, units: number) => {
     </section>
 
     <!-- 成品 · 符箓 -->
-    <section class="gc-sec">
+    <section v-show="active === 'all' || active === 'talisman'" class="gc-sec">
       <h3>成品 · 符箓 <span class="gc-ch">3.3 制符</span><span class="gc-n">{{ talismans.length }} 种 · 储能消耗品</span></h3>
       <div class="gc-scroll">
         <table>
@@ -180,7 +211,7 @@ const qiOf = (crop: string, units: number) => {
     </section>
 
     <!-- 成品 · 阵法（3.4 布阵——阵法/阵材归布阵，不居炼器） -->
-    <section class="gc-sec">
+    <section v-show="active === 'all' || active === 'formation'" class="gc-sec">
       <h3>成品 · 阵法 <span class="gc-ch">3.4 布阵</span><span class="gc-n">{{ formations.length }} 种 · 阵材与阵法</span></h3>
       <div class="gc-scroll">
         <table>
@@ -227,6 +258,46 @@ const qiOf = (crop: string, units: number) => {
 .gc-count {
   color: var(--vp-c-text-3);
   font-size: 12px;
+}
+.gc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  position: sticky;
+  top: calc(var(--vp-nav-height, 56px) + 4px);
+  z-index: 12;
+  background: var(--vp-c-bg);
+  padding: 8px 0 10px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--vp-c-border);
+}
+.gc-tab {
+  appearance: none;
+  border: 1px solid var(--vp-c-border);
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  cursor: pointer;
+  font-family: var(--vp-font-family-base);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gc-tab:hover {
+  color: var(--vp-c-text-1);
+}
+.gc-tab.on {
+  background: var(--vp-c-brand-soft);
+  border-color: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+.gc-tab small {
+  font-size: 11px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
 }
 .gc-empty {
   color: var(--vp-c-text-2);
