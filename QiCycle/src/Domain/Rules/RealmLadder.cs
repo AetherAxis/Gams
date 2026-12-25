@@ -1,5 +1,7 @@
 namespace QiCycle.Domain.Rules;
 
+using QiCycle.Content;
+
 /// <summary>
 /// 境界配置（DESIGN.md 3.1 境界表的镜像）——需求基数、采集速率、突破成数、
 /// 延寿加成、功法倍率。区域可见的境界列表 = 本地天梯（村容炼气出筑基、镇容筑基出金丹）。
@@ -25,7 +27,8 @@ public sealed record RealmCfg(
 /// </summary>
 public sealed class RealmLadder
 {
-    public const double LayerGrowth = 1.35; // 同境界内逐层需求增长（DESIGN.md 3.1）
+    /// <summary>同境界内逐层需求增长（content/realms.yaml·ladder.growth——包读，改包一处改）。</summary>
+    public static readonly double LayerGrowth = ContentPack.Realms.Ladder.Growth;
 
     public IReadOnlyList<RealmCfg> Realms { get; }
     private readonly long[][] _needs;
