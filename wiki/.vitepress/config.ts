@@ -1,4 +1,22 @@
+import { resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { load as parseYaml } from 'js-yaml'
 import { defineConfig } from 'vitepress'
+
+/** 仓库根（content/ 内容包所在——wiki 之外的一级） */
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+
+/**
+ * 内容包 YAML → ESM 插件（2026-12-25 架构拍板）：content/*.yaml＝货品/配方/物种唯一正本，
+ * 本站直接 import（data/*.ts 转发）——改 YAML 即热更，不再手工镜像。
+ */
+const contentYaml = {
+  name: 'content-pack-yaml',
+  transform(code: string, id: string) {
+    if (!id.endsWith('.yaml') || !id.includes('/content/')) return null
+    return { code: `export default ${JSON.stringify(parseYaml(code))}`, map: { mappings: '' } }
+  },
+}
 
 const nav = [
   { text: '首页', link: '/' },
@@ -94,6 +112,10 @@ const sidebar = [
 ]
 
 export default defineConfig({
+  vite: {
+    plugins: [contentYaml as never],
+    server: { fs: { allow: [repoRoot] } },
+  },
   title: '修仙录 · 世界百科',
   description: '《修仙录》世界设定百科——天地法则、灵气循环、货品目录（1→3 闭环）、境界天梯',
   head: [

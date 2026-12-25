@@ -1,5 +1,7 @@
 namespace QiCycle.Domain.Rules;
 
+using QiCycle.Content;
+
 /// <summary>
 /// 大境界之门（v16「门槛」——DESIGN.md 3.2 升格为天地之法，对一切修士生效）。
 ///
@@ -22,15 +24,19 @@ public sealed record RealmGate(
     double FailDissipateRate) // 门内失败溃散率（大境界更狠：六成）
 {
     /// <summary>
-    /// 标准双门（DESIGN 3.2 玩家表移用于天下修士；12 息 = 1 岁）：
-    /// →筑基：22–80 岁 · 60% · 一生 5 次 · 冷却 3 年（36 息）· 败散六成；
-    /// →金丹：45–140 岁 · 45% · 一生 3 次 · 冷却 5 年（60 息）· 败散六成。
-    /// （DESIGN 3.2 玩家侧另有窗口前 ×0.1 与窗口后指数衰减的软沿——实验室取硬窗口，
-    ///  口径更干净；窗口前 ×0.1 留作游戏侧细节。）
+    /// 标准门序列（**content/realms.yaml·realms[].gate 加载，2026-12-25 二批并入**——换皮一处改；
+    /// 按境序：炼气→筑基门、筑基→金丹门）。12 息 = 1 岁（年↔息转换，TicksPerYear 一致性由
+    /// StageWikiSyncTests 校验）。（DESIGN 3.2 玩家侧另有窗口前 ×0.1 与窗口后指数衰减的软沿
+    /// ——实验室取硬窗口，口径更干净；窗口前 ×0.1 留作游戏侧细节。）
     /// </summary>
     public static readonly RealmGate[] Standard =
-    {
-        new(264, 960, 0.60, 5, 36, 0.6),   // →筑基
-        new(540, 1680, 0.45, 3, 60, 0.6),  // →金丹
-    };
+        ContentPack.Realms.Realms
+            .Where(r => r.Gate is not null)
+            .Select(r => new RealmGate(
+                r.Gate!.WindowYears is { Count: >= 2 } ? r.Gate.WindowYears[0] * ContentPack.TicksPerYear : 0,
+                r.Gate.WindowYears is { Count: >= 2 } ? r.Gate.WindowYears[1] * ContentPack.TicksPerYear : 0,
+                r.Gate.Chance, r.Gate.Attempts,
+                r.Gate.CooldownYears * ContentPack.TicksPerYear,
+                r.Gate.FailDissipate))
+            .ToArray();
 }

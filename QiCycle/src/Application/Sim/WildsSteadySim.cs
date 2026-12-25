@@ -784,8 +784,8 @@ public static class WildsSteadySim
         var sources = world.Cultivation.LayerSourcesFor(m.RealmIndex, m.Layer);
         if (sources == null && world.Ladder.IsLastLayer(m.RealmIndex, m.Layer))
         {
-            var gate = m.RealmIndex == 0 ? world.Cultivation.FoundationGatePill : world.Cultivation.CoreGatePill;
-            sources = new[] { gate };
+            var gate = world.Cultivation.GatePillFor(m.RealmIndex);
+            if (gate is not null) sources = new[] { gate };
         }
         return sources == null ? 0 : m.PillQiStrandsOfAny(sources);
     }
@@ -1348,7 +1348,7 @@ public static class WildsSteadySim
         if (!world.Ladder.IsLastLayer(m.RealmIndex, m.Layer)) return;
         // 未到黄金窗口不掷（门外早掷成数只有一成——白费门丹与一生限次，攒着等窗口才是正路）
         if (m.AgeInTicks < RealmGate.Standard[m.RealmIndex].WindowMinTicks) return;
-        var pillName = m.RealmIndex == 0 ? world.Cultivation.FoundationGatePill : world.Cultivation.CoreGatePill; // 筑基门＝筑基丹；金丹门＝九转金丹（已入册）
+        var pillName = world.Cultivation.GatePillFor(m.RealmIndex); // 筑基门＝筑基丹；金丹门＝九转金丹（包 realms[].gate.pill）
         var result = world.Breakthrough(m);
         if (result == BreakthroughResult.NoPill)
         {

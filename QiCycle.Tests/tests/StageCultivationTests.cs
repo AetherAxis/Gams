@@ -392,7 +392,7 @@ public class StageCultivationTests
         mortal.AdvanceRealm(2400);
         mortal.AdvanceRealm(6000);                   // 造局：已是金丹（寿元上限 500 年）
         Assert.Equal(6000, mortal.LifespanInTicks);  // 2026-12-25 调整：金丹寿元 300→500 年
-        Assert.Equal(12000, world.Cultivation.NascentSoulLifespanTicks); // 元婴 1000 年（未来第四境预置，未入局）
+        Assert.Equal(12000, world.Cultivation.FutureRealmLifespanTicks(0)); // 元婴 1000 年（content/realms.yaml·futureRealms 预置，未入局）
         ClimbLayers(world, mortal, 2);               // 金丹初→后期（末层）
         world.EndowForTest(mortal, world.RootNeedOf(mortal));
 

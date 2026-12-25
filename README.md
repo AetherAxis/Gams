@@ -1,6 +1,6 @@
 # 修仙录
 
-> **一个项目**：Godot 4.8 放置修仙游戏本体（`game/`，`godot --path game` 开玩）+ 规则核心与实验室（C#/.NET 10，逐条立规逐条验收）。**[DESIGN.md](DESIGN.md) 是唯一规格源**——同一套规则，两份实现，改设定先改文档、两边同镜像。
+> **一个项目**：Godot 4.8 放置修仙游戏本体（`game/`，`godot --path game` 开玩）+ 规则核心与实验室（C#/.NET 10，逐条立规逐条验收）。**[DESIGN.md](DESIGN.md) 是规则规格源，`content/` 是内容唯一正本**（货品/配方/物种/境界/诀——实验室与世界百科同读一份，加一味＝加一条＋跑测试）。
 
 ## 这个世界（一句话）
 
@@ -18,7 +18,8 @@
 | --- | --- |
 | `game/` | **游戏本体**（Godot 4.8 工程：project.godot · scenes/ · assets/ · tests/ · 故事/）——`godot --path game` 开玩 |
 | `game-cs/` | **C# 游戏试验场**（Godot .NET 工程引用 QiCycle；已激活——`godot-mono --path game-cs` 可跑，WorldBridge 已验证引用链） |
-| `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则 + Application 模拟编排；零第三方依赖，引擎无关） |
+| `content/` | **内容包**（goods/recipes/ecology/manuals/realms.yaml——货品/配方/物种/诀/境界唯一正本：QiCycle 加载＋wiki 同读；加一条＝配置一下＋`dotnet test`） |
+| `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则 + Application 模拟编排；仅 YamlDotNet 一依赖〔内容包加载〕，引擎无关） |
 | `QiCycle.SimRunner/` | **实验室运行入口**（控制台壳：参数 · stage · 报告 · 退出码） |
 | `QiCycle.Tests/` | **规则测试**（xunit 一条一测，`dotnet test` 全库——测试名即规则名） |
 | `DESIGN.md` / `README.md` | 唯一规格源 · 项目总览 |
@@ -35,7 +36,7 @@ godot --path game                     # 开玩（游戏侧）
 
 ## 漂移纪律（双实现不漂的办法）
 
-1. **改设定先改 DESIGN.md**（唯一规格源）；
+1. **改设定先改正本**：规则口径改 DESIGN.md；物品/配方/物种/境界/诀改 `content/*.yaml`（C# 与 wiki 同读一份，跑测试即验收）；
 2. **实验室先行**（恒等式 + 一条一测，验收即绿）；
 3. 验证通过后**镜像回游戏本体**，跑游戏自检确认。
 

@@ -1,4 +1,5 @@
-﻿using QiCycle.Domain.Common;
+﻿using QiCycle.Content;
+using QiCycle.Domain.Common;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Rules;
 
@@ -159,42 +160,32 @@ public sealed class ManualBuyOrder
 }
 
 /// <summary>
-/// 涌·一【痛点生技艺】四业四诀（2026-12-23 拍板）。知识不白给——技艺进世界的唯一来路是
-/// **痛点显形，谁疼谁悟**：悟出记一人名册（一人独得，扩散靠上架售诀/传授），
-/// 一技一悟（首次触发，之后不再生）。
+/// 涌·一诀名目录——**自内容包读（content/manuals.yaml，2026-12-25 二批并入）**：
+/// 机制键（id）绑定涌现机制（谁疼谁悟/一技一悟——逻辑在代码），诀名与叙事是皮进包；
+/// 换皮一处改（吐纳诀→吐纳功…）。七诀：吐纳/聚灵阵/护山阵/炼器/凝元丹方/九转金丹方/鬼修诀。
 /// </summary>
 public static class EmergenceCatalog
 {
-    /// <summary>聚灵阵（原灵农诀，2026-12-24 拍板改阵）：灵田之苦（一年才一熟——产出慢）。
-    /// 首次丰收时**收获者**悟出布阵之法——布于灵田实效：季长 12→8 息（年化 ×1.5），**增益在田不在人**。</summary>
-    public const string SpiritGatherArrayManual = "聚灵阵";
+    /// <summary>聚灵阵（原灵农诀改阵）：灵田之苦（首次丰收时收获者悟）——季长 12→8，增益在田不在人。</summary>
+    public static string SpiritGatherArrayManual => ContentPack.Manual("spirit_gather_array").Name;
 
-    /// <summary>护山阵（低阶阵法）：矿上死人、灵石遗落。首次带石殒命时**持石最多的幸存者**悟（石最悬的人）——实效已接线：矿地守阵，兽威 ×75%（2026-12-24 拍板统一更名，原名护矿阵——守地之阵任何地方可布；实验室现行接线为矿地实例，通用化随 D-11 镜像）。</summary>
-    public const string MineGuardArray = "护山阵";
+    /// <summary>护山阵（原名护矿阵）：矿上死人、灵石遗落（持石最多的幸存者悟）——兽威 ×75%，任何地方可布。</summary>
+    public static string MineGuardArray => ContentPack.Manual("mine_guard_array").Name;
 
-    /// <summary>炼器诀：人被妖兽杀。首次兽杀人时**最强幸存者**悟（扛事的人找武器）——实效已接线：对兽战力 +25%（至少 +30）。</summary>
-    public const string SmithingManual = "炼器诀";
+    /// <summary>炼器诀：人被妖兽杀（最强幸存者悟）——对兽战力 +25%（至少 +30）。</summary>
+    public static string SmithingManual => ContentPack.Manual("smithing").Name;
 
-    /// <summary>凝元丹方：练气三层卡住（层段折扣——灵稻半效显形，中期无饭；2026-12-24 二拍入册：
-    /// 练气 4-6 层层进需凝元丹）。**首个在练气三层气满却无对口丹者本人**悟（卡层者本人）——
-    /// 有方有料（碧穗参）方能开炉炼凝元丹，无方不炼。</summary>
-    public const string Tier1PillRecipe = "凝元丹方";
+    /// <summary>凝元丹方：练气三层卡住（首个卡层者悟）——有方有料方能开炉，无方不炼。</summary>
+    public static string Tier1PillRecipe => ContentPack.Manual("tier1_pill_recipe").Name;
 
-    /// <summary>吐纳诀：气满压不成修（攒满本层需求却压不动——无诀不炼的封门之疼）。
-    /// 世上第一个气满者**本人**悟（憋出——谁满谁疼谁悟，悟出即解封）；
-    /// 一技一悟：此后气满者再无涌现，后来者只能靠交易（孤本/受业）得诀。</summary>
-    public const string BreathingManual = "吐纳诀";
+    /// <summary>吐纳诀：气满压不成修（世上第一个气满者悟）——无诀不炼的解钥；一技一悟，后来者靠交易。</summary>
+    public static string BreathingManual => ContentPack.Manual("breathing").Name;
 
-    /// <summary>鬼修诀：鬼修一途的入门法诀（万魂幡在手、杀人摄魂、炼魂为气）。
-    /// 学得此诀即入鬼修一途（见 Cultivator.GhostPathManualName）。2026-12-24 五拍
-    /// 「炼器里面加一个 万魂幡，然后劫修使用」——万魂幡回册、劫修持幡；首例摄魂（幡主杀生、
-    /// 怨魂入幡）时幡主自悟鬼修诀（涌·一第七诀），此后幡主/劫修可炼魂化气。</summary>
-    public const string GhostManualName = Cultivator.GhostPathManualName;
+    /// <summary>鬼修诀：首例摄魂（幡主自悟）——入鬼修一途（与 Cultivator.GhostPathManualName 同源同包）。</summary>
+    public static string GhostManualName => ContentPack.Manual("ghost_manual").Name;
 
-    /// <summary>九转金丹方：筑基三层卡住（金丹之门的四阶门丹——赤阳果＋紫髓芝＋玉髓莲）。
-    /// **首个走到筑基三层者本人**悟（卡在金丹门前，方显形）；**无方不炼**（同凝元丹方口径）。
-    /// 九转金丹与高阶三味灵药已于 2026-12-24 入册——有方有料即可炼，方可悟可传。</summary>
-    public const string CorePillRecipe = "九转金丹方";
+    /// <summary>九转金丹方：筑基三层卡住（首个到者悟）——四阶门丹之方，无方不炼。</summary>
+    public static string CorePillRecipe => ContentPack.Manual("core_pill_recipe").Name;
 }
 
 /// <summary>
@@ -864,14 +855,11 @@ public sealed class ChiefMarket
 public sealed record PillIngredient(string Crop, long Units);
 
 /// <summary>
-/// 炼制【丹房 · 丹谱】规则参数（2026-12-24 二拍：层段丹线入册——1~3 层可不吃丹，4-6 层需凝元丹，7-9 层需固元丹，再加筑基丹；
-/// 三拍九转金丹；四拍筑基期培元丹——筑基期小层层进每一缕灵气须来自培元丹）：
-///   • 辟谷丹（凡品·0 阶）＝灵米 1 束（100）＋灵鱼肉 1 份（100）＝200 缕守恒（公开方·口粮丹）；
-///   • 凝元丹（一阶·练气 4-6 层）＝碧穗参 1 株＝100（**需凝元丹方**）；
-///   • 固元丹（二阶·练气 7-9 层）＝垂柳芝 1 朵＋碧穗参 1 株＝250（公开方）；
-///   • 筑基丹（三阶·门丹）＝寒泉莲 1 朵＋垂柳芝 1 朵＋碧穗参 1 株＝450（公开方）；
-///   • 培元丹（三阶·筑基期丹·2026-12-24 四拍入册）＝寒泉莲 1 朵＋赤阳果 1 枚＋垂柳芝 1 朵＝650（公开方）；
-///   • 九转金丹（四阶·门丹·2026-12-24 入册）＝赤阳果 1 枚＋紫髓芝 1 株＋玉髓莲 1 朵＝1350（**需九转金丹方**）。
+/// 炼制【丹房 · 丹谱】规则参数——**配方数据自内容包读（content/recipes.yaml·pills，2026-12-25 架构拍板）**：
+/// 加一方＝recipes.yaml 加一条＋跑测试；拍板流水见 YAML 头注。
+/// 本 record 只持**角色绑定**（哪个层段角色是哪味丹——规则侧配置，值须与包内 product 名一致，
+/// 由 StageWikiSyncTests 一致性测试校验）与定价参数。六方：辟谷丹（口粮）＋凝元/固元（层段）
+/// ＋筑基/九转金丹（门丹）＋培元丹（筑基期）。
 /// 合炼守恒：丹蕴灵＝各味「单位数×单位含灵气」之和（加工不增不减——丹是包装，附加值在形态不在灵气）；
 /// 丹价：蕴灵平价折石 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
 /// </summary>
@@ -887,65 +875,26 @@ public sealed record AlchemyRules(
 {
     public static AlchemyRules Standard => new();
 
-    private static readonly IReadOnlyList<PillIngredient> RationRecipe = new[]
-    {
-        new PillIngredient("灵米", 1), new PillIngredient("灵鱼肉", 1),
-    };
-    private static readonly IReadOnlyList<PillIngredient> Tier1Recipe = new[] { new PillIngredient("碧穗参", 1) };
-    private static readonly IReadOnlyList<PillIngredient> Tier2Recipe = new[]
-    {
-        new PillIngredient("垂柳芝", 1), new PillIngredient("碧穗参", 1),
-    };
-    private static readonly IReadOnlyList<PillIngredient> FoundationRecipe = new[]
-    {
-        new PillIngredient("寒泉莲", 1), new PillIngredient("垂柳芝", 1), new PillIngredient("碧穗参", 1),
-    };
-    private static readonly IReadOnlyList<PillIngredient> FoundationLayerRecipe = new[]
-    {
-        new PillIngredient("寒泉莲", 1), new PillIngredient("赤阳果", 1), new PillIngredient("垂柳芝", 1),
-    };
-    private static readonly IReadOnlyList<PillIngredient> CoreRecipe = new[]
-    {
-        new PillIngredient("赤阳果", 1), new PillIngredient("紫髓芝", 1), new PillIngredient("玉髓莲", 1),
-    };
-
-    /// <summary>丹方用料（按品种单位）；无此丹方返回空表。</summary>
+    /// <summary>丹方用料（按品种单位，自 content/recipes.yaml·pills 按 product 名查）；无此丹方返回空表。</summary>
     public IReadOnlyList<PillIngredient> IngredientsOf(string pillName)
-    {
-        if (pillName == RationPillName) return RationRecipe;
-        if (pillName == Tier1PillName) return Tier1Recipe;
-        if (pillName == Tier2PillName) return Tier2Recipe;
-        if (pillName == FoundationPillName) return FoundationRecipe;
-        if (pillName == FoundationLayerPillName) return FoundationLayerRecipe;
-        if (pillName == CorePillName) return CoreRecipe;
-        return Array.Empty<PillIngredient>();
-    }
+        => ContentPack.Recipes.Pills
+            .FirstOrDefault(p => p.Product == pillName)?.Ingredients
+            .Select(i => new PillIngredient(i.Crop, i.Units)).ToArray()
+           ?? Array.Empty<PillIngredient>();
 }
 
 /// <summary>
-/// 修【修炼与破境】规则参数（DESIGN 修士章，数值待拍可调）：
-///   • 天梯：炼气 9 层 base160 / 筑基 3 层 base1900 / 金丹 3 层 base7600
-///     （金丹圆满即人间至境）；
-///   • 灵根＝消化收率（定标：挂**炼化需求**——需求÷倍率，不生不灭）；
-///   • 小层稳步：成数 92/85/75（掷败灵气不动，原地再试）；
-///   • 大境界之门：吃丹硬前置（→筑基吃筑基丹、→金丹吃九转金丹）
-///     ＋黄金窗口＋一生限次（5/3）＋门后冷却＋败散六成；
-///   • 破境延寿：寿元抬至新境上限（筑基 200 年 / 金丹 500 年；元婴 1000 年为未来第四境预置，未入局）；
-///   • 寿尽坐化：全额归还天地（修·四）。
+/// 修【修炼与破境】规则参数——**境界绑定自内容包读（content/realms.yaml，2026-12-25 二批并入）**：
+/// 丹名（门丹/层丹对口）、寿元上限、门参数（窗口/限次/冷却/τ）、层段对口全在包里（换皮一处改
+/// ——武道版境界/食药/资质全换）；本 record 只持**机制参数**（年息/消化期/层段折扣/门内败散）。
+/// 天梯与对口见包：炼气 9 层（入二/三层口粮、入四~六层凝元丹、入七~九层固元丹）→ 筑基门（筑基丹）；
+/// 筑基 3 层（入中/后期培元丹）→ 金丹门（九转金丹）；金丹 3 层封顶（小层不设段、圆满即人间至境）。
+/// 灵根＝消化收率（定标挂炼化需求——需求÷倍率，不生不灭）；小层稳步成数在包 realms[].breakChance；
+/// 破境延寿：寿元抬至新境上限（LifespanTicksFor）；寿尽坐化：全额归还天地（修·四）。
 /// </summary>
 public sealed record CultivationRules(
     int TicksPerYear = 12,
     int GateDissipatePercent = 60,
-    string FoundationGatePill = "筑基丹",
-    string CoreGatePill = "九转金丹",
-    string MidTierPill = "凝元丹",   // 练气中期（4-6 层）层进之丹
-    string LateTierPill = "固元丹",  // 练气后期（7-9 层）层进之丹
-    string FoundationLayerPill = "培元丹", // 筑基期小层（初→中→后）层进之丹（四拍入册）
-    long FoundationLifespanTicks = 2400, // 筑基寿元上限 200 年
-    long CoreLifespanTicks = 6000,       // 金丹寿元上限 500 年（2026-12-25 调整：300→500 年）
-    long NascentSoulLifespanTicks = 12000, // 元婴寿元上限 1000 年（2026-12-25 拍板；元婴境未入局——未来第四境预置）
-    double FoundationTauTicks = 300,     // →筑基窗后衰减 τ＝25 岁
-    double CoreTauTicks = 480,           // →金丹窗后衰减 τ＝40 岁
     long PillDigestTicks = 12,           // 丹炼化期：一年（服丹闭关——突破的时间瓶颈）
     long RawHerbDigestTicks = 24,        // 生药炼化期：两年（原料难化——慢且半损）
     long BeastLootDigestTicks = 24,      // 兽躯炼化期：两年（杀兽即吞——妖兽是行走的熟粮，全额但也要化）
@@ -953,48 +902,49 @@ public sealed record CultivationRules(
 {
     public static CultivationRules Standard => new();
 
+    /// <summary>realmIndex 对应的包境界（越界抛——金丹封顶境在包内，无门无段）。</summary>
+    private static PackRealm RealmAt(int realmIndex)
+        => realmIndex >= 0 && realmIndex < ContentPack.Realms.Realms.Count
+            ? ContentPack.Realms.Realms[realmIndex]
+            : throw new ArgumentOutOfRangeException(nameof(realmIndex), $"无此境位 {realmIndex}");
+
+    /// <summary>本境末层门丹（炼气→筑基丹、筑基→九转金丹；金丹封顶无门返回 null）。</summary>
+    public string? GatePillFor(int realmIndex) => RealmAt(realmIndex).Gate?.Pill;
+
+    /// <summary>本境寿元上限（息＝包 lifespanYears × TicksPerYear）。</summary>
+    public long LifespanTicksFor(int realmIndex) => RealmAt(realmIndex).LifespanYears * TicksPerYear;
+
+    /// <summary>未来放出境界寿元预置（息）——元婴 1000 年（未入局）。</summary>
+    public long FutureRealmLifespanTicks(int index)
+        => ContentPack.Realms.FutureRealms[index].LifespanYears * TicksPerYear;
+
+    /// <summary>本境门后衰减 τ（息——窗口外软沿：越窗每岁衰减，GateChanceOf 用）。</summary>
+    public double GateTauTicksFor(int realmIndex)
+        => (RealmAt(realmIndex).Gate?.TauYears ?? 0) * TicksPerYear;
+
     /// <summary>
-    /// 层进对口气来源：
-    ///   • 练气 1~3 层（入二/三层）＝灵米/灵鱼肉/妖兽肉/辟谷丹（2026-12-24 三拍＋2026-12-25 六拍增妖兽肉；不吃丹可以——灵米、灵鱼肉、妖兽肉是口粮；辟谷丹同对口，丹食全额）；
-    ///   • 练气 4~6 层（入四/五/六层）＝凝元丹；7~9 层（入七/八/九层）＝固元丹；
-    ///   • 筑基期小层（筑基初→中、中→后）＝培元丹（2026-12-24 四拍「整个筑基期也需要，筑基期专门的丹药」）；
-    /// 九层末层走筑基门（筑基丹）、筑基末层走金丹门（九转金丹）、金丹期小层不设层段对气。
-    /// 返回 null＝不做层段对口气限制（末层走闯门、金丹小层不设层丹）。
+    /// 层进对口来源（content/realms.yaml·stages——进入的层号 fromEnter~toEnter 匹配）：
+    ///   • 练气入二/三层＝灵米/灵鱼肉/妖兽肉/辟谷丹（口粮：生食半损·入体半数；辟谷丹全额）；
+    ///   • 入四~六层＝凝元丹；入七~九层＝固元丹；筑基入中/后期＝培元丹；
+    ///   • 末层走门（门丹）、金丹小层不设段——返回 null＝不做层段对口气限制。
     /// 对口气按来源名记（Cultivator._pillQi），吃别的（野草杂货、错层丹等）不算。
     /// </summary>
     public IReadOnlyList<string>? LayerSourcesFor(int realmIndex, int layer)
     {
-        if (realmIndex == 1)
-            return layer is 0 or 1 ? FoundationLayerSources : null; // 筑基初→中、中→后；末层走九转金丹门
-        if (realmIndex != 0) return null;
-        var newLayer = layer + 1;
-        if (newLayer == 1 || newLayer == 2) return LowTierSources;
-        if (newLayer == 3 || newLayer == 4 || newLayer == 5) return MidTierSources;
-        if (newLayer == 6 || newLayer == 7 || newLayer == 8) return LateTierSources;
-        return null;
+        var enter = layer + 2; // 进入的层号（1 起）：当前层索引 layer，目标层号＝layer+2
+        var stage = RealmAt(realmIndex).Stages.FirstOrDefault(s => enter >= s.FromEnter && enter <= s.ToEnter);
+        return stage is null ? null : stage.Sources;
     }
 
     /// <summary>
-    /// 层进所需单一对口丹：练气 4~6 层凝元丹、7~9 层固元丹、筑基期小层培元丹；练气 1~3 层不吃丹（对口来源见
-    /// <see cref="LayerSourcesFor"/>——灵米/灵鱼肉/妖兽肉/辟谷丹），末层与金丹小层为 null。旧调用方/测试兼容保留。
+    /// 层进所需单一对口丹（stages 单源段即层丹——凝元/固元/培元）；口粮多源段与无段
+    /// （末层走门、金丹小层）为 null。旧调用方/测试兼容保留。
     /// </summary>
     public string? LayerPillFor(int realmIndex, int layer)
     {
-        if (realmIndex == 1)
-            return layer is 0 or 1 ? FoundationLayerPill : null; // 筑基期层丹：培元丹
-        if (realmIndex != 0) return null; // 金丹小层不设层段丹
-        var newLayer = layer + 1;
-        if (newLayer == 3 || newLayer == 4 || newLayer == 5) return MidTierPill;
-        if (newLayer == 6 || newLayer == 7 || newLayer == 8) return LateTierPill;
-        return null;
+        var sources = LayerSourcesFor(realmIndex, layer);
+        return sources is { Count: 1 } ? sources[0] : null;
     }
-
-    /// <summary>练气一~三层对口气来源（灵米/灵鱼肉/妖兽肉/辟谷丹——2026-12-24 三拍；2026-12-25 六拍增妖兽肉）。</summary>
-    public static readonly IReadOnlyList<string> LowTierSources = new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" };
-
-    private static readonly IReadOnlyList<string> MidTierSources = new[] { "凝元丹" };
-    private static readonly IReadOnlyList<string> LateTierSources = new[] { "固元丹" };
-    private static readonly IReadOnlyList<string> FoundationLayerSources = new[] { "培元丹" };
 }
 
 /// <summary>修·一 小层修炼的结果（同境之内稳步：掷败灵气不动，可再来）。</summary>

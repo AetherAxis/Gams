@@ -1,4 +1,5 @@
-﻿using QiCycle.Domain.Common;
+﻿using QiCycle.Content;
+using QiCycle.Domain.Common;
 using QiCycle.Domain.Rules;
 
 
@@ -165,8 +166,9 @@ public sealed class Cultivator
     }
 
     /// <summary>鬼修诀名（学得此诀即入鬼修一途——炼魂的前提；知识不入灵气账）。
-    /// 万魂幡 2026-12-24 五拍回册（劫修持幡）——首例摄魂时幡主自悟此诀。</summary>
-    public const string GhostPathManualName = "鬼修诀";
+    /// **自内容包读（content/manuals.yaml·ghost_manual，2026-12-25 二批并入）**——
+    /// 与 EmergenceCatalog.GhostManualName 同源同包。万魂幡 2026-12-24 五拍回册（劫修持幡）。</summary>
+    public static string GhostPathManualName => ContentPack.Manual("ghost_manual").Name;
 
     /// <summary>功法习得入册（坊市售书成功时记——买过就是学过，无重学）。</summary>
     internal void LearnManual(string name)

@@ -1,0 +1,84 @@
+# ═══════════════════════════════════════════════════════════════════
+# 境界天梯 · 内容包正本（2026-12-25 二批并入——原 Codex/RealmGate/CultivationRules
+# 硬编码三境与 wiki realms.ts 手写镜像并此一份）
+# 消费端：QiCycle（Codex RealmCfg / RealmGate.Standard / CultivationRules 对口与寿元查询）
+# · wiki（realms.ts 转发：RealmTables/RealmCurve）
+# 换皮示例：武道版 realms 全换（炼气九层→淬体十重…）、stages 对口改武道食药、
+# spiritRoots 改资质档——公式与门机制（growth 倍率外的窗口/限次结构）留逻辑。
+# ═══════════════════════════════════════════════════════════════════
+# 语义：stages 的 fromEnter/toEnter＝「进入的层号（1 起）」——炼气 fromEnter 1~3
+# ＝入二/三层须口粮（层段 1~3 内层进）；gate＝本境末层冲下一境之门；
+# 12 息＝1 岁（年↔息转换在加载侧）。
+
+ladder:
+  growth: 1.35          # 同境逐层需求倍率（need = base × growth^层）
+
+realms:
+  - id: qi_refining
+    name: 炼气
+    layerNames: [一层, 二层, 三层, 四层, 五层, 六层, 七层, 八层, 九层]
+    base: 160            # 每层需求基数（缕）
+    harvestRate: 10      # 采集速率（缕/息，× 功法 × 灵根）
+    breakChance: 0.92    # 小层突破成数
+    bonusLifeYears: 0    # 大境界延寿加成（寿元抬至 max(现寿, 60+加成)）
+    gongfaMult: 1.0      # 本境功法倍率（吐纳诀）
+    lifespanYears: 80    # 寿元上限（年）
+    stages:
+      - { fromEnter: 2, toEnter: 3, sources: [灵米, 灵鱼肉, 妖兽肉, 辟谷丹] }  # 入二/三层：口粮四味（生食半损·辟谷丹全额）
+      - { fromEnter: 4, toEnter: 6, sources: [凝元丹] }                         # 入四~六层：凝元丹（对口丹气顶满整层）
+      - { fromEnter: 7, toEnter: 9, sources: [固元丹] }                         # 入七~九层：固元丹
+    gate:                # 炼气九层末 → 筑基门
+      pill: 筑基丹        # 门丹（硬前置——门需每缕皆须）
+      windowYears: [22, 80]
+      chance: 0.60
+      attempts: 5
+      cooldownYears: 3
+      failDissipate: 0.60
+      tauYears: 25       # 窗口后衰减 τ（软沿——游戏侧口径，实验室取硬窗）
+  - id: foundation
+    name: 筑基
+    layerNames: [初期, 中期, 后期]
+    base: 1900
+    harvestRate: 20
+    breakChance: 0.85
+    bonusLifeYears: 40
+    gongfaMult: 1.6      # 聚灵诀
+    lifespanYears: 200
+    stages:
+      - { fromEnter: 2, toEnter: 3, sources: [培元丹] }   # 入中期/后期（初→中、中→后）：培元丹；末层〔后期→金丹门〕不设层段，走门
+    gate:                # 筑基三层末 → 金丹门
+      pill: 九转金丹
+      windowYears: [45, 140]
+      chance: 0.45
+      attempts: 3
+      cooldownYears: 5
+      failDissipate: 0.60
+      tauYears: 40
+  - id: core
+    name: 金丹
+    layerNames: [初期, 中期, 后期]
+    base: 7600
+    harvestRate: 40
+    breakChance: 0.75
+    bonusLifeYears: 60
+    gongfaMult: 2.4      # 金丹九转功
+    lifespanYears: 500
+    stages: []           # 金丹小层不设层段对气；金丹圆满即人间至境（无门）
+
+# 未来放出境界（未入局——层数/需气/门丹待放出时拍板；寿元已预置）
+futureRealms:
+  - { name: 元婴, lifespanYears: 1000, note: '未来第四境（2026-12-25 拍板寿元 1000 年）——层数/需气/门丹待放出时拍板' }
+
+# 灵根谱（掷骰而定·权重合计 100——资质只决定快慢：炼化需求÷倍率，不是水龙头）
+spiritRoots:
+  - { name: 伪根, mult: 0.5, weight: 30 }
+  - { name: 凡品灵根, mult: 1.0, weight: 34 }
+  - { name: 地品灵根, mult: 1.5, weight: 22 }
+  - { name: 天品灵根, mult: 2.2, weight: 11 }
+  - { name: 混沌灵根, mult: 3.5, weight: 3 }
+
+# 三品总表（品阶的账上实义＝载体吸灵上限；灵石不设品阶——钱要成色恒定。wiki 展示数据）
+gradeCaps:
+  - { grade: 下品, mult: ×1, plant: 1000, rice: 800, fish: 400 }
+  - { grade: 中品, mult: ×2, plant: 2000, rice: 1600, fish: 800 }
+  - { grade: 上品, mult: ×3, plant: 3000, rice: 2400, fish: 1200 }

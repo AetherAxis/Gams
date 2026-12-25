@@ -1213,7 +1213,7 @@ public sealed class WildsWorld
         if (mortal.IsCapped || _ladder.IsCap(mortal.RealmIndex)
             || !_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer)) return 0.0; // 无门可谈（至境无上级）
         var gate = RealmGate.Standard[mortal.RealmIndex];
-        double tau = mortal.RealmIndex == 0 ? _cultRules.FoundationTauTicks : _cultRules.CoreTauTicks;
+        double tau = _cultRules.GateTauTicksFor(mortal.RealmIndex);
         var age = mortal.AgeInTicks;
         double factor;
         if (age < gate.WindowMinTicks) factor = 0.1;
@@ -1240,7 +1240,7 @@ public sealed class WildsWorld
         if (mortal.QiLockedUntil > Tick) return BreakthroughResult.Cooldown; // 绘符锁灵期——伤没好不掷门
         if (mortal.Digesting.IsPositive) return BreakthroughResult.Retreating; // 药力未化——闭关中
         var need = RootNeedOf(mortal);
-        var pillName = mortal.RealmIndex == 0 ? _cultRules.FoundationGatePill : _cultRules.CoreGatePill;
+        var pillName = _cultRules.GatePillFor(mortal.RealmIndex)!;
         if (mortal.PillQiStrandsOf(pillName) < need) return BreakthroughResult.NoPill; // 门丹丹气未满——攒得再满也进不了门
         if (mortal.Qi.Strands < need) return BreakthroughResult.NotFull; // 防御式校验（丹气是随身灵气子集）
 
@@ -1250,9 +1250,7 @@ public sealed class WildsWorld
             // 破门：末层需求（对口丹气）炼入、境界晋升、寿元抬至新境上限（取 max）
             var from = _ladder.Realms[mortal.RealmIndex].Name;
             mortal.RefinePillQi(Qi.Of(need), pillName);
-            var lifespanFloor = mortal.RealmIndex == 0
-                ? _cultRules.FoundationLifespanTicks
-                : _cultRules.CoreLifespanTicks;
+            var lifespanFloor = _cultRules.LifespanTicksFor(mortal.RealmIndex + 1);
             mortal.AdvanceRealm(lifespanFloor);
             _events.Add(new RealmGateBroken(Tick, mortal.Id, from,
                 _ladder.Realms[mortal.RealmIndex].Name, Qi.Of(need)));

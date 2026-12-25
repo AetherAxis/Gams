@@ -1,5 +1,7 @@
 ﻿namespace QiCycle.Domain.Wilds;
 
+using QiCycle.Content;
+
 /// <summary>
 /// 百工方：成品（灵符/仙剑/符笔/阵法）＋用料（各品种单位）＋品阶。
 /// 仙剑/符笔/阵法走合炼守恒（成品含灵气＝各料之和）；**灵符例外**——符是储能消耗品，
@@ -41,36 +43,19 @@ public static class TalismanRules
 }
 
 /// <summary>
-/// 百工谱——**2026-12-24 拍板裁至 wiki 目录镜像（八方）**：器（符笔/青锋剑）＋符（火球符）
-/// ＋阵（阵旗/阵盘/护山阵/聚灵阵）＋法器（万魂幡——五拍「炼器里面加一个 万魂幡，然后劫修使用」）。
-/// 仙剑/符笔/阵法/法器每方用料含灵气之和恒等于成品单位含灵气
-/// （加工不增一缕）；火球符方上不记料（引灵 850 天地直取）。品阶越高工费溢价越高（价差＝阶差）。
-/// （成品共十四方：丹房六方在 <see cref="AlchemyRules"/>，百工谱八方在此——丹不入百工谱。）
-/// 已裁撤（未来随拍板回册）：聚灵/护身/破煞/天雷四符、流光/太虚/诛仙三剑、七法器之六（护心镜等）。
+/// 百工谱——**内容包加载（content/recipes.yaml·crafts，2026-12-25 架构拍板）**：
+/// 器（符笔/青锋剑）＋符（火球符）＋阵（阵旗/阵盘/护山阵/聚灵阵）＋法器（万魂幡）。
+/// 加一方＝recipes.yaml 加一条＋跑测试；拍板流水与两套口径（合炼守恒/绘符引灵）见 YAML 头注。
+/// 品阶越高工费溢价越高（价差＝阶差）。（成品共十四方：丹房六方在 <see cref="AlchemyRules"/>，
+/// 百工谱八方在此——丹不入百工谱。）
 /// </summary>
 public static class CraftCatalog
 {
-    public static readonly IReadOnlyList<CraftRecipe> All = new[]
-    {
-        // ── 灵符（纸符第一击：方上不记料——纸身不入账，符含灵气＝引灵 850 天地直取）──
-        new CraftRecipe("火球符", 1, Array.Empty<PillIngredient>()),
-        // ── 符笔（绘符之器：耐 24 画、磨废 180 缕归天——净方妖筋一条，合炼守恒照旧）──
-        new CraftRecipe("符笔", 1, new[] { new PillIngredient("妖筋", 1) }),
-        // ── 仙剑（仙剑首品·攻击之器——铁矿石×10 守恒）──
-        new CraftRecipe("青锋剑", 1, new[] { new PillIngredient("铁矿石", 10) }),
-        // ── 阵材（布阵之料——照炼器守恒口径合炼，器坊产出）──
-        new CraftRecipe("阵旗", 1, new[] { new PillIngredient("兽骨", 2), new PillIngredient("灵铁矿", 1) }),
-        new CraftRecipe("阵盘", 1, new[] { new PillIngredient("玄银矿", 1), new PillIngredient("赤铜矿", 2) }),
-        // ── 阵法（组装成品：护山阵＝阵旗×2＋阵盘×1；聚灵阵＝阵旗×1＋阵盘×1——布阵者组装，另嵌灵石为眼〔钱不入方〕）──
-        new CraftRecipe("护山阵", 1, new[] { new PillIngredient("阵旗", 2), new PillIngredient("阵盘", 1) }),
-        new CraftRecipe("聚灵阵", 1, new[] { new PillIngredient("阵旗", 1), new PillIngredient("阵盘", 1) }),
-        // ── 法器（万魂幡：妖丹为核、火狐皮为面、兽骨为杆、妖筋为索、铁矿石为坠——合计 2400 缕·四阶）──
-        new CraftRecipe(SoulRules.BannerName, 4, new[]
-        {
-            new PillIngredient("妖丹", 1), new PillIngredient("火狐皮", 2),
-            new PillIngredient("兽骨", 4), new PillIngredient("妖筋", 4), new PillIngredient("铁矿石", 2),
-        }),
-    };
+    public static readonly IReadOnlyList<CraftRecipe> All =
+        ContentPack.Recipes.Crafts
+            .Select(c => new CraftRecipe(c.Product, c.Grade,
+                c.Ingredients.Select(i => new PillIngredient(i.Crop, i.Units)).ToArray()))
+            .ToArray();
 
     private static readonly Dictionary<string, CraftRecipe> ByProduct = All.ToDictionary(r => r.Product);
 
