@@ -121,14 +121,14 @@ public sealed class FarmPlot
     }
 
     public FarmPlot(FarmRules rules, GenesisWallet wallet, string name, string location,
-        string crop = "灵米", LandRules? land = null, int yieldPercent = 100)
+        string? crop = null, LandRules? land = null, int yieldPercent = 100)
     {
         _rules = rules;
         _land = land ?? LandRules.Standard;
         _wallet = wallet;
         Name = name;
         Location = location;
-        Crop = crop;
+        Crop = crop ?? GoodCatalog.StapleCrop; // 缺省＝主粮（灵稻之实·自包派生——改包即换）
         _yieldPercent = Math.Clamp(yieldPercent, 1, 500);
     }
 

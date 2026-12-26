@@ -84,8 +84,8 @@ public sealed partial class WildsWorld
     public bool HasMineAt(string? location)
         => location != null && _mines.Any(m => m.Location == location);
 
-    /// <summary>村中开一块灵田（产业·灵田）：挂**天地之盘**——年成翻倍的增益自创世钱包划出。</summary>
-    public FarmPlot OpenFarm(string name, string location, string crop = "灵米")
+    /// <summary>村中开一块灵田（产业·灵田）：挂**天地之盘**——年成翻倍的增益自创世钱包划出。缺省作物＝主粮（GoodCatalog.StapleCrop·自包派生）。</summary>
+    public FarmPlot OpenFarm(string name, string location, string? crop = null)
     {
         var site = SiteOf(location);
         var plot = new FarmPlot(FarmRules.Standard, _wallet, name, location, crop, _land,

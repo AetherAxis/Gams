@@ -163,7 +163,9 @@ public static partial class WildsSteadySim
         var sources = CultivationRules.Standard.LayerSourcesFor(0, 1);
         var crops = (sources ?? Array.Empty<string>())
             .Where(c => GoodCatalog.Of(c).Kind == GoodKind.Raw).ToArray();
-        if (crops.Length == 0) crops = new[] { "灵米", "灵鱼肉", "妖兽肉" }; // 包无段时兜底（不该走到）
+        if (crops.Length == 0)
+            crops = GoodCatalog.Edible.Where(u => u.Kind == GoodKind.Raw && u.Tier <= 2)
+                .Select(u => u.Crop).ToArray(); // 包无对口段时兜底：groups.edible 生食（改包即改菜谱）
         foreach (var crop in crops)
         {
             if (m.Stones < GoodCatalog.ParityStonesPerUnit(crop)) continue;

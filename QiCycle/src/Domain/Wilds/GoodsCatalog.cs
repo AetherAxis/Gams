@@ -164,6 +164,12 @@ public static class GoodCatalog
     public static readonly IReadOnlyList<GoodUnit> Edible =
         ContentPack.Group("edible").Select(id => ToUnit(ContentPack.Good(id))).ToArray();
 
+    /// <summary>
+    /// 主粮作物（灵稻之实——灵田缺省作物/辟谷丹底粮·2026-12-26 拍板「丹名/作物统一配置」）：
+    /// 自包派生＝goods.yaml 里 id=rice 的货品名（稳定英文 ID 定锚·改 name 一处全生效）。
+    /// </summary>
+    public static string StapleCrop => Rice.Crop;
+
     private static readonly Dictionary<string, GoodUnit> ByCrop = All.ToDictionary(u => u.Crop);
 
     /// <summary>按稳定 ID 从内容包装配一个货品单位（id→GoodUnit；缺味抛错）。</summary>
