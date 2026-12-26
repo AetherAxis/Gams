@@ -227,22 +227,33 @@ public static partial class WildsSteadySim
         //   → 培元丹（三阶筑基期层丹·公开方·备 4 粒——筑基初→中需 3 粒、中→后需 4 粒）
         //   → 玄元丹（四阶金丹期层丹·公开方·备 3 粒——金丹小层层进批量吃）
         //   → 固元丹（二阶·公开方·备 3 粒）→ 凝元丹（一阶·需凝元丹方在身·备 4 粒）
-        //   → 引气丹（开脉·备 6 粒）→ 补气丹（绘符配丹·一丹 850 补一画 850·备 2 粒）
+        //   → 引气丹（开脉·备 6 粒）→ 补气丹（绘符配丹·一丹 850 补一画 850·备 4 粒——符线的命脉：
+        //     符师等补气丹出来才能真正出现·2026-12-26 拍板补一句「丹师囤料」：炼前首席先囤齐 7 束米）
         //   → 辟谷丹（口粮丹·公开方·备 2 粒）。
         // 配方全公开（九拍）——丹师按市况试烧；未掌握的方反复烧料学习（学费归天），满数必成
+        // 囤料律（2026-12-26 拍板）：补气丹要 7 束米同仓才能开炉——米被低段修士零买光了就永远开不了炉；
+        // 首席丹师每年挂 7 束买单（P2P 点对点扫农户卖单·不依赖市钱袋）买到手，再寄售入仓（料到仓·
+        // 市无现石记应收——由后续卖丹款结清）。倒手一圈，料位在仓，符线不断供。
+        if (market.GranaryUnitsOf("灵米") < 7 && m.Stones >= 700)
+        {
+            var (boughtUnits, _) = world.PlaceBuyOrderInUnits(market, m, 7, "灵米");
+            if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, "灵米");
+        }
         if (TryCraftPill(market, m, "九转金丹", 1)) return;
         if (TryCraftPill(market, m, "筑基丹", 1)) return;
         if (TryCraftPill(market, m, "培元丹", 4)) return;
         if (TryCraftPill(market, m, "玄元丹", 3)) return;
         if (TryCraftPill(market, m, "固元丹", 3)) return;
         if (TryCraftPill(market, m, "凝元丹", 4)) return;
-        TryCraftPill(market, m, "引气丹", 6);   // 文明火种优先（十拍：丹架常备引气丹——未开脉者见丹即买吃）
-        TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 2); // 补气丹（绘符再拍：符师一画配一丹）
-        TryCraftPill(market, m, "血气丹", 4); // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
-        TryCraftPill(market, m, "淬体丹T1", 3); // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
-        TryCraftPill(market, m, "淬体丹T2", 2); // 血 2+妖丹T2 → 血气 25（火狐段）
-        TryCraftPill(market, m, "淬体丹T3", 2); // 血 3+妖丹T3 → 血气 35（铁背猪段）
-        TryCraftPill(market, m, "淬体丹T4", 1); // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
+        if (TryCraftPill(market, m, "引气丹", 6)) return;   // 文明火种优先（十拍：丹架常备引气丹——未开脉者见丹即买吃）
+        // 补气丹（绘符再拍）——符线的命脉：符师等补气丹出来才能真正出现（一丹 850 补一画 850）。
+        // 备 4 粒（符师 mastery 涨要烧 2~3 笔才成一张，两张符两年——4 粒够一个循环不断供）。
+        if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return;
+        if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
+        if (TryCraftPill(market, m, "淬体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
+        if (TryCraftPill(market, m, "淬体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
+        if (TryCraftPill(market, m, "淬体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
+        if (TryCraftPill(market, m, "淬体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
         TryCraftPill(market, m, "辟谷丹", 2);
     }
 

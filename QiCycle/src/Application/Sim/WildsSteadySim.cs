@@ -99,9 +99,11 @@ public static partial class WildsSteadySim
         var herbSeq = 0;
         foreach (var crop in ContentPack.Ecology.Crops.Where(c => c.Plots > 0))
         {
-            var isRice = crop.Name == GoodCatalog.Rice.Crop;
+            // 田作物名对齐货品目录（灵稻之实＝灵米——goods.yaml 里只有灵米一味；种的是稻、收的是米）
+            var cropName = crop.Name == "灵稻" ? GoodCatalog.Rice.Crop : crop.Name;
+            var isRice = cropName == GoodCatalog.Rice.Crop;
             for (var k = 0; k < crop.Plots; k++)
-                plotList.Add(world.OpenFarm(isRice ? $"灵稻田{++riceSeq}" : $"药田{++herbSeq}", home, crop.Name));
+                plotList.Add(world.OpenFarm(isRice ? $"灵稻田{++riceSeq}" : $"药田{++herbSeq}", home, cropName));
         }
         var plots = plotList.ToArray();
         var mines = Enumerable.Range(1, 6)
