@@ -22,16 +22,16 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：43 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
-        Assert.Equal(43, pack.Count);
-        Assert.Equal(43, GoodCatalog.All.Count);
+        // 包加载完整：46 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
+        Assert.Equal(46, pack.Count);
+        Assert.Equal(46, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 43 味（原料 24＋成品 19——妖丹跟兽走四味＋铁背猪皮＋淬体丹T1/T2；2026-12-26 拍板）
+        // 目录 46 味（原料 24＋成品 22——妖丹跟兽走四味＋铁背猪皮＋血气丹＋淬体丹T1~T4；2026-12-26 拍板）
         Assert.Equal(24, GoodCatalog.Raw.Count);
-        Assert.Equal(19, GoodCatalog.Processed.Count);
+        Assert.Equal(22, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
@@ -69,7 +69,7 @@ public class StageWikiSyncTests
             alchemy.FoundationPillName, alchemy.FoundationLayerPillName, alchemy.CorePillName,
             alchemy.QiReplenishPillName,
         };
-        Assert.Equal(11, pack.Pills.Count); // 丹房十一方：九方＋淬体丹T1/T2（2026-12-26 妖丹线接到丹房）
+        Assert.Equal(14, pack.Pills.Count); // 丹房十四方：九方＋血气丹＋淬体丹T1~T4（2026-12-26 妖丹线全谱）
         foreach (var n in pillNames)
         {
             Assert.Contains(pack.Pills, p => p.Product == n);

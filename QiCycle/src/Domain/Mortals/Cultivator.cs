@@ -75,20 +75,23 @@ public sealed partial class Cultivator
     public long QiLockedUntil { get; internal set; }
 
     /// <summary>
-    /// 淬体档（2026-12-26 拍板·妖丹线接到丹房）：服淬体丹TN 抬升——凡体血气 5+10×档，
-    /// **与境界无关不随修为折**（凡体本钱）；淬体不叠（同档只算一次，再服只补气不入血——
-    /// 高档覆盖低档：档数取 max）。0＝未淬（凡体本钱 5）。
+    /// 淬体档 ×2（半档粒度——血气丹半档、淬体丹Tn n 档：2026-12-26 拍板·妖丹线）：
+    /// 凡体血气 5+5×QuenchHalf（血气丹＝1 半档→10、淬体丹T1＝2 半档→15、T4＝8 半档→45），
+    /// **与境界无关不随修为折**（凡体本钱）；淬体不叠（高档覆盖低档——档数取 max）。0＝未淬（凡体 5）。
     /// </summary>
-    public int BloodQuenchTier { get; private set; }
+    public int QuenchHalf { get; private set; }
 
-    /// <summary>凡体血气（战力加成）：5＋10×淬体档——PowerOf 与 BeastPowerOf 共用此读数。</summary>
-    public long BloodPower => 5 + 10 * (long)BloodQuenchTier;
+    /// <summary>淬体整档（显示/比较用：血气丹 0.5 档、淬体丹Tn n 档）。</summary>
+    public int BloodQuenchTier => QuenchHalf / 2;
 
-    /// <summary>服淬体丹：档数取 max（不叠——同档再服无效，高档覆盖低档）。返回是否真升档（事件记账用）。</summary>
-    internal bool Quench(int tier)
+    /// <summary>凡体血气（战力加成）：5＋5×半档——PowerOf 与 BeastPowerOf 共用此读数。</summary>
+    public long BloodPower => 5 + 5 * (long)QuenchHalf;
+
+    /// <summary>服淬体族丹：半档数取 max（不叠——高档覆盖低档）。返回是否真升档（事件记账用）。</summary>
+    internal bool QuenchHalfUp(int halfTiers)
     {
-        if (tier <= BloodQuenchTier) return false;
-        BloodQuenchTier = tier;
+        if (halfTiers <= QuenchHalf) return false;
+        QuenchHalf = halfTiers;
         return true;
     }
 

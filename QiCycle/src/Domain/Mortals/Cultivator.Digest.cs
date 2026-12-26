@@ -273,7 +273,7 @@ public sealed partial class Cultivator
         LifespanInTicks = lifespanInTicks;
         GateAttempts = 0;   // 转世重修：新的命，新的门
         GateCooldown = 0;
-        BloodQuenchTier = 0; // 淬体归零——血气是这一世的凡体本钱，转世不带（新命从头淬）
+        QuenchHalf = 0; // 淬体归零——血气是这一世的凡体本钱，转世不带（新命从头淬）
         _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
         _pillQi.Clear();
         _soulQi.Clear();    // 幡中残魂随前世魂散

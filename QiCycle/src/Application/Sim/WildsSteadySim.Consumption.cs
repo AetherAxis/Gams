@@ -200,16 +200,20 @@ public static partial class WildsSteadySim
     }
 
     /// <summary>
-    /// 买一粒淬体丹（妖丹线·2026-12-26 拍板）：架上淬体丹按段从高到低扫，
-    /// 付得起（留 300 石底）且**能真升档**（淬体不叠——档 ≤ 已有档的丹不白吃）即买服一粒。
+    /// 买一粒淬体族丹（妖丹线·2026-12-26 拍板）：架上淬体丹按段从高到低扫（血气丹垫底引子——
+    /// 付得起且**能真升档**（淬体不叠——半档 ≤ 已有半档的丹不白吃）即买服一粒。
     /// 返回是否成交（成交即锁本息后续消费——淬体一粒一档）。
     /// </summary>
     private static bool TryBuyQuenchPill(WildsWorld world, ChiefMarket market, Cultivator m)
     {
-        foreach (var pill in market.PillShelf.Where(p => p.Name.StartsWith("淬体丹T")).OrderByDescending(p => p.Name))
+        foreach (var pill in market.PillShelf
+            .Where(p => p.Name.StartsWith("淬体丹T") || p.Name == "血气丹")
+            .OrderByDescending(p => p.Name))
         {
-            var tier = pill.Name.Length > 4 && int.TryParse(pill.Name[4..], out var t) ? t : 0;
-            if (tier <= 0 || tier <= m.BloodQuenchTier) continue;   // 已有同档/高档——不白吃
+            var halfTiers = pill.Name.StartsWith("淬体丹T")
+                && pill.Name.Length > 4 && int.TryParse(pill.Name[4..], out var t) ? t * 2
+                : pill.Name == "血气丹" ? 1 : 0;
+            if (halfTiers <= 0 || halfTiers <= m.QuenchHalf) continue; // 已有同档/高档——不白吃
             var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, pill);
             if (price <= 0 || m.Stones < price + 300) continue;      // 留 300 石底
             var bought = market.BuyPill(m, pill.Name);

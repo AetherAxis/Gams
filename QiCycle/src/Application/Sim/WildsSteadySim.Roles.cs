@@ -98,7 +98,7 @@ public static partial class WildsSteadySim
     private static long BeastPowerOf(Cultivator m)
     {
         var p = m.Qi.Strands + m.Invested.Strands + m.BloodPower;
-        // 兽斗只看实力（血气＝5+10×淬体档——2026-12-26 妖丹线：淬体丹TN 抬档）
+        // 兽斗只看实力（血气＝5+5×半档——2026-12-26 妖丹线：血气丹半档/淬体丹TN n 档）
         return p;
     }
 
@@ -238,8 +238,11 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, "凝元丹", 4)) return;
         TryCraftPill(market, m, "引气丹", 6);   // 文明火种优先（十拍：丹架常备引气丹——未开脉者见丹即买吃）
         TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 2); // 补气丹（绘符再拍：符师一画配一丹）
-        TryCraftPill(market, m, "淬体丹T1", 3); // 妖丹线（2026-12-26 拍板）：血+妖丹T1 → 淬体（血气 5→15·荒狼段猎手底气）
+        TryCraftPill(market, m, "血气丹", 4); // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
+        TryCraftPill(market, m, "淬体丹T1", 3); // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
         TryCraftPill(market, m, "淬体丹T2", 2); // 血 2+妖丹T2 → 血气 25（火狐段）
+        TryCraftPill(market, m, "淬体丹T3", 2); // 血 3+妖丹T3 → 血气 35（铁背猪段）
+        TryCraftPill(market, m, "淬体丹T4", 1); // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
         TryCraftPill(market, m, "辟谷丹", 2);
     }
 
