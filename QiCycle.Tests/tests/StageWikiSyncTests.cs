@@ -35,15 +35,15 @@ public class StageWikiSyncTests
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
-        Assert.Equal(new[] { "rice", "fish_meat", "beast_meat", "qing_wu" }, ContentPack.Group("edible"));
+        Assert.Equal(new[] { "rice", "fish_meat", "beast_meat", "ye_su" }, ContentPack.Group("edible"));
         Assert.Equal(new[] { "fish_meat", "beast_bone" }, ContentPack.Group("fish_pond"));
         Assert.Equal(4, GoodCatalog.Edible.Count);
         Assert.Equal(2, GoodCatalog.FishPondGoods.Count);
 
-        // 青芜在货品目录在册，与坊市青芜品种同源（ChiefMarket.QingWuCrop）
-        Assert.Equal(("青芜", "份", 100, 0, GoodKind.Raw, "野草"),
-            (GoodCatalog.QingWu.Crop, GoodCatalog.QingWu.Unit, GoodCatalog.QingWu.QiPerUnit, GoodCatalog.QingWu.Grade, GoodCatalog.QingWu.Kind, GoodCatalog.QingWu.Family));
-        Assert.Equal(ChiefMarket.QingWuCrop, GoodCatalog.QingWu.Crop);
+        // 野粟在货品目录在册，与坊市野粟品种同源（ChiefMarket.YeSuCrop）
+        Assert.Equal(("野粟", "份", 100, 0, GoodKind.Raw, "野草"),
+            (GoodCatalog.YeSu.Crop, GoodCatalog.YeSu.Unit, GoodCatalog.YeSu.QiPerUnit, GoodCatalog.YeSu.Grade, GoodCatalog.YeSu.Kind, GoodCatalog.YeSu.Family));
+        Assert.Equal(ChiefMarket.YeSuCrop, GoodCatalog.YeSu.Crop);
 
         // 包字段 → GoodUnit 逐位转载一致（qi/grade/unit/family 无丢）
         foreach (var g in pack)

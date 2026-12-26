@@ -85,9 +85,9 @@ public sealed partial class WildsWorld
     }
 
     /// <summary>
-    /// 青芜卖钱（青芜入货品目录）：野采一株青芜整株易主，按含灵折石——
-    /// 满 <see cref="GoodCatalog.QingWu"/> 一份（100 缕＝100 石）才成一份「青芜」卖入坊市：
-    /// 没长成一份的草不采不卖、计 0 份（青芜货品只从真长成的野草里来，人体余气不折青芜）；
+    /// 野粟卖钱（野粟入货品目录）：野采一株野粟整株易主，按含灵折石——
+    /// 满 <see cref="GoodCatalog.YeSu"/> 一份（100 缕＝100 石）才成一份「野粟」卖入坊市：
+    /// 没长成一份的草不采不卖、计 0 份（野粟货品只从真长成的野草里来，人体余气不折野粟）；
     /// 市有现石现结；市无现石寄售入仓、记应收待买家/丹师耗用后结付（不铸初值、不添一缕）；
     /// 整株采下满份之外的余缕留在采草人身上（下次攒够再卖或自用）。
     /// 返回实采灵气、入市单位数（现结＋寄售入仓）与市现付灵石。
@@ -95,12 +95,12 @@ public sealed partial class WildsWorld
     public (Qi Gathered, long Units, int PaidStones) GatherHerbAndSell(ChiefMarket market, WildsCarrier herb,
         Cultivator gatherer)
     {
-        var unitQi = GoodCatalog.QingWu.QiPerUnit;
+        var unitQi = GoodCatalog.YeSu.QiPerUnit;
         if (!_herbs.Contains(herb) || herb.Stored.Strands < unitQi) return (Qi.Zero, 0, 0); // 没长成一份＝0：不采不卖
         var gathered = GatherHerb(herb, gatherer);
         var units = gathered.Strands / unitQi;
         if (units <= 0) return (gathered, 0, 0);
-        var (sold, paid) = market.SellGoodsOrConsignInUnits(gatherer, units, GoodCatalog.QingWu.Crop);
+        var (sold, paid) = market.SellGoodsOrConsignInUnits(gatherer, units, GoodCatalog.YeSu.Crop);
         return (gathered, sold, paid);
     }
 

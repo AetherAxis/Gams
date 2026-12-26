@@ -74,17 +74,17 @@ public static partial class WildsSteadySim
         return herb == null ? Qi.Zero : world.GatherHerb(herb, m);
     }
 
-    /// <summary>青芜卖钱：野采一株长成的青芜（满 100 缕＝一份）整株易主，按含灵折石入市
-    /// （有现石现结；市无现石寄售入仓记应收）——记账原料产出「青芜」与野采直卖份数/现石。
-    /// 未长成的草不采、不折份；人体余气也不折青芜——青芜货品只从真长成的野草里来。</summary>
+    /// <summary>野粟卖钱：野采一株长成的野粟（满 100 缕＝一份）整株易主，按含灵折石入市
+    /// （有现石现结；市无现石寄售入仓记应收）——记账原料产出「野粟」与野采直卖份数/现石。
+    /// 未长成的草不采、不折份；人体余气也不折野粟——野粟货品只从真长成的野草里来。</summary>
     private static void HarvestGrassAndSell(WildsWorld world, ChiefMarket market, Cultivator m, string site,
-        Dictionary<string, long> rawSold, QingWuSaleStats stats)
+        Dictionary<string, long> rawSold, YeSuSaleStats stats)
     {
-        var herb = world.HerbsAt(site).FirstOrDefault(h => h.Stored.Strands >= GoodCatalog.QingWu.QiPerUnit);
+        var herb = world.HerbsAt(site).FirstOrDefault(h => h.Stored.Strands >= GoodCatalog.YeSu.QiPerUnit);
         if (herb == null) return;
         var (_, units, paid) = world.GatherHerbAndSell(market, herb, m);
         if (units <= 0) return;
-        Increment(rawSold, ChiefMarket.QingWuCrop, units);
+        Increment(rawSold, ChiefMarket.YeSuCrop, units);
         stats.GrassSoldUnits += units;
         stats.GrassPaidStones += paid;
     }
@@ -127,7 +127,7 @@ public static partial class WildsSteadySim
     {
         var plot = slot.Plot!;
         var unitQi = GoodCatalog.Of(plot.Crop).QiPerUnit; // 一株种苗＝一品种单位（灵米 100/碧穗参 100/垂柳芝 150/寒泉莲 200/赤阳果 300/紫髓芝 450/玉髓莲 600）
-        if (SpendableQi(world, m) < unitQi) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit); // 高阶药种本贵——攒够本钱再下种
+        if (SpendableQi(world, m) < unitQi) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit); // 高阶药种本贵——攒够本钱再下种
         if ((plot.Holder == null || plot.Holder == m.Id) && SpendableQi(world, m) >= unitQi)
         {
             for (var i = 0; i < 3 && plot.Crops.Count < 3 && SpendableQi(world, m) >= unitQi; i++)
@@ -163,7 +163,7 @@ public static partial class WildsSteadySim
     private static void ActMiner(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> rawSold)
     {
-        if (m.Qi.Strands < 180) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit);
+        if (m.Qi.Strands < 180) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         var mine = slot.Mine!;
         // 年满采石：谁采归谁（本洞矿工）；在册石超上限仍收熟石（已熟的不能烂在洞），只是不再投新工
         var harvested = mine.HarvestAll(m);
@@ -199,7 +199,7 @@ public static partial class WildsSteadySim
     private static void ActHunter(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> rawSold)
     {
-        if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit);
+        if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         // 九拍两轨：游兽（荒狼/火狐/蛟龙/杂兽）是猎杀型——取材，逢兽皆杀、**不入兽栏**；
         // 兽栏只收捕捉型（灵牛/灵鱼）。上山寻牛：灵牛棚空则猎户年节上山寻一牛入栏
         //（栏容一头——满则不再上山；坐骑之用游戏侧待接线）
@@ -221,7 +221,7 @@ public static partial class WildsSteadySim
     private static void ActAlchemist(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot)
     {
         var alchemy = AlchemyRules.Standard;
-        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit);
+        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         // 合炼按丹谱次序（2026-12-24 二拍入册；三拍九转金丹入册；四拍筑基期培元丹入册；
         // 2026-12-25 七拍玄元丹入册——金丹期层丹）：
         //   九转金丹（四阶门丹·需九转金丹方·备 1 粒）→ 筑基丹（三阶门丹·公开方·备 1 粒）
@@ -272,7 +272,7 @@ public static partial class WildsSteadySim
     private static void ActArtisan(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> crafted, bool isLeadArtisan)
     {
-        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit);
+        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         // 万魂幡：劫修持幡的唯一来路——器坊五料合炼上架（不预置、不凭空出现；劫修攒石买下装幡）。
         // 造幡免败（mastery 0，料齐即成一炉；炼成即掌握器门一种、同门后续器方少败一次）。
         // 四阶法器由器坊首席一人专攻（避免三名器师各烧各的妖丹——同一人炼成方能计作器门熟练）；
@@ -336,7 +336,7 @@ public static partial class WildsSteadySim
         var ownNeed = GoodCatalog.Talismans
             .Select(t => CraftCatalog.Of(t.Crop) is { } r ? CraftCatalog.DrawnStrandsOf(r) : 0)
             .DefaultIfEmpty(0).Max();
-        if (m.Qi.Strands < ownNeed) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit); // 自己引灵先吸足灵气
+        if (m.Qi.Strands < ownNeed) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit); // 自己引灵先吸足灵气
         if (tick % 12 != 0) return;
         if (!m.HasBrush) TryBuyBrush(world, market, m);
         if (!m.HasBrush || m.QiLockedUntil > world.Tick) return;
@@ -378,7 +378,7 @@ public static partial class WildsSteadySim
     private static void ActRobber(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> rawSold)
     {
-        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit);
+        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         if (m.HasSoulBanner && m.Souls > 0) world.RefineSoul(m);
         if (!m.HasSoulBanner) TryBuySoulBanner(world, market, m);
         if (tick % 12 == 0)
@@ -434,9 +434,9 @@ public static partial class WildsSteadySim
     }
 
     private static void ActForager(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
-        long tick, Dictionary<string, long> rawSold, QingWuSaleStats qingWuSales)
+        long tick, Dictionary<string, long> rawSold, YeSuSaleStats qingWuSales)
     {
-        // 青芜卖钱：野采整株青芜 → 满 100 缕成一份「青芜」入市（现石现结/无石寄售记应收）
+        // 野粟卖钱：野采整株野粟 → 满 100 缕成一份「野粟」入市（现石现结/无石寄售记应收）
         HarvestGrassAndSell(world, market, m, slot.Site, rawSold, qingWuSales);
         // 九拍两轨：渔户是鱼泽的看泽人——野钓鱼**捕而不杀**入泽自繁（潭满不钓、零蕴灵入潭），
         // 秋收**捞大留小**（家养之宰：灵鱼肉 1 份＋鱼骨＝兽骨 1 根＝220 缕）卖市换石；
@@ -474,7 +474,7 @@ public static partial class WildsSteadySim
         // 矿材/兽材采集：按地所产、轮年而出（自钱包抽灵入市；一处林地养一方材料）
         "矿" => GoodCatalog.Ores,
         "猎" => GoodCatalog.BeastMaterials,
-        _ => null, // 农/百工散修只采野草折青芜（渔走鱼泽两轨线——见 ActForager）
+        _ => null, // 农/百工散修只采野草折野粟（渔走鱼泽两轨线——见 ActForager）
     };
 
     /// <summary>每年轮产一单位原料（自钱包抽灵归劳动者，再按品种单位寄售入市；钱包付不起就轮取付得起的）。</summary>

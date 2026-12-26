@@ -41,7 +41,7 @@ goods:
   - { id: red_copper_ore, name: 赤铜矿, unit: 块, qi: 180, grade: 2, tier: 3, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之面' }
   - { id: mystic_silver_ore, name: 玄银矿, unit: 块, qi: 300, grade: 3, tier: 3, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之芯' }
   # ── 原料 · 野草（旷野自生·冷启动活路整株易主折卖） ──
-  - { id: qing_wu,        name: 青芜,   unit: 份, qi: 100, grade: 0, tier: 0, kind: raw, family: 野草, source: wild, origin: '旷野（野草青芜整株易主·按含灵折石）', note: '野草青芜——满 100 缕为一份（100 石/份），没长成一份＝0（不采不卖、余气不折青芜）；冷启动野采卖草的第一笔现钱，亦可作引气丹之料；坊市有现石现结、无现石可挂卖单或寄售记应收' }
+  - { id: ye_su,        name: 野粟,   unit: 份, qi: 100, grade: 0, tier: 0, kind: raw, family: 野草, source: wild, origin: '旷野（野粟整株易主·按含灵折石）', note: '野粟——满 100 缕为一份（100 石/份），没长成一份＝0（不采不卖、余气不折野粟）；冷启动野采卖草的第一笔现钱，亦可作引气丹之料；坊市有现石现结、无现石可挂卖单或寄售记应收' }
   # ── 成品 · 丹药（按粒——口粮丹＋层丹＋门丹＋开脉丹＋补气丹）──
   - { id: ration_pill,    name: 辟谷丹,   unit: 粒, qi: 200,  grade: 0, tier: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ration, origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮·练气 1~3 层对口「丹」四味之一：凡品同阶不折、丹食全额 200 缕记对口气（生食散半·丹食找回）；三层起与灵米同折且不再对口（「中期无饭」仍须凝元丹）' }
   - { id: ning_yuan_pill, name: 凝元丹,   unit: 粒, qi: 100,  grade: 1, tier: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（碧穗参×1 合炼·公开方）', note: '一阶层丹——练气中期（4-6 层）层进每一缕灵气都须来自凝元丹（对口丹气顶满整层）；公开方，炼丹者烧料试错满数即掌握' }
@@ -49,7 +49,7 @@ goods:
   - { id: zhu_ji_pill,    name: 筑基丹,   unit: 粒, qi: 450,  grade: 3, tier: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（寒泉莲×1＋垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '三阶门丹——冲筑基门的敲门砖（一粒开门：一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为〔气陡升〕；门败一粒白吃归天＋跌一层靠固元丹补；临门购买、服丹闭关一年化毕掷门）' }
   - { id: pei_yuan_pill,  name: 培元丹,   unit: 粒, qi: 650,  grade: 3, tier: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（寒泉莲×1＋赤阳果×1＋垂柳芝×1 合炼·公开方）', note: '三阶筑基期层丹——筑基期小层（初→中→后）层进每一缕灵气都须来自培元丹（对口丹气顶满整层）；基准根入中期需 3 粒、入后期需 4 粒；普通灵气/筑基丹/九转金丹不顶' }
   - { id: jiu_zhuan_pill, name: 九转金丹, unit: 粒, qi: 1350, grade: 4, tier: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（赤阳果×1＋紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶门丹——冲金丹门的敲门砖（一粒开门：一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为〔气陡升〕；门败一粒白吃归天＋跌一层靠培元丹补；公开方，炼丹者烧料试错满数即掌握）' }
-  - { id: qi_induction_pill, name: 引气丹, unit: 粒, qi: 100, grade: 0, tier: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ignition, origin: '丹房（青芜×1 份合炼·公开方）', note: '开脉丹·修行之门（吃了引气丹才踏上修行路，此前攒得再满也压不动层）；凡人野采青芜即可入炉——天下修行之火种从野草中来（试错 2 败方成手艺：第一颗引气丹出现之前，世间无人能修）' }
+  - { id: qi_induction_pill, name: 引气丹, unit: 粒, qi: 100, grade: 0, tier: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ignition, origin: '丹房（野粟×1 份合炼·公开方）', note: '开脉丹·修行之门（吃了引气丹才踏上修行路，此前攒得再满也压不动层）；凡人野采野粟即可入炉——天下修行之火种从野草中来（试错 2 败方成手艺：第一颗引气丹出现之前，世间无人能修）' }
   - { id: xuan_yuan_pill, name: 玄元丹,   unit: 粒, qi: 1050, grade: 4, tier: 5, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶金丹期层丹——金丹小层（初→中、中→后）层进每一缕灵气都须来自玄元丹（对口丹气顶满整层——批量吃、按小层成数 75% 掷进）；金丹圆满即人间至境（末层无门，玄元丹只管小层层进）' }
   - { id: qi_replenish_pill, name: 补气丹, unit: 粒, qi: 850, grade: 2, tier: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: supplement, origin: '丹房（灵米×7 束＋垂柳芝×1 朵合炼·公开方）', note: '二阶补气丹——服后全额补自身随身灵气 850 缕（不受层段折扣；不顶层进/破门口径）：绘符一符引灵 850＝一丹补气 850——画符配一丹正好（一画耗自身 850，一丹补 850）；绘符失败料废封存废符耗损、不回天地钱包' }
   - { id: blood_qi_pill, name: 血气丹, unit: 粒, qi: 200, grade: 0, tier: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: quench, origin: '丹房（妖兽血 2 瓶合炼·公开方）', note: '妖丹线引子方（纯血无丹·凡人入径）：服后凡体血气 5→10（半档 0.5——淬体丹TN 任一粒皆覆盖之）；淬体律同淬体丹（不摄入体·丹力归天·不叠高档覆盖·转世归零）——无田无矿又不曾猎得妖丹者，猎两条荒狼也能淬出第一分血气' }
@@ -76,6 +76,6 @@ goods:
 # 规则组（显式分组——代码侧读取；其余展示分组按 family/kind 派生）
 groups:
   # 生食/市仓扫描范围：仓与生食只看这一部，不把矿石、兽材、灵药、成品当生粮吃
-  edible: [rice, fish_meat, beast_meat, qing_wu]
+  edible: [rice, fish_meat, beast_meat, ye_su]
   # 鱼泽所出（家养灵鱼分解两味——人工）
   fish_pond: [fish_meat, beast_bone]

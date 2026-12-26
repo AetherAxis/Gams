@@ -123,7 +123,7 @@ public class StageCraftMasteryTests
         world.EndowMarketForTest(market, 5000);
 
         Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(alchemist, "引气丹"));
-        Donate(world, market, donor, "青芜", 2 * GoodCatalog.QiFor("青芜", 1));
+        Donate(world, market, donor, "野粟", 2 * GoodCatalog.QiFor("野粟", 1));
         Assert.Null(market.CraftPill(alchemist, "引气丹")); // 第 1 败
         Assert.Null(market.CraftPill(alchemist, "引气丹")); // 第 2 败——满数即掌握丹门一种
         Assert.Equal(1, CraftMasteryRules.MasteredKindCount(alchemist, CraftMasteryRules.PillCategory));

@@ -75,7 +75,7 @@ public static partial class WildsSteadySim
                     var boughtRation = market.BuyPill(m, AlchemyRules.Standard.RationPillName);
                     if (boughtRation != null) { world.EatPill(m, boughtRation); return; }
                 }
-                // 灵石不够辟谷丹：买灵米/灵鱼肉/妖兽肉生食（半损活路——只认对口三味，不买青芜野草）
+                // 灵石不够辟谷丹：买灵米/灵鱼肉/妖兽肉生食（半损活路——只认对口三味，不买野粟野草）
                 EatLowTierFood(world, market, m);
                 return; // 对口气未满：攒石/等粮，不买护身物
             }
@@ -154,7 +154,7 @@ public static partial class WildsSteadySim
         }
     }
 
-    /// <summary>练气 1~3 层凑对口气：买口粮生食（半损——只认包对口段里的**生食味**，丹另走；不买青芜野草；
+    /// <summary>练气 1~3 层凑对口气：买口粮生食（半损——只认包对口段里的**生食味**，丹另走；不买野粟野草；
     /// 优先对扫农户/渔户/猎户卖单，其次市仓）。入体半额按味记来源，化毕可顶 1~3 层层进。
     /// 口粮三味不硬编码——自包对口段滤去丹药（GoodCatalog 在册加工品）即得，改包即改菜谱。</summary>
     private static void EatLowTierFood(WildsWorld world, ChiefMarket market, Cultivator m)
@@ -234,7 +234,7 @@ public static partial class WildsSteadySim
     private static void ActArrayMaster(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, ArrayCraftStats stats)
     {
-        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit);
+        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         if (tick % 12 != 0) return;
         var year = tick / 12;
         var order = ((year + (long)m.Id.Serial) & 1) == 0

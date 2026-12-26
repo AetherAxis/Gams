@@ -73,8 +73,8 @@ public static class GoodCatalog
     public static readonly GoodUnit RedCopperOre = Pack("red_copper_ore");
     public static readonly GoodUnit MysticSilverOre = Pack("mystic_silver_ore");
 
-    // ── 原料·野草（青芜·旷野自生·冷启动活路整株易主折卖——货品目录在册）──
-    public static readonly GoodUnit QingWu = Pack("qing_wu");
+    // ── 原料·野草（野粟·旷野自生·冷启动活路整株易主折卖——货品目录在册）──
+    public static readonly GoodUnit YeSu = Pack("ye_su");
 
     // ── 成品·丹药（按粒——口粮丹＋层段/门丹六方）──
     public static readonly GoodUnit RationPill = Pack("ration_pill");
@@ -160,7 +160,7 @@ public static class GoodCatalog
     public static readonly IReadOnlyList<GoodUnit> Artifacts =
         All.Where(u => u.Family == "法器").ToArray();
 
-    /// <summary>生食/市仓原料（灵米＋灵鱼肉＋妖兽肉＋青芜〔野草〕）——仓与生食只看这一部，不把矿石、兽材、灵药、成品当生粮吃；组员在包 groups.edible。</summary>
+    /// <summary>生食/市仓原料（灵米＋灵鱼肉＋妖兽肉＋野粟〔野草〕）——仓与生食只看这一部，不把矿石、兽材、灵药、成品当生粮吃；组员在包 groups.edible。</summary>
     public static readonly IReadOnlyList<GoodUnit> Edible =
         ContentPack.Group("edible").Select(id => ToUnit(ContentPack.Good(id))).ToArray();
 

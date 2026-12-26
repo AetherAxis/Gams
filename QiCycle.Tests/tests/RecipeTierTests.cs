@@ -35,10 +35,10 @@ public class RecipeTierTests
         var ok = RecipeTierRules.Validate("试方", new[] { new PillIngredient("寒泉莲", 1), new PillIngredient("灵米", 1) });
         Assert.Empty(ok);
 
-        // 不过：方段 T3 掺 T0（青芜）——差 3 且非大宗/非通用，错配
-        var bad = RecipeTierRules.Validate("试方", new[] { new PillIngredient("寒泉莲", 1), new PillIngredient("青芜", 1) });
+        // 不过：方段 T3 掺 T0（野粟）——差 3 且非大宗/非通用，错配
+        var bad = RecipeTierRules.Validate("试方", new[] { new PillIngredient("寒泉莲", 1), new PillIngredient("野粟", 1) });
         Assert.Single(bad);
-        Assert.Contains("青芜", bad[0]);
+        Assert.Contains("野粟", bad[0]);
     }
 
     [Fact]

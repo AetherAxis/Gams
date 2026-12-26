@@ -147,7 +147,7 @@ public static partial class WildsSteadySim
         var talismansDrawn = new Dictionary<string, long>(); // 绘符产出计数（自身灵气引灵封存）
         var talismanService = new TalismanCraftStats(); // 符师绘符计数（成符/失败/料废）
         var arrayService = new ArrayCraftStats(); // 阵法师合阵计数（成阵上架/失败/工费/料废）
-        var qingWuSales = new QingWuSaleStats(); // 青芜卖钱（只计野采长成整株直卖——余气不折青芜计数）
+        var qingWuSales = new YeSuSaleStats(); // 野粟卖钱（只计野采长成整株直卖——余气不折野粟计数）
         var factions = new List<Faction>
         {
             new("青禾农社", "农桑互助·义仓周转", "农社"),
@@ -395,9 +395,9 @@ public static partial class WildsSteadySim
         Console.WriteLine("  原料产出：" + string.Join(" · ", GoodCatalog.Raw
             .Where(u => u.Family is "药材" or "谷米" or "鱼鲜" or "兽肉" or "兽材" or "矿石" or "野草")
             .Select(u => $"{u.Crop}{(rawSold.TryGetValue(u.Crop, out var c) ? c : 0)}")));
-        Console.WriteLine($"  青芜卖钱：野采青芜 {world.HerbGatheredTotal} 株（含灵气 {world.HerbGatheredStrandsTotal} 缕）"
-            + $" · 青芜入市 {qingWuSales.GrassSoldUnits} 份（只计长成整株采得卖市·现结 {qingWuSales.GrassPaidStones} 石）"
-            + $" · 粮仓余 {FormatStack(market, ChiefMarket.QingWuCrop)}");
+        Console.WriteLine($"  野粟卖钱：野采野粟 {world.HerbGatheredTotal} 株（含灵气 {world.HerbGatheredStrandsTotal} 缕）"
+            + $" · 野粟入市 {qingWuSales.GrassSoldUnits} 份（只计长成整株采得卖市·现结 {qingWuSales.GrassPaidStones} 石）"
+            + $" · 粮仓余 {FormatStack(market, ChiefMarket.YeSuCrop)}");
         Console.WriteLine("  丹药产出：" + string.Join(" · ", GoodCatalog.Pills
             .Select(u => $"{u.Crop}{(market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc : 0)}"))
             + $" · 架上余[{string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"))}]"
@@ -428,9 +428,9 @@ public static partial class WildsSteadySim
         public long PillsUsed { get; set; }
     }
 
-    /// <summary>青芜卖钱计数：只计野采长成整株采得、满百缕折一份入市的真实成交（份数与现付灵石）。
-    /// 未长成的草、以及人体余气都不折青芜——无货即 0。</summary>
-    private sealed class QingWuSaleStats
+    /// <summary>野粟卖钱计数：只计野采长成整株采得、满百缕折一份入市的真实成交（份数与现付灵石）。
+    /// 未长成的草、以及人体余气都不折野粟——无货即 0。</summary>
+    private sealed class YeSuSaleStats
     {
         public long GrassSoldUnits { get; set; }
         public long GrassPaidStones { get; set; }

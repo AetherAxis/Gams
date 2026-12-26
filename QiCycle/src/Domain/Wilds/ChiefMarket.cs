@@ -53,7 +53,7 @@ public sealed class BuyOrder
 /// 收人的货（供养走交易——人卖收成，市以灵石付对价）、卖货（粮石对流——经济成环）、
 /// 炼制（三味合炼——按味取料，无方不炼）。
 /// 两格库房：灵石库存（枚——市攒下的「钱」）与粮仓（按品种分仓，记各品种所含灵气，
-/// **按品种分仓**：青芜、灵米与各味药各自成仓，炼制按味取料）。
+/// **按品种分仓**：野粟、灵米与各味药各自成仓，炼制按味取料）。
 /// 坊市是修士（DESIGN 天地法则 5）：库存与粮仓计**市自己**名下，同等入账对账。
 /// 账：买功法是「人灵石 → 坊市库存」（枚数账换手，灵气账不动一缕）；
 /// 卖货是「坊市库存 → 人」＋「货 → 粮仓」对价两笔皆平；没有征收环节——全是自愿交易。
@@ -101,8 +101,8 @@ public sealed partial class ChiefMarket
         if (qi.IsPositive) _talismanWaste += qi.Strands;
     }
 
-    /// <summary>青芜品种名（货品目录在册·坊市默认品种）。</summary>
-    public const string QingWuCrop = "青芜";
+    /// <summary>野粟品种名（货品目录在册·坊市默认品种）。</summary>
+    public const string YeSuCrop = "野粟";
 
     /// <summary>寄售在库上限（全品种合计，按所含灵气计）——市无现石时赊账代卖的仓容封顶，防死库存锁死活气。
     /// 2026-12-24 百工扩市：原 4000 缕（40 石）被高阶药材堆满后堵死低阶药寄售路，扩至 12000 缕（120 石）。</summary>
@@ -316,7 +316,7 @@ public sealed partial class ChiefMarket
     /// 按品种单位卖货给市：<paramref name="units"/> 个单位（如 2 株碧穗参），每单位灵石价缺省按平价
     /// （1 石＝1 灵气；100 含灵气/株 → 100 石/株）。返回实收单位与实付灵石。
     /// </summary>
-    public (long Units, int PaidStones) SellGoodsInUnits(Cultivator seller, long units, string crop = QingWuCrop,
+    public (long Units, int PaidStones) SellGoodsInUnits(Cultivator seller, long units, string crop = YeSuCrop,
         double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
@@ -328,7 +328,7 @@ public sealed partial class ChiefMarket
 
     /// <summary>按品种单位卖货或寄售（市无现石时余量寄售代卖）。返回实收单位与实付灵石。</summary>
     public (long Units, int PaidStones) SellGoodsOrConsignInUnits(Cultivator seller, long units,
-        string crop = QingWuCrop, double? stonesPerUnit = null)
+        string crop = YeSuCrop, double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
         var price = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
@@ -344,7 +344,7 @@ public sealed partial class ChiefMarket
     /// 返回实收灵气（入粮仓）与实付灵石。
     /// </summary>
     public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, double stonesPerStrand,
-        string crop = QingWuCrop)
+        string crop = YeSuCrop)
     {
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var goodsStrands = goods.Strands;
@@ -369,7 +369,7 @@ public sealed partial class ChiefMarket
     /// 第一枚石仍从矿工劳动里出（「灵石无初值」拍板）。寄售是代卖，不增灵气账。
     /// </summary>
     public (Qi Received, int PaidStones) SellGoodsOrConsign(Cultivator seller, Qi goods,
-        double stonesPerStrand, string crop = QingWuCrop)
+        double stonesPerStrand, string crop = YeSuCrop)
     {
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var (received, paid) = SellGoods(seller, goods, stonesPerStrand, crop);
@@ -432,7 +432,7 @@ public sealed partial class ChiefMarket
     /// 买家石（买得起多少卖多少）、求购量；品种出对应仓。返回实得灵气（入买家体内）与实付灵石。
     /// </summary>
     public (Qi Sold, int PaidStones) BuyGoods(Cultivator buyer, Qi want, double stonesPerStrand,
-        string crop = QingWuCrop)
+        string crop = YeSuCrop)
     {
         if (!want.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
         var stock = _granary.TryGetValue(crop, out var v) ? v : 0;
@@ -456,7 +456,7 @@ public sealed partial class ChiefMarket
     /// 按品种单位向市买货：要 <paramref name="wantUnits"/> 个单位，按每单位灵石价结算；
     /// 钱袋不足按买得起的整单位收量。返回实得单位与实付灵石。
     /// </summary>
-    public (long Units, int PaidStones) BuyGoodsInUnits(Cultivator buyer, long wantUnits, string crop = QingWuCrop,
+    public (long Units, int PaidStones) BuyGoodsInUnits(Cultivator buyer, long wantUnits, string crop = YeSuCrop,
         double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
@@ -470,11 +470,11 @@ public sealed partial class ChiefMarket
     public void ReceiveStonesForTest(int count) => StoneStock += count;
 
     /// <summary>测试造局——货白送入仓（绕开卖方对价，只造库存；灵气账仍要来路正）。</summary>
-    internal void DonateGoodsForTest(Qi goods, string crop = QingWuCrop)
+    internal void DonateGoodsForTest(Qi goods, string crop = YeSuCrop)
         => _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + goods.Strands;
 
     /// <summary>测试读数——从粮仓按品种出货（实取 = min(cap, 该品种持有)）。</summary>
-    internal Qi PullGranary(Qi cap, string crop = QingWuCrop)
+    internal Qi PullGranary(Qi cap, string crop = YeSuCrop)
     {
         if (!_granary.TryGetValue(crop, out var hold) || hold <= 0) return Qi.Zero;
         var give = Math.Min(cap.Strands, hold);

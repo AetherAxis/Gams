@@ -198,7 +198,7 @@ public sealed partial class WildsWorld
     /// 余量上卖单簿等客。成交：货与石**点对点易主**；挂单人殁或拿不出对价——单消零残留。
     /// </summary>
     public (Qi Sold, int StonesEarned) PlaceSellOrder(ChiefMarket market, Cultivator seller, Qi goods,
-        double pricePerStrand, string crop = ChiefMarket.QingWuCrop)
+        double pricePerStrand, string crop = ChiefMarket.YeSuCrop)
     {
         var u = GoodCatalog.Of(crop);
         var (unitsSold, earned) = PlaceSellOrderInUnits(market, seller,
@@ -212,7 +212,7 @@ public sealed partial class WildsWorld
     /// 余量上卖单簿等客。成交时按「单位数 × 单位含灵气」点对点易主。
     /// </summary>
     public (long UnitsSold, int StonesEarned) PlaceSellOrderInUnits(ChiefMarket market, Cultivator seller,
-        long units, string crop = ChiefMarket.QingWuCrop, double? stonesPerUnit = null)
+        long units, string crop = ChiefMarket.YeSuCrop, double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
         var pricePerUnit = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
@@ -264,7 +264,7 @@ public sealed partial class WildsWorld
     /// 新交易请直接调用 <see cref="PlaceBuyOrderInUnits"/>。
     /// </summary>
     public (Qi Bought, int StonesSpent) PlaceBuyOrder(ChiefMarket market, Cultivator buyer, Qi want,
-        double pricePerStrand, string crop = ChiefMarket.QingWuCrop)
+        double pricePerStrand, string crop = ChiefMarket.YeSuCrop)
     {
         var u = GoodCatalog.Of(crop);
         var (unitsBought, spent) = PlaceBuyOrderInUnits(market, buyer,
@@ -277,7 +277,7 @@ public sealed partial class WildsWorld
     /// （纯意向——喊买不核石，成交那一刻才付）。
     /// </summary>
     public (long UnitsBought, int StonesSpent) PlaceBuyOrderInUnits(ChiefMarket market, Cultivator buyer,
-        long units, string crop = ChiefMarket.QingWuCrop, double? stonesPerUnit = null)
+        long units, string crop = ChiefMarket.YeSuCrop, double? stonesPerUnit = null)
     {
         var u = GoodCatalog.Of(crop);
         var pricePerUnit = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);

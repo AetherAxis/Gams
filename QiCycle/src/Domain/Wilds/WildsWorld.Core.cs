@@ -84,7 +84,7 @@ public sealed partial class WildsWorld
     public IReadOnlyList<WildsSiteRules> Sites => _sites;
     public bool HasRegisteredSites => _sites.Count > 0;
     public long HerbGatheredTotal { get; private set; }
-    /// <summary>野采青芜累计含灵气（缕）——整株易主一缕不增，与株数同记。</summary>
+    /// <summary>野采野粟累计含灵气（缕）——整株易主一缕不增，与株数同记。</summary>
     public long HerbGatheredStrandsTotal { get; private set; }
     public long BeastsSlainTotal { get; private set; }
     public long DevouredTotal { get; private set; }
