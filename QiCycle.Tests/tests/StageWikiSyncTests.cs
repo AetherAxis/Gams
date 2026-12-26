@@ -41,7 +41,7 @@ public class StageWikiSyncTests
         Assert.Equal(2, GoodCatalog.FishPondGoods.Count);
 
         // 野粟在货品目录在册，与坊市野粟品种同源（ChiefMarket.YeSuCrop）
-        Assert.Equal(("野粟", "份", 100, 0, GoodKind.Raw, "野草"),
+        Assert.Equal(("野粟", "份", 1, 0, GoodKind.Raw, "野草"),
             (GoodCatalog.YeSu.Crop, GoodCatalog.YeSu.Unit, GoodCatalog.YeSu.QiPerUnit, GoodCatalog.YeSu.Grade, GoodCatalog.YeSu.Kind, GoodCatalog.YeSu.Family));
         Assert.Equal(ChiefMarket.YeSuCrop, GoodCatalog.YeSu.Crop);
 
