@@ -29,8 +29,9 @@ public static partial class WildsSteadySim
     private const double ParityPerStrand = 1.0;  // 平价：1 石=1 缕灵气（2026-12-24 改币值——整枚结算更细）
     private const long MoneySupplyTarget = 120_000; // 世界局货币供给目标（枚）：1 石=1 灵气，82 人口人均约 1460 石
     private const double RobberyChancePerTick = 0.005; // 每名在册劫修每息对买卖人下手的概率（仅当本息有成交可劫）
-    private const int RawIngestPercent = 50; // 生食转化率（灵谷/灵草直接服用半损——形态损耗非税；
-                                             // 丹药全额——转化率差＝炼丹师行业存在的理由，2026-12-23 拍板）
+    private const int RawIngestPercent = 70; // 生食转化率（2026-12-27 调参「对口生食半损拖慢低段」——50→70：
+                                             // 低段对口生食积累提速 40%，炼丹师优势仍存〔丹全额 100%〕但不再是断崖；
+                                             // 账恒平——半损差额本就当场散归天地钱包，比例只改人拿到多少）
 
     public static int Run(ulong seed, long ticks, bool fromZero = false)
     {
