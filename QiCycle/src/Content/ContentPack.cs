@@ -26,6 +26,8 @@ public sealed class PackGood
     public string Family { get; set; } = "";
     public string? Source { get; set; }
     public string? Craft { get; set; }
+    /// <summary>段位（2026-12-26 拍板——万物对齐修士段：T0 凡人前·T1 练气初·T2 练气中·T3 练气后·T4 筑基·T5 金丹；配方对齐律的校验键）。</summary>
+    public int Tier { get; set; }
     /// <summary>丹药角色：gate＝门丹 · stage＝层丹 · ration＝口粮丹 · ignition＝开脉丹 · supplement＝补气丹（wiki 展示字段）。</summary>
     public string? PillRole { get; set; }
     public string? Origin { get; set; }

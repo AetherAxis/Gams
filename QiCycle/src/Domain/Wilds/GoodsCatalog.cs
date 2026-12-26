@@ -13,14 +13,18 @@ public enum GoodKind
 /// 货品品种单位：每个品种有**自己的单位**，并标明一个单位含多少灵气、品阶、部类与族。
 /// 交易只按品种单位谈量（几束/几份/几块/几瓶/几条/几粒/几张/几杆/几面/几座/几柄/几支），不再用灵气当货品数量单位。
 /// </summary>
+/// <summary>
+/// 货品单位行：名/单位/单位含灵气/品阶（定价档）/**段位 Tier**（服务段下界——T0 凡人·T1 练气初·
+/// T2 练气中·T3 练气后·T4 筑基·T5 金丹，2026-12-26 拍板·配方对齐律用）。
+/// </summary>
 public sealed record GoodUnit(
     string Crop, string Unit, long QiPerUnit, int Grade = 0,
-    GoodKind Kind = GoodKind.Raw, string Family = "兽材")
+    GoodKind Kind = GoodKind.Raw, string Family = "兽材", int Tier = 0)
 {
     /// <summary>按域内平价（一枚灵石含灵气 1）折：一单位值多少灵石（单位含灵气即灵石数）。</summary>
     public double ParityStonesPerUnit => QiPerUnit;
 
-    public override string ToString() => $"{Crop}（{Family}·{Grade}阶·1{Unit}含灵气{QiPerUnit}）";
+    public override string ToString() => $"{Crop}（{Family}·T{Tier}·1{Unit}含灵气{QiPerUnit}）";
 }
 
 /// <summary>
@@ -104,7 +108,7 @@ public static class GoodCatalog
     private static GoodUnit ToUnit(PackGood g)
         => new(g.Name, g.Unit, g.Qi, g.Grade,
             g.Kind.Equals("processed", StringComparison.OrdinalIgnoreCase) ? GoodKind.Processed : GoodKind.Raw,
-            g.Family);
+            g.Family, g.Tier);
 
     /// <summary>全部品种（包序——加一味＝YAML 加一条即入此表，无需字段）；遍历单位表、按品种分簿用。</summary>
     public static readonly IReadOnlyList<GoodUnit> All =
