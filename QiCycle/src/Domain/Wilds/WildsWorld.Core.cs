@@ -311,7 +311,7 @@ public sealed partial class WildsWorld
         // 兽潮（2026-12-26 拍板「人口达到多少，增加兽潮——修士靠修炼/防御/攻击螺旋上升」）：
         // 人口每过一档（BeastTidePerPop）触发一波——额外 BeastTideWaveSize 头强兽（T3/T4 段）
         // 直扑聚居地、不占游荡上限、直冲最弱（潮不认人，弱者先殁——负向调节压人口/逼防御）。
-        // 防御侧：护山阵守地兽威 ×75%、灵符挡、淬体血气挡——潮是磨盘也是试金石。
+        // 防御侧：护山阵守地兽威 ×75%、灵符挡、炼体血气挡——潮是磨盘也是试金石。
         {
             var locations = new HashSet<string>();
             foreach (var f in _farms) locations.Add(f.Location);

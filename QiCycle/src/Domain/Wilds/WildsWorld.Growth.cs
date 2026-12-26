@@ -61,14 +61,14 @@ public sealed partial class WildsWorld
     {
         // 引气丹开脉（十拍「吃了引气丹踏上修行路」——吐纳诀废止）：一服即成、永久有效
         if (pill.Name == AlchemyRules.Standard.IgnitionPillName) eater.StartCultivation();
-        // 淬体族（淬体丹TN＋血气丹·2026-12-26 拍板·妖丹线接到丹房）：**不摄入体灵气**——丹力全数入血气
-        //（凡体血气 5→5+10×T；血气丹半档 0.5；不叠、高档覆盖低档）；丹身含灵气转天归钱包（淬体是改造
+        // 炼体族（炼体丹TN＋血气丹·2026-12-26 拍板·妖丹线接到丹房）：**不摄入体灵气**——丹力全数入血气
+        //（凡体血气 5→5+10×T；血气丹半档 0.5；不叠、高档覆盖低档）；丹身含灵气转天归钱包（炼体是改造
         // 不是吸收，灵气走账归天一缕不灭——淬的是肉身不是气脉）；半档数自包 pillRole=quench 派生。
-        var quenchHalf = QuenchHalfOf(pill.Name);
+        var quenchHalf = LianTiHalfOf(pill.Name);
         if (quenchHalf > 0)
         {
             if (!eater.TakePill(pill)) return (Qi.Zero, Qi.Zero); // 丹先离身（不 Remove 则账双计）
-            eater.QuenchHalfUp(quenchHalf); // 血气丹=1 半档（0.5 档）；淬体丹Tn=2n 半档
+            eater.LianTiHalfUp(quenchHalf); // 血气丹=1 半档（0.5 档）；炼体丹Tn=2n 半档
             _wallet.Receive(pill.Qi);
             _ledger.RecordDeposit(Tick, $"{eater.LedgerName}（{pill.Name}）", pill.Qi);
             return (Qi.Zero, pill.Qi); // 全额归天——不摄入体、不蕴藏、不占对口气
@@ -114,7 +114,7 @@ public sealed partial class WildsWorld
         return (ingested, wasted);
     }
 
-    /// <summary>淬体丹段数（"淬体丹T3"→3）；血气丹＝半档（0.5 记整数用 5×10 倍率拆算，见 Cultivator.Quench）。非淬体族返回 0。</summary>
+    /// <summary>炼体丹段数（"炼体丹T3"→3）；血气丹＝半档（0.5 记整数用 5×10 倍率拆算，见 Cultivator.LianTi）。非炼体族返回 0。</summary>
     /// <summary>错层食强制折扣率（超限 over 档：50%^over——50%、25%、12.5%取整 12…封底 1%）。</summary>
     private static int ForbiddenDiscountPercent(int over, int tierDiscountPercent)
     {
@@ -123,16 +123,16 @@ public sealed partial class WildsWorld
         return Math.Max(1, pct);
     }
 
-    /// <summary>淬体族半档数（自包 pillRole=quench 派生——改包即跟随；非淬体族返回 0）。</summary>
-    private static int QuenchHalfOf(string pillName)
+    /// <summary>炼体族半档数（自包 pillRole=quench 派生——改包即跟随；非炼体族返回 0）。</summary>
+    private static int LianTiHalfOf(string pillName)
     {
-        var hit = AlchemyRules.QuenchFamily.FirstOrDefault(q => q.Name == pillName);
+        var hit = AlchemyRules.LianTiFamily.FirstOrDefault(q => q.Name == pillName);
         return hit != default ? hit.HalfTiers : 0;
     }
 
-    /// <summary>是否淬体族（pillRole=quench——EatPill 不摄入体、丹力归天）。</summary>
-    private static bool IsQuenchPill(string pillName)
-        => QuenchHalfOf(pillName) > 0;
+    /// <summary>是否炼体族（pillRole=quench——EatPill 不摄入体、丹力归天）。</summary>
+    private static bool IsLianTiPill(string pillName)
+        => LianTiHalfOf(pillName) > 0;
 
     /// <summary>
     /// 修·一：本层需求（**灵根折算后**——需求÷倍率：资质决定消化速度，不生一缕）。

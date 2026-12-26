@@ -29,7 +29,7 @@ public class StageWikiSyncTests
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 48 味（原料 24＋成品 24——妖丹跟兽走四味＋铁背猪皮＋血气丹＋淬体T1~T4＋护身符T3＋破煞符T4；2026-12-26 拍板）
+        // 目录 48 味（原料 24＋成品 24——妖丹跟兽走四味＋铁背猪皮＋血气丹＋炼体T1~T4＋护身符T3＋破煞符T4；2026-12-26 拍板）
         Assert.Equal(24, GoodCatalog.Raw.Count);
         Assert.Equal(24, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
@@ -59,7 +59,7 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Recipes;
 
-        // 丹房十四方（2026-12-25 七拍增玄元丹；绘符再拍增补气丹；2026-12-26 妖丹线血气丹＋淬体丹T1~T4）：
+        // 丹房十四方（2026-12-25 七拍增玄元丹；绘符再拍增补气丹；2026-12-26 妖丹线血气丹＋炼体丹T1~T4）：
         // **丹名统一配置**（2026-12-26 拍板「改一处全生效」）——AlchemyRules 角色绑定全部自包 pillRole 派生：
         // goods.yaml 里改一味丹的 name，此处（pillNames 从包查）、realms.yaml stages、代码全部自动跟随。
         var alchemy = AlchemyRules.Standard;
@@ -68,7 +68,7 @@ public class StageWikiSyncTests
             alchemy.IgnitionPillName, alchemy.RationPillName, alchemy.QiReplenishPillName,
             alchemy.GatePillNameOf(0), alchemy.GatePillNameOf(1),
         };
-        Assert.Equal(14, pack.Pills.Count); // 丹房十四方：九方＋血气丹＋淬体丹T1~T4（2026-12-26 妖丹线全谱）
+        Assert.Equal(14, pack.Pills.Count); // 丹房十四方：九方＋血气丹＋炼体丹T1~T4（2026-12-26 妖丹线全谱）
         // 层段丹（stage 角色）按段查名——三境各段一层丹，逐境覆盖
         foreach (var (realmIndex, layers) in new[] { (0, 9), (1, 3), (2, 3) })
             for (var layer = 0; layer < layers; layer++)

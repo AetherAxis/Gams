@@ -75,23 +75,23 @@ public sealed partial class Cultivator
     public long QiLockedUntil { get; internal set; }
 
     /// <summary>
-    /// 淬体档 ×2（半档粒度——血气丹半档、淬体丹Tn n 档：2026-12-26 拍板·妖丹线）：
-    /// 凡体血气 5+5×QuenchHalf（血气丹＝1 半档→10、淬体丹T1＝2 半档→15、T4＝8 半档→45），
-    /// **与境界无关不随修为折**（凡体本钱）；淬体不叠（高档覆盖低档——档数取 max）。0＝未淬（凡体 5）。
+    /// 炼体档 ×2（半档粒度——血气丹半档、炼体丹Tn n 档：2026-12-26 拍板·妖丹线）：
+    /// 凡体血气 5+5×LianTiHalf（血气丹＝1 半档→10、炼体丹T1＝2 半档→15、T4＝8 半档→45），
+    /// **与境界无关不随修为折**（凡体本钱）；炼体不叠（高档覆盖低档——档数取 max）。0＝未淬（凡体 5）。
     /// </summary>
-    public int QuenchHalf { get; private set; }
+    public int LianTiHalf { get; private set; }
 
-    /// <summary>淬体整档（显示/比较用：血气丹 0.5 档、淬体丹Tn n 档）。</summary>
-    public int BloodQuenchTier => QuenchHalf / 2;
+    /// <summary>炼体整档（显示/比较用：血气丹 0.5 档、炼体丹Tn n 档）。</summary>
+    public int BloodLianTiTier => LianTiHalf / 2;
 
     /// <summary>凡体血气（战力加成）：5＋5×半档——PowerOf 与 BeastPowerOf 共用此读数。</summary>
-    public long BloodPower => 5 + 5 * (long)QuenchHalf;
+    public long BloodPower => 5 + 5 * (long)LianTiHalf;
 
-    /// <summary>服淬体族丹：半档数取 max（不叠——高档覆盖低档）。返回是否真升档（事件记账用）。</summary>
-    internal bool QuenchHalfUp(int halfTiers)
+    /// <summary>服炼体族丹：半档数取 max（不叠——高档覆盖低档）。返回是否真升档（事件记账用）。</summary>
+    internal bool LianTiHalfUp(int halfTiers)
     {
-        if (halfTiers <= QuenchHalf) return false;
-        QuenchHalf = halfTiers;
+        if (halfTiers <= LianTiHalf) return false;
+        LianTiHalf = halfTiers;
         return true;
     }
 

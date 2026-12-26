@@ -98,7 +98,7 @@ public static partial class WildsSteadySim
     private static long BeastPowerOf(Cultivator m)
     {
         var p = m.Qi.Strands + m.Invested.Strands + m.BloodPower;
-        // 兽斗只看实力（血气＝5+5×半档——2026-12-26 妖丹线：血气丹半档/淬体丹TN n 档）
+        // 兽斗只看实力（血气＝5+5×半档——2026-12-26 妖丹线：血气丹半档/炼体丹TN n 档）
         return p;
     }
 
@@ -213,7 +213,7 @@ public static partial class WildsSteadySim
         // 护山阵是成品：阵法师合阵上架，猎户买下后自行布于所在猎林（另嵌阵眼石 3 枚）
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.GuardArrayName, site: slot.Site);
         // 猎获兽材（2026-12-26 并轨）：毙兽已按物种掉落表分解（血/肉/皮/筋/妖丹TN 入随身）——
-        // 杀了兽就把进项卖市（SellLootToMarket），丹房淬体丹线（血+妖丹TN）由此有料
+        // 杀了兽就把进项卖市（SellLootToMarket），丹房炼体丹线（血+妖丹TN）由此有料
         if (killed && tick % 12 == 0)
             SellLootToMarket(market, m, rawSold);
     }
@@ -255,10 +255,10 @@ public static partial class WildsSteadySim
         // 备 4 粒（符师 mastery 涨要烧 2~3 笔才成一张，两张符两年——4 粒够一个循环不断供）。
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return;
         if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
-        if (TryCraftPill(market, m, "淬体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
-        if (TryCraftPill(market, m, "淬体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
-        if (TryCraftPill(market, m, "淬体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
-        if (TryCraftPill(market, m, "淬体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
+        if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
+        if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
+        if (TryCraftPill(market, m, "炼体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
+        if (TryCraftPill(market, m, "炼体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
         TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 2);
     }
 
@@ -503,7 +503,7 @@ public static partial class WildsSteadySim
     /// （<see cref="QiCycle.Domain.Wilds.GoodsCatalog.BeastMaterials"/>：source=wild 的兽材/兽肉族，
     /// 血/肉/筋/诸皮/妖丹T1~T4·加一味兽材＝改包即入此单）——把杀兽进项直接卖市，
     /// 不再走轮产骰（轮产是大盘均摊，分解是杀谁出谁的料）。随身灵气折卖：按品种单位逐味寄售，
-    /// 市无现石入仓记应收。妖丹线（血+妖丹TN → 淬体丹）由此有料。
+    /// 市无现石入仓记应收。妖丹线（血+妖丹TN → 炼体丹）由此有料。
     /// </summary>
     private static void SellLootToMarket(ChiefMarket market, Cultivator m, Dictionary<string, long> rawSold)
     {

@@ -73,16 +73,16 @@ public sealed record AlchemyRules(
     public string CoreGatePill => GatePillNameOf(1);
 
     /// <summary>
-    /// 淬体族全谱（pillRole=quench 派生——血气丹＋淬体丹T1~T4·改包即跟随）：
-    /// 半档数自名字尾号解析（淬体丹Tn=2n 半档·血气丹=1 半档）；名字无尾号则 1（血气丹例）。
+    /// 炼体族全谱（pillRole=quench 派生——血气丹＋炼体丹T1~T4·改包即跟随）：
+    /// 半档数自名字尾号解析（炼体丹Tn=2n 半档·血气丹=1 半档）；名字无尾号则 1（血气丹例）。
     /// </summary>
-    public static IReadOnlyList<(string Name, int HalfTiers)> QuenchFamily =>
+    public static IReadOnlyList<(string Name, int HalfTiers)> LianTiFamily =>
         ContentPack.Goods.Goods
             .Where(g => g.PillRole == "quench")
             .Select(g =>
             {
-                var tail = g.Name.StartsWith("淬体丹T", StringComparison.Ordinal)
-                    ? g.Name["淬体丹T".Length..] : "";
+                var tail = g.Name.StartsWith("炼体丹T", StringComparison.Ordinal)
+                    ? g.Name["炼体丹T".Length..] : "";
                 var half = int.TryParse(tail, out var t) && t > 0 ? t * 2 : 1;
                 return (g.Name, HalfTiers: half);
             })

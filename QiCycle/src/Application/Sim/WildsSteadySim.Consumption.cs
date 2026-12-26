@@ -108,10 +108,10 @@ public static partial class WildsSteadySim
             // 劫修未持幡而架上有幡：攒石买幡优先于护身奢品（幡是吃饭家伙——6440 石）
             if (role == Endeavor.Robber && !m.HasSoulBanner && market.PillShelf.Any(p => p.Name == SoulRules.BannerName))
                 return;
-            // 妖丹线（2026-12-26 拍板）：气满而淬体档未满架上的最高淬体丹——买一粒服之升档
+            // 妖丹线（2026-12-26 拍板）：气满而炼体档未满架上的最高炼体丹——买一粒服之升档
             //（血气＝凡体本钱，与境界无关——猎人/劫修的战力投资优先于器符奢品）
-            // 符师跳过：引灵就是饭——把随身灵气花在淬体丹上，明天就画不成符（引灵优先律）。
-            if (role != Endeavor.TalismanMaster && TryBuyQuenchPill(world, market, m)) return;
+            // 符师跳过：引灵就是饭——把随身灵气花在炼体丹上，明天就画不成符（引灵优先律）。
+            if (role != Endeavor.TalismanMaster && TryBuyLianTiPill(world, market, m)) return;
             if (TryBuyTalisman(market, m, minReserve: 800)) talismanBought++;
             TryBuySword(market, m, minReserve: 800);
             return;
@@ -203,18 +203,18 @@ public static partial class WildsSteadySim
     }
 
     /// <summary>
-    /// 买一粒淬体族丹（妖丹线·2026-12-26 拍板）：架上淬体族丹按半档从高到低扫（血气丹垫底引子——
-    /// 付得起且**能真升档**（淬体不叠——半档 ≤ 已有半档的丹不白吃）即买服一粒。
-    /// 名单/半档全自包 pillRole=quench 派生（AlchemyRules.QuenchFamily——改包即跟随）。
-    /// 返回是否成交（成交即锁本息后续消费——淬体一粒一档）。
+    /// 买一粒炼体族丹（妖丹线·2026-12-26 拍板）：架上炼体族丹按半档从高到低扫（血气丹垫底引子——
+    /// 付得起且**能真升档**（炼体不叠——半档 ≤ 已有半档的丹不白吃）即买服一粒。
+    /// 名单/半档全自包 pillRole=quench 派生（AlchemyRules.LianTiFamily——改包即跟随）。
+    /// 返回是否成交（成交即锁本息后续消费——炼体一粒一档）。
     /// </summary>
-    private static bool TryBuyQuenchPill(WildsWorld world, ChiefMarket market, Cultivator m)
+    private static bool TryBuyLianTiPill(WildsWorld world, ChiefMarket market, Cultivator m)
     {
-        foreach (var (name, halfTiers) in AlchemyRules.QuenchFamily)
+        foreach (var (name, halfTiers) in AlchemyRules.LianTiFamily)
         {
             var shelf = market.PillShelf.FirstOrDefault(p => p.Name == name);
             if (shelf == null) continue;                            // 架上无此味
-            if (halfTiers <= m.QuenchHalf) continue;                // 已有同档/高档——不白吃
+            if (halfTiers <= m.LianTiHalf) continue;                // 已有同档/高档——不白吃
             var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, shelf);
             if (price <= 0 || m.Stones < price + 300) continue;      // 留 300 石底
             var bought = market.BuyPill(m, name);

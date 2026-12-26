@@ -3,7 +3,7 @@
 # 硬编码三境与 wiki realms.ts 手写镜像并此一份）
 # 消费端：QiCycle（Codex RealmCfg / RealmGate.Standard / CultivationRules 对口与寿元查询）
 # · wiki（realms.ts 转发：RealmTables/RealmCurve）
-# 换皮示例：武道版 realms 全换（炼气九层→淬体十重…）、stages 对口改武道食药、
+# 换皮示例：武道版 realms 全换（炼气九层→炼体十重…）、stages 对口改武道食药、
 # spiritRoots 改资质档——公式与门机制（growth 倍率外的窗口/限次结构）留逻辑。
 # ═══════════════════════════════════════════════════════════════════
 # 语义：stages 的 fromEnter/toEnter＝「进入的层号（1 起）」——炼气 fromEnter 1~3
