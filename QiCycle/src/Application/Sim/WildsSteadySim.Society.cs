@@ -67,7 +67,8 @@ public static partial class WildsSteadySim
         => key == "农社"
             ? slot.Role == Endeavor.Farmer || (slot.Role == Endeavor.Forager && slot.ForageKind is "农" or "渔")
             : key == "猎队"
-                ? slot.Role == Endeavor.Hunter || (slot.Role == Endeavor.Forager && slot.ForageKind == "猎")
+                // 猎妖队副业（散修收入线）：猎户＋猎林散修＋矿/百工散修——凡可能遇兽的席位皆可记功领悬赏
+                ? slot.Role == Endeavor.Hunter || (slot.Role == Endeavor.Forager && slot.ForageKind is "猎" or "矿" or "百工")
                 : slot.Role is Endeavor.Miner or Endeavor.Alchemist or Endeavor.Artisan
                         or Endeavor.TalismanMaster or Endeavor.ArrayMaster
                     || (slot.Role == Endeavor.Forager && slot.ForageKind is "矿" or "百工");

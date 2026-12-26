@@ -302,8 +302,10 @@ public static partial class WildsSteadySim
                 else if (e is BeastCapturedToPen) oxPenned++;
                 else if (e is WildsBeastSlain bs)
                 {
-                    // 除妖记功：不论猎户主动搏杀还是守土自卫毙兽，凡猎户席位斩杀皆记本年猎获
-                    var hunter = slots.FirstOrDefault(s => s.Role == Endeavor.Hunter
+                    // 除妖记功（猎妖队副业·散修收入线）：猎户席位＋散修席位（Forager）斩杀皆记本年猎获——
+                    // 野粟 1 石收入低的散修入猎妖队领除妖悬赏（每头 100 石·至多 3 头/年·出自猎队会费）：
+                    // 危险但有收入的副业，收入低的路堵不死；悬赏兑付仍在 ProcessFactions 猎队段。
+                    var hunter = slots.FirstOrDefault(s => (s.Role == Endeavor.Hunter || s.Role == Endeavor.Forager)
                         && s.Holder != null && s.Holder.Id == bs.VictorId)?.Holder;
                     if (hunter != null && world.Cultivators.Contains(hunter))
                     {
