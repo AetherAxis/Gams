@@ -73,8 +73,15 @@ public sealed record WildsSiteRules(
     int MineYieldPercent = 100,
     int MineDepletionPerHarvestPercent = 0,
     int MortalCapacity = 8,
-    int SettlementAidPercent = 0)
+    int SettlementAidPercent = 0,
+    int BeastTidePerPop = 10,
+    int BeastTideWaveSize = 3)
 {
+    /// <summary>兽潮门槛（2026-12-26 拍板「人口达到多少，增加兽潮」）：每 <see cref="BeastTidePerPop"/> 人
+    /// 触发一波兽潮（额外 <see cref="BeastTideWaveSize"/> 头强兽直扑聚居地——不占游荡上限·冲最弱）；
+    /// 人口越多兽潮越频——修士必须靠修炼/防御（护山阵/灵符）/攻击（剑/淬体）螺旋上升。0＝无兽潮。</summary>
+    public int BeastTideThreshold => BeastTidePerPop > 0 ? BeastTidePerPop : int.MaxValue;
+
     /// <summary>地点的一行禀赋摘要（报告用）。</summary>
     public string Describe() =>
         $"{Name}（{Endowment}：野草{MaxWildHerbs}株·{HerbSproutEveryTicks}息生·每株每息吸灵气{WildHerbIntakePerTick}"

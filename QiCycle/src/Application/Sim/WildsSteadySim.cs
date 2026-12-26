@@ -75,7 +75,8 @@ public static partial class WildsSteadySim
                 MaxWildBeasts: 13, BeastArriveEveryTicks: 20, WanderingBeastQiMin: 15, WanderingBeastQiMax: 40,
                 BeastAttackCooldownTicks: 90, OpeningBeastQi: 3, FarmYieldPercent: 110,
                 MineYieldPercent: 150, MineDepletionPerHarvestPercent: 1,
-                MortalCapacity: 82, SettlementAidPercent: 45),
+                MortalCapacity: 82, SettlementAidPercent: 45,
+                BeastTidePerPop: 10, BeastTideWaveSize: 3),
         };
         foreach (var site in sites) world.RegisterSite(site);
         Console.WriteLine(fromZero
@@ -345,7 +346,7 @@ public static partial class WildsSteadySim
                     ? $"文明延续（层进 {layerTotal} · 峰值 {peakLayer / 100} 境 {peakLayer % 100} 层）"
                     : $"知识前夜（层进 {layerTotal}）";
         if (orderMatches > 0) Console.WriteLine($"  坊市挂单：粮单撮合 {orderMatches} 笔（最早 {firstOrderYear} 年，矿工买粮/农户卖粮点对点）");
-        Console.WriteLine($"  终态：{finalRealm} · 人口 {popMin}~{popMax} · 毙兽 {world.BeastsSlainTotal} · 误差峰值 {errMax}");
+        Console.WriteLine($"  终态：{finalRealm} · 人口 {popMin}~{popMax} · 毙兽 {world.BeastsSlainTotal} · 兽潮来兽 {world.BeastTideTotal} · 误差峰值 {errMax}");
         Console.WriteLine($"  终局修士：{world.Cultivators.Count} 人 · 修为分布：{RealmBreakdown(world)}");
         var roleStones = string.Join(" ｜ ", slots
             .Where(x => x.Holder != null && world.Cultivators.Contains(x.Holder))

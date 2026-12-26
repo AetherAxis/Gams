@@ -43,6 +43,9 @@ public sealed record MineStonesHarvested(long Tick, CultivatorId MinerId, int St
 /// <summary>田·四：兽波冲事实首领（额外一头直冲该地田最多者——枪打出头鸟，冲的是田账不是实力）。</summary>
 public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Location, Qi Qi) : IDomainEvent;
 
+/// <summary>兽潮至（2026-12-26 拍板——人口过档引潮：潮不认人、冲最弱；负向调节压人口逼防御）。</summary>
+public sealed record BeastTideArrived(long Tick, string Location, int Population, int TideStage, Qi Qi) : IDomainEvent;
+
 /// <summary>修·一：小层炼化成（随身灵气炼入修为、层进一——稳步，同境之内无门）。</summary>
 public sealed record RealmLayerCultivated(long Tick, CultivatorId Id, string RealmName, int NewLayer, Qi Refined) : IDomainEvent;
 

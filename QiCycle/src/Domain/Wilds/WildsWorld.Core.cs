@@ -89,6 +89,7 @@ public sealed partial class WildsWorld
     public long BeastsSlainTotal { get; private set; }
     public long DevouredTotal { get; private set; }
     public long ChiefHuntsTotal { get; private set; }
+    public long BeastTideTotal { get; private set; } // 兽潮来兽累计（2026-12-26 拍板——人口阶梯×兽潮阶梯）
     public long PassedAwayTotal { get; private set; }
     public long DuelsTotal { get; private set; }
 
@@ -304,6 +305,33 @@ public sealed partial class WildsWorld
                 hunt.HuntTarget = chief.Id; // 直冲事实首领：袭人时认人不挑最弱
                 ChiefHuntsTotal++;
                 _events.Add(new ChiefHuntArrived(Tick, chief.Id, location, hunt.Stored));
+            }
+        }
+
+        // 兽潮（2026-12-26 拍板「人口达到多少，增加兽潮——修士靠修炼/防御/攻击螺旋上升」）：
+        // 人口每过一档（BeastTidePerPop）触发一波——额外 BeastTideWaveSize 头强兽（T3/T4 段）
+        // 直扑聚居地、不占游荡上限、直冲最弱（潮不认人，弱者先殁——负向调节压人口/逼防御）。
+        // 防御侧：护山阵守地兽威 ×75%、灵符挡、淬体血气挡——潮是磨盘也是试金石。
+        {
+            var locations = new HashSet<string>();
+            foreach (var f in _farms) locations.Add(f.Location);
+            foreach (var m in _mortals) { var loc = LocationOf(m); if (loc != null) locations.Add(loc); }
+            foreach (var location in locations)
+            {
+                var site = SiteOf(location);
+                if (site is not { BeastTidePerPop: > 0 }) continue;
+                var pop = _mortals.Count(x => LocationOf(x) == location);
+                var tideStage = pop / site.BeastTidePerPop;                 // 人口过一档加一波
+                if (tideStage <= 0 || Tick % site.BeastArriveEveryTicks != 0) continue;
+                for (var k = 0; k < site.BeastTideWaveSize; k++)
+                {
+                    var grade = tideStage >= 2 && k % 2 == 0 ? 2 : 1;      // 潮大兽强（T3/T4 档品质）
+                    var beast = new WildsCarrier(false, grade, location);
+                    var qi = _rng.NextLong(_rules.WanderingBeastQiMin * 5, _rules.WanderingBeastQiMax * 5);
+                    BeastArrives(beast, Qi.Min(Qi.Of(qi), _wallet.Balance), openingWave: false);
+                    BeastTideTotal++;
+                    _events.Add(new BeastTideArrived(Tick, location, pop, tideStage, beast.Stored));
+                }
             }
         }
 
