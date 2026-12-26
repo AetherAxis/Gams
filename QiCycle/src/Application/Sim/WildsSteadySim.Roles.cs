@@ -340,8 +340,11 @@ public static partial class WildsSteadySim
     /// 失败账直接扣材料＋自己灵气（符身料按方扣仓、自身引灵封存废符耗损、不回天地钱包），
     /// 照常锁灵、记一败，满实际所需（基础 mastery−符门已掌握符方数，floor 0）方成符上架。</summary>
     private static void ActTalismanMaster(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
-        long tick, Dictionary<string, long> drawn, TalismanCraftStats stats)
+        long tick, Dictionary<string, long> drawn, TalismanCraftStats stats, YeSuSaleStats qingWuSales)
     {
+        // 符师营生（引灵优先律）：无画符收入前先靠野采卖草攒笔钱（野粟 1 缕=1 石）——
+        // 符师无原料产出线，笔钱（306 石）全靠野采；有笔后优先吸灵画符，草钱让位引灵。
+        if (!m.HasBrush) HarvestGrassAndSell(world, market, m, slot.Site, new Dictionary<string, long>(), qingWuSales);
         var ownNeed = GoodCatalog.Talismans
             .Select(t => CraftCatalog.Of(t.Crop) is { } r ? CraftCatalog.DrawnStrandsOf(r) : 0)
             .DefaultIfEmpty(0).Max();

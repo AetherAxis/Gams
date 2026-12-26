@@ -225,7 +225,7 @@ public static partial class WildsSteadySim
                     case Endeavor.Hunter: ActHunter(world, market, m, slot, t, rawSold); break;
                     case Endeavor.Alchemist: ActAlchemist(world, market, m, slot); break;
                     case Endeavor.Artisan: ActArtisan(world, market, m, slot, t, craftedGoods, m == leadArtisan); break;
-                    case Endeavor.TalismanMaster: ActTalismanMaster(world, market, m, slot, t, talismansDrawn, talismanService); break;
+                    case Endeavor.TalismanMaster: ActTalismanMaster(world, market, m, slot, t, talismansDrawn, talismanService, qingWuSales); break;
                     case Endeavor.ArrayMaster: ActArrayMaster(world, market, m, slot, t, arrayService); break;
                     case Endeavor.Robber: ActRobber(world, market, m, slot, t, rawSold); break;
                     default: ActForager(world, market, m, slot, t, rawSold, qingWuSales); break;
