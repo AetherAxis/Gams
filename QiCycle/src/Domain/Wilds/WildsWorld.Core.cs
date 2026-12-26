@@ -59,6 +59,7 @@ public sealed partial class WildsWorld
     private long _arrayHold; // 布阵后封入阵中的阵材蕴灵（阵旗/阵盘→阵→田/守地——计入持有侧，恒等式不破）
     private readonly Dictionary<long, long> _liegeOf = new(); // 社·附庸：附庸 Serial → 主 Serial（一人一主，链各连各）
     private long _nextId = 1;
+    private readonly Dictionary<string, long> _lastTideTick = new(); // 兽潮冷却（每地·冷却期内不再来潮）
 
     /// <summary>一枚灵石封灵（缕）——2026-12-24 起 1 石＝1 灵气，整枚结算更细。</summary>
     public const int StoneSealedQi = 1;
@@ -310,12 +311,15 @@ public sealed partial class WildsWorld
         }
 
         // 兽潮（2026-12-26 拍板「人口达到多少，增加兽潮——修士靠修炼/防御/攻击螺旋上升」·
-        // 追拍「按总人数给强度，不要一下子就死了，或者搞一个概率」）：
-        //   ① **概率触发**——每息掷骰：潮概率 = 人口/ BeastTidePerPop × TideChancePerTick
-        //     （人越多越常来·但不至于一次性全灭；8 人 ≈ 每息 0.8%·82 人 ≈ 8%）；
-        //   ② **强度随人口爬坡**——潮头数 = 1 + 潮阶段/2（人口 10→2 头、20→2 头、40→3 头·缓坡不压顶）；
-        //   ③ **强度随防御回吐**——聚居地有护山阵则潮减半（阵是硬防线·正向投资压负向压力）；
-        //   ④ 潮兽段随人口（T1 为主·人口过 20 混入 T2/T3——强兽跟大聚落走）。
+        // 追拍三连「按总人数给强度·搞概率·不要一下子死」＋「兽潮过后没死的修士有战利品——
+        // 每修士一头对应级妖兽·杀死狠狠发育·没杀死自己死·武装自己（攻符/攻装）促产业·螺旋上升」）：
+        //   ① **概率触发＋冷却**——潮概率 = 阶段×1%/息（封顶 90%）；每地冷却
+        //     BeastTideCooldownTicks（600 息＝50 年——潮是世代之考，不是年年收割）；
+        //   ② **人手一头对应级**——潮头数 = min(人口, 1+阶段)（10 人小潮 2 头·82 人大潮 9 头·
+        //     每人面对自己那头·不是灭顶洪峰）；护山阵守地潮减半（阵是硬防线）；
+        //   ③ **杀潮大发育**——潮兽蕴灵×3、段随人口爬坡（阶段 1=T1/2=T2/3+=T2~T3 混编），
+        //     杀死＝兽躯蕴灵＋分解兽材入怀（杀兽即分解线）——潮后一轮大补（正反馈的正向半边）；
+        //   ④ 打不过＝被噬（负向半边）——武装（剑/符/炼体丹）决定站哪边。
         {
             var locations = new HashSet<string>();
             foreach (var f in _farms) locations.Add(f.Location);
@@ -326,17 +330,26 @@ public sealed partial class WildsWorld
                 if (site is not { BeastTidePerPop: > 0 }) continue;
                 var pop = _mortals.Count(x => LocationOf(x) == location);
                 if (pop < site.BeastTidePerPop) continue;               // 不足一档不来潮
+                if (_lastTideTick.TryGetValue(location, out var last)
+                    && Tick - last < site.BeastTideCooldownTicks) continue; // 冷却期内不来
                 var tideStage = pop / site.BeastTidePerPop;
-                var chance = Math.Min(90, tideStage * TideChancePerTickPercent); // 概率封顶 90%
+                var chance = Math.Min(90, tideStage * TideChancePerTickPercent);
                 if (_rng.NextLong(1, 100) > chance) continue;            // 掷骰——本息不来
                 var guarded = HasGuardArrayAt(location);                 // 防御回吐：有阵潮减半
-                var tideSize = Math.Max(1, (1 + tideStage / 2) * (guarded ? 1 : 2) / (guarded ? 2 : 1));
+                var tideSize = Math.Max(1, Math.Min(pop, 1 + tideStage) * (guarded ? 1 : 2) / 2);
+                _lastTideTick[location] = Tick;                          // 记潮（冷却起算）
+                // 人手一头对应级（2026-12-26 追拍「每修士一头对应级别的妖兽」）：潮兽蕴灵 ≈
+                // 本地修士平均实力（武装加成计入 PowerOf——武装越高潮兽越强·但杀得动）；
+                // 杀死＝兽躯蕴灵（×3 潮加成）＋分解兽材入怀——潮后一轮大补（正反馈正向半边）。
+                var avgPower = _mortals.Count(x => LocationOf(x) == location) == 0 ? 0
+                    : _mortals.Where(x => LocationOf(x) == location).Sum(x => StrengthOf(x)) / Math.Max(1, _mortals.Count(x => LocationOf(x) == location));
                 for (var k = 0; k < tideSize; k++)
                 {
-                    var grade = tideStage >= 2 && k % 2 == 0 ? 2 : 1;    // 强兽跟大聚落走
+                    var grade = tideStage >= 3 ? (k % 3 == 0 ? 2 : 1) : tideStage >= 2 ? (k % 2 == 0 ? 1 : 2) : 1;
                     var beast = new WildsCarrier(false, grade, location);
-                    var qi = _rng.NextLong(_rules.WanderingBeastQiMin * 3, _rules.WanderingBeastQiMax * 3);
-                    BeastArrives(beast, Qi.Min(Qi.Of(qi), _wallet.Balance), openingWave: false);
+                    var matched = Math.Max(_rules.WanderingBeastQiMin, avgPower * (80 + (int)(_rng.NextLong(0, 41))) / 100);
+                    var qi = Math.Min(matched, _wallet.Balance.Strands);
+                    BeastArrives(beast, Qi.Of(qi), openingWave: false);
                     BeastTideTotal++;
                     _events.Add(new BeastTideArrived(Tick, location, pop, tideStage, beast.Stored));
                 }

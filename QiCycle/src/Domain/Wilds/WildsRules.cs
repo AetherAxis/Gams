@@ -75,7 +75,8 @@ public sealed record WildsSiteRules(
     int MortalCapacity = 8,
     int SettlementAidPercent = 0,
     int BeastTidePerPop = 10,
-    int BeastTideWaveSize = 3)
+    int BeastTideWaveSize = 3,
+    int BeastTideCooldownTicks = 600)
 {
     /// <summary>兽潮门槛（2026-12-26 拍板「人口达到多少，增加兽潮」）：每 <see cref="BeastTidePerPop"/> 人
     /// 触发一波兽潮（额外 <see cref="BeastTideWaveSize"/> 头强兽直扑聚居地——不占游荡上限·冲最弱）；

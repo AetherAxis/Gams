@@ -95,13 +95,6 @@ public static partial class WildsSteadySim
            + world.GroundBags.Sum(b => (long)b.Stones)
            + world.Beasts.Sum(b => (long)(b.CarriedBag?.Stones ?? 0));
 
-    private static long BeastPowerOf(Cultivator m)
-    {
-        var p = m.Qi.Strands + m.Invested.Strands + m.BloodPower;
-        // 兽斗只看实力（血气＝5+5×半档——2026-12-26 妖丹线：血气丹半档/炼体丹TN n 档）
-        return p;
-    }
-
     /// <summary>当前层/破门必须留住的对口气（同类来源不可折卖折花——每一缕必须吃对应的丹/口粮）。</summary>
     private static long ProtectedPillQi(WildsWorld world, Cultivator m)
     {
@@ -204,7 +197,7 @@ public static partial class WildsSteadySim
         // 兽栏只收捕捉型（灵牛/灵鱼）。上山寻牛：灵牛棚空则猎户年节上山寻一牛入栏
         //（栏容一头——满则不再上山；坐骑之用游戏侧待接线）
         if (tick % 12 == 0) world.SeekOxIntoPen(m);
-        var power = BeastPowerOf(m);
+        var power = world.StrengthOf(m); // 武装加成统一走领域 PowerOf（持剑+30%·符+5%/张）
         var target = world.BeastsAt(slot.Site)
             .Where(b => b.Stored.Strands <= power)
             .OrderByDescending(b => b.Stored.Strands).FirstOrDefault();
@@ -232,17 +225,29 @@ public static partial class WildsSteadySim
         //     符师等补气丹出来才能真正出现·2026-12-26 拍板补一句「丹师囤料」：炼前首席先囤齐 7 束米）
         //   → 辟谷丹（口粮丹·公开方·备 2 粒）。
         // 配方全公开（九拍）——丹师按市况试烧；未掌握的方反复烧料学习（学费归天），满数必成
-        // 囤料律（2026-12-26 拍板）：补气丹要 7 束米同仓才能开炉——米被低段修士零买光了就永远开不了炉；
-        // 首席丹师每年按配方主料挂买单（P2P 点对点扫农户卖单·不依赖市钱袋）买到手，再寄售入仓（料到仓·
-        // 市无现石记应收——由后续卖丹款结清）。倒手一圈，料位在仓，符线不断供。
-        var replenishPill = alchemy.QiReplenishPillName;
-        var stockCrop = AlchemyRules.MainCropOf(replenishPill);
-        var stockUnits = AlchemyRules.MainUnitsOf(replenishPill);
-        if (stockCrop.Length > 0 && stockUnits > 0
-            && market.GranaryUnitsOf(stockCrop) < stockUnits && m.Stones >= stockUnits * 100)
+        // 囤料律（2026-12-26 拍板· generalized「口粮丹与补气丹全味囤料」）：辟谷丹/补气丹要
+        // 各味料同仓才能开炉——料被低段修士零买光了就永远开不了炉；首席丹师每年按配方
+        // 全味挂买单（P2P 点对点扫农户卖单·不依赖市钱袋）买到手，再寄售入仓（料到仓·
+        // 市无现石记应收——由后续卖丹款结清）。倒手一圈，料位在仓，饭碗与符线不断供。
+        foreach (var pillName in new[] { AlchemyRules.Standard.RationPillName, alchemy.QiReplenishPillName })
         {
-            var (boughtUnits, _) = world.PlaceBuyOrderInUnits(market, m, stockUnits, stockCrop);
-            if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, stockCrop);
+            var recipe = alchemy.IngredientsOf(pillName);
+            if (recipe.Count == 0) continue;
+            if (market.HasIngredientsFor(pillName)) continue;   // 料已齐——不用囤
+            foreach (var ing in recipe)
+            {
+                var have = market.GranaryUnitsOf(ing.Crop);
+                if (have >= ing.Units) continue;
+                if (m.Stones < (ing.Units - have) * 100) break;  // 囤不起就先算（明年来）
+                // 先买仓货（BuyGoodsInUnits——寄售货走应付转付·不依赖市钱袋垫石）；仓空再挂买单扫农户
+                var (boughtUnits, _) = market.BuyGoodsInUnits(m, ing.Units - have, ing.Crop);
+                if (boughtUnits < ing.Units - have)
+                {
+                    var (fromBook, _) = world.PlaceBuyOrderInUnits(market, m, ing.Units - have - boughtUnits, ing.Crop);
+                    boughtUnits += fromBook;
+                }
+                if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, ing.Crop);
+            }
         }
         if (TryCraftPill(market, m, alchemy.CoreGatePill, 1)) return;
         if (TryCraftPill(market, m, alchemy.FoundationGatePill, 1)) return;
@@ -254,12 +259,14 @@ public static partial class WildsSteadySim
         // 补气丹（绘符再拍）——符线的命脉：符师等补气丹出来才能真正出现（一丹 850 补一画 850）。
         // 备 4 粒（符师 mastery 涨要烧 2~3 笔才成一张，两张符两年——4 粒够一个循环不断供）。
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return;
+        // 辟谷丹（口粮丹）——82 人的饭（2026-12-26 拍板「螺旋上升」：对口全额 200 缕/粒 vs 生食半损
+        // 50 缕/束——丹饭效率 ×4，是层进的正向主引擎；备 10 粒·序列紧跟补气丹不垫底）。
+        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 10)) return;
         if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
         if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
         if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
         if (TryCraftPill(market, m, "炼体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
         if (TryCraftPill(market, m, "炼体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
-        TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 2);
     }
 
     private static bool TryCraftPill(ChiefMarket market, Cultivator m, string pillName, int stockCap)
