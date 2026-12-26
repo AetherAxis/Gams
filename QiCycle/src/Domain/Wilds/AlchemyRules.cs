@@ -98,5 +98,15 @@ public sealed record AlchemyRules(
             .FirstOrDefault(p => p.Product == pillName)?.Ingredients
             .Select(i => new PillIngredient(i.Crop, i.Units)).ToArray()
            ?? Array.Empty<PillIngredient>();
+
+    /// <summary>某丹的主料（配方第一味——囤料律/大宗料口·改配方即跟随；无方返回空）。</summary>
+    public static string MainCropOf(string pillName)
+        => ContentPack.Recipes.Pills
+            .FirstOrDefault(p => p.Product == pillName)?.Ingredients.FirstOrDefault()?.Crop ?? "";
+
+    /// <summary>某丹的主料单位数（配方第一味 units——囤料量·改配方即跟随）。</summary>
+    public static long MainUnitsOf(string pillName)
+        => ContentPack.Recipes.Pills
+            .FirstOrDefault(p => p.Product == pillName)?.Ingredients.FirstOrDefault()?.Units ?? 0;
 }
 

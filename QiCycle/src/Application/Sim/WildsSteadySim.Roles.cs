@@ -233,12 +233,16 @@ public static partial class WildsSteadySim
         //   → 辟谷丹（口粮丹·公开方·备 2 粒）。
         // 配方全公开（九拍）——丹师按市况试烧；未掌握的方反复烧料学习（学费归天），满数必成
         // 囤料律（2026-12-26 拍板）：补气丹要 7 束米同仓才能开炉——米被低段修士零买光了就永远开不了炉；
-        // 首席丹师每年挂 7 束买单（P2P 点对点扫农户卖单·不依赖市钱袋）买到手，再寄售入仓（料到仓·
+        // 首席丹师每年按配方主料挂买单（P2P 点对点扫农户卖单·不依赖市钱袋）买到手，再寄售入仓（料到仓·
         // 市无现石记应收——由后续卖丹款结清）。倒手一圈，料位在仓，符线不断供。
-        if (market.GranaryUnitsOf("灵米") < 7 && m.Stones >= 700)
+        var replenishPill = alchemy.QiReplenishPillName;
+        var stockCrop = AlchemyRules.MainCropOf(replenishPill);
+        var stockUnits = AlchemyRules.MainUnitsOf(replenishPill);
+        if (stockCrop.Length > 0 && stockUnits > 0
+            && market.GranaryUnitsOf(stockCrop) < stockUnits && m.Stones >= stockUnits * 100)
         {
-            var (boughtUnits, _) = world.PlaceBuyOrderInUnits(market, m, 7, "灵米");
-            if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, "灵米");
+            var (boughtUnits, _) = world.PlaceBuyOrderInUnits(market, m, stockUnits, stockCrop);
+            if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, stockCrop);
         }
         if (TryCraftPill(market, m, alchemy.CoreGatePill, 1)) return;
         if (TryCraftPill(market, m, alchemy.FoundationGatePill, 1)) return;
