@@ -69,7 +69,13 @@ realms:
 
 # 未来放出境界（未入局——层数/需气/门丹待放出时拍板；寿元已预置）
 futureRealms:
-  - { name: 元婴, lifespanYears: 1000, note: '第四境，尚未开放' }
+  # 未来境界（2026-12-27 拍板「金丹不是结局——升级即套娃·换环境换供养单位」）：
+  # 境名/门丹名已定（破婴丹/化神丹/破虚丹），放出时把条目搬进 realms 主表＋
+  # goods.yaml 加对应门丹一味（pillRole: gate·料按 1→3 补链律先行入册）即可，
+  # 供养链（练气劳动→丹→高境）结构不变，只是「忽略练气、换一批供养人」。
+  - { name: 元婴, lifespanYears: 1000, gatePill: 破婴丹, note: '第四境——金丹→元婴门丹＝破婴丹（放出时入 goods）' }
+  - { name: 化神, lifespanYears: 3000, gatePill: 化神丹, note: '第五境——元婴→化神门丹＝化神丹' }
+  - { name: 炼虚, lifespanYears: 6000, gatePill: 破虚丹, note: '第六境——化神→炼虚门丹＝破虚丹' }
 
 # 灵根谱（掷骰而定·权重合计 100——资质只决定快慢：炼化需求÷倍率，不是水龙头）
 spiritRoots:

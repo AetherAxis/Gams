@@ -180,6 +180,8 @@ public sealed class PackFutureRealm
 {
     public string Name { get; set; } = "";
     public int LifespanYears { get; set; }
+    /// <summary>未来境的门丹名（2026-12-27 拍板：破婴丹/化神丹/破虚丹——放出时入 goods 同名一味）。</summary>
+    public string? GatePill { get; set; }
     public string? Note { get; set; }
 }
 

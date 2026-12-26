@@ -36,6 +36,15 @@ public sealed record CultivationRules(
     public long FutureRealmLifespanTicks(int index)
         => ContentPack.Realms.FutureRealms[index].LifespanYears * TicksPerYear;
 
+    /// <summary>
+    /// 未来境门丹名（2026-12-27 拍板「金丹不是结局——升级即套娃·换环境换供养单位」）：
+    /// 破婴丹/化神丹/破虚丹已定名（realms.yaml·futureRealms.gatePill）——放出时
+    /// ① 境条目搬进 realms 主表；② goods.yaml 加同名门丹一味（pillRole: gate）；
+    /// ③ 供养链结构不变（新境的资源需求＝新一批练气级劳动）。
+    /// </summary>
+    public string? FutureGatePillFor(int futureIndex)
+        => ContentPack.Realms.FutureRealms[futureIndex].GatePill;
+
     /// <summary>本境门后衰减 τ（息——窗口外软沿：越窗每岁衰减，GateChanceOf 用）。</summary>
     public double GateTauTicksFor(int realmIndex)
         => (RealmAt(realmIndex).Gate?.TauYears ?? 0) * TicksPerYear;
