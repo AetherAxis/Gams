@@ -345,7 +345,18 @@ public sealed partial class WildsWorld
                     : _mortals.Where(x => LocationOf(x) == location).Sum(x => StrengthOf(x)) / Math.Max(1, _mortals.Count(x => LocationOf(x) == location));
                 for (var k = 0; k < tideSize; k++)
                 {
-                    var grade = tideStage >= 3 ? (k % 3 == 0 ? 2 : 1) : tideStage >= 2 ? (k % 2 == 0 ? 1 : 2) : 1;
+                    // 炼气三段套娃（2026-12-27 拍板「练气也细分——初期/中期/后期各配对应级妖兽」）：
+                    // 本地修士平均段（Cultivator.Tier·0~8）定潮兽段——平均 T0~T1 出 T1 兽（荒狼档·
+                    // 对口口粮段），平均 T2~T3 出 T2 兽（凝元丹段），平均 T4+ 混 T3（固元丹段）；
+                    // 段即 SpeciesOfTier 的物种表——环境随文明修行进度升格（套娃换环境·规律复用）。
+                    var avgTier = _mortals.Count(x => LocationOf(x) == location) == 0 ? 0
+                        : _mortals.Where(x => LocationOf(x) == location).Sum(x => x.Tier) / Math.Max(1, _mortals.Count(x => LocationOf(x) == location));
+                    var grade = avgTier switch
+                    {
+                        >= 4 => k % 3 == 0 ? 2 : 1,   // 平均筑基段——T3 兽为主
+                        >= 2 => k % 2 == 0 ? 2 : 1,   // 平均炼气中后段——T2/T1 混
+                        _ => k % 4 == 3 ? 1 : 0,      // 平均炼气初段/凡人——T1 为主·偶 T0
+                    };
                     var beast = new WildsCarrier(false, grade, location);
                     var matched = Math.Max(_rules.WanderingBeastQiMin, avgPower * (80 + (int)(_rng.NextLong(0, 41))) / 100);
                     var qi = Math.Min(matched, _wallet.Balance.Strands);
