@@ -56,9 +56,16 @@ public static class GuideContent
             new GuidePage("realms", "境界与灵根", "修炼与成长", GuideWidgets.RealmsPage()),
             new GuidePage("manuals", "功法与技艺", "修炼与成长", GuideWidgets.ManualsPage()),
         });
+        var laws = new GuideGroup("世界总纲", new[]
+        {
+            new GuidePage("laws", "天地法则", "世界总纲", GuideLaws.LawsPage()),
+            new GuidePage("qi-cycle", "灵气循环", "世界总纲", GuideLaws.QiCyclePage()),
+            new GuidePage("naming", "命名规范", "世界总纲", GuideLaws.NamingPage()),
+        });
 
         return new[]
         {
+            laws,
             new GuideGroup("坊市 · 货品", new[] { goods }),
             crafts,
             new GuideGroup("自然生态", new[] { ecology }),

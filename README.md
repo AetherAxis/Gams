@@ -1,6 +1,6 @@
 # 修仙录
 
-> **一个项目**：荒野世界局规则核心与实验室（C#/.NET 10，逐条立规逐条验收）+ 世界百科。**[DESIGN.md](DESIGN.md) 是规则规格源，`content/` 是内容唯一正本**（货品/配方/物种/境界/诀——实验室与世界百科同读一份，加一味＝加一条＋跑测试）。游戏本体待动工（正典只有一条线：荒野世界局）。
+> **一个项目**：荒野世界局规则核心与实验室（C#/.NET 10，逐条立规逐条验收）。**[DESIGN.md](DESIGN.md) 是规则规格源，`content/` 是内容唯一正本**（货品/配方/物种/境界/诀——加一味＝加一条＋跑测试）。游戏内百科直接从正本现场生成（game-cs·GuideContent），外部 wiki 已于 2026-12-27 退休（git 历史可考古）。游戏本体待动工（正典只有一条线：荒野世界局）。
 
 ## 这个世界（一句话）
 
@@ -16,13 +16,12 @@
 
 | 位置 | 是什么 |
 | --- | --- |
-| `content/` | **内容包**（goods/recipes/ecology/manuals/realms.yaml——货品/配方/物种/诀/境界唯一正本：QiCycle 加载＋wiki 同读；加一条＝配置一下＋`dotnet test`） |
+| `content/` | **内容包**（goods/recipes/ecology/manuals/realms.yaml——货品/配方/物种/诀/境界唯一正本：QiCycle 与游戏内百科同读；加一条＝配置一下＋`dotnet test`） |
 | `QiCycle/` | **规则核心**（C#/.NET 10 类库：Domain 领域规则〔正典＝荒野世界局 Wilds/〕+ Application 模拟编排；仅 YamlDotNet 一依赖〔内容包加载〕，引擎无关） |
 | `QiCycle.SimRunner/` | **实验室运行入口**（控制台壳：`--stage wilds` · `--seed` · `--ticks` · `--from-zero` · 报告 · 退出码） |
 | `QiCycle.Tests/` | **规则测试**（xunit 一条一测，`dotnet test` 全库——测试名即规则名） |
-| `game-cs/` | **C# 游戏试验场**（Godot .NET 工程引用 QiCycle；验证引用链，游戏本体动工由此起） |
-| `wiki/` | **世界百科**（VitePress 站——与 content/ 同读一份正本） |
-| `DESIGN.md` / `README.md` | 唯一规格源 · 项目总览 |
+| `game-cs/` | **C# 游戏试验场**（Godot .NET 工程引用 QiCycle；游戏内百科〔GuideContent——由 content/*.yaml 现场生成〕在此，游戏本体动工由此起） |
+| `DESIGN.md` / `README.md` | 唯一规格源 · 项目总览（原 `wiki/` VitePress 百科 2026-12-27 退休——数据镜像页已由游戏内百科接管，散文页随 git 历史考古） |
 
 ## 验证（不是口头保证）
 
@@ -35,7 +34,7 @@ dotnet run --project QiCycle.SimRunner -- --stage wilds   # 荒野世界局模�
 
 ## 漂移纪律（实验室与未来游戏侧不漂的办法）
 
-1. **改设定先改正本**：规则口径改 DESIGN.md；物品/配方/物种/境界/诀改 `content/*.yaml`（C# 与 wiki 同读一份，跑测试即验收）；
+1. **改设定先改正本**：规则口径改 DESIGN.md；物品/配方/物种/境界/诀改 `content/*.yaml`（C# 与游戏内百科同读一份，跑测试即验收）；
 2. **实验室先行**（恒等式 + 一条一测，验收即绿）；
 3. 游戏侧动工时**镜像回游戏本体**，跑自检确认。
 
