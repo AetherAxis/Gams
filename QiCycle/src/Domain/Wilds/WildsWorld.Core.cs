@@ -247,7 +247,9 @@ public sealed partial class WildsWorld
             }
             else if (Tick % _rules.BeastArriveEveryTicks == 0 && _beasts.Count < _rules.MaxWildBeasts)
             {
-                var beast = new WildsCarrier(false, RollWildGrade());
+                // 兽段对齐（2026-12-26 拍板）：游兽掷段（T1 荒狼为主 80%/12%/6%/2%），段挂兽身——
+                // 杀兽分解按段出料（LootBeastDrops）；兽躯蕴灵仍按行来气骰（温世口径不变）。
+                var beast = new WildsCarrier(false, RollWildGrade(), speciesTier: RollBeastTier());
                 var qi = _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
                 BeastArrives(beast, Qi.Of(qi), openingWave: false);
             }
@@ -277,7 +279,7 @@ public sealed partial class WildsWorld
                 if (Tick % site.BeastArriveEveryTicks == 0
                     && _beasts.Count(b => b.Location == site.Name) < site.MaxWildBeasts)
                 {
-                    var beast = new WildsCarrier(false, RollWildGrade(), site.Name);
+                    var beast = new WildsCarrier(false, RollWildGrade(), site.Name, speciesTier: RollBeastTier());
                     var qi = _rng.NextLong(site.WanderingBeastQiMin, site.WanderingBeastQiMax);
                     BeastArrives(beast, Qi.Of(qi), openingWave: false);
                 }

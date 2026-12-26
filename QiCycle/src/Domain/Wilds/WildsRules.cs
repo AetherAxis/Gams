@@ -114,11 +114,15 @@ public sealed class WildsCarrier
     /// <summary>兽舔走的储物袋（死则袋律——挂兽身不计时；毙兽者连袋尽得）。</summary>
     internal DeathBag? CarriedBag { get; set; }
 
-    internal WildsCarrier(bool isHerb, int grade, string? location = null)
+    /// <summary>游兽段位（1~4——兽段对齐 2026-12-26：段定物种与妖丹TN；0＝抽象游兽未挂段）。</summary>
+    internal int SpeciesTier { get; }
+
+    internal WildsCarrier(bool isHerb, int grade, string? location = null, int speciesTier = 0)
     {
         IsHerb = isHerb;
         Grade = GradeRules.Clamp(grade);
         Location = location;
+        SpeciesTier = speciesTier; // 游兽段（1~4——具名物种掷定时挂；0＝未挂，杀兽按旧蕴灵线走）
     }
 
     internal long AccumulateIntake(long microPerTick)

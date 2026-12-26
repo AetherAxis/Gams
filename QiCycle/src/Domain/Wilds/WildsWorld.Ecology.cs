@@ -209,9 +209,14 @@ public sealed partial class WildsWorld
             var loot = beast.TakeAll();
             _beasts.Remove(beast);
             BeastsSlainTotal++;
+            // 兽段对齐（2026-12-26 拍板）：杀兽即分解——按兽段出掉落表（皮/血/肉/筋/妖丹TN）。
+            // 材料**自兽躯蕴灵里易主**（不是自钱包另出——兽躯蕴灵本就是掉落合计，一缕不多）：
+            // killer.Receive 材料含灵气，吞的是余数（loot−材料）；账分毫不差。
+            var dropStrands = LootBeastDrops(beast, target, loot);
+            var afterDrops = Qi.Of(Math.Max(0, loot.Strands - dropStrands));
             // 万魂幡：猎兽摄魂——幡主从兽躯残灵中截取一魂入幡（不增一缕）
-            var soulCarrier = CaptureSoulIfBanner(target, $"妖兽{beast.Grade}阶", loot);
-            var afterSoul = Qi.Of(loot.Strands - soulCarrier.Strands);
+            var soulCarrier = CaptureSoulIfBanner(target, $"妖兽T{beast.SpeciesTier}阶", afterDrops);
+            var afterSoul = Qi.Of(afterDrops.Strands - soulCarrier.Strands);
             var (ingested, wastedLoot) = target.Absorb(afterSoul, _cultRules.BeastLootDigestTicks, _cultRules.TierDiscountPercent);
             _ledger.RecordTransfer(Tick, "游兽", target.LedgerName, loot);
             if (wastedLoot.IsPositive)
@@ -291,6 +296,34 @@ public sealed partial class WildsWorld
     }
 
     /// <summary>
+    /// 杀兽即分解（2026-12-26 拍板·兽段对齐并轨）：按兽段掷出的物种掉落表，
+    /// 非概率掉落**必出**、概率掉落（妖丹TN）按 20% 掷——材料自 <paramref name="loot"/>（兽躯蕴灵）
+    /// **易主**入毙兽者随身（皮/血/肉/筋/妖丹——供器师画符炼器/丹师炼妖丹线）。
+    /// 返回实际易主含灵气（缕）——兽躯蕴灵扣此余数再走「杀兽即吞」（兽躯蕴灵≥掉落合计的余数照吞）。
+    /// 材料≥兽躯（饿兽 3 缕皮包骨）则按实拆——有几缕给几缕，不透支。
+    /// SpeciesTier 未挂（0＝抽象游兽旧线）则不出料，返回 0（并轨前的旧行为）。
+    /// </summary>
+    private long LootBeastDrops(WildsCarrier beast, Cultivator killer, Qi loot)
+    {
+        if (beast.SpeciesTier <= 0) return 0; // 旧线：抽象游兽无分解表
+        var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+        if (species == null) return 0;
+        long budget = loot.Strands; // 兽躯现有蕴灵＝材料透支的上限（饿兽皮包骨按实拆）
+        long total = 0;
+        foreach (var drop in species.Drops)
+        {
+            if (drop.Chance && _rng.NextLong(1, 100) > 20) continue; // 概率位 20%
+            var full = GoodCatalog.QiFor(drop.Crop, drop.Units);
+            var give = Math.Min(full, budget);          // 材料自兽躯易主——不够整份就按实折（余气归吞线）
+            if (give <= 0) break;
+            killer.Receive(Qi.Of(give));
+            budget -= give;
+            total += give;
+        }
+        return total;
+    }
+
+    /// <summary>
     /// 兽袭当前最弱的人。胜负只看实力：人＝灵气＋修为＋凡体血气，兽＝蕴灵（凶性）。
     /// 兽越强，人越必须修炼——这条威胁就是修炼与功法需求（后续规则）的引擎。
     /// </summary>
@@ -330,6 +363,17 @@ public sealed partial class WildsWorld
     {
         var roll = _rng.NextLong(1, 100);
         return roll <= 70 ? 0 : roll <= 95 ? 1 : 2;
+    }
+
+    /// <summary>
+    /// 游兽段位骰（2026-12-26 拍板·兽段对齐）：T1 荒狼为主，T2/T3/T4 渐稀——
+    /// 80% / 12% / 6% / 2%（温世档：凶兽稀少，人口磨盘不因强兽加压）。
+    /// 掷出的段挂兽身（SpeciesTier），杀兽分解按段出料（<see cref="LootBeastDrops"/>）。
+    /// </summary>
+    internal int RollBeastTier()
+    {
+        var roll = _rng.NextLong(1, 100);
+        return roll <= 80 ? 1 : roll <= 92 ? 2 : roll <= 98 ? 3 : 4;
     }
 
 }
