@@ -254,12 +254,12 @@ public class StageCultivationTests
         Assert.Equal(need, mortal.Qi.Strands);
 
         // 错丹不顶用：筑基丹（门丹）/结金丹（金丹门丹）都不算筑基期对口
-        FeedPillQi(world, mortal, "筑基丹", 450);
-        FeedPillQi(world, mortal, "结金丹", 1350);
+        FeedPillQi(world, mortal, "筑基丹", GoodCatalog.Of("筑基丹").QiPerUnit);   // 一粒门丹（950）
+        FeedPillQi(world, mortal, "结金丹", GoodCatalog.Of("结金丹").QiPerUnit);   // 一粒门丹（2250）
         Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
         Assert.Equal(0, mortal.Layer);
-        Assert.True(mortal.PillQiStrandsOf("筑基丹") >= 450);
-        Assert.True(mortal.PillQiStrandsOf("结金丹") >= 1350);
+        Assert.True(mortal.PillQiStrandsOf("筑基丹") >= GoodCatalog.Of("筑基丹").QiPerUnit);
+        Assert.True(mortal.PillQiStrandsOf("结金丹") >= GoodCatalog.Of("结金丹").QiPerUnit);
 
         // 培元丹 2 粒＝1300 缕＜1900：仍不掷
         FeedPillQi(world, mortal, "培元丹", 1300);
@@ -272,8 +272,8 @@ public class StageCultivationTests
         Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
         Assert.Equal(1, mortal.Layer);
         Assert.Equal(50, mortal.PillQiStrandsOf("培元丹")); // 余 50 缕培元丹气留体
-        Assert.Equal(450, mortal.PillQiStrandsOf("筑基丹")); // 错丹气仍在（但不顶层进）
-        Assert.Equal(1350, mortal.PillQiStrandsOf("结金丹"));
+        Assert.Equal(GoodCatalog.Of("筑基丹").QiPerUnit, mortal.PillQiStrandsOf("筑基丹")); // 错丹气仍在（但不顶层进）
+        Assert.Equal(GoodCatalog.Of("结金丹").QiPerUnit, mortal.PillQiStrandsOf("结金丹"));
         Assert.True(world.Audit().Passed);
 
         // 入筑基后期需 2565：手头 50 缕，服 4 粒＝2600＋50＝2650 ≥ 2565——层进成

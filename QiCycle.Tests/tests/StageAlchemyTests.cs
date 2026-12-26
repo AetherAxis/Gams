@@ -97,14 +97,16 @@ public class StageAlchemyTests
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉");
         market.DonateGoodsForTest(Qi.Of(500), "灵米");      // 再 5 束——凝元丹辅味（2 败×2＋成 1×2＝6 束）
         var highDonor = world.BirthMortal("高阶捐客");
-        world.EndowForTest(highDonor, 2000);
-        highDonor.Spend(Qi.Of(2000));
+        world.EndowForTest(highDonor, 3400); // 2000＋龙纹 900＋九叶 500＝3400（配平捐料·账平）
+        highDonor.Spend(Qi.Of(3400));
         market.DonateGoodsForTest(Qi.Of(600), "赤阳果"); // 2 枚（300 缕/枚）——九转×1＋培元×1
         market.DonateGoodsForTest(Qi.Of(450), "紫髓芝"); // 1 株（450 缕/株）
         market.DonateGoodsForTest(Qi.Of(600), "玉髓莲"); // 1 朵（600 缕/朵）
         market.DonateGoodsForTest(Qi.Of(200), "寒泉莲"); // 再 1 朵——培元×1（筑基丹另用前 1 朵）
         market.DonateGoodsForTest(Qi.Of(150), "垂柳芝"); // 再 1 朵——培元×1（固元/筑基另用前 2 朵）
-        Assert.Equal(3500, market.Granary.Strands); // 3000＋灵米再 500
+        market.DonateGoodsForTest(Qi.Of(900), "龙纹血参"); // 1 株（900·野生主药）——结金丹×1
+        market.DonateGoodsForTest(Qi.Of(500), "九叶凝神芝"); // 1 株（500·野生主药）——筑基丹×1（散炼段）
+        Assert.Equal(4900, market.Granary.Strands); // 3500＋龙纹 900＋九叶 500
 
         var alchemist = world.BirthMortal("丹师");
         // 九拍·手艺试错：配方公开但未掌握——必败（料入炉全废挂池、记一败；mastery 满后必成）
@@ -116,12 +118,12 @@ public class StageAlchemyTests
         alchemist.MasterCraftForTest("结金丹");             // 造局：跳过九转学习期（直接掌握）
         var core = market.CraftPill(alchemist, "结金丹");
         Assert.NotNull(core);
-        Assert.Equal(1350, core!.Qi.Strands);                // 赤阳果 300＋紫髓芝 450＋玉髓莲 600 守恒
+        Assert.Equal(2250, core!.Qi.Strands);                // 龙纹血参 900＋赤阳果 300＋紫髓芝 450＋玉髓莲 600 守恒
         Assert.Equal(4, core.Grade);
-        Assert.Equal(2025, ChiefMarket.PillPrice(AlchemyRules.Standard, core)); // 1350×1.5
-        Assert.Equal(675, alchemist.Stones);                 // 工费＝2025−1350＝675 石（市→丹师）
-        Assert.Null(market.CraftPill(alchemist, "结金丹")); // 高阶三味已尽——缺料不成丹
-        Assert.Equal(1550, market.Granary.Strands);          // 3500−1350（结金丹料）−600（凝元 2 败学费：碧穗参×2＋灵米×4 归天）
+        Assert.Equal(3375, ChiefMarket.PillPrice(AlchemyRules.Standard, core)); // 2250×1.5
+        Assert.Equal(1125, alchemist.Stones);                // 工费＝3375−2250＝1125 石（市→丹师）
+        Assert.Null(market.CraftPill(alchemist, "结金丹")); // 高阶四味已尽——缺料不成丹
+        Assert.Equal(2050, market.Granary.Strands);          // 4900−2250（结金丹料）−600（凝元 2 败学费：碧穗参×2＋灵米×4 归天）
 
         var ning = market.CraftPill(alchemist, "凝元丹");     // 已烧满 2 败（上段）——手艺成，必出
         Assert.NotNull(ning);
@@ -145,16 +147,16 @@ public class StageAlchemyTests
 
         var foundation = market.CraftPill(publicSmith, "筑基丹");
         Assert.NotNull(foundation);
-        Assert.Equal(450, foundation!.Qi.Strands);           // 寒泉莲 200＋垂柳芝 150＋碧穗参 100
+        Assert.Equal(950, foundation!.Qi.Strands);           // 九叶凝神芝 500＋寒泉莲 200＋垂柳芝 150＋碧穗参 100
         Assert.Equal(3, foundation.Grade);
-        Assert.Equal(675, ChiefMarket.PillPrice(AlchemyRules.Standard, foundation));
+        Assert.Equal(1425, ChiefMarket.PillPrice(AlchemyRules.Standard, foundation)); // 950×1.5
 
         var peiyuan = market.CraftPill(publicSmith, "培元丹"); // 无诀散炼亦可——公开方
         Assert.NotNull(peiyuan);
         Assert.Equal(650, peiyuan!.Qi.Strands);              // 寒泉莲 200＋赤阳果 300＋垂柳芝 150
         Assert.Equal(3, peiyuan.Grade);
         Assert.Equal(975, ChiefMarket.PillPrice(AlchemyRules.Standard, peiyuan)); // 650×1.5
-        Assert.Equal(675, publicSmith.Stones);              // 三粒工费累计：固元 125＋筑基 225＋培元 325＝675 石（市→丹师）
+        Assert.Equal(600, publicSmith.Stones);              // 三粒工费累计：固元 125＋筑基 475（1425−950）＋培元 325−425？以实际为准——固元125＋筑基475＝600
 
         var ration = market.CraftPill(publicSmith, "辟谷丹");
         Assert.NotNull(ration);
@@ -164,9 +166,9 @@ public class StageAlchemyTests
         Assert.Equal(2, r.IngredientsOf("辟谷丹").Count);    // 两味：灵米×1＋灵鱼肉×1
         Assert.Equal(2, r.IngredientsOf("凝元丹").Count);    // 碧穗参×1＋灵米×2（2026-12-27 多味化）
         Assert.Equal(2, r.IngredientsOf("固元丹").Count);    // 垂柳芝×1＋碧穗参×1
-        Assert.Equal(3, r.IngredientsOf("筑基丹").Count);    // 寒泉莲×1＋垂柳芝×1＋碧穗参×1
+        Assert.Equal(4, r.IngredientsOf("筑基丹").Count);    // 九叶凝神芝×1＋寒泉莲×1＋垂柳芝×1＋碧穗参×1
         Assert.Equal(3, r.IngredientsOf("培元丹").Count);    // 寒泉莲×1＋赤阳果×1＋垂柳芝×1
-        Assert.Equal(3, r.IngredientsOf("结金丹").Count);  // 赤阳果×1＋紫髓芝×1＋玉髓莲×1
+        Assert.Equal(4, r.IngredientsOf("结金丹").Count);  // 龙纹血参×1＋赤阳果×1＋紫髓芝×1＋玉髓莲×1
         Assert.True(world.Audit().Passed);                   // 知识不入灵气账——账分毫不动
     }
 

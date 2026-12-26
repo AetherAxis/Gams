@@ -22,15 +22,15 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：48 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
-        Assert.Equal(48, pack.Count);
-        Assert.Equal(48, GoodCatalog.All.Count);
+        // 包加载完整：50 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
+        Assert.Equal(50, pack.Count);
+        Assert.Equal(50, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 48 味（原料 24＋成品 24——妖丹跟兽走四味＋铁背猪皮＋血气丹＋炼体T1~T4＋护身符T3＋破煞符T4；2026-12-26 拍板）
-        Assert.Equal(24, GoodCatalog.Raw.Count);
+        // 目录 50 味（原料 26＝24＋九叶凝神芝＋龙纹血参·野生主药；成品 24——妖丹跟兽走四味＋铁背猪皮＋血气丹＋炼体T1~T4＋护身符T3＋破煞符T4）
+        Assert.Equal(26, GoodCatalog.Raw.Count);
         Assert.Equal(24, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 

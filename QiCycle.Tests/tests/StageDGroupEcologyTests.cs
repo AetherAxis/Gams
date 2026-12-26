@@ -400,7 +400,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(("玄银矿", "块", 300, 3), (GoodCatalog.MysticSilverOre.Crop, GoodCatalog.MysticSilverOre.Unit, GoodCatalog.MysticSilverOre.QiPerUnit, GoodCatalog.MysticSilverOre.Grade));
         Assert.Equal(("野粟", "份", 1, 0, GoodKind.Raw, "野草"),
             (GoodCatalog.YeSu.Crop, GoodCatalog.YeSu.Unit, GoodCatalog.YeSu.QiPerUnit, GoodCatalog.YeSu.Grade, GoodCatalog.YeSu.Kind, GoodCatalog.YeSu.Family));
-        Assert.Equal(24, GoodCatalog.Raw.Count);                    // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材9〔血/筋/皮3＋妖丹T1~T4〕＋矿石4＋野草1
+        Assert.Equal(26, GoodCatalog.Raw.Count);                    // 药材8〔6＋九叶凝神芝＋龙纹血参·野生〕＋谷米1＋鱼鲜1＋兽肉1＋兽材9＋矿石4＋野草1
         Assert.Equal(200, GoodCatalog.QiFor("灵米", 2));            // 2 束含灵气 200
         Assert.Equal(3, GoodCatalog.UnitsIn("灵米", 300));          // 含灵气 300 = 3 束
         Assert.Equal(100.0, GoodCatalog.ParityStonesPerUnit("灵米")); // 1 石＝1 灵气：1 束含灵气 100 = 100 石平价
@@ -496,11 +496,11 @@ public class StageDGroupEcologyTests
             (GoodCatalog.NingYuanPill.Crop, GoodCatalog.NingYuanPill.Unit, GoodCatalog.NingYuanPill.QiPerUnit, GoodCatalog.NingYuanPill.Grade, GoodCatalog.NingYuanPill.Kind, GoodCatalog.NingYuanPill.Family));
         Assert.Equal(("固元丹", "粒", 250, 2, GoodKind.Processed, "丹药"),
             (GoodCatalog.GuYuanPill.Crop, GoodCatalog.GuYuanPill.Unit, GoodCatalog.GuYuanPill.QiPerUnit, GoodCatalog.GuYuanPill.Grade, GoodCatalog.GuYuanPill.Kind, GoodCatalog.GuYuanPill.Family));
-        Assert.Equal(("筑基丹", "粒", 450, 3, GoodKind.Processed, "丹药"),
+        Assert.Equal(("筑基丹", "粒", 950, 3, GoodKind.Processed, "丹药"),
             (GoodCatalog.ZhuJiPill.Crop, GoodCatalog.ZhuJiPill.Unit, GoodCatalog.ZhuJiPill.QiPerUnit, GoodCatalog.ZhuJiPill.Grade, GoodCatalog.ZhuJiPill.Kind, GoodCatalog.ZhuJiPill.Family));
         Assert.Equal(("培元丹", "粒", 650, 3, GoodKind.Processed, "丹药"),
             (GoodCatalog.PeiYuanPill.Crop, GoodCatalog.PeiYuanPill.Unit, GoodCatalog.PeiYuanPill.QiPerUnit, GoodCatalog.PeiYuanPill.Grade, GoodCatalog.PeiYuanPill.Kind, GoodCatalog.PeiYuanPill.Family));
-        Assert.Equal(("结金丹", "粒", 1350, 4, GoodKind.Processed, "丹药"),
+        Assert.Equal(("结金丹", "粒", 2250, 4, GoodKind.Processed, "丹药"),
             (GoodCatalog.JieJinPill.Crop, GoodCatalog.JieJinPill.Unit, GoodCatalog.JieJinPill.QiPerUnit, GoodCatalog.JieJinPill.Grade, GoodCatalog.JieJinPill.Kind, GoodCatalog.JieJinPill.Family));
         Assert.Equal(("符笔", "支", 180, 1, GoodKind.Processed, "符笔"),
             (GoodCatalog.SpiritBrush.Crop, GoodCatalog.SpiritBrush.Unit, GoodCatalog.SpiritBrush.QiPerUnit, GoodCatalog.SpiritBrush.Grade, GoodCatalog.SpiritBrush.Kind, GoodCatalog.SpiritBrush.Family));
@@ -519,9 +519,9 @@ public class StageDGroupEcologyTests
         Assert.Equal(("万魂幡", "杆", 2400, 4, GoodKind.Processed, "法器"),
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
-        Assert.Equal(24, GoodCatalog.Raw.Count);           // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材9〔血/筋/皮3＋妖丹4〕＋矿石4＋野草1
+        Assert.Equal(26, GoodCatalog.Raw.Count);           // 药材8〔6＋九叶凝神芝＋龙纹血参〕＋谷米1＋鱼鲜1＋兽肉1＋兽材9＋矿石4＋野草1
         Assert.Equal(24, GoodCatalog.Processed.Count);     // 丹药14＋符笔1＋仙剑1＋灵符3〔火球＋护身T3＋破煞T4〕＋阵法4＋法器1
-        Assert.Equal(48, GoodCatalog.All.Count);           // wiki 目录 48 味（凡可卖者皆在册）
+        Assert.Equal(50, GoodCatalog.All.Count);           // 目录 50 味（凡可卖者皆在册）
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 

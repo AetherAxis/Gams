@@ -123,8 +123,10 @@ public static partial class WildsSteadySim
         for (var i = 0; i < 2; i++) slots.Add(new RoleSlot(home, Endeavor.Robber)); // 劫修：买卖场上拦路劫袋
         foreach (var p in plots)
             slots.Add(new RoleSlot(home, Endeavor.Farmer, plot: p));
-        // 散修营生分工（农/渔/矿/猎/百工——不是地点，是同域内的不同活路；器师四席拆三席＋符师一席，总席 82 不变）
-        foreach (var (kind, n) in new[] { ("农", 19), ("渔", 7), ("矿", 3), ("猎", 2), ("百工", 1) })
+        // 散修营生分工（农/渔/矿/猎/药/百工——不是地点，是同域内的不同活路；器师四席拆三席＋符师一席，总席 82 不变）。
+        // 药 2 席（野药采集·小步重做）：门丹主药九叶凝神芝/龙纹血参的采集位——旷野深处妖兽守护，
+        // Tier≥1 才引守护兽（新人无修为不引兽防团灭）。
+        foreach (var (kind, n) in new[] { ("农", 18), ("渔", 7), ("矿", 3), ("猎", 2), ("药", 2), ("百工", 1) })
             for (var i = 0; i < n; i++)
                 slots.Add(new RoleSlot(home, Endeavor.Forager, forageKind: kind));
 

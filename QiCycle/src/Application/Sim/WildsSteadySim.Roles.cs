@@ -480,9 +480,10 @@ public static partial class WildsSteadySim
 
     private static IReadOnlyList<GoodUnit>? ForagerGoods(RoleSlot slot) => slot.ForageKind switch
     {
-        // 矿材/兽材采集：按地所产、轮年而出（自钱包抽灵入市；一处林地养一方材料）
+        // 矿材/兽材/野药采集：按地所产、轮年而出（自钱包抽灵入市；一处林地养一方材料）
         "矿" => GoodCatalog.Ores,
         "猎" => GoodCatalog.BeastMaterials,
+        "药" => GoodCatalog.WildHerbs, // 野药采集位（小步重做）：九叶凝神芝/龙纹血参轮出——旷野妖兽守护
         _ => null, // 农/百工散修只采野草折野粟（渔走鱼泽两轨线——见 ActForager）
     };
 

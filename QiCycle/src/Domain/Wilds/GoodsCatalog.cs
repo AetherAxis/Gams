@@ -140,6 +140,13 @@ public static class GoodCatalog
     public static readonly IReadOnlyList<GoodUnit> Herbs =
         All.Where(u => u.Family == "药材").ToArray();
 
+    /// <summary>野生灵药（source=wild 的药材：九叶凝神芝/龙纹血参——旷野深处妖兽守护·野药采集位轮出；
+    /// 加一味野生药＝goods.yaml 加条（source: wild）即入此单）。</summary>
+    public static readonly IReadOnlyList<GoodUnit> WildHerbs =
+        ContentPack.Goods.Goods
+            .Where(g => g.Family == "药材" && g.Source == "wild")
+            .Select(ToUnit).ToArray();
+
     /// <summary>丹药成品（按粒——包内 family 丹药：口粮/层丹/门丹，含玄元丹）。</summary>
     public static readonly IReadOnlyList<GoodUnit> Pills =
         All.Where(u => u.Family == "丹药").ToArray();
