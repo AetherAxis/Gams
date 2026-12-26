@@ -50,12 +50,17 @@ public static class GoodCatalog
     // ── 原料·兽肉（妖兽自动分解之肉——野生必出；生食半损，练气 1~3 层对口「丹」四味之一）──
     public static readonly GoodUnit BeastMeat = Pack("beast_meat");
 
-    // ── 原料·兽材（妖兽自动分解——血/筋/狐皮/蛟皮/妖丹为野生五味；兽骨为鱼泽人工味）──
+    // ── 原料·兽材（妖兽自动分解——血/筋/皮/妖丹为野生诸味；兽骨为鱼泽人工味）──
+    // 妖丹跟兽走（2026-12-26 拍板）：按兽段四味（荒狼T1/火狐T2/铁背猪T3/蛟龙T4），段随兽。
     public static readonly GoodUnit BeastBlood = Pack("beast_blood");
     public static readonly GoodUnit BeastSinew = Pack("beast_sinew");
     public static readonly GoodUnit FoxHide = Pack("fox_hide");
+    public static readonly GoodUnit IronBoarHide = Pack("iron_boar_hide");
     public static readonly GoodUnit FloodDragonHide = Pack("flood_dragon_hide");
-    public static readonly GoodUnit DemonCore = Pack("demon_core");
+    public static readonly GoodUnit DemonCoreT1 = Pack("demon_core_t1");
+    public static readonly GoodUnit DemonCoreT2 = Pack("demon_core_t2");
+    public static readonly GoodUnit DemonCoreT3 = Pack("demon_core_t3");
+    public static readonly GoodUnit DemonCoreT4 = Pack("demon_core_t4");
     public static readonly GoodUnit BeastBone = Pack("beast_bone");
 
     // ── 原料·矿石（挖矿所得，炼器/铸剑/制阵之料；灵石另作货币不入货品表）──
@@ -113,7 +118,7 @@ public static class GoodCatalog
     public static readonly IReadOnlyList<GoodUnit> Processed =
         All.Where(u => u.Kind == GoodKind.Processed).ToArray();
 
-    /// <summary>野生分解兽材（妖兽自动分解——包内 source wild 的兽材族＋兽肉族：血/肉/筋/狐皮/蛟皮/妖丹，猎获轮出；兽骨归鱼泽人工线）。</summary>
+    /// <summary>野生分解兽材（妖兽自动分解——包内 source wild 的兽材族＋兽肉族：血/肉/筋/诸皮/妖丹T1~T4，猎获轮出；兽骨归鱼泽人工线）。</summary>
     public static readonly IReadOnlyList<GoodUnit> BeastMaterials =
         ContentPack.Goods.Goods
             .Where(g => g.Source == "wild" && (g.Family == "兽材" || g.Family == "兽肉"))

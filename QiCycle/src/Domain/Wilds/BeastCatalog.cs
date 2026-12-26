@@ -8,7 +8,7 @@ using QiCycle.Content;
 public sealed record BeastDrop(string Crop, int Units, bool Chance = false);
 
 /// <summary>
-/// 具名妖兽物种（自动分解掉落表——「杀兽即分解」）：荒狼（凡品·低阶灵兽）／火狐（三阶）／蛟龙（四阶）。
+/// 具名妖兽物种（自动分解掉落表——「杀兽即分解」）：荒狼（T1）／火狐（T2）／铁背猪（T3）／蛟龙（T4）——段即 goods 妖丹TN 之段（2026-12-26 拍板·妖丹跟兽走）。
 /// 掉落合计＝兽躯蕴灵，不增一缕（QiOf 可核：200/800/1400）。
 /// **内容包加载（content/ecology.yaml·fauna 带 drops 者，2026-12-25 架构拍板）**——
 /// 加一物种＝ecology.yaml 加一条（带 id＋drops）＋跑测试；拍板流水见 YAML 头注。
@@ -27,7 +27,7 @@ public static class BeastCatalog
             .ToArray();
 
     private static BeastSpecies ToSpecies(PackSpecies f)
-        => new(f.Name ?? f.Id!, f.Grade ?? "凡品",
+        => new(f.Name ?? f.Id!, f.Grade ?? "T1",
             (f.Drops ?? new List<PackDrop>()).Select(d => new BeastDrop(d.Crop, d.Units, d.Chance)).ToArray());
 
     /// <summary>非概率掉落合计含灵气（＝兽躯蕴灵，缕）——荒狼 200 / 火狐 800 / 蛟龙 1400。</summary>

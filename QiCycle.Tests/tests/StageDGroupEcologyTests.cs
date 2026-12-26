@@ -390,7 +390,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(("妖筋", "条", 180, 2), (GoodCatalog.BeastSinew.Crop, GoodCatalog.BeastSinew.Unit, GoodCatalog.BeastSinew.QiPerUnit, GoodCatalog.BeastSinew.Grade));
         Assert.Equal(("火狐皮", "张", 240, 3), (GoodCatalog.FoxHide.Crop, GoodCatalog.FoxHide.Unit, GoodCatalog.FoxHide.QiPerUnit, GoodCatalog.FoxHide.Grade));
         Assert.Equal(("蛟龙皮", "张", 480, 4), (GoodCatalog.FloodDragonHide.Crop, GoodCatalog.FloodDragonHide.Unit, GoodCatalog.FloodDragonHide.QiPerUnit, GoodCatalog.FloodDragonHide.Grade));
-        Assert.Equal(("妖丹", "枚", 600, 5), (GoodCatalog.DemonCore.Crop, GoodCatalog.DemonCore.Unit, GoodCatalog.DemonCore.QiPerUnit, GoodCatalog.DemonCore.Grade));
+        Assert.Equal(("妖丹T4", "枚", 600, 4), (GoodCatalog.DemonCoreT4.Crop, GoodCatalog.DemonCoreT4.Unit, GoodCatalog.DemonCoreT4.QiPerUnit, GoodCatalog.DemonCoreT4.Grade));
         Assert.Equal(("兽骨", "根", 120, 1), (GoodCatalog.BeastBone.Crop, GoodCatalog.BeastBone.Unit, GoodCatalog.BeastBone.QiPerUnit, GoodCatalog.BeastBone.Grade));
         Assert.Equal(("铁矿石", "块", 60, 0), (GoodCatalog.IronOre.Crop, GoodCatalog.IronOre.Unit, GoodCatalog.IronOre.QiPerUnit, GoodCatalog.IronOre.Grade));
         Assert.Equal(("灵铁矿", "块", 120, 1), (GoodCatalog.SpiritIronOre.Crop, GoodCatalog.SpiritIronOre.Unit, GoodCatalog.SpiritIronOre.QiPerUnit, GoodCatalog.SpiritIronOre.Grade));
@@ -398,7 +398,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(("玄银矿", "块", 300, 3), (GoodCatalog.MysticSilverOre.Crop, GoodCatalog.MysticSilverOre.Unit, GoodCatalog.MysticSilverOre.QiPerUnit, GoodCatalog.MysticSilverOre.Grade));
         Assert.Equal(("青芜", "份", 100, 0, GoodKind.Raw, "野草"),
             (GoodCatalog.QingWu.Crop, GoodCatalog.QingWu.Unit, GoodCatalog.QingWu.QiPerUnit, GoodCatalog.QingWu.Grade, GoodCatalog.QingWu.Kind, GoodCatalog.QingWu.Family));
-        Assert.Equal(20, GoodCatalog.Raw.Count);                    // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋野草1
+        Assert.Equal(24, GoodCatalog.Raw.Count);                    // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材9〔血/筋/皮3＋妖丹T1~T4〕＋矿石4＋野草1
         Assert.Equal(200, GoodCatalog.QiFor("灵米", 2));            // 2 束含灵气 200
         Assert.Equal(3, GoodCatalog.UnitsIn("灵米", 300));          // 含灵气 300 = 3 束
         Assert.Equal(100.0, GoodCatalog.ParityStonesPerUnit("灵米")); // 1 石＝1 灵气：1 束含灵气 100 = 100 石平价
@@ -517,9 +517,9 @@ public class StageDGroupEcologyTests
         Assert.Equal(("万魂幡", "杆", 2400, 4, GoodKind.Processed, "法器"),
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
-        Assert.Equal(20, GoodCatalog.Raw.Count);           // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材6＋矿石4＋野草1
-        Assert.Equal(17, GoodCatalog.Processed.Count);     // 丹药9（七拍玄元丹＋十拍引气丹＋绘符再拍补气丹）＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
-        Assert.Equal(37, GoodCatalog.All.Count);           // wiki 目录 37 味（凡可卖者皆在册）
+        Assert.Equal(24, GoodCatalog.Raw.Count);           // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材9〔血/筋/皮3＋妖丹4〕＋矿石4＋野草1
+        Assert.Equal(17, GoodCatalog.Processed.Count);     // 丹药9＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
+        Assert.Equal(41, GoodCatalog.All.Count);           // wiki 目录 41 味（凡可卖者皆在册）
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 
@@ -564,14 +564,14 @@ public class StageDGroupEcologyTests
             (GoodCatalog.BeastBlood.Crop, GoodCatalog.BeastBlood.Unit, GoodCatalog.BeastBlood.QiPerUnit, GoodCatalog.BeastBlood.Grade, GoodCatalog.BeastBlood.Kind, GoodCatalog.BeastBlood.Family));
         Assert.Equal(("妖兽肉", "份", 100, 0, GoodKind.Raw, "兽肉"),
             (GoodCatalog.BeastMeat.Crop, GoodCatalog.BeastMeat.Unit, GoodCatalog.BeastMeat.QiPerUnit, GoodCatalog.BeastMeat.Grade, GoodCatalog.BeastMeat.Kind, GoodCatalog.BeastMeat.Family));
-        Assert.Equal(("妖丹", "枚", 600, 5, GoodKind.Raw, "兽材"),
-            (GoodCatalog.DemonCore.Crop, GoodCatalog.DemonCore.Unit, GoodCatalog.DemonCore.QiPerUnit, GoodCatalog.DemonCore.Grade, GoodCatalog.DemonCore.Kind, GoodCatalog.DemonCore.Family));
+        Assert.Equal(("妖丹T4", "枚", 600, 4, GoodKind.Raw, "兽材"),
+            (GoodCatalog.DemonCoreT4.Crop, GoodCatalog.DemonCoreT4.Unit, GoodCatalog.DemonCoreT4.QiPerUnit, GoodCatalog.DemonCoreT4.Grade, GoodCatalog.DemonCoreT4.Kind, GoodCatalog.DemonCoreT4.Family));
         Assert.Equal(("阵旗", "杆", 360, 1, GoodKind.Processed, "阵法"),
             (GoodCatalog.FormationFlag.Crop, GoodCatalog.FormationFlag.Unit, GoodCatalog.FormationFlag.QiPerUnit, GoodCatalog.FormationFlag.Grade, GoodCatalog.FormationFlag.Kind, GoodCatalog.FormationFlag.Family));
         Assert.Equal(("阵盘", "面", 660, 1, GoodKind.Processed, "阵法"),
             (GoodCatalog.FormationPlate.Crop, GoodCatalog.FormationPlate.Unit, GoodCatalog.FormationPlate.QiPerUnit, GoodCatalog.FormationPlate.Grade, GoodCatalog.FormationPlate.Kind, GoodCatalog.FormationPlate.Family));
         Assert.Equal(4, GoodCatalog.Ores.Count);
-        Assert.Equal(6, GoodCatalog.BeastMaterials.Count); // 血/肉/筋/狐皮/蛟皮/妖丹（兽骨归鱼泽人工线）
+        Assert.Equal(10, GoodCatalog.BeastMaterials.Count); // 血/肉/筋/狐皮/猪皮/蛟皮/妖丹T1~T4（兽骨归鱼泽人工线）
         Assert.Equal(4, GoodCatalog.Formations.Count);     // 旗/盘/护山/聚灵
         Assert.All(GoodCatalog.Ores.Concat(GoodCatalog.BeastMaterials),
             u => Assert.Equal(GoodKind.Raw, u.Kind));

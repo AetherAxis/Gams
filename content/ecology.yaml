@@ -18,8 +18,8 @@ flora:
 fauna:
   - id: wolf
     name: 荒狼
-    alias: '低阶灵兽（凡品）／开野饿兽（通名）'
-    grade: 凡品
+    alias: '低阶灵兽（T1 档）／开野饿兽（通名）'
+    grade: T1
     qi: '饿兽 3 缕（开野第一息）· 饱兽 200 缕（＝掉落合计）'
     habitat: '旷野——第一息必至一头饿兽（不占游荡上限）；物种轮出时饱狼游荡'
     role: '**低阶灵兽·第三口饭**：饱荒狼蕴灵 200 缕＝妖兽肉×1（100）＋妖兽血×1（100）——**任何修士可猎**（不限猎户）：肉可生食（半损·入体半数按「妖兽肉」记练气 1~3 层对口气）或整份卖 100 石，血卖 100 石/瓶——猎一头荒狼＝一顿对口气或 200 石，无田无矿者的活路；饿兽皮包骨（3 缕）无整料可拆'
@@ -27,11 +27,12 @@ fauna:
     drops:
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖兽血, units: 1 }
+      - { crop: 妖丹T1, units: 1, chance: true }
   - id: fire_fox
     name: 火狐
-    alias: '游荡妖兽（三阶档）'
-    grade: 三阶
-    qi: '蕴灵 ≈800 缕（＝掉落合计）'
+    alias: "游荡妖兽（T2 档）"
+    grade: T2
+    qi: "蕴灵 ≈800 缕（＝掉落合计）"
     habitat: '猎林（旷野）'
     role: '猎之得**火狐皮**（240 缕）——万魂幡之面，亦可供高阶符符身；**妖兽肉**（份·100）可生食'
     status: 已落地
@@ -40,11 +41,25 @@ fauna:
       - { crop: 妖兽血, units: 1 }
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖筋, units: 2 }
-      - { crop: 妖丹, units: 1, chance: true }
+      - { crop: 妖丹T2, units: 1, chance: true }
+  - id: iron_boar
+    name: 铁背猪
+    alias: "游荡妖兽（T3 档）"
+    grade: T3
+    qi: "蕴灵 ≈1100 缕（＝掉落合计）"
+    habitat: "矿岭（旷野）——拱矿而居、皮糙肉厚"
+    role: "猎之得**铁背猪皮**（360 缕）——护身符符身（未来放出）；**妖兽肉**（份·100）可生食；**妖丹T3**（概率位）——高阶剑器之料"
+    status: 已入册
+    drops:
+      - { crop: 铁背猪皮, units: 1 }
+      - { crop: 妖兽血, units: 1 }
+      - { crop: 妖兽肉, units: 1 }
+      - { crop: 妖筋, units: 3 }
+      - { crop: 妖丹T3, units: 1, chance: true }
   - id: flood_dragon
     name: 蛟龙
-    alias: '游荡强兽（四阶档）'
-    grade: 四阶
+    alias: "游荡强兽（T4 档）"
+    grade: T4
     qi: '蕴灵 ≈1400 缕（＝掉落合计）'
     habitat: '泽地深潭（旷野）'
     role: '猎之得**蛟龙皮**（480 缕）——可供高阶符符身；**妖兽肉**（份·100）可生食'
@@ -54,7 +69,7 @@ fauna:
       - { crop: 妖兽血, units: 1 }
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖筋, units: 4 }
-      - { crop: 妖丹, units: 1, chance: true }
+      - { crop: 妖丹T4, units: 1, chance: true }
   # ── 捕捉型活兽（捕而不杀——不走分解掉落）──
   - name: 灵鱼
     alias: '野泽之鱼（捕捉型）'

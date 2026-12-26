@@ -10,56 +10,61 @@
 
 goods:
   # ── 原料 · 药材（药田·一田一味·人工培育——六味灵药）──
-  - { id: bi_sui_shen,    name: 碧穗参, unit: 株, qi: 100, grade: 1, kind: raw, family: 药材, source: manmade, origin: '药田（沃土药田·一田一味）', note: '一阶灵药——凝元丹主料（练气 4-6 层层进之丹），亦为固元丹/筑基丹底味' }
-  - { id: chui_liu_zhi,   name: 垂柳芝, unit: 朵, qi: 150, grade: 2, kind: raw, family: 药材, source: manmade, origin: '药田（灵泽药田·一田一味）', note: '二阶灵药——固元丹引药（练气 7-9 层层进之丹），亦为筑基丹/培元丹/补气丹辅味' }
-  - { id: han_quan_lian,  name: 寒泉莲, unit: 朵, qi: 200, grade: 3, kind: raw, family: 药材, source: manmade, origin: '药田（寒泉药田·一田一味）', note: '三阶灵药——筑基丹固基味（冲筑基门之三阶门丹）＋培元丹主药（三阶筑基期丹）' }
-  - { id: chi_yang_guo,   name: 赤阳果, unit: 枚, qi: 300, grade: 4, kind: raw, family: 药材, source: manmade, origin: '药田（灵坡药田·一田一味）', note: '四阶灵药——九转金丹主料（三味各一）＋培元丹辅料（三阶筑基期丹）' }
-  - { id: zi_sui_zhi,     name: 紫髓芝, unit: 株, qi: 450, grade: 5, kind: raw, family: 药材, source: manmade, origin: '药田（灵谷药田·一田一味）', note: '五阶灵药——九转金丹主料（三味各一）＋玄元丹主料（金丹期层丹）' }
-  - { id: yu_sui_lian,    name: 玉髓莲, unit: 朵, qi: 600, grade: 6, kind: raw, family: 药材, source: manmade, origin: '药田（灵潭药田·一田一味）', note: '六阶灵药——九转金丹主料（三味各一）＋玄元丹主料（金丹期层丹）' }
+  - { id: bi_sui_shen,    name: 碧穗参, unit: 株, qi: 100, grade: 1, tier: 2, kind: raw, family: 药材, source: manmade, origin: '药田（沃土药田·一田一味）', note: '一阶灵药——凝元丹主料（练气 4-6 层层进之丹），亦为固元丹/筑基丹底味' }
+  - { id: chui_liu_zhi,   name: 垂柳芝, unit: 朵, qi: 150, grade: 2, tier: 3, kind: raw, family: 药材, source: manmade, origin: '药田（灵泽药田·一田一味）', note: '二阶灵药——固元丹引药（练气 7-9 层层进之丹），亦为筑基丹/培元丹/补气丹辅味' }
+  - { id: han_quan_lian,  name: 寒泉莲, unit: 朵, qi: 200, grade: 3, tier: 3, kind: raw, family: 药材, source: manmade, origin: '药田（寒泉药田·一田一味）', note: '三阶灵药——筑基丹固基味（冲筑基门之三阶门丹）＋培元丹主药（三阶筑基期丹）' }
+  - { id: chi_yang_guo,   name: 赤阳果, unit: 枚, qi: 300, grade: 4, tier: 4, kind: raw, family: 药材, source: manmade, origin: '药田（灵坡药田·一田一味）', note: '四阶灵药——九转金丹主料（三味各一）＋培元丹辅料（三阶筑基期丹）' }
+  - { id: zi_sui_zhi,     name: 紫髓芝, unit: 株, qi: 450, grade: 5, tier: 5, kind: raw, family: 药材, source: manmade, origin: '药田（灵谷药田·一田一味）', note: '五阶灵药——九转金丹主料（三味各一）＋玄元丹主料（金丹期层丹）' }
+  - { id: yu_sui_lian,    name: 玉髓莲, unit: 朵, qi: 600, grade: 6, tier: 5, kind: raw, family: 药材, source: manmade, origin: '药田（灵潭药田·一田一味）', note: '六阶灵药——九转金丹主料（三味各一）＋玄元丹主料（金丹期层丹）' }
   # ── 原料 · 谷米（灵田第一作物灵稻之实）──
-  - { id: rice,           name: 灵米,   unit: 束, qi: 100, grade: 0, kind: raw, family: 谷米, source: manmade, origin: '灵田（灵稻秋收入仓）', note: '灵稻之实——练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气，每缕层进灵气须来自四味之一；凡品：三层起层段折扣显形、养不动中期）' }
+  - { id: rice,           name: 灵米,   unit: 束, qi: 100, grade: 0, tier: 1, kind: raw, family: 谷米, source: manmade, origin: '灵田（灵稻秋收入仓）', note: '灵稻之实——练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气，每缕层进灵气须来自四味之一；凡品：三层起层段折扣显形、养不动中期）' }
   # ── 原料 · 鱼鲜（灵兽养殖·灵鱼之肉——鱼骨＝兽骨不另立味）──
-  - { id: fish_meat,      name: 灵鱼肉, unit: 份, qi: 100, grade: 0, kind: raw, family: 鱼鲜, source: manmade, origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气）——与灵米合炼成辟谷丹则全额入体；野鱼不分解（家养之宰）' }
+  - { id: fish_meat,      name: 灵鱼肉, unit: 份, qi: 100, grade: 0, tier: 1, kind: raw, family: 鱼鲜, source: manmade, origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气）——与灵米合炼成辟谷丹则全额入体；野鱼不分解（家养之宰）' }
   # ── 原料 · 兽肉（妖兽自动分解之肉——野生必出）──
-  - { id: beast_meat,     name: 妖兽肉, unit: 份, qi: 100, grade: 0, kind: raw, family: 兽肉, source: wild, origin: '旷野（妖兽自动分解 · 每兽 1 份）', note: '妖兽之肉——练气 1~3 层对口「丹」四味之一（与灵米/灵鱼肉/辟谷丹并列；生食半损·入体半数记对口气）；四层起退出对口（中期归凝元丹）' }
+  - { id: beast_meat,     name: 妖兽肉, unit: 份, qi: 100, grade: 0, tier: 1, kind: raw, family: 兽肉, source: wild, origin: '旷野（妖兽自动分解 · 每兽 1 份）', note: '妖兽之肉——练气 1~3 层对口「丹」四味之一（与灵米/灵鱼肉/辟谷丹并列；生食半损·入体半数记对口气）；四层起退出对口（中期归凝元丹）' }
   # ── 原料 · 兽材（妖兽自动分解——血/筋/狐皮/蛟皮/妖丹为野生五味）──
-  - { id: beast_blood,    name: 妖兽血, unit: 瓶, qi: 100, grade: 1, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 每兽 1 瓶）', note: '兽血——分解必出；符笔不用它，备方剂之用' }
-  - { id: beast_sinew,    name: 妖筋,   unit: 条, qi: 180, grade: 2, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 通用材）', note: '跨物种大宗兽材（火狐出 2、蛟龙出 4）——符笔之身' }
-  - { id: fox_hide,       name: 火狐皮, unit: 张, qi: 240, grade: 3, kind: raw, family: 兽材, source: wild, origin: '猎林（火狐自动分解 · 每狐 1 张）', note: '火狐专属材——万魂幡之面，亦可供高阶符符身' }
-  - { id: flood_dragon_hide, name: 蛟龙皮, unit: 张, qi: 480, grade: 4, kind: raw, family: 兽材, source: wild, origin: '泽地深潭（蛟龙自动分解 · 每龙 1 张）', note: '蛟龙专属材——可供高阶符符身' }
-  - { id: demon_core,     name: 妖丹,   unit: 枚, qi: 600, grade: 5, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 概率位——强兽方有机缘）', note: '兽之丹——分解概率出（不计入蕴灵合计）；万魂幡之核，亦为高阶剑器之料' }
+  - { id: beast_blood,    name: 妖兽血, unit: 瓶, qi: 100, grade: 1, tier: 1, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 每兽 1 瓶）', note: '兽血——分解必出；符笔不用它，备方剂之用' }
+  - { id: beast_sinew,    name: 妖筋,   unit: 条, qi: 180, grade: 2, tier: 1, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 通用材）', note: '跨物种大宗兽材（火狐出 2、蛟龙出 4）——符笔之身' }
+  - { id: fox_hide,       name: 火狐皮, unit: 张, qi: 240, grade: 3, tier: 2, kind: raw, family: 兽材, source: wild, origin: '猎林（火狐自动分解 · 每狐 1 张）', note: '火狐专属材——万魂幡之面，亦可供高阶符符身' }
+  - { id: iron_boar_hide, name: 铁背猪皮, unit: 张, qi: 360, grade: 3, tier: 3, kind: raw, family: 兽材, source: wild, origin: '矿岭（铁背猪自动分解 · 每猪 1 张）', note: '铁背猪专属材——护身符符身（未来放出）' }
+  - { id: flood_dragon_hide, name: 蛟龙皮, unit: 张, qi: 480, grade: 4, tier: 4, kind: raw, family: 兽材, source: wild, origin: '泽地深潭（蛟龙自动分解 · 每龙 1 张）', note: '蛟龙专属材——可供高阶符符身' }
+  # ── 妖丹跟兽走（2026-12-26 拍板）：不再单一 5 阶——按兽段四味，段随兽（荒狼T1/火狐T2/铁背猪T3/蛟龙T4；qi 随段 150/300/450/600——万魂幡用妖丹T4 合计 2400 不变）──
+  - { id: demon_core_t1,  name: 妖丹T1, unit: 枚, qi: 150, grade: 1, tier: 1, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 概率位——荒狼档）', note: '兽之丹T1——分解概率出（不计入蕴灵合计）；段随兽（荒狼 T1）' }
+  - { id: demon_core_t2,  name: 妖丹T2, unit: 枚, qi: 300, grade: 2, tier: 2, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 概率位——火狐档）', note: '兽之丹T2——分解概率出（不计入蕴灵合计）；段随兽（火狐 T2）' }
+  - { id: demon_core_t3,  name: 妖丹T3, unit: 枚, qi: 450, grade: 3, tier: 3, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 概率位——铁背猪档）', note: '兽之丹T3——分解概率出（不计入蕴灵合计）；段随兽（铁背猪 T3）——高阶剑器之料' }
+  - { id: demon_core_t4,  name: 妖丹T4, unit: 枚, qi: 600, grade: 4, tier: 4, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 概率位——蛟龙档）', note: '兽之丹T4——分解概率出（不计入蕴灵合计）；段随兽（蛟龙 T4）——万魂幡之核，亦为高阶剑器之料' }
   # ── 原料 · 骨（灵鱼宰取 · 鱼骨＝兽骨）──
-  - { id: beast_bone,     name: 兽骨,   unit: 根, qi: 120, grade: 1, kind: raw, family: 兽材, source: manmade, origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '家养灵鱼分解之骨（鱼骨＝兽骨同味——野鱼不分解，兽骨由此出）——阵旗之杆' }
+  - { id: beast_bone,     name: 兽骨,   unit: 根, qi: 120, grade: 1, tier: 1, kind: raw, family: 兽材, source: manmade, origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '家养灵鱼分解之骨（鱼骨＝兽骨同味——野鱼不分解，兽骨由此出）——阵旗之杆' }
   # ── 原料 · 矿石（矿脉副产——开采产出）──
-  - { id: iron_ore,       name: 铁矿石, unit: 块, qi: 60,  grade: 0, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '凡品矿——仙剑谱底料（青锋剑十块成锋）' }
-  - { id: spirit_iron_ore, name: 灵铁矿, unit: 块, qi: 120, grade: 1, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵旗之骨' }
-  - { id: red_copper_ore, name: 赤铜矿, unit: 块, qi: 180, grade: 2, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之面' }
-  - { id: mystic_silver_ore, name: 玄银矿, unit: 块, qi: 300, grade: 3, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之芯' }
+  - { id: iron_ore,       name: 铁矿石, unit: 块, qi: 60,  grade: 0, tier: 1, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '凡品矿——仙剑谱底料（青锋剑十块成锋）' }
+  - { id: spirit_iron_ore, name: 灵铁矿, unit: 块, qi: 120, grade: 1, tier: 1, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵旗之骨' }
+  - { id: red_copper_ore, name: 赤铜矿, unit: 块, qi: 180, grade: 2, tier: 3, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之面' }
+  - { id: mystic_silver_ore, name: 玄银矿, unit: 块, qi: 300, grade: 3, tier: 3, kind: raw, family: 矿石, source: manmade, origin: '矿脉（矿洞副产）', note: '炼器之料——阵盘之芯' }
   # ── 原料 · 野草（旷野自生·冷启动活路整株易主折卖） ──
-  - { id: qing_wu,        name: 青芜,   unit: 份, qi: 100, grade: 0, kind: raw, family: 野草, source: wild, origin: '旷野（野草青芜整株易主·按含灵折石）', note: '野草青芜——满 100 缕为一份（100 石/份），没长成一份＝0（不采不卖、余气不折青芜）；冷启动野采卖草的第一笔现钱，亦可作引气丹之料；坊市有现石现结、无现石可挂卖单或寄售记应收' }
+  - { id: qing_wu,        name: 青芜,   unit: 份, qi: 100, grade: 0, tier: 0, kind: raw, family: 野草, source: wild, origin: '旷野（野草青芜整株易主·按含灵折石）', note: '野草青芜——满 100 缕为一份（100 石/份），没长成一份＝0（不采不卖、余气不折青芜）；冷启动野采卖草的第一笔现钱，亦可作引气丹之料；坊市有现石现结、无现石可挂卖单或寄售记应收' }
   # ── 成品 · 丹药（按粒——口粮丹＋层丹＋门丹＋开脉丹＋补气丹）──
-  - { id: ration_pill,    name: 辟谷丹,   unit: 粒, qi: 200,  grade: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ration, origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮·练气 1~3 层对口「丹」四味之一：凡品同阶不折、丹食全额 200 缕记对口气（生食散半·丹食找回）；三层起与灵米同折且不再对口（「中期无饭」仍须凝元丹）' }
-  - { id: ning_yuan_pill, name: 凝元丹,   unit: 粒, qi: 100,  grade: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（碧穗参×1 合炼·公开方）', note: '一阶层丹——练气中期（4-6 层）层进每一缕灵气都须来自凝元丹（对口丹气顶满整层）；公开方，炼丹者烧料试错满数即掌握' }
-  - { id: gu_yuan_pill,   name: 固元丹,   unit: 粒, qi: 250,  grade: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '二阶层丹——练气后期（7-9 层）层进每一缕灵气都须来自固元丹（对口丹气顶满整层）；丹食药力亦全额入体（对口不折）' }
-  - { id: zhu_ji_pill,    name: 筑基丹,   unit: 粒, qi: 450,  grade: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（寒泉莲×1＋垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '三阶门丹——冲筑基门的敲门砖（一粒开门：一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为〔气陡升〕；门败一粒白吃归天＋跌一层靠固元丹补；临门购买、服丹闭关一年化毕掷门）' }
-  - { id: pei_yuan_pill,  name: 培元丹,   unit: 粒, qi: 650,  grade: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（寒泉莲×1＋赤阳果×1＋垂柳芝×1 合炼·公开方）', note: '三阶筑基期层丹——筑基期小层（初→中→后）层进每一缕灵气都须来自培元丹（对口丹气顶满整层）；基准根入中期需 3 粒、入后期需 4 粒；普通灵气/筑基丹/九转金丹不顶' }
-  - { id: jiu_zhuan_pill, name: 九转金丹, unit: 粒, qi: 1350, grade: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（赤阳果×1＋紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶门丹——冲金丹门的敲门砖（一粒开门：一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为〔气陡升〕；门败一粒白吃归天＋跌一层靠培元丹补；公开方，炼丹者烧料试错满数即掌握）' }
-  - { id: qi_induction_pill, name: 引气丹, unit: 粒, qi: 100, grade: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ignition, origin: '丹房（青芜×1 份合炼·公开方）', note: '开脉丹·修行之门（吃了引气丹才踏上修行路，此前攒得再满也压不动层）；凡人野采青芜即可入炉——天下修行之火种从野草中来（试错 2 败方成手艺：第一颗引气丹出现之前，世间无人能修）' }
-  - { id: xuan_yuan_pill, name: 玄元丹,   unit: 粒, qi: 1050, grade: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶金丹期层丹——金丹小层（初→中、中→后）层进每一缕灵气都须来自玄元丹（对口丹气顶满整层——批量吃、按小层成数 75% 掷进）；金丹圆满即人间至境（末层无门，玄元丹只管小层层进）' }
-  - { id: qi_replenish_pill, name: 补气丹, unit: 粒, qi: 850, grade: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: supplement, origin: '丹房（灵米×7 束＋垂柳芝×1 朵合炼·公开方）', note: '二阶补气丹——服后全额补自身随身灵气 850 缕（不受层段折扣；不顶层进/破门口径）：绘符一符引灵 850＝一丹补气 850——画符配一丹正好（一画耗自身 850，一丹补 850）；绘符失败料废封存废符耗损、不回天地钱包' }
+  - { id: ration_pill,    name: 辟谷丹,   unit: 粒, qi: 200,  grade: 0, tier: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ration, origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮·练气 1~3 层对口「丹」四味之一：凡品同阶不折、丹食全额 200 缕记对口气（生食散半·丹食找回）；三层起与灵米同折且不再对口（「中期无饭」仍须凝元丹）' }
+  - { id: ning_yuan_pill, name: 凝元丹,   unit: 粒, qi: 100,  grade: 1, tier: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（碧穗参×1 合炼·公开方）', note: '一阶层丹——练气中期（4-6 层）层进每一缕灵气都须来自凝元丹（对口丹气顶满整层）；公开方，炼丹者烧料试错满数即掌握' }
+  - { id: gu_yuan_pill,   name: 固元丹,   unit: 粒, qi: 250,  grade: 2, tier: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '二阶层丹——练气后期（7-9 层）层进每一缕灵气都须来自固元丹（对口丹气顶满整层）；丹食药力亦全额入体（对口不折）' }
+  - { id: zhu_ji_pill,    name: 筑基丹,   unit: 粒, qi: 450,  grade: 3, tier: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（寒泉莲×1＋垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '三阶门丹——冲筑基门的敲门砖（一粒开门：一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为〔气陡升〕；门败一粒白吃归天＋跌一层靠固元丹补；临门购买、服丹闭关一年化毕掷门）' }
+  - { id: pei_yuan_pill,  name: 培元丹,   unit: 粒, qi: 650,  grade: 3, tier: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（寒泉莲×1＋赤阳果×1＋垂柳芝×1 合炼·公开方）', note: '三阶筑基期层丹——筑基期小层（初→中→后）层进每一缕灵气都须来自培元丹（对口丹气顶满整层）；基准根入中期需 3 粒、入后期需 4 粒；普通灵气/筑基丹/九转金丹不顶' }
+  - { id: jiu_zhuan_pill, name: 九转金丹, unit: 粒, qi: 1350, grade: 4, tier: 4, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（赤阳果×1＋紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶门丹——冲金丹门的敲门砖（一粒开门：一粒化毕丹气在手即可掷；门成一粒＋末层需求整笔炼入修为〔气陡升〕；门败一粒白吃归天＋跌一层靠培元丹补；公开方，炼丹者烧料试错满数即掌握）' }
+  - { id: qi_induction_pill, name: 引气丹, unit: 粒, qi: 100, grade: 0, tier: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ignition, origin: '丹房（青芜×1 份合炼·公开方）', note: '开脉丹·修行之门（吃了引气丹才踏上修行路，此前攒得再满也压不动层）；凡人野采青芜即可入炉——天下修行之火种从野草中来（试错 2 败方成手艺：第一颗引气丹出现之前，世间无人能修）' }
+  - { id: xuan_yuan_pill, name: 玄元丹,   unit: 粒, qi: 1050, grade: 4, tier: 5, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶金丹期层丹——金丹小层（初→中、中→后）层进每一缕灵气都须来自玄元丹（对口丹气顶满整层——批量吃、按小层成数 75% 掷进）；金丹圆满即人间至境（末层无门，玄元丹只管小层层进）' }
+  - { id: qi_replenish_pill, name: 补气丹, unit: 粒, qi: 850, grade: 2, tier: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: supplement, origin: '丹房（灵米×7 束＋垂柳芝×1 朵合炼·公开方）', note: '二阶补气丹——服后全额补自身随身灵气 850 缕（不受层段折扣；不顶层进/破门口径）：绘符一符引灵 850＝一丹补气 850——画符配一丹正好（一画耗自身 850，一丹补 850）；绘符失败料废封存废符耗损、不回天地钱包' }
   # ── 成品 · 符笔（炼器线产出、制符线消耗——妖筋一条成笔）──
-  - { id: spirit_brush,   name: 符笔,   unit: 支, qi: 180,  grade: 1, kind: processed, family: 符笔, source: manmade, craft: artifact, origin: '工坊（妖筋×1 合炼）', note: '绘符之器：一个符师只需一支，终身可用、不磨废；笔认主，主亡笔灭（朱砂/兽血不用）' }
+  - { id: spirit_brush,   name: 符笔,   unit: 支, qi: 180,  grade: 1, tier: 1, kind: processed, family: 符笔, source: manmade, craft: artifact, origin: '工坊（妖筋×1 合炼）', note: '绘符之器：一个符师只需一支，终身可用、不磨废；笔认主，主亡笔灭（朱砂/兽血不用）' }
   # ── 成品 · 仙剑（攻击之器）──
-  - { id: qing_feng_sword, name: 青锋剑, unit: 柄, qi: 600,  grade: 1, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（铁矿石×10 合炼）', note: '攻击之器——仙剑主攻、法器主守（决斗用剑不用符·公平斗）' }
+  - { id: qing_feng_sword, name: 青锋剑, unit: 柄, qi: 600,  grade: 1, tier: 1, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（铁矿石×10 合炼）', note: '攻击之器——仙剑主攻、法器主守（决斗用剑不用符·公平斗）' }
   # ── 成品 · 灵符（储能消耗品）──
-  - { id: fire_ball_talisman, name: 火球符, unit: 张, qi: 850, grade: 1, kind: processed, family: 灵符, source: manmade, craft: talisman, origin: '符坊（纸身不计＋引灵 850 自绘符人自身灵气引出）', note: '攻击符——掷出即轰（对兽/对人）、做功归天；绘符须先吸收足够灵气（自身随身灵气 ≥ 引灵 850）方能画，锁灵 12 息、须符笔（一支终身可用）；绘符失败材料＋自己灵气俱损（自身引灵 850 封存废符耗损、不回天地钱包＋符身料扣仓）；画符配一丹补气丹（850 缕）正好' }
+  - { id: fire_ball_talisman, name: 火球符, unit: 张, qi: 850, grade: 1, tier: 1, kind: processed, family: 灵符, source: manmade, craft: talisman, origin: '符坊（纸身不计＋引灵 850 自绘符人自身灵气引出）', note: '攻击符——掷出即轰（对兽/对人）、做功归天；绘符须先吸收足够灵气（自身随身灵气 ≥ 引灵 850）方能画，锁灵 12 息、须符笔（一支终身可用）；绘符失败材料＋自己灵气俱损（自身引灵 850 封存废符耗损、不回天地钱包＋符身料扣仓）；画符配一丹补气丹（850 缕）正好' }
   # ── 成品 · 阵法（阵材＋组装之阵——工艺在器坊、归属在布阵）──
-  - { id: formation_flag,   name: 阵旗,   unit: 杆, qi: 360,  grade: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '工坊（兽骨×2＋灵铁矿×1 合炼）', note: '阵材·阵之边界载体——照炼器守恒口径合炼（工艺在器坊，归属在布阵）' }
-  - { id: formation_plate,  name: 阵盘,   unit: 面, qi: 660,  grade: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '工坊（玄银矿×1＋赤铜矿×2 合炼）', note: '阵材·阵之基座——布阵的「地基」；拆阵可回收（阵眼已耗不退）' }
-  - { id: mountain_guard_array, name: 护山阵, unit: 座, qi: 1380, grade: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '阵地（阵旗×2＋阵盘×1 组装；另嵌灵石×3 为眼）', note: '守地——兽威 ×75%，任何地方可布（守矿/守村/守田皆可）；运阵做功归天（阵眼逐息耗散）；阵法师合阵上架、阵主买阵自布' }
-  - { id: spirit_gather_array, name: 聚灵阵, unit: 座, qi: 1020, grade: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '阵地（阵旗×1＋阵盘×1 组装；另嵌灵石×2 为眼）', note: '灵田之阵——布于灵田：季长 12→8 息（年化 ×1.5），增益在田不在人（布上即生效）；运阵做功归天（阵眼逐息耗散）；阵法师合阵上架、阵主买阵自布' }
+  - { id: formation_flag,   name: 阵旗,   unit: 杆, qi: 360,  grade: 1, tier: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '工坊（兽骨×2＋灵铁矿×1 合炼）', note: '阵材·阵之边界载体——照炼器守恒口径合炼（工艺在器坊，归属在布阵）' }
+  - { id: formation_plate,  name: 阵盘,   unit: 面, qi: 660,  grade: 1, tier: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '工坊（玄银矿×1＋赤铜矿×2 合炼）', note: '阵材·阵之基座——布阵的「地基」；拆阵可回收（阵眼已耗不退）' }
+  - { id: mountain_guard_array, name: 护山阵, unit: 座, qi: 1380, grade: 1, tier: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '阵地（阵旗×2＋阵盘×1 组装；另嵌灵石×3 为眼）', note: '守地——兽威 ×75%，任何地方可布（守矿/守村/守田皆可）；运阵做功归天（阵眼逐息耗散）；阵法师合阵上架、阵主买阵自布' }
+  - { id: spirit_gather_array, name: 聚灵阵, unit: 座, qi: 1020, grade: 1, tier: 1, kind: processed, family: 阵法, source: manmade, craft: formation, origin: '阵地（阵旗×1＋阵盘×1 组装；另嵌灵石×2 为眼）', note: '灵田之阵——布于灵田：季长 12→8 息（年化 ×1.5），增益在田不在人（布上即生效）；运阵做功归天（阵眼逐息耗散）；阵法师合阵上架、阵主买阵自布' }
   # ── 成品 · 法器（万魂幡——捕魂载体·劫修持幡）──
-  - { id: soul_banner,    name: 万魂幡, unit: 杆, qi: 2400, grade: 4, kind: processed, family: 法器, source: manmade, craft: artifact, origin: '工坊（妖丹×1＋火狐皮×2＋兽骨×4＋妖筋×4＋铁矿石×2 合炼＝2400 缕）', note: '捕魂载体——造幡免败（mastery 0，炼成即掌握器门一种、同门下一方少败一次）；劫修持幡杀生摄魂（每魂残灵 50 缕入幡，不增一缕）；掌用幡手艺（失败 3 次）方成鬼修，炼魂化气；幡认主，主亡幡身与残魂随归胜者（价 6240 石·工费 3840 石）' }
+  - { id: soul_banner,    name: 万魂幡, unit: 杆, qi: 2400, grade: 4, tier: 4, kind: processed, family: 法器, source: manmade, craft: artifact, origin: '工坊（妖丹×1＋火狐皮×2＋兽骨×4＋妖筋×4＋铁矿石×2 合炼＝2400 缕）', note: '捕魂载体——造幡免败（mastery 0，炼成即掌握器门一种、同门下一方少败一次）；劫修持幡杀生摄魂（每魂残灵 50 缕入幡，不增一缕）；掌用幡手艺（失败 3 次）方成鬼修，炼魂化气；幡认主，主亡幡身与残魂随归胜者（价 6240 石·工费 3840 石）' }
 
 # 规则组（显式分组——代码侧读取；其余展示分组按 family/kind 派生）
 groups:

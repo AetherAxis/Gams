@@ -38,7 +38,7 @@ public class StageRobberyTests
         foreach (var u in GoodCatalog.All)
             Assert.Equal(u.QiPerUnit, GoodCatalog.ParityStonesPerUnit(u.Crop));
 
-        // 原料平价拉开层次（wiki 镜像 30 味）：铁矿石 60 / 灵米 100 / 灵鱼肉 100 / 妖兽血 100 / 兽骨 120 / 灵铁矿 120 / 妖筋 180 / 赤铜矿 180 / 火狐皮 240 / 赤阳果 300 / 玄银矿 300 / 紫髓芝 450 / 蛟龙皮 480 / 妖丹 600 / 玉髓莲 600
+        // 原料平价拉开层次（wiki 镜像）：铁矿石 60 / 灵米 100 / 灵鱼肉 100 / 妖兽血 100 / 兽骨 120 / 灵铁矿 120 / 妖筋 180 / 赤铜矿 180 / 火狐皮 240 / 赤阳果 300 / 玄银矿 300 / 紫髓芝 450 / 蛟龙皮 480 / 妖丹T1~T4 150/300/450/600（跟兽走） / 玉髓莲 600
         Assert.Equal(60, GoodCatalog.ParityStonesPerUnit("铁矿石"));
         Assert.Equal(100, GoodCatalog.ParityStonesPerUnit("灵米"));
         Assert.Equal(100, GoodCatalog.ParityStonesPerUnit("灵鱼肉"));
@@ -47,7 +47,11 @@ public class StageRobberyTests
         Assert.Equal(240, GoodCatalog.ParityStonesPerUnit("火狐皮"));
         Assert.Equal(300, GoodCatalog.ParityStonesPerUnit("玄银矿"));
         Assert.Equal(480, GoodCatalog.ParityStonesPerUnit("蛟龙皮"));
-        Assert.Equal(600, GoodCatalog.ParityStonesPerUnit("妖丹"));
+        Assert.Equal(150, GoodCatalog.ParityStonesPerUnit("妖丹T1"));
+        Assert.Equal(300, GoodCatalog.ParityStonesPerUnit("妖丹T2"));
+        Assert.Equal(450, GoodCatalog.ParityStonesPerUnit("妖丹T3"));
+        Assert.Equal(600, GoodCatalog.ParityStonesPerUnit("妖丹T4"));
+        Assert.Equal(360, GoodCatalog.ParityStonesPerUnit("铁背猪皮"));
 
         // 丹价：蕴灵×1.5（1 石＝1 灵气，四舍六入五成双）——辟谷丹 200×1.5＝300 石
         var r = AlchemyRules.Standard;

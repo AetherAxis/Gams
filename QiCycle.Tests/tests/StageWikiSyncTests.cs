@@ -23,14 +23,14 @@ public class StageWikiSyncTests
         var pack = ContentPack.Goods.Goods;
 
         // 包加载完整：37 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
-        Assert.Equal(37, pack.Count);
-        Assert.Equal(37, GoodCatalog.All.Count);
+        Assert.Equal(41, pack.Count);
+        Assert.Equal(41, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 37 味（原料 20＋成品 17——玄元丹＋引气丹＋补气丹＋青芜）
-        Assert.Equal(20, GoodCatalog.Raw.Count);
+        // 目录 41 味（原料 24＋成品 17——妖丹跟兽走四味＋铁背猪皮；2026-12-26 拍板）
+        Assert.Equal(24, GoodCatalog.Raw.Count);
         Assert.Equal(17, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 
@@ -101,16 +101,16 @@ public class StageWikiSyncTests
         // 涌·一七诀名：content/manuals.yaml ↔ EmergenceCatalog（机制键 id 绑定诀名——2026-12-25 二批并入）
         Assert.Equal(0, ContentPack.Manuals.Manuals.Count); // 十一/十二拍：诀谱清空——世上无「可传授的知识」，一切技能靠失败积累
 
-        // 具名妖兽：BeastCatalog.Named ↔ 包 fauna 带 drops 者（荒狼/火狐/蛟龙）
+        // 具名妖兽：BeastCatalog.Named ↔ 包 fauna 带 drops 者（荒狼/火狐/铁背猪/蛟龙——2026-12-26 拍板 T3 铁背猪入册）
         var packBeasts = ContentPack.Ecology.Fauna
             .Where(f => f.Id is not null && f.Drops is { Count: > 0 })
             .OrderBy(f => f.Name).ToList();
-        Assert.Equal(3, packBeasts.Count);
+        Assert.Equal(4, packBeasts.Count);
         Assert.Equal(
             packBeasts.Select(b => b.Name).ToList(),
             BeastCatalog.Named.OrderBy(b => b.Name).Select(b => b.Name).ToList());
-        // 蕴灵守恒：非概率掉落合计＝兽躯蕴灵——荒狼 200 / 火狐 800 / 蛟龙 1400
-        Assert.Equal(new long[] { 200, 800, 1400 }, BeastCatalog.Named.Select(BeastCatalog.QiOf).ToArray());
+        // 蕴灵守恒：非概率掉落合计＝兽躯蕴灵——荒狼 200 / 火狐 800 / 铁背猪 1100 / 蛟龙 1400
+        Assert.Equal(new long[] { 200, 800, 1100, 1400 }, BeastCatalog.Named.Select(BeastCatalog.QiOf).ToArray());
     }
 
     [Fact]
