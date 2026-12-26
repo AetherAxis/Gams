@@ -492,7 +492,7 @@ public class StageDGroupEcologyTests
         // 2026-12-24 二拍四方＋三拍结金丹＋四拍培元丹：成品十三味——丹药按粒（辟谷/凝元/固元/筑基/培元/结金丹）、符笔按支、仙剑按柄、灵符按张、阵法按杆/面/座。
         Assert.Equal(("辟谷丹", "粒", 200, 0, GoodKind.Processed, "丹药"),
             (GoodCatalog.RationPill.Crop, GoodCatalog.RationPill.Unit, GoodCatalog.RationPill.QiPerUnit, GoodCatalog.RationPill.Grade, GoodCatalog.RationPill.Kind, GoodCatalog.RationPill.Family));
-        Assert.Equal(("凝元丹", "粒", 100, 1, GoodKind.Processed, "丹药"),
+        Assert.Equal(("凝元丹", "粒", 300, 1, GoodKind.Processed, "丹药"),
             (GoodCatalog.NingYuanPill.Crop, GoodCatalog.NingYuanPill.Unit, GoodCatalog.NingYuanPill.QiPerUnit, GoodCatalog.NingYuanPill.Grade, GoodCatalog.NingYuanPill.Kind, GoodCatalog.NingYuanPill.Family));
         Assert.Equal(("固元丹", "粒", 250, 2, GoodKind.Processed, "丹药"),
             (GoodCatalog.GuYuanPill.Crop, GoodCatalog.GuYuanPill.Unit, GoodCatalog.GuYuanPill.QiPerUnit, GoodCatalog.GuYuanPill.Grade, GoodCatalog.GuYuanPill.Kind, GoodCatalog.GuYuanPill.Family));
