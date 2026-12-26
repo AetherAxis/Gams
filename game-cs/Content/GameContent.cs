@@ -91,7 +91,7 @@ public static class GameContent
         int GateCooldownYears = 0, double GateTauYears = 0, double GateFailDissipate = 0);
 
     /// <summary>未来放出境界（寿元预置，未入局）。</summary>
-    public sealed record FutureRealmRow(string Name, int LifespanYears, string Note);
+    public sealed record FutureRealmRow(string Name, int LifespanYears, string GatePill, string Note);
 
     /// <summary>品阶一行（三品总表）：阶名/倍数/三系上限。</summary>
     public sealed record GradeRow(string Grade, string Mult, long Plant, long Rice, long Fish);
@@ -172,7 +172,7 @@ public static class GameContent
 
     private static readonly Lazy<IReadOnlyList<FutureRealmRow>> FutureRealmRows = new(() =>
         QiCycle.Content.ContentPack.Realms.FutureRealms
-            .Select(r => new FutureRealmRow(r.Name, r.LifespanYears, r.Note ?? "")).ToArray());
+            .Select(r => new FutureRealmRow(r.Name, r.LifespanYears, r.GatePill ?? "—", r.Note ?? "")).ToArray());
 
     private static readonly Lazy<IReadOnlyList<GradeRow>> GradeRows = new(() =>
         QiCycle.Content.ContentPack.Realms.GradeCaps is { } caps

@@ -386,7 +386,17 @@ public static class GuideWidgets
             {
                 c.Grade, c.Mult, $"{N(c.Plant)} 缕", $"{N(c.Rice)} 缕", $"{N(c.Fish)} 缕",
             })));
-        sb.Append("\n> 品阶的账上实义＝载体吸灵上限（每株/每头更「饱」）。灵石不设品阶——每枚恒含灵气 1，钱要成色恒定。");
+        sb.Append("\n> 品阶的账上实义＝载体吸灵上限（每株/每头更「饱」）。灵石不设品阶——每枚恒含灵气 1，钱要成色恒定。\n\n");
+
+        sb.Append("## 未来境（套娃换环境 · 放出待拍板）\n\n");
+        sb.Append(Table(
+            new[] { "境界", "寿元上限", "破门丹药", "放出方式" },
+            GameContent.FutureRealms.Select(r => new[]
+            {
+                r.Name, $"{r.LifespanYears} 年", r.GatePill,
+                "境搬主表＋goods 加门丹一味（供养链不变——新境需求＝新一批练气级劳动）",
+            })));
+        sb.Append("\n> 金丹不是结局——升级即套娃：换一个环境、换一批供养单位，规律复用。门丹名已定（破婴丹/化神丹/破虚丹），放出时入 goods.yaml 即全链生效。\n");
         return sb.ToString();
     }
 
