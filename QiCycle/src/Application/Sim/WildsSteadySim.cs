@@ -416,6 +416,11 @@ public static partial class WildsSteadySim
         Console.WriteLine("  生态自检：封闭账平（零输入/零泄漏）· 生产者（灵田/野草/矿脉/鱼泽/灵牛棚/兽材）→ 消费者（修士/丹师/猎户/器师/阵法师）→ 分解者（坐化/溃散/袋消散归钱包）"
             + $" · 抑制：限株/兽上限/人口承载/矿衰/灵石在册目标{MoneySupplyTarget}"
             + " · 促进：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹/聚灵阵/护山阵/聚落互保/三社义仓/灵牛灵粪改土/鱼泽繁殖 · 劫修劫袋/万魂幡摄魂炼魂");
+
+        // 路径势表（等势观测·2026-12-27 用户提出）：每条谋生/修行路的「势」＝产出 Qi÷路径长度——
+        // 势差是修士迁徙的驱动力（势高自动有人走）；调参时看哪条路堵了（势远低于邻居＝门槛过高/产出过低）。
+        var potentials = PathPotentials.Compute(AlchemyRules.Standard);
+        Console.WriteLine("  路径势表：" + string.Join(" ｜ ", potentials.Select(p => $"{p.Name} {p.Potential:F2}（门槛{p.GateStones}·轮产{p.QiPerCycle}/{p.TicksPerCycle}息）")) + " 缕/息");
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");
         return ok;
