@@ -235,8 +235,11 @@ public sealed partial class WildsWorld
 
         if (_sites.Count == 0)
         {
-            // 旧版单一旷野口径（未登记地点——向后兼容既有规则测试）
-            if (Tick % _rules.HerbSproutEveryTicks == 0 && _herbs.Count < _rules.MaxWildHerbs)
+            // 旧版单一旷野口径（未登记地点——向后兼容既有规则测试）。
+            // **破土节律掷骰**（随机性优先·JitterCadence）：每息按 1/基律 概率破土——期望节律不变、分布活；
+            // 默认关（单域规则测试锁定时序），世界局开。
+            if (_herbs.Count < _rules.MaxWildHerbs &&
+                (_rules.JitterCadence ? _rng.NextLong(0, _rules.HerbSproutEveryTicks) == 0 : Tick % _rules.HerbSproutEveryTicks == 0))
             {
                 var herb = new WildsCarrier(true, RollWildGrade());
                 _herbs.Add(herb);
@@ -248,10 +251,14 @@ public sealed partial class WildsWorld
             {
                 BeastArrives(new WildsCarrier(false, GradeRules.Low), Qi.Of(_rules.FirstBeastQi), openingWave: true);
             }
-            else if (Tick % _rules.BeastArriveEveryTicks == 0 && _beasts.Count < _rules.MaxWildBeasts)
+            else if ((_rules.JitterCadence
+                        ? _rng.NextLong(0, _rules.BeastArriveEveryTicks) == 0
+                        : Tick % _rules.BeastArriveEveryTicks == 0)
+                     && _beasts.Count < _rules.MaxWildBeasts)
             {
-                // 兽段对齐（2026-12-26 拍板）：游兽掷段（T1 荒狼为主 80%/12%/6%/2%），段挂兽身——
-                // 杀兽分解按段出料（LootBeastDrops）；兽躯蕴灵仍按行来气骰（温世口径不变）。
+                // 兽段对齐：游兽掷段（T1 荒狼为主 80%/12%/6%/2%），段挂兽身——杀兽分解按段出料；
+                // 兽躯蕴灵按行来气骰。**来兽节律掷骰**（随机性优先·JitterCadence）：每息 1/基律 概率——
+                // 期望节律不变、分布活；默认关（单域规则测试锁定时序），世界局开。
                 var beast = new WildsCarrier(false, RollWildGrade(), speciesTier: RollBeastTier());
                 var qi = _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
                 BeastArrives(beast, Qi.Of(qi), openingWave: false);

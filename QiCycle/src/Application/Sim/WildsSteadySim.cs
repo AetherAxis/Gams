@@ -67,7 +67,7 @@ public static partial class WildsSteadySim
         // 促进环：丹道（辟谷丹＋丹师工费）、炼器、护山阵、聚灵阵、聚落互保；
         // 抑制环：野草限株、游兽上限、人口承载（不增人）、矿脉越采越薄。
         const string home = "聚居地";
-        var world = new WildsWorld(WildsRules.Mild, Qi.Of(Pool), new SeededRng(seed));
+        var world = new WildsWorld(WildsRules.Mild with { JitterCadence = true }, Qi.Of(Pool), new SeededRng(seed));
         var robberyRng = new SeededRng(seed ^ 0x52_4F_42_42_59UL); // 劫修事件骰（与天机骰分开，可复现）
         var sites = new[]
         {

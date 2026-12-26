@@ -31,7 +31,10 @@ public sealed record WildsRules(
     int BeastAttackCooldownTicks = 30,
     long MortalBloodPower = 5,
     long ChiefHuntQiMin = 80,
-    long ChiefHuntQiMax = 240)
+    long ChiefHuntQiMax = 240,
+    /// <summary>节律掷骰（随机性优先）：true＝野草破土/游兽来兽的节律按期望同律掷骰（每息 1/基律 概率）；
+    /// false＝刻板等距（Tick % 基律）——单域规则测试用 false 锁定时序。</summary>
+    bool JitterCadence = false)
 {
     public static WildsRules Standard => new();
 
