@@ -261,7 +261,7 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return;
         // 辟谷丹（口粮丹）——82 人的饭（2026-12-26 拍板「螺旋上升」：对口全额 200 缕/粒 vs 生食半损
         // 50 缕/束——丹饭效率 ×4，是层进的正向主引擎；备 10 粒·序列紧跟补气丹不垫底）。
-        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 10)) return;
+        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return; // 82 人×23 粒/代=供大于求才不卡层（辟谷丹是层进主粮·效率 ×4）
         if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
         if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
         if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
@@ -471,7 +471,22 @@ public static partial class WildsSteadySim
             else
             {
                 var list = ForagerGoods(slot);
-                if (list != null) ProduceRawAnnual(world, market, m, list, tick, rawSold, "采集");
+                if (list != null)
+                {
+                    var isHerbForager = GoodCatalog.WildHerbs.Any(w => list.Any(l => l.Crop == w.Crop));
+                    var before = isHerbForager ? m.Qi.Strands : -1;
+                    ProduceRawAnnual(world, market, m, list, tick, rawSold, "采集");
+                    // 野药守护兽（2026-12-27 拍板「野外灵药有妖兽守护」）：**有修为的采药人**（Tier≥1——
+                    // 已开脉者）采到野生灵药才召来对应级守护兽（直冲采药人）——新人无修为不引兽
+                    //（守护兽随强者出·正反馈；新人先谋生，修为上来再入山采药）；杀之得大补，打不过则药失。
+                    if (isHerbForager && m.Tier >= 1 && m.Qi.Strands > before)
+                    {
+                        var gained = GoodCatalog.WildHerbs
+                            .Where(w => m.Qi.Strands >= w.QiPerUnit)
+                            .OrderByDescending(w => w.QiPerUnit).FirstOrDefault();
+                        if (gained != null) world.SummonWildHerbGuardian(m, gained.Tier);
+                    }
+                }
             }
         }
     }
@@ -481,6 +496,7 @@ public static partial class WildsSteadySim
         // 矿材/兽材采集：按地所产、轮年而出（自钱包抽灵入市；一处林地养一方材料）
         "矿" => GoodCatalog.Ores,
         "猎" => GoodCatalog.BeastMaterials,
+        "药" => GoodCatalog.WildHerbs, // 野药采集（2026-12-27 拍板·门丹主药野外难得——旷野深处妖兽守护）：九叶凝神芝/龙纹血参轮出
         _ => null, // 农/百工散修只采野草折野粟（渔走鱼泽两轨线——见 ActForager）
     };
 

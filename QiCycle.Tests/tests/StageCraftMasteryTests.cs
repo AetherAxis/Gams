@@ -132,6 +132,7 @@ public class StageCraftMasteryTests
         // 同门下一方少败一次：凝元丹原 2 败 → 1 败
         Assert.Equal(1, CraftMasteryRules.RequiredFailsFor(alchemist, "凝元丹"));
         Donate(world, market, donor, "碧穗参", 2 * GoodCatalog.QiFor("碧穗参", 1));
+        Donate(world, market, donor, "野粟", 6 * GoodCatalog.QiFor("野粟", 1)); // 凝元丹新方含野粟×2：1 败×2＋成 1×2＝6 份
         Assert.Null(market.CraftPill(alchemist, "凝元丹")); // 第 1 败
         Assert.Equal(1, alchemist.CraftFailsOf("凝元丹"));
         Assert.NotNull(market.CraftPill(alchemist, "凝元丹")); // 第 2 炉成丹（仅 1 败）

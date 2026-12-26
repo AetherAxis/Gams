@@ -281,6 +281,26 @@ public sealed partial class WildsWorld
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }
 
+    /// <summary>
+    /// 野药守护兽（2026-12-27 拍板「野外灵药容易有对应的妖兽守护——小说常见套路」）：
+    /// 野药采集位每轮出一份野生灵药（九叶凝神芝/龙纹血参·tier3/tier4），同步召来一头
+    /// **对应级守护兽**（tier3 铁背猪档/tier4 蛟龙档·蕴灵×3——守护即试炼）：
+    /// 采药人须有战力（武装/炼体/修为）才采得到——杀守护兽＝兽躯蕴灵＋分解兽材大补（正反馈正向门）。
+    /// 守护兽不占游荡上限、直冲采药人（认人——它守的是自己的巢）。
+    /// </summary>
+    public void SummonWildHerbGuardian(Cultivator gatherer, int herbTier)
+    {
+        if (!_mortals.Contains(gatherer)) return;
+        var loc = LocationOf(gatherer);
+        if (loc == null) return;
+        var grade = herbTier >= 4 ? 2 : 1;                       // T3 药→铁背猪档 / T4 药→蛟龙档
+        var beast = new WildsCarrier(false, grade, loc);
+        var power = Math.Max(30, StrengthOf(gatherer) * (80 + (int)(_rng.NextLong(0, 41))) / 100);
+        BeastArrives(beast, Qi.Min(Qi.Of(power), _wallet.Balance), openingWave: false);
+        beast.HuntTarget = gatherer.Id;                          // 直冲采药人（守护者认贼）
+        _events.Add(new WildsBeastArrived(Tick, beast.Grade, beast.Stored, false));
+    }
+
     private void BeastArrives(WildsCarrier beast, Qi qi, bool openingWave)
     {
         var actual = Qi.Min(qi, _wallet.Balance);

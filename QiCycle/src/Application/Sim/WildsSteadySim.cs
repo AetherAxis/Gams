@@ -123,7 +123,7 @@ public static partial class WildsSteadySim
         foreach (var p in plots)
             slots.Add(new RoleSlot(home, Endeavor.Farmer, plot: p));
         // 散修营生分工（农/渔/矿/猎/百工——不是地点，是同域内的不同活路；器师四席拆三席＋符师一席，总席 82 不变）
-        foreach (var (kind, n) in new[] { ("农", 19), ("渔", 7), ("矿", 3), ("猎", 2), ("百工", 1) })
+        foreach (var (kind, n) in new[] { ("农", 18), ("渔", 7), ("矿", 3), ("猎", 2), ("药", 2), ("百工", 1) })
             for (var i = 0; i < n; i++)
                 slots.Add(new RoleSlot(home, Endeavor.Forager, forageKind: kind));
 
