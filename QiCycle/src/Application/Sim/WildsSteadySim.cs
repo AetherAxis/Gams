@@ -337,7 +337,7 @@ public static partial class WildsSteadySim
                 + $" · 野草 {herbc.Count}株（含灵气 {herbc.Sum(h => h.Stored.Strands)}） · 兽 {beastc.Count}头（含灵气 {beastc.Sum(b => b.Stored.Strands)}）");
         }
         var breathingAlive = world.Cultivators.Any(m => m.HasStartedCultivation)   // 十拍：文明火种＝开脉者在世
-            || market.PillShelf.Any(p => p.Name == "引气丹");                        // 或丹架有引气丹（火种未绝）
+            || market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.IgnitionPillName);  // 或丹架有引气丹（火种未绝）
         var finalRealm = world.Cultivators.Count == 0 ? "文明熄灭（无人）"
             : gateBroken > 0
                 ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal}）"

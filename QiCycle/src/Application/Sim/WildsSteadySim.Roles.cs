@@ -220,6 +220,7 @@ public static partial class WildsSteadySim
 
     private static void ActAlchemist(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot)
     {
+        var alchemy = AlchemyRules.Standard;
         if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.QingWu.QiPerUnit);
         // 合炼按丹谱次序（2026-12-24 二拍入册；三拍九转金丹入册；四拍筑基期培元丹入册；
         // 2026-12-25 七拍玄元丹入册——金丹期层丹）：
@@ -239,13 +240,13 @@ public static partial class WildsSteadySim
             var (boughtUnits, _) = world.PlaceBuyOrderInUnits(market, m, 7, "灵米");
             if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, "灵米");
         }
-        if (TryCraftPill(market, m, "九转金丹", 1)) return;
-        if (TryCraftPill(market, m, "筑基丹", 1)) return;
-        if (TryCraftPill(market, m, "培元丹", 4)) return;
-        if (TryCraftPill(market, m, "玄元丹", 3)) return;
-        if (TryCraftPill(market, m, "固元丹", 3)) return;
-        if (TryCraftPill(market, m, "凝元丹", 4)) return;
-        if (TryCraftPill(market, m, "引气丹", 6)) return;   // 文明火种优先（十拍：丹架常备引气丹——未开脉者见丹即买吃）
+        if (TryCraftPill(market, m, alchemy.CoreGatePill, 1)) return;
+        if (TryCraftPill(market, m, alchemy.FoundationGatePill, 1)) return;
+        if (TryCraftPill(market, m, alchemy.FoundationLayerPill, 4)) return;
+        if (TryCraftPill(market, m, alchemy.CoreLayerPill, 3)) return;
+        if (TryCraftPill(market, m, alchemy.Tier2Pill, 3)) return;
+        if (TryCraftPill(market, m, alchemy.Tier1Pill, 4)) return;
+        if (TryCraftPill(market, m, AlchemyRules.Standard.IgnitionPillName, 6)) return;   // 文明火种优先（十拍：丹架常备引气丹——未开脉者见丹即买吃）
         // 补气丹（绘符再拍）——符线的命脉：符师等补气丹出来才能真正出现（一丹 850 补一画 850）。
         // 备 4 粒（符师 mastery 涨要烧 2~3 笔才成一张，两张符两年——4 粒够一个循环不断供）。
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return;
@@ -254,7 +255,7 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, "淬体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
         if (TryCraftPill(market, m, "淬体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
         if (TryCraftPill(market, m, "淬体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
-        TryCraftPill(market, m, "辟谷丹", 2);
+        TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 2);
     }
 
     private static bool TryCraftPill(ChiefMarket market, Cultivator m, string pillName, int stockCap)

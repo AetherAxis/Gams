@@ -63,12 +63,12 @@ public sealed partial class WildsWorld
         if (pill.Name == AlchemyRules.Standard.IgnitionPillName) eater.StartCultivation();
         // 淬体族（淬体丹TN＋血气丹·2026-12-26 拍板·妖丹线接到丹房）：**不摄入体灵气**——丹力全数入血气
         //（凡体血气 5→5+10×T；血气丹半档 0.5；不叠、高档覆盖低档）；丹身含灵气转天归钱包（淬体是改造
-        // 不是吸收，灵气走账归天一缕不灭——淬的是肉身不是气脉）；淬体丹名尾 T 数字即档。
-        var quench = ParseQuenchTier(pill.Name);
-        if (quench > 0 || IsQuenchPill(pill.Name))
+        // 不是吸收，灵气走账归天一缕不灭——淬的是肉身不是气脉）；半档数自包 pillRole=quench 派生。
+        var quenchHalf = QuenchHalfOf(pill.Name);
+        if (quenchHalf > 0)
         {
             if (!eater.TakePill(pill)) return (Qi.Zero, Qi.Zero); // 丹先离身（不 Remove 则账双计）
-            eater.QuenchHalfUp(quench > 0 ? quench * 2 : 1); // 淬体丹Tn=2n 半档；血气丹=1 半档（0.5 档）
+            eater.QuenchHalfUp(quenchHalf); // 血气丹=1 半档（0.5 档）；淬体丹Tn=2n 半档
             _wallet.Receive(pill.Qi);
             _ledger.RecordDeposit(Tick, $"{eater.LedgerName}（{pill.Name}）", pill.Qi);
             return (Qi.Zero, pill.Qi); // 全额归天——不摄入体、不蕴藏、不占对口气
@@ -123,13 +123,16 @@ public sealed partial class WildsWorld
         return Math.Max(1, pct);
     }
 
-    private static int ParseQuenchTier(string pillName)
-        => pillName.StartsWith("淬体丹T", StringComparison.Ordinal)
-           && int.TryParse(pillName["淬体丹T".Length..], out var t) ? t : 0;
+    /// <summary>淬体族半档数（自包 pillRole=quench 派生——改包即跟随；非淬体族返回 0）。</summary>
+    private static int QuenchHalfOf(string pillName)
+    {
+        var hit = AlchemyRules.QuenchFamily.FirstOrDefault(q => q.Name == pillName);
+        return hit != default ? hit.HalfTiers : 0;
+    }
 
-    /// <summary>是否淬体族（淬体丹TN＋血气丹——EatPill 不摄入体、丹力归天）。</summary>
+    /// <summary>是否淬体族（pillRole=quench——EatPill 不摄入体、丹力归天）。</summary>
     private static bool IsQuenchPill(string pillName)
-        => ParseQuenchTier(pillName) > 0 || pillName == "血气丹";
+        => QuenchHalfOf(pillName) > 0;
 
     /// <summary>
     /// 修·一：本层需求（**灵根折算后**——需求÷倍率：资质决定消化速度，不生一缕）。
