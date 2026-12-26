@@ -281,6 +281,24 @@ public sealed partial class WildsWorld
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }
 
+    /// <summary>
+    /// 野药守护兽（门丹主药野外难得·妖兽守护套路）：采药人（Tier≥1·已开脉）采到野生灵药时
+    /// 召来一头对应级守护兽（tier3 药→铁背猪档 / tier4 药→蛟龙档），蕴灵随采药人实力浮动——
+    /// 杀之得兽躯蕴灵大补，打不过则身死药失（负向调节即正向门）。新人无修为不引兽（防开局团灭）。
+    /// </summary>
+    public void SummonWildHerbGuardian(Cultivator gatherer, int herbTier)
+    {
+        if (!_mortals.Contains(gatherer)) return;
+        var loc = LocationOf(gatherer);
+        if (loc == null) return;
+        var grade = herbTier >= 4 ? 2 : 1;                       // T4 药→蛟龙档 / T3 药→铁背猪档
+        var beast = new WildsCarrier(false, grade, loc, speciesTier: herbTier >= 4 ? 4 : 3);
+        var power = Math.Max(30, StrengthOf(gatherer) * (80 + (int)(_rng.NextLong(0, 41))) / 100);
+        BeastArrives(beast, Qi.Min(Qi.Of(power), _wallet.Balance), openingWave: false);
+        beast.HuntTarget = gatherer.Id;                          // 守护者认贼——直冲采药人
+        _events.Add(new WildsBeastArrived(Tick, beast.Grade, beast.Stored, false));
+    }
+
     private void BeastArrives(WildsCarrier beast, Qi qi, bool openingWave)
     {
         var actual = Qi.Min(qi, _wallet.Balance);

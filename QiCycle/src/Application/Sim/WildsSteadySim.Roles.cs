@@ -473,7 +473,20 @@ public static partial class WildsSteadySim
             else
             {
                 var list = ForagerGoods(slot);
-                if (list != null) ProduceRawAnnual(world, market, m, list, tick, rawSold, "采集");
+                if (list != null)
+                {
+                    var isHerbForager = slot.ForageKind == "药";
+                    var before = isHerbForager ? m.Qi.Strands : -1;
+                    ProduceRawAnnual(world, market, m, list, tick, rawSold, "采集");
+                    // 野药守护兽（Tier≥1 才引兽——新人无修为不引兽防团灭）：采到野生灵药召对应级守护兽
+                    if (isHerbForager && m.Tier >= 1 && m.Qi.Strands > before)
+                    {
+                        var gained = GoodCatalog.WildHerbs
+                            .Where(w => m.Qi.Strands >= w.QiPerUnit)
+                            .OrderByDescending(w => w.QiPerUnit).FirstOrDefault();
+                        if (gained != null) world.SummonWildHerbGuardian(m, gained.Tier);
+                    }
+                }
             }
         }
     }
