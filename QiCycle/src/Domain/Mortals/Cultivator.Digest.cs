@@ -231,6 +231,8 @@ public sealed partial class Cultivator
         QiLockedUntil = 0;
         _harvestCarryMicro = 0;
         return total;
+        // 淬体档（BloodQuenchTier）**不在此清**——血气是凡体本钱，锁灵/坐化不清；
+        // 只在 Rebirth（转世重修=新命）归零。
     }
 
     /// <summary>挥镐入账：持石增加（枚——聚合根已从矿藏易主）。</summary>
@@ -271,6 +273,7 @@ public sealed partial class Cultivator
         LifespanInTicks = lifespanInTicks;
         GateAttempts = 0;   // 转世重修：新的命，新的门
         GateCooldown = 0;
+        BloodQuenchTier = 0; // 淬体归零——血气是这一世的凡体本钱，转世不带（新命从头淬）
         _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
         _pillQi.Clear();
         _soulQi.Clear();    // 幡中残魂随前世魂散

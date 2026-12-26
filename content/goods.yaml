@@ -52,6 +52,8 @@ goods:
   - { id: qi_induction_pill, name: 引气丹, unit: 粒, qi: 100, grade: 0, tier: 0, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ignition, origin: '丹房（青芜×1 份合炼·公开方）', note: '开脉丹·修行之门（吃了引气丹才踏上修行路，此前攒得再满也压不动层）；凡人野采青芜即可入炉——天下修行之火种从野草中来（试错 2 败方成手艺：第一颗引气丹出现之前，世间无人能修）' }
   - { id: xuan_yuan_pill, name: 玄元丹,   unit: 粒, qi: 1050, grade: 4, tier: 5, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（紫髓芝×1＋玉髓莲×1 合炼·公开方）', note: '四阶金丹期层丹——金丹小层（初→中、中→后）层进每一缕灵气都须来自玄元丹（对口丹气顶满整层——批量吃、按小层成数 75% 掷进）；金丹圆满即人间至境（末层无门，玄元丹只管小层层进）' }
   - { id: qi_replenish_pill, name: 补气丹, unit: 粒, qi: 850, grade: 2, tier: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: supplement, origin: '丹房（灵米×7 束＋垂柳芝×1 朵合炼·公开方）', note: '二阶补气丹——服后全额补自身随身灵气 850 缕（不受层段折扣；不顶层进/破门口径）：绘符一符引灵 850＝一丹补气 850——画符配一丹正好（一画耗自身 850，一丹补 850）；绘符失败料废封存废符耗损、不回天地钱包' }
+  - { id: quench_pill_t1, name: 淬体丹T1, unit: 粒, qi: 250, grade: 1, tier: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: quench, origin: '丹房（妖兽血 1 瓶＋妖丹T1 1 枚合炼·公开方）', note: '妖丹线首方（2026-12-26 拍板·妖丹线接到丹房）：服后凡体血气 5→15（一个淬体档·战力加成）——荒狼段猎手的底气；血气与境界无关不随修为折；淬体不叠（同档只算一次，再服只补气不入血）' }
+  - { id: quench_pill_t2, name: 淬体丹T2, unit: 粒, qi: 500, grade: 2, tier: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: quench, origin: '丹房（妖兽血 2 瓶＋妖丹T2 1 枚合炼·公开方）', note: '妖丹线二方：服后凡体血气 5→25（两个淬体档）；T3/T4 同构（血 n 瓶＋妖丹Tn 1 枚·血气 5+10n）随拍板入册' }
   # ── 成品 · 符笔（炼器线产出、制符线消耗——妖筋一条成笔）──
   - { id: spirit_brush,   name: 符笔,   unit: 支, qi: 180,  grade: 1, tier: 1, kind: processed, family: 符笔, source: manmade, craft: artifact, origin: '工坊（妖筋×1 合炼）', note: '绘符之器：一个符师只需一支，终身可用、不磨废；笔认主，主亡笔灭（朱砂/兽血不用）' }
   # ── 成品 · 仙剑（攻击之器）──

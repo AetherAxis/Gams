@@ -73,7 +73,9 @@ public sealed partial class WildsWorld
     /// <summary>实力（决斗/夺田口径）：灵气＋修为＋凡体血气——蕴藏药力不计（未化等于没有）；
     /// **锁灵期（绘符代价）随身灵气不计**（类受伤——气锁在脉里御使不动，只剩修为底子＋凡体血气）。</summary>
     private long PowerOf(Cultivator m)
-        => (m.QiLockedUntil > Tick ? 0 : m.Qi.Strands) + m.Invested.Strands + _rules.MortalBloodPower;
+        => (m.QiLockedUntil > Tick ? 0 : m.Qi.Strands) + m.Invested.Strands + m.BloodPower;
+        // 血气＝凡体本钱 5＋10×淬体档（2026-12-26 拍板·妖丹线接到丹房——淬体丹TN 抬档）；
+        // 未淬者 BloodPower==MortalBloodPower（5）——旧局数字不变。
 
     /// <summary>公开实力读数（劫修挑目标/测试用——同一 PowerOf 口径）。</summary>
     public long StrengthOf(Cultivator m) => PowerOf(m);

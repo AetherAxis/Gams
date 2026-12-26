@@ -108,6 +108,9 @@ public static partial class WildsSteadySim
             // 劫修未持幡而架上有幡：攒石买幡优先于护身奢品（幡是吃饭家伙——6440 石）
             if (role == Endeavor.Robber && !m.HasSoulBanner && market.PillShelf.Any(p => p.Name == SoulRules.BannerName))
                 return;
+            // 妖丹线（2026-12-26 拍板）：气满而淬体档未满架上的最高淬体丹——买一粒服之升档
+            //（血气＝凡体本钱，与境界无关——猎人/劫修的战力投资优先于器符奢品）
+            if (TryBuyQuenchPill(world, market, m)) return;
             if (TryBuyTalisman(market, m, minReserve: 800)) talismanBought++;
             TryBuySword(market, m, minReserve: 800);
             return;
@@ -194,6 +197,29 @@ public static partial class WildsSteadySim
         var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, sword);
         if (price <= 0 || m.Stones < price + minReserve) return false;
         return market.BuyPill(m, CraftCatalog.SwordName) != null;
+    }
+
+    /// <summary>
+    /// 买一粒淬体丹（妖丹线·2026-12-26 拍板）：架上淬体丹按段从高到低扫，
+    /// 付得起（留 300 石底）且**能真升档**（淬体不叠——档 ≤ 已有档的丹不白吃）即买服一粒。
+    /// 返回是否成交（成交即锁本息后续消费——淬体一粒一档）。
+    /// </summary>
+    private static bool TryBuyQuenchPill(WildsWorld world, ChiefMarket market, Cultivator m)
+    {
+        foreach (var pill in market.PillShelf.Where(p => p.Name.StartsWith("淬体丹T")).OrderByDescending(p => p.Name))
+        {
+            var tier = pill.Name.Length > 4 && int.TryParse(pill.Name[4..], out var t) ? t : 0;
+            if (tier <= 0 || tier <= m.BloodQuenchTier) continue;   // 已有同档/高档——不白吃
+            var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, pill);
+            if (price <= 0 || m.Stones < price + 300) continue;      // 留 300 石底
+            var bought = market.BuyPill(m, pill.Name);
+            if (bought != null)
+            {
+                world.EatPill(m, bought);
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>阵法师日常（2026-12-25 拍板修正「阵法你理解成跟炼器一样呗。买好阵法可以自己布。

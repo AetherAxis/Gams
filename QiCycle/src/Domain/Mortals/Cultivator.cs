@@ -74,6 +74,24 @@ public sealed partial class Cultivator
     /// </summary>
     public long QiLockedUntil { get; internal set; }
 
+    /// <summary>
+    /// 淬体档（2026-12-26 拍板·妖丹线接到丹房）：服淬体丹TN 抬升——凡体血气 5+10×档，
+    /// **与境界无关不随修为折**（凡体本钱）；淬体不叠（同档只算一次，再服只补气不入血——
+    /// 高档覆盖低档：档数取 max）。0＝未淬（凡体本钱 5）。
+    /// </summary>
+    public int BloodQuenchTier { get; private set; }
+
+    /// <summary>凡体血气（战力加成）：5＋10×淬体档——PowerOf 与 BeastPowerOf 共用此读数。</summary>
+    public long BloodPower => 5 + 10 * (long)BloodQuenchTier;
+
+    /// <summary>服淬体丹：档数取 max（不叠——同档再服无效，高档覆盖低档）。返回是否真升档（事件记账用）。</summary>
+    internal bool Quench(int tier)
+    {
+        if (tier <= BloodQuenchTier) return false;
+        BloodQuenchTier = tier;
+        return true;
+    }
+
     /// <summary>聚合根标记：本息完成了一笔买卖（买货/卖货/买丹/买诀/挂单成交）。</summary>
     internal void MarkTrade() => LastTradeAge = AgeInTicks;
 

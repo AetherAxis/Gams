@@ -56,6 +56,18 @@ public sealed partial class WildsWorld
     {
         // 引气丹开脉（十拍「吃了引气丹踏上修行路」——吐纳诀废止）：一服即成、永久有效
         if (pill.Name == AlchemyRules.Standard.IgnitionPillName) eater.StartCultivation();
+        // 淬体丹TN（2026-12-26 拍板·妖丹线接到丹房）：**不摄入体灵气**——丹力全数入血气
+        //（凡体血气 5→5+10×T；不叠、高档覆盖低档）；丹身含灵气转天归钱包（淬体是改造不是吸收，
+        // 灵气走账归天一缕不灭——淬的是肉身不是气脉）；pill 名尾 T 数字即档。
+        var quench = ParseQuenchTier(pill.Name);
+        if (quench > 0)
+        {
+            if (!eater.TakePill(pill)) return (Qi.Zero, Qi.Zero); // 丹先离身（不 Remove 则账双计）
+            eater.Quench(quench);
+            _wallet.Receive(pill.Qi);
+            _ledger.RecordDeposit(Tick, $"{eater.LedgerName}（淬体T{quench}）", pill.Qi);
+            return (Qi.Zero, pill.Qi); // 全额归天——不摄入体、不蕴藏、不占对口气
+        }
         // 对口丹全额（2026-12-25 七拍修——EatPill 注释「对口丹全额、低丹高人打对折」的落地）：
         // 层丹/门丹/口粮对口来源不受层段折扣（六方层丹原是阶数恰与段位齐才碰巧全额；
         // 玄元丹〔4 阶〕对金丹段〔Tier 6〕差两段被折 25%，丹气永远攒不满——NeedPill 死循环）。
@@ -74,6 +86,11 @@ public sealed partial class WildsWorld
         }
         return (ingested, wasted);
     }
+
+    /// <summary>淬体丹段数（"淬体丹T3"→3；非淬体丹返回 0）。</summary>
+    private static int ParseQuenchTier(string pillName)
+        => pillName.StartsWith("淬体丹T", StringComparison.Ordinal)
+           && int.TryParse(pillName["淬体丹T".Length..], out var t) ? t : 0;
 
     /// <summary>
     /// 修·一：本层需求（**灵根折算后**——需求÷倍率：资质决定消化速度，不生一缕）。

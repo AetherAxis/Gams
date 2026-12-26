@@ -518,8 +518,8 @@ public class StageDGroupEcologyTests
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
         Assert.Equal(24, GoodCatalog.Raw.Count);           // 药材6＋谷米1＋鱼鲜1＋兽肉1＋兽材9〔血/筋/皮3＋妖丹4〕＋矿石4＋野草1
-        Assert.Equal(17, GoodCatalog.Processed.Count);     // 丹药9＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
-        Assert.Equal(41, GoodCatalog.All.Count);           // wiki 目录 41 味（凡可卖者皆在册）
+        Assert.Equal(19, GoodCatalog.Processed.Count);     // 丹药11〔九方＋淬体T1/T2〕＋符笔1＋仙剑1＋灵符1＋阵法4＋法器1
+        Assert.Equal(43, GoodCatalog.All.Count);           // wiki 目录 43 味（凡可卖者皆在册）
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 
