@@ -259,9 +259,9 @@ public static partial class WildsSteadySim
         // 补气丹（绘符再拍）——符线的命脉：符师等补气丹出来才能真正出现（一丹 850 补一画 850）。
         // 备 4 粒（符师 mastery 涨要烧 2~3 笔才成一张，两张符两年——4 粒够一个循环不断供）。
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return;
-        // 辟谷丹（口粮丹）——82 人的饭（2026-12-26 拍板「螺旋上升」：对口全额 200 缕/粒 vs 生食半损
-        // 50 缕/束——丹饭效率 ×4，是层进的正向主引擎；备 10 粒·序列紧跟补气丹不垫底）。
-        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 10)) return;
+        // 辟谷丹（口粮丹）——82 人的饭（对口全额 200 缕/粒 vs 生食半损——丹饭效率仍 ×2.9，是层进的正向主引擎；
+        // 备 30 粒：82 人×年耗 23 粒的世代量级，cap 30 让囤料律有动力持续进料，产能不再卡 10 粒库存帽）。
+        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 30)) return;
         if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
         if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
         if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
