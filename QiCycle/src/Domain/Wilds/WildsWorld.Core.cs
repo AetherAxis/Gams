@@ -90,6 +90,7 @@ public sealed partial class WildsWorld
     public long DevouredTotal { get; private set; }
     public long ChiefHuntsTotal { get; private set; }
     public long BeastTideTotal { get; private set; } // 兽潮来兽累计（2026-12-26 拍板——人口阶梯×兽潮阶梯）
+    internal const int TideChancePerTickPercent = 1; // 兽潮概率/档/息（1%/档·8 人≈0.8%/息·82 人≈8%/息·封顶 90%）
     public long PassedAwayTotal { get; private set; }
     public long DuelsTotal { get; private set; }
 
@@ -308,10 +309,13 @@ public sealed partial class WildsWorld
             }
         }
 
-        // 兽潮（2026-12-26 拍板「人口达到多少，增加兽潮——修士靠修炼/防御/攻击螺旋上升」）：
-        // 人口每过一档（BeastTidePerPop）触发一波——额外 BeastTideWaveSize 头强兽（T3/T4 段）
-        // 直扑聚居地、不占游荡上限、直冲最弱（潮不认人，弱者先殁——负向调节压人口/逼防御）。
-        // 防御侧：护山阵守地兽威 ×75%、灵符挡、炼体血气挡——潮是磨盘也是试金石。
+        // 兽潮（2026-12-26 拍板「人口达到多少，增加兽潮——修士靠修炼/防御/攻击螺旋上升」·
+        // 追拍「按总人数给强度，不要一下子就死了，或者搞一个概率」）：
+        //   ① **概率触发**——每息掷骰：潮概率 = 人口/ BeastTidePerPop × TideChancePerTick
+        //     （人越多越常来·但不至于一次性全灭；8 人 ≈ 每息 0.8%·82 人 ≈ 8%）；
+        //   ② **强度随人口爬坡**——潮头数 = 1 + 潮阶段/2（人口 10→2 头、20→2 头、40→3 头·缓坡不压顶）；
+        //   ③ **强度随防御回吐**——聚居地有护山阵则潮减半（阵是硬防线·正向投资压负向压力）；
+        //   ④ 潮兽段随人口（T1 为主·人口过 20 混入 T2/T3——强兽跟大聚落走）。
         {
             var locations = new HashSet<string>();
             foreach (var f in _farms) locations.Add(f.Location);
@@ -321,13 +325,17 @@ public sealed partial class WildsWorld
                 var site = SiteOf(location);
                 if (site is not { BeastTidePerPop: > 0 }) continue;
                 var pop = _mortals.Count(x => LocationOf(x) == location);
-                var tideStage = pop / site.BeastTidePerPop;                 // 人口过一档加一波
-                if (tideStage <= 0 || Tick % site.BeastArriveEveryTicks != 0) continue;
-                for (var k = 0; k < site.BeastTideWaveSize; k++)
+                if (pop < site.BeastTidePerPop) continue;               // 不足一档不来潮
+                var tideStage = pop / site.BeastTidePerPop;
+                var chance = Math.Min(90, tideStage * TideChancePerTickPercent); // 概率封顶 90%
+                if (_rng.NextLong(1, 100) > chance) continue;            // 掷骰——本息不来
+                var guarded = HasGuardArrayAt(location);                 // 防御回吐：有阵潮减半
+                var tideSize = Math.Max(1, (1 + tideStage / 2) * (guarded ? 1 : 2) / (guarded ? 2 : 1));
+                for (var k = 0; k < tideSize; k++)
                 {
-                    var grade = tideStage >= 2 && k % 2 == 0 ? 2 : 1;      // 潮大兽强（T3/T4 档品质）
+                    var grade = tideStage >= 2 && k % 2 == 0 ? 2 : 1;    // 强兽跟大聚落走
                     var beast = new WildsCarrier(false, grade, location);
-                    var qi = _rng.NextLong(_rules.WanderingBeastQiMin * 5, _rules.WanderingBeastQiMax * 5);
+                    var qi = _rng.NextLong(_rules.WanderingBeastQiMin * 3, _rules.WanderingBeastQiMax * 3);
                     BeastArrives(beast, Qi.Min(Qi.Of(qi), _wallet.Balance), openingWave: false);
                     BeastTideTotal++;
                     _events.Add(new BeastTideArrived(Tick, location, pop, tideStage, beast.Stored));
