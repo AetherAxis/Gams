@@ -252,6 +252,11 @@ public static partial class WildsSteadySim
                     if (pick == null) break;
                     var newborn = world.BirthMortal($"{home}·{RoleName(pick.Role)}{++birthSeq}", home);
                     pick.Holder = newborn;
+                    // 安家种本（2026-12-26 拍板「螺旋上升」）：农夫降生 Qi=0 种不起田（田 2/29 荒）——
+                    // 自钱包划一年种本（DrawForWork「安家」·账来路正·三株×单位灵气），
+                    // 下一息 ActFarmer 即可下种即占（田·一）——产业不断代，人口-兽潮螺旋才有 producers。
+                    if (pick.Plot != null)
+                        world.DrawForWork(newborn, GoodCatalog.Of(pick.Plot.Crop).QiPerUnit * 3, "安家种本");
                 }
                 if (t % 60 == 0)
                 {
