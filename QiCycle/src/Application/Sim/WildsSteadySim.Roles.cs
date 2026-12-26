@@ -129,9 +129,11 @@ public static partial class WildsSteadySim
         plot.HarvestAll(m);
         // 聚灵阵是成品：阵法师合阵上架，田主买下后自行布于自家灵田（另嵌阵眼石 2 枚）
         if (plot.Holder == m.Id) TryBuyAndPlaceArray(world, market, m, ArrayRules.SpiritGatherArrayName, plot: plot);
-        // 农夫留足下季种本（三株），余粮全卖——生药在丹师手里才有全效；
-        // 中期以后靠卖药换石买对口丹（不再把生药烂在仓里半损自食）。
-        var reserve = unitQi * 3 + ProtectedPillQi(world, m);
+        // 农夫留足下季种本＋**自修口粮**（金字塔供养律 2026-12-27 拍板「他产出的部分还得自己修炼啊」）：
+        // 农夫不该把产出的气全卖——留足本层修炼需求的自用份额（普通气攒修为不卖），
+        // 余粮才卖市；农夫也是修士，田是他修行的产业不是印钞机。
+        var selfNeed = Math.Max(1, (long)Math.Round(world.Ladder.NeedOf(m.RealmIndex, m.Layer) / m.Root.Mult));
+        var reserve = unitQi * 3 + ProtectedPillQi(world, m) + selfNeed;
         if (m.Qi.Strands > reserve)
         {
             var sellUnits = (m.Qi.Strands - reserve) / unitQi;

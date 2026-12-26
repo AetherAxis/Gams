@@ -226,7 +226,9 @@ public sealed partial class WildsWorld
                 continue;
             }
             if (vassal.Stones < VassalRules.PoorTributeExemptStones) continue; // 免贡
-            var tribute = vassal.Stones * VassalRules.TributePercent / 100;
+            var tribute = Math.Min(
+                vassal.Stones * VassalRules.TributePercent / 100,
+                VassalRules.TributeCapStones);                             // 单附庸封顶（保护费口径·防财富单向泵入田主）
             if (tribute <= 0) continue;
             vassal.SpendStones(tribute);
             liege.ReceiveStones(tribute);

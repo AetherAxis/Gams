@@ -208,6 +208,11 @@ public static class VassalRules
     /// <summary>免贡线（石）——身家不足此数不贡：穷附庸不掏。</summary>
     public const int PoorTributeExemptStones = 10;
 
+    /// <summary>单附庸岁贡封顶（石·2026-12-27 负向调节）：附庸是寒门不是矿——岁贡过万石
+    /// 就成了「供养产业主」的税，钱单向泵入田主（财富集中 75~90% 的主因）；
+    /// 封顶 1000 石/附庸·年＝保护费口径（人身庇护的对价），不是身家抽成。</summary>
+    public const int TributeCapStones = 1000;
+
     /// <summary>人祸互保出力比例（%）——同地主/附庸各以三成实力入苦主一侧。</summary>
     public const int GuardAidPercent = 30;
 }
