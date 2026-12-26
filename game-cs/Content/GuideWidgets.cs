@@ -22,7 +22,57 @@ public static class GuideWidgets
         var raw = goods.Count(g => g.Kind == "raw");
         var done = goods.Count - raw;
         return $"> 货品目录 · 共 {goods.Count} 味（原料 {raw}＋成品 {done}）· 1 石＝1 缕灵气 · 平价＝含灵气，成品按品阶溢价\n\n"
-            + GoodsCatalog();
+            + "本页两读：**按部类**（原料野生/人工、丹/器/符/阵四艺）与**按段位**（T0~T5——某段修士吃得动/用得上的东西）。\n\n"
+            + GoodsCatalog() + "\n\n" + TierCatalog();
+    }
+
+    /// <summary>
+    /// 段位目录（2026-12-26 拍板「按等级的表格·一个等级里多个品种·导航到详情」）：
+    /// T0 凡人前 ~ T5 金丹，每段一节——段内品种一行一名一价，注导航「详见 货品目录 · 部类表」。
+    /// </summary>
+    private static string TierCatalog()
+    {
+        var goods = GameContent.Goods;
+        var sb = new StringBuilder();
+        sb.Append("## 按段位 · T0~T5（某一段修士身边的东西）\n\n");
+        sb.Append("> 段位＝万物对齐修士的尺（凡人前/练气初/中/后/筑基/金丹）：料标**服务段的下界**，\n");
+        sb.Append("> 配方对齐律——方段＝诸料段位最大值（主料定段）；同名高段品名不改、加 T 记号（妖丹T1~T4）。\n\n");
+
+        foreach (var (tier, label, blurb) in TierBands)
+        {
+            var rows = goods.Where(g => g.Tier == tier).ToArray();
+            if (rows.Length == 0) continue;
+            sb.Append("### T").Append(tier).Append(" · ").Append(label).Append("（").Append(rows.Length).Append(" 味）\n\n");
+            sb.Append("> ").Append(blurb).Append("\n\n");
+            sb.Append(Table(
+                new[] { "段", "品种（详见货品目录部类表）", "单位", "含灵气", "价（石）", "族 · 一句话" },
+                rows.Select(g => new[]
+                {
+                    $"T{g.Tier}", g.Name, g.Unit, N(g.Qi),
+                    g.Kind == "processed" ? N(GameContent.PriceOf(g)) : N(g.Qi),
+                    $"{g.Family} · {ShortNote(g)}",
+                })));
+            sb.Append('\n');
+        }
+        sb.Append("> 段内多品 OK、跨段配料放宽至多 2 档（大宗料/通用料例外）——配方详情见「丹方器谱」。\n");
+        return sb.ToString();
+    }
+
+    private static readonly (int Tier, string Label, string Blurb)[] TierBands =
+    {
+        (0, "凡人前（未开脉）", "野采青芜折卖、引气丹开脉——修行之火种从野草中来"),
+        (1, "练气初（1~3 层）", "口粮四味生食半损、辟谷丹全额；矿料起器线——符笔/剑/阵材"),
+        (2, "练气中（4~6 层）", "凝元丹主段——碧穗参为三丹共料；火狐皮起高阶符身"),
+        (3, "练气后（7~9 层）", "固元丹/筑基丹段——寒泉莲固基；铁背猪皮护身（放出待拍板）"),
+        (4, "筑基（初/中/后）", "培元丹层进、九转金丹破门；蛟龙皮/妖丹T4 起法器线"),
+        (5, "金丹（初/中/后）", "玄元丹批量层进——紫髓芝/玉髓莲双主料；圆满即人间至境"),
+    };
+
+    private static string ShortNote(GameContent.GoodRow g)
+    {
+        if (g.Note.Length == 0) return g.Origin;
+        var head = g.Note.Split('；', '。', '，')[0];
+        return head.Length > 40 ? head[..40] + "…" : head;
     }
 
     public static string RecipePage(string tab)

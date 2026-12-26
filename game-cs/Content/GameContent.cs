@@ -58,11 +58,11 @@ public static class GameContent
 
     // ── 行模型（UI 友好——每行都是「百科一节」的扁平化；来源标 QiCycle.ContentPack）──
 
-    /// <summary>货品一行（附录A/货品目录页）：名/单位/含灵/品阶/部类/族/来源/产地/注/价注/工艺归属/丹药角色。</summary>
+    /// <summary>货品一行（附录A/货品目录页）：名/单位/含灵/品阶/部类/族/来源/产地/注/价注/工艺归属/丹药角色/段位。</summary>
     public sealed record GoodRow(
         string Name, string Unit, long Qi, int Grade, string Kind, string Family,
         string Source, string Origin, string Note, string PriceNote,
-        string Craft = "", string PillRole = "");
+        string Craft = "", string PillRole = "", int Tier = 0);
 
     /// <summary>配方一味料：品种×单位＋该味含灵气合计。</summary>
     public sealed record IngredientRow(string Crop, long Units, long Qi);
@@ -109,7 +109,7 @@ public static class GameContent
             g.Name, g.Unit, g.Qi, g.Grade, g.Kind, g.Family,
             g.Source ?? "", g.Origin ?? "", g.Note ?? "",
             g.Kind == "processed" ? PriceNoteOf(g.Name, g.Qi, g.Grade) : "平价＝含灵气",
-            g.Craft ?? "", g.PillRole ?? "")).ToArray());
+            g.Craft ?? "", g.PillRole ?? "", g.Tier)).ToArray());
 
     private static readonly Lazy<IReadOnlyList<RecipeRow>> RecipeRows = new(() =>
     {
