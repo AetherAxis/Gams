@@ -208,7 +208,7 @@ public class StageAlchemyTests
         Assert.Equal(100, mortal.Qi.Strands);
         Assert.True(world.Audit().Passed);                 // 丹蕴灵占盘（载体）
 
-        var (eaten, wasteFree) = mortal.EatPill(mortal.Pills[0], 12, 50); // 服丹闭关：一年炼化期（凡品丹——同阶不折）
+        var (eaten, wasteFree) = mortal.EatPill(mortal.Pills[0], 12, 100); // 服丹闭关：一年炼化期（对口效率 100 由聚合根段闸算好——直调即传终值）
         Assert.Equal(0, wasteFree.Strands);
 
         Assert.Equal(300, eaten.Strands);                  // 入账全额蕴藏——合炼装进易吸收的形态
@@ -267,10 +267,12 @@ public class StageAlchemyTests
         Assert.Equal(50, wasteHalf.Strands);            // 浪费的那半当场散归天（买错丹的学费）
         Assert.True(world.Audit().Passed);
 
-        // 越级服药不折：初期小子吃二阶固元丹——全额（贵是经济的事，天不打折）
+        // 越级服药不折——收窄为「段差 ≤2 恒过」（2026-12-26 吃食侧段位校验）：初期（T0）吃
+        // 一阶凝元丹（T2·差 2 卡线）——全额（贵是经济的事，天不打折）；超 +2 走错层强制折
+        // （见 SourceTierTests——固元丹 T3 对初期即错层，生理规矩：低段人消化不动高段物）。
         world.EndowForTest(early, 200);                 // 造局来路同上
         early.Spend(Qi.Of(200));
-        early.ReceivePill(new Pill("固元丹", Qi.Of(200), 2));
+        early.ReceivePill(new Pill("凝元丹", Qi.Of(200), 1));
         var (earlyGood, earlyWaste) = world.EatPill(early, early.Pills[0]);
         Assert.Equal(200, earlyGood.Strands);
         Assert.Equal(0, earlyWaste.Strands);

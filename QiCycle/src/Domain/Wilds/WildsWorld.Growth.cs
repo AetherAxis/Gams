@@ -37,6 +37,11 @@ public sealed partial class WildsWorld
     /// </summary>
     public (Qi Ingested, Qi Wasted) EatRawHerb(Cultivator eater, Qi herb, int conversionPercent, string? sourceName = null)
     {
+        // 吃食侧段位校验（2026-12-26 拍板）：对口来源名带出段位——错层食（段差 > 2）不入对口账
+        //（蕴藏仍走、可作寻常灵气，但 Cultivator 层进时只认对口来源的丹气——错层食白吃）。
+        // 无名来源（G 组生食无 sourceName）不校——生食半损已是最深的自然惩罚。
+        if (sourceName != null && !CultivationRules.IsSourceTierValid(eater.Tier, sourceName))
+            sourceName = null; // 错层食不记对口名——EatRawHerb 只作寻常灵气入体
         var (ingested, wasted) = eater.EatRawHerb(herb, conversionPercent, _cultRules.RawHerbDigestTicks, _cultRules.TierDiscountPercent, sourceName);
         if (wasted.IsPositive)
         {
@@ -71,12 +76,34 @@ public sealed partial class WildsWorld
         // 对口丹全额（2026-12-25 七拍修——EatPill 注释「对口丹全额、低丹高人打对折」的落地）：
         // 层丹/门丹/口粮对口来源不受层段折扣（六方层丹原是阶数恰与段位齐才碰巧全额；
         // 玄元丹〔4 阶〕对金丹段〔Tier 6〕差两段被折 25%，丹气永远攒不满——NeedPill 死循环）。
-        // 非对口丹（错层丹/低阶补食）照折：低丹高人打对折、越级不折。
+        // **吃食侧段位校验**（2026-12-26 拍板）：对口名单之上再查料段——错层食（来源 tier >
+        // 修士段+2）不入对口账（即按非对口折）；越级〔高段人吃低段物〕恒过（贵是经济的事）。
         var sources = _cultRules.LayerSourcesFor(eater.RealmIndex, eater.Layer);
-        var isCounterpart = (sources is not null && sources.Contains(pill.Name))
+        var isCounterpart = (sources is not null && sources.Contains(pill.Name)
+                && CultivationRules.IsSourceTierValid(eater.Tier, pill.Name))
             || _cultRules.GatePillFor(eater.RealmIndex) == pill.Name;
         // 补气丹（绘符再拍）：全额补自身随身灵气 850——不受层段折扣、不顶层进/破门口径。
         var isReplenish = pill.Name == AlchemyRules.Standard.QiReplenishPillName;
+        // 吃食侧段位校验（2026-12-26 拍板）三闸同尺：
+        //   ① 对口且段闸过 → 全额（对口丹/门丹/补气丹——商业规矩：贵是经济的事）；
+        //   ② 非对口 → 层段折扣 50%（grade 差等效——低丹高人打对折·旧律）；
+        //   ③ 错层食（来源 tier > 修士段+2）→ 强制折按超限档数对折（超 1 档 50%、超 2 档 25%…封底 1%）
+        //      ——生理规矩：低段人吃高段物本不该消化得动；「药高于人不折」被段闸收窄为「越级不折」。
+        var sourceTier = GoodCatalog.Of(pill.Name).Tier;
+        var over = Math.Max(0, sourceTier - eater.Tier - CultivationRules.MaxSourceTierGap);
+        if (over > 0 && !isCounterpart && !isReplenish)
+        {
+            // 错层食（2026-12-26 拍板·段闸第三闸）：来源段超修士段+2 → 终值强制效率
+            //（超限档数对折、封底 1%）——消化不动，大头当场散佚归天；不入对口账。
+            var eff = ForbiddenDiscountPercent(over, _cultRules.TierDiscountPercent);
+            var (ingestedF, wastedF) = eater.EatPillAtEfficiency(pill, _cultRules.PillDigestTicks, eff);
+            if (wastedF.IsPositive)
+            {
+                _wallet.Receive(wastedF);
+                _ledger.RecordDeposit(Tick, eater.LedgerName, wastedF);
+            }
+            return (ingestedF, wastedF);
+        }
         var (ingested, wasted) = eater.EatPill(pill, _cultRules.PillDigestTicks,
             isCounterpart || isReplenish ? 100 : _cultRules.TierDiscountPercent);
         if (wasted.IsPositive)
@@ -88,6 +115,14 @@ public sealed partial class WildsWorld
     }
 
     /// <summary>淬体丹段数（"淬体丹T3"→3）；血气丹＝半档（0.5 记整数用 5×10 倍率拆算，见 Cultivator.Quench）。非淬体族返回 0。</summary>
+    /// <summary>错层食强制折扣率（超限 over 档：50%^over——50%、25%、12.5%取整 12…封底 1%）。</summary>
+    private static int ForbiddenDiscountPercent(int over, int tierDiscountPercent)
+    {
+        var pct = 100;
+        for (var i = 0; i < over; i++) pct = pct * tierDiscountPercent / 100;
+        return Math.Max(1, pct);
+    }
+
     private static int ParseQuenchTier(string pillName)
         => pillName.StartsWith("淬体丹T", StringComparison.Ordinal)
            && int.TryParse(pillName["淬体丹T".Length..], out var t) ? t : 0;

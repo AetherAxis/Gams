@@ -46,6 +46,10 @@ public sealed record CultivationRules(
     ///   • 入四~六层＝凝元丹；入七~九层＝固元丹；筑基入中/后期＝培元丹；
     ///   • 末层走门（门丹）、金丹小层不设段——返回 null＝不做层段对口气限制。
     /// 对口气按来源名记（Cultivator._pillQi），吃别的（青芜、错层丹等）不算。
+    /// **段位校验**（<see cref="IsSourceTierValid"/>，2026-12-26 拍板「吃食侧按 tier 校验」）：
+    /// 对口名单之上再查料段——来源品的 tier 不得超过修士段＋2（跨段放宽同配方对齐律；
+    /// 低段人吃高段物允许〔越级不折〕，高段物低段人吃不着是经济的事）；tier 查不到（未登记）
+    /// 按 T0 放行——名单本身已是对口硬门，段位校验只是补第二道闸。
     /// </summary>
     public IReadOnlyList<string>? LayerSourcesFor(int realmIndex, int layer)
     {
@@ -53,6 +57,22 @@ public sealed record CultivationRules(
         var stage = RealmAt(realmIndex).Stages.FirstOrDefault(s => enter >= s.FromEnter && enter <= s.ToEnter);
         return stage is null ? null : stage.Sources;
     }
+
+    /// <summary>
+    /// 吃食侧段位校验（2026-12-26 拍板）：某修士（段 tier）吃某来源品（段 goods tier）是否入账。
+    /// 规则：来源 tier ≤ 修士 tier＋2（跨段放宽 2 档——与配方对齐律同尺；越级〔高段人吃低段物〕恒过）。
+    /// 越两档以上＝「错层食」——吃了不入对口账（对口气不记），只有层段折扣的惩罚还不够狠：
+    /// 段差三档以上的东西根本养不动这段的修士（灵米养不动金丹的字面化）。
+    /// </summary>
+    public static bool IsSourceTierValid(int eaterTier, string sourceName)
+    {
+        var sourceTier = ContentPack.Goods.Goods
+            .FirstOrDefault(g => g.Name == sourceName)?.Tier ?? 0;
+        return sourceTier <= eaterTier + MaxSourceTierGap;
+    }
+
+    /// <summary>吃食侧跨段放宽档数（与配方对齐律 MaxCrossTierGap 同尺——至少一料当段的精神）。</summary>
+    public const int MaxSourceTierGap = 2;
 
     /// <summary>
     /// 层进所需单一对口丹（stages 单源段即层丹——凝元/固元/培元）；口粮多源段与无段

@@ -147,6 +147,19 @@ public sealed partial class Cultivator
     }
 
     /// <summary>
+    /// 错层食强制效率（2026-12-26 吃食侧段位校验）：来源段高于修士段且超放宽档数时，
+    /// 消化不动——效率按超限档数对折递减（超 1 档 50%、超 2 档 25%…封底 1%）。
+    /// 「药高于人不折」是对口/寻常灵气的商业规矩；段闸拦下的错层食是生理规矩——两码事。
+    /// </summary>
+    internal int ForbiddenTierEfficiencyPercent(int sourceTier, int tierDiscountPercent)
+    {
+        var over = Math.Max(0, sourceTier - Tier);
+        var eff = 100;
+        for (var i = 0; i < over; i++) eff = eff * tierDiscountPercent / 100;
+        return Math.Max(1, eff);
+    }
+
+    /// <summary>
     /// 蕴藏到期息（**炼化速度÷灵根倍率**——2026-12-23 拍板「炼化速度也加一个比例」：
     /// 「资质决定消化速度」的字面化——天品根半年化完一丹，伪根两年半才化完一味生药；
     /// 至少一息，凡根即原值）。时间比例不碰守恒账——快的不是灵气多，是化得快。

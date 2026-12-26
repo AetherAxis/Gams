@@ -71,10 +71,30 @@ public sealed partial class Cultivator
     /// 入口不退（吃下去就是吃下去了）。**按丹的品阶折层段**：对口丹全额，
     /// 低丹高人打对折（折扣部分当场散佚归还天地）。
     /// </summary>
+    /// <summary>
+    /// 吃丹底层（旧律——grade 差效率：对口 100 传入后低丹高人打对折、越级不折）。
+    /// 聚合根 World 层编排：对口/寻常走本方法（World 传 100/50）；错层食走
+    /// <see cref="EatPillAtEfficiency"/>（终值效率——两把尺不打架）。
+    /// </summary>
     internal (Qi Ingested, Qi Wasted) EatPill(Pill pill, long digestTicks, int tierDiscountPercent)
     {
         if (!_pills.Remove(pill)) return (Qi.Zero, Qi.Zero);
         var eff = TierEfficiencyPercent(pill.Grade, tierDiscountPercent);
+        var ingested = pill.Qi.Strands * eff / 100;
+        var wasted = pill.Qi.Strands - ingested;
+        if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks), pill.Name));
+        return (Qi.Of(ingested), Qi.Of(wasted));
+    }
+
+    /// <summary>
+    /// 吃丹·终值效率版（错层食专用——2026-12-26 吃食侧段位校验）：聚合根已按「来源段 vs 修士段」
+    /// 算好最终效率（超限档数对折、封底 1%），此处不再按 grade 差二次折（两把尺打架：
+    /// 低段人吃高段丹 grade&gt;Tier 时 grade 律恒 100% 放行，会把段闸架空）。
+    /// </summary>
+    internal (Qi Ingested, Qi Wasted) EatPillAtEfficiency(Pill pill, long digestTicks, int efficiencyPercent)
+    {
+        if (!_pills.Remove(pill)) return (Qi.Zero, Qi.Zero);
+        var eff = Math.Clamp(efficiencyPercent, 1, 100);
         var ingested = pill.Qi.Strands * eff / 100;
         var wasted = pill.Qi.Strands - ingested;
         if (ingested > 0) _digesting.Add((Qi.Of(ingested), DueAgeOf(digestTicks), pill.Name));
