@@ -55,7 +55,7 @@ public class StageSoulBannerTests
         var recipe = CraftCatalog.Of(SoulRules.BannerName);
         Assert.NotNull(recipe);
         Assert.Equal(4, recipe!.Grade);
-        Assert.Equal(8, CraftCatalog.All.Count); // 百工谱八方
+        Assert.Equal(10, CraftCatalog.All.Count); // 百工谱十方（2026-12-26：护身符T3/破煞符T4 兽皮符线放出）
         long inputQi = recipe.Ingredients.Sum(i => GoodCatalog.QiFor(i.Crop, i.Units));
         Assert.Equal(2400, inputQi);             // 妖丹600＋火狐皮480＋兽骨480＋妖筋720＋铁矿石120
         Assert.Equal(6240, CraftCatalog.PriceOf(recipe, 2400)); // 四阶 160% 溢价

@@ -22,16 +22,16 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：46 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
-        Assert.Equal(46, pack.Count);
-        Assert.Equal(46, GoodCatalog.All.Count);
+        // 包加载完整：48 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
+        Assert.Equal(48, pack.Count);
+        Assert.Equal(48, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 46 味（原料 24＋成品 22——妖丹跟兽走四味＋铁背猪皮＋血气丹＋淬体丹T1~T4；2026-12-26 拍板）
+        // 目录 48 味（原料 24＋成品 24——妖丹跟兽走四味＋铁背猪皮＋血气丹＋淬体T1~T4＋护身符T3＋破煞符T4；2026-12-26 拍板）
         Assert.Equal(24, GoodCatalog.Raw.Count);
-        Assert.Equal(22, GoodCatalog.Processed.Count);
+        Assert.Equal(24, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
@@ -82,8 +82,8 @@ public class StageWikiSyncTests
         foreach (var p in pack.Pills)
             Assert.Equal(p.Grade, GoodCatalog.Of(p.Product).Grade);
 
-        // 百工八方：包 crafts ↔ CraftCatalog.All 逐方一致（含 kind 口径——灵符＝talisman）
-        Assert.Equal(8, pack.Crafts.Count);
+        // 百工十方：包 crafts ↔ CraftCatalog.All 逐方一致（含 kind 口径——灵符＝talisman）
+        Assert.Equal(10, pack.Crafts.Count);
         Assert.Equal(
             pack.Crafts.OrderBy(c => c.Product).Select(c => (c.Product, c.Grade, c.Kind)).ToList(),
             CraftCatalog.All.OrderBy(r => r.Product)

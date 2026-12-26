@@ -110,7 +110,8 @@ public static partial class WildsSteadySim
                 return;
             // 妖丹线（2026-12-26 拍板）：气满而淬体档未满架上的最高淬体丹——买一粒服之升档
             //（血气＝凡体本钱，与境界无关——猎人/劫修的战力投资优先于器符奢品）
-            if (TryBuyQuenchPill(world, market, m)) return;
+            // 符师跳过：引灵就是饭——把随身灵气花在淬体丹上，明天就画不成符（引灵优先律）。
+            if (role != Endeavor.TalismanMaster && TryBuyQuenchPill(world, market, m)) return;
             if (TryBuyTalisman(market, m, minReserve: 800)) talismanBought++;
             TryBuySword(market, m, minReserve: 800);
             return;

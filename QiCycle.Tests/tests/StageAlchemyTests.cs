@@ -372,7 +372,7 @@ public class StageAlchemyTests
         // 丹房六方另在 AlchemyRules（成品十四方合计）。
         // 合炼同口径（器蕴灵＝各料之和，不增一缕）；火球符为净方（方上不记料——引灵 850 自自身灵气引出）；
         // 阵法组装亦守恒（旗盘是成品料）；万魂幡五料 2400 缕守恒。
-        Assert.Equal(8, CraftCatalog.All.Count);
+        Assert.Equal(10, CraftCatalog.All.Count);
         foreach (var recipe in CraftCatalog.All)
         {
             if (CraftCatalog.IsTalisman(recipe.Product)) continue; // 灵符走绘符口径——见下方专测
