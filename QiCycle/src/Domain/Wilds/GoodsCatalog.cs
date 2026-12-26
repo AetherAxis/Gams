@@ -82,7 +82,7 @@ public static class GoodCatalog
     public static readonly GoodUnit GuYuanPill = Pack("gu_yuan_pill");
     public static readonly GoodUnit ZhuJiPill = Pack("zhu_ji_pill");
     public static readonly GoodUnit PeiYuanPill = Pack("pei_yuan_pill");
-    public static readonly GoodUnit JiuZhuanPill = Pack("jiu_zhuan_pill");
+    public static readonly GoodUnit JieJinPill = Pack("jie_jin_pill");
 
     // ── 成品·符笔（按支·绘符之器：净方妖筋一条；一支终身可用，不磨废——笔认主，主亡笔灭）──
     public static readonly GoodUnit SpiritBrush = Pack("spirit_brush");

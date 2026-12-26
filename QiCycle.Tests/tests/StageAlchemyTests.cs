@@ -11,11 +11,11 @@ using Xunit;
 namespace QiCycle.Tests;
 
 /// <summary>
-/// 阶梯七「荒野垦殖」炼制/丹药验收（2026-12-24 二拍四方＋三拍九转金丹＋四拍筑基期培元丹——丹房六方：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹；后增玄元丹/引气丹/补气丹）：
+/// 阶梯七「荒野垦殖」炼制/丹药验收（2026-12-24 二拍四方＋三拍结金丹＋四拍筑基期培元丹——丹房六方：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/结金丹；后增玄元丹/引气丹/补气丹）：
 ///   炼制【丹房六方】：辟谷丹＝灵米＋灵鱼肉（200 缕·公开方）；凝元丹＝碧穗参×1（100·需凝元丹方）；
 ///   固元丹＝垂柳芝＋碧穗参（250·公开方）；筑基丹＝寒泉莲＋垂柳芝＋碧穗参（450·公开方·门丹）；
 ///   培元丹＝寒泉莲＋赤阳果＋垂柳芝（650·公开方·三阶·筑基期层进丹）；
-///   九转金丹＝赤阳果×1＋紫髓芝×1＋玉髓莲×1（1350·需九转金丹方·四阶门丹）；合炼守恒——
+///   结金丹＝赤阳果×1＋紫髓芝×1＋玉髓莲×1（1350·需结金丹方·四阶门丹）；合炼守恒——
 ///   丹蕴灵＝各味之和（加工不增一缕：丹是包装，附加值在形态不在灵气）；
 ///   丹价＝蕴灵平价折石×(1＋溢价)。
 ///   修士·丹药【生药与丹】：直接服用生药**慢而半损**（余缕吃时当场散佚归天，转化份额
@@ -79,11 +79,11 @@ public class StageAlchemyTests
     [Fact]
     public void 炼一_丹房六方_凝元九转需诀_固元筑基培元辟谷公开()
     {
-        // 2026-12-24 二拍四方，三拍「九转金丹 那你入册呀」补第五方，四拍「整个筑基期也需要，筑基期专门的丹药」补第六方：
+        // 2026-12-24 二拍四方，三拍「结金丹 那你入册呀」补第五方，四拍「整个筑基期也需要，筑基期专门的丹药」补第六方：
         // 辟谷丹（公开口粮）/凝元丹（需凝元丹方·碧穗参）/固元丹（公开·垂柳芝＋碧穗参）/
         // 筑基丹（公开门丹·寒泉莲＋垂柳芝＋碧穗参）；
         // 培元丹（公开·三阶筑基期丹·寒泉莲＋赤阳果＋垂柳芝＝650 缕）；
-        // 九转金丹（四阶门丹·赤阳果＋紫髓芝＋玉髓莲＝1350 缕·需九转金丹方——无方不炼）。
+        // 结金丹（四阶门丹·赤阳果＋紫髓芝＋玉髓莲＝1350 缕·需结金丹方——无方不炼）。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(47));
         var market = world.OpenMarket("炼制地");
         world.EndowMarketForTest(market, 2000); // 市备工费现钱
@@ -112,14 +112,14 @@ public class StageAlchemyTests
         Assert.Equal(0, market.PillsCraftedTotal);
         world.DrainMarketsCraftWaste();                       // 学费归天（审计口径）
 
-        alchemist.MasterCraftForTest("九转金丹");             // 造局：跳过九转学习期（直接掌握）
-        var core = market.CraftPill(alchemist, "九转金丹");
+        alchemist.MasterCraftForTest("结金丹");             // 造局：跳过九转学习期（直接掌握）
+        var core = market.CraftPill(alchemist, "结金丹");
         Assert.NotNull(core);
         Assert.Equal(1350, core!.Qi.Strands);                // 赤阳果 300＋紫髓芝 450＋玉髓莲 600 守恒
         Assert.Equal(4, core.Grade);
         Assert.Equal(2025, ChiefMarket.PillPrice(AlchemyRules.Standard, core)); // 1350×1.5
         Assert.Equal(675, alchemist.Stones);                 // 工费＝2025−1350＝675 石（市→丹师）
-        Assert.Null(market.CraftPill(alchemist, "九转金丹")); // 高阶三味已尽——缺料不成丹
+        Assert.Null(market.CraftPill(alchemist, "结金丹")); // 高阶三味已尽——缺料不成丹
         Assert.Equal(1450, market.Granary.Strands);          // 3000−1350（九转料）−200（凝元 2 败学费：碧穗参×2 归天）
 
         var ning = market.CraftPill(alchemist, "凝元丹");     // 已烧满 2 败（上段）——手艺成，必出
@@ -163,7 +163,7 @@ public class StageAlchemyTests
         Assert.Equal(2, r.IngredientsOf("固元丹").Count);    // 垂柳芝×1＋碧穗参×1
         Assert.Equal(3, r.IngredientsOf("筑基丹").Count);    // 寒泉莲×1＋垂柳芝×1＋碧穗参×1
         Assert.Equal(3, r.IngredientsOf("培元丹").Count);    // 寒泉莲×1＋赤阳果×1＋垂柳芝×1
-        Assert.Equal(3, r.IngredientsOf("九转金丹").Count);  // 赤阳果×1＋紫髓芝×1＋玉髓莲×1
+        Assert.Equal(3, r.IngredientsOf("结金丹").Count);  // 赤阳果×1＋紫髓芝×1＋玉髓莲×1
         Assert.True(world.Audit().Passed);                   // 知识不入灵气账——账分毫不动
     }
 
@@ -190,7 +190,7 @@ public class StageAlchemyTests
         CraftOne(world, townMarket);
         var poor = world.BirthMortal("穷小子");
         world.MintStonesForTest(poor, 299); // 差一石
-        Assert.Null(townMarket.BuyPill(poor, "九转金丹")); // 架上无此丹
+        Assert.Null(townMarket.BuyPill(poor, "结金丹")); // 架上无此丹
         Assert.Null(townMarket.BuyPill(poor, "辟谷丹"));   // 299 < 300 石不足
         Assert.Equal(299, poor.Stones);                    // 分文未动
         Assert.Single(townMarket.PillShelf);               // 丹还在架上

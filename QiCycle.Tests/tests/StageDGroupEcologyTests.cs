@@ -12,7 +12,7 @@ namespace QiCycle.Tests;
 /// 世界局 D 组（一地聚居·稳态长局）验收：
 ///   地点禀赋（田肥/矿丰/矿衰底线）、荒年碎石底牌（石销缕存）、
 ///   辟谷丹公开方合炼与丹师工费、护山阵/炼器诀/聚落互保的兽斗实效。
-///   2026-12-24 拍板「QiCycle 只含 wiki（1~3 章）之物品」：目录在册 37 味（原料 20＋成品 17；二拍四方＋三拍九转金丹＋四拍培元丹＋五拍万魂幡＋2026-12-25 六拍妖兽肉＋七拍玄元丹＋十拍引气丹＋绘符再拍补气丹＋野粟入册）。
+///   2026-12-24 拍板「QiCycle 只含 wiki（1~3 章）之物品」：目录在册 37 味（原料 20＋成品 17；二拍四方＋三拍结金丹＋四拍培元丹＋五拍万魂幡＋2026-12-25 六拍妖兽肉＋七拍玄元丹＋十拍引气丹＋绘符再拍补气丹＋野粟入册）。
 /// </summary>
 public class StageDGroupEcologyTests
 {
@@ -108,13 +108,13 @@ public class StageDGroupEcologyTests
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉"); // 1 份
         var alchemist = world.BirthMortal("丹师");
 
-        // 2026-12-24 二拍＋三拍：凝元丹需凝元丹方＋碧穗参；九转金丹需九转金丹方＋赤阳果/紫髓芝/玉髓莲——仓无料皆不成丹
+        // 2026-12-24 二拍＋三拍：凝元丹需凝元丹方＋碧穗参；结金丹需结金丹方＋赤阳果/紫髓芝/玉髓莲——仓无料皆不成丹
         Assert.Null(market.CraftPill("凝元丹"));
-        Assert.Null(market.CraftPill("九转金丹"));
+        Assert.Null(market.CraftPill("结金丹"));
         alchemist.MasterCraftForTest("凝元丹");            // 造局掌握（九拍：配方公开、手艺试错）
-        alchemist.MasterCraftForTest("九转金丹");
+        alchemist.MasterCraftForTest("结金丹");
         Assert.Null(market.CraftPill(alchemist, "凝元丹")); // 缺碧穗参——缺一味不成丹
-        Assert.Null(market.CraftPill(alchemist, "九转金丹")); // 缺高阶三味料——缺一味不成丹
+        Assert.Null(market.CraftPill(alchemist, "结金丹")); // 缺高阶三味料——缺一味不成丹
         Assert.Equal(200, market.Granary.Strands);
 
         // 辟谷丹是公开方（九拍：手艺过了学习期即成——丹房不设诀门）
@@ -489,7 +489,7 @@ public class StageDGroupEcologyTests
     [Fact]
     public void 成品品种_丹药符笔仙剑灵符阵法_各有单位含灵气_可按单位挂单交易()
     {
-        // 2026-12-24 二拍四方＋三拍九转金丹＋四拍培元丹：成品十三味——丹药按粒（辟谷/凝元/固元/筑基/培元/九转金丹）、符笔按支、仙剑按柄、灵符按张、阵法按杆/面/座。
+        // 2026-12-24 二拍四方＋三拍结金丹＋四拍培元丹：成品十三味——丹药按粒（辟谷/凝元/固元/筑基/培元/结金丹）、符笔按支、仙剑按柄、灵符按张、阵法按杆/面/座。
         Assert.Equal(("辟谷丹", "粒", 200, 0, GoodKind.Processed, "丹药"),
             (GoodCatalog.RationPill.Crop, GoodCatalog.RationPill.Unit, GoodCatalog.RationPill.QiPerUnit, GoodCatalog.RationPill.Grade, GoodCatalog.RationPill.Kind, GoodCatalog.RationPill.Family));
         Assert.Equal(("凝元丹", "粒", 100, 1, GoodKind.Processed, "丹药"),
@@ -500,8 +500,8 @@ public class StageDGroupEcologyTests
             (GoodCatalog.ZhuJiPill.Crop, GoodCatalog.ZhuJiPill.Unit, GoodCatalog.ZhuJiPill.QiPerUnit, GoodCatalog.ZhuJiPill.Grade, GoodCatalog.ZhuJiPill.Kind, GoodCatalog.ZhuJiPill.Family));
         Assert.Equal(("培元丹", "粒", 650, 3, GoodKind.Processed, "丹药"),
             (GoodCatalog.PeiYuanPill.Crop, GoodCatalog.PeiYuanPill.Unit, GoodCatalog.PeiYuanPill.QiPerUnit, GoodCatalog.PeiYuanPill.Grade, GoodCatalog.PeiYuanPill.Kind, GoodCatalog.PeiYuanPill.Family));
-        Assert.Equal(("九转金丹", "粒", 1350, 4, GoodKind.Processed, "丹药"),
-            (GoodCatalog.JiuZhuanPill.Crop, GoodCatalog.JiuZhuanPill.Unit, GoodCatalog.JiuZhuanPill.QiPerUnit, GoodCatalog.JiuZhuanPill.Grade, GoodCatalog.JiuZhuanPill.Kind, GoodCatalog.JiuZhuanPill.Family));
+        Assert.Equal(("结金丹", "粒", 1350, 4, GoodKind.Processed, "丹药"),
+            (GoodCatalog.JieJinPill.Crop, GoodCatalog.JieJinPill.Unit, GoodCatalog.JieJinPill.QiPerUnit, GoodCatalog.JieJinPill.Grade, GoodCatalog.JieJinPill.Kind, GoodCatalog.JieJinPill.Family));
         Assert.Equal(("符笔", "支", 180, 1, GoodKind.Processed, "符笔"),
             (GoodCatalog.SpiritBrush.Crop, GoodCatalog.SpiritBrush.Unit, GoodCatalog.SpiritBrush.QiPerUnit, GoodCatalog.SpiritBrush.Grade, GoodCatalog.SpiritBrush.Kind, GoodCatalog.SpiritBrush.Family));
         Assert.Equal(("青锋剑", "柄", 600, 1, GoodKind.Processed, "仙剑"),

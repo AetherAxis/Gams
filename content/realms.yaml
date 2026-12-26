@@ -48,7 +48,7 @@ realms:
     stages:
       - { fromEnter: 2, toEnter: 3, sources: [培元丹] }   # 入中期/后期（初→中、中→后）：培元丹；末层〔后期→金丹门〕不设层段，走门
     gate:                # 筑基三层末 → 金丹门
-      pill: 九转金丹
+      pill: 结金丹
       windowYears: [45, 140]
       chance: 0.45
       attempts: 3

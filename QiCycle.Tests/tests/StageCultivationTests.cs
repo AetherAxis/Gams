@@ -225,12 +225,12 @@ public class StageCultivationTests
         mortal.AdvanceRealm(2400);                   // 造局：已是筑基
         ClimbLayers(world, mortal, 2);               // 筑基初→后期（末层）
         var need = world.RootNeedOf(mortal);
-        var gateQi = FeedPillQi(world, mortal, "筑基丹", need); // 服够筑基丹丹气——但金丹门要九转金丹
+        var gateQi = FeedPillQi(world, mortal, "筑基丹", need); // 服够筑基丹丹气——但金丹门要结金丹
 
-        // →金丹要九转金丹：筑基丹丹气不顶用（丹名不对，吃别的都不算）
+        // →金丹要结金丹：筑基丹丹气不顶用（丹名不对，吃别的都不算）
         Assert.Equal(BreakthroughResult.NoPill, world.Breakthrough(mortal));
         Assert.True(mortal.PillQiStrandsOf("筑基丹") >= need); // 筑基丹气在身，却不是对口门丹
-        Assert.Equal(0, mortal.PillQiStrandsOf("九转金丹"));
+        Assert.Equal(0, mortal.PillQiStrandsOf("结金丹"));
         Assert.Equal(85, mortal.PillQiStrandsOf("培元丹")); // 爬筑基两层余 85 缕培元丹气留体（非门丹，不顶金丹门）
         Assert.Equal(gateQi + 85, mortal.Qi.Strands); // 培元丹余气 85＋筑基丹气 3600——丹气分毫未动
         Assert.True(world.Audit().Passed);
@@ -240,7 +240,7 @@ public class StageCultivationTests
     public void 修一_筑基期层进需培元丹_普通灵气与错丹一概不顶()
     {
         // 2026-12-24 四拍「整个筑基期也需要，筑基期专门的丹药」：筑基期小层（初→中、中→后）
-        // 每一缕层进灵气须来自培元丹（三阶·公开方·650 缕/粒）——普通灵气/筑基丹/九转金丹一概不顶。
+        // 每一缕层进灵气须来自培元丹（三阶·公开方·650 缕/粒）——普通灵气/筑基丹/结金丹一概不顶。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(400_000), new SeededRng(61));
         var mortal = world.BirthMortal("筑基客", null, Root(1.0));
         mortal.AdvanceRealm(2400);                   // 造局：已是筑基初期
@@ -253,13 +253,13 @@ public class StageCultivationTests
         Assert.Equal(0, mortal.Layer);
         Assert.Equal(need, mortal.Qi.Strands);
 
-        // 错丹不顶用：筑基丹（门丹）/九转金丹（金丹门丹）都不算筑基期对口
+        // 错丹不顶用：筑基丹（门丹）/结金丹（金丹门丹）都不算筑基期对口
         FeedPillQi(world, mortal, "筑基丹", 450);
-        FeedPillQi(world, mortal, "九转金丹", 1350);
+        FeedPillQi(world, mortal, "结金丹", 1350);
         Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
         Assert.Equal(0, mortal.Layer);
         Assert.True(mortal.PillQiStrandsOf("筑基丹") >= 450);
-        Assert.True(mortal.PillQiStrandsOf("九转金丹") >= 1350);
+        Assert.True(mortal.PillQiStrandsOf("结金丹") >= 1350);
 
         // 培元丹 2 粒＝1300 缕＜1900：仍不掷
         FeedPillQi(world, mortal, "培元丹", 1300);
@@ -273,7 +273,7 @@ public class StageCultivationTests
         Assert.Equal(1, mortal.Layer);
         Assert.Equal(50, mortal.PillQiStrandsOf("培元丹")); // 余 50 缕培元丹气留体
         Assert.Equal(450, mortal.PillQiStrandsOf("筑基丹")); // 错丹气仍在（但不顶层进）
-        Assert.Equal(1350, mortal.PillQiStrandsOf("九转金丹"));
+        Assert.Equal(1350, mortal.PillQiStrandsOf("结金丹"));
         Assert.True(world.Audit().Passed);
 
         // 入筑基后期需 2565：手头 50 缕，服 4 粒＝2600＋50＝2650 ≥ 2565——层进成
@@ -284,7 +284,7 @@ public class StageCultivationTests
         Assert.Equal(2650 - 2565, mortal.PillQiStrandsOf("培元丹"));
         Assert.True(world.Audit().Passed);
 
-        // 筑基三层为末层：修炼改闯门（九转金丹），不再吃培元丹（LayerSourcesFor 为 null）
+        // 筑基三层为末层：修炼改闯门（结金丹），不再吃培元丹（LayerSourcesFor 为 null）
         world.EndowForTest(mortal, world.RootNeedOf(mortal));
         Assert.Equal(CultivateResult.AtLastLayer, world.Cultivate(mortal));
     }
@@ -481,7 +481,7 @@ public class StageCultivationTests
         Assert.Equal(new[] { "培元丹" }, rules.LayerSourcesFor(1, 0));
         Assert.Equal("培元丹", rules.LayerPillFor(1, 1));  // 筑基中期→后期：培元丹
         Assert.Equal(new[] { "培元丹" }, rules.LayerSourcesFor(1, 1));
-        Assert.Null(rules.LayerPillFor(1, 2));             // 筑基后期末层：走闯门（九转金丹）
+        Assert.Null(rules.LayerPillFor(1, 2));             // 筑基后期末层：走闯门（结金丹）
         Assert.Null(rules.LayerSourcesFor(1, 2));
         Assert.Equal("玄元丹", rules.LayerPillFor(2, 0));   // 金丹小层：玄元丹（2026-12-25 七拍——金丹期层丹）
         Assert.Equal(new[] { "玄元丹" }, rules.LayerSourcesFor(2, 0));
