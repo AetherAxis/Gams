@@ -107,6 +107,7 @@ const sidebar = [
       { text: '功法与技艺', link: '/catalog/manuals' },
       { text: '境界与灵根', link: '/catalog/realms' },
       { text: '参数索引', link: '/catalog/params' },
+      { text: '命名规范', link: '/catalog/naming' },
     ],
   },
 ]
