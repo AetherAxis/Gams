@@ -26,6 +26,8 @@ public sealed class PackGood
     public string Family { get; set; } = "";
     public string? Source { get; set; }
     public string? Craft { get; set; }
+    /// <summary>丹药角色：gate＝门丹 · stage＝层丹 · ration＝口粮丹 · ignition＝开脉丹 · supplement＝补气丹（wiki 展示字段）。</summary>
+    public string? PillRole { get; set; }
     public string? Origin { get; set; }
     public string? Note { get; set; }
 }
@@ -74,7 +76,12 @@ public sealed class PackSpecies
 {
     public string? Id { get; set; }
     public string? Name { get; set; }
+    public string? Alias { get; set; }
     public string? Grade { get; set; }
+    public string? Qi { get; set; }
+    public string? Habitat { get; set; }
+    public string? Role { get; set; }
+    public string? Status { get; set; }
     public List<PackDrop>? Drops { get; set; }
 }
 
@@ -97,13 +104,21 @@ public sealed class PackCrop
 {
     public string Name { get; set; } = "";
     public int Plots { get; set; }
+    public string? Alias { get; set; }
+    public string? Grade { get; set; }
+    public string? Qi { get; set; }
+    public string? Habitat { get; set; }
+    public string? Role { get; set; }
+    public string? Status { get; set; }
 }
 
-/// <summary>生态包（C# 消费 Fauna〔掉落表〕与 Crops〔灵田开田配比〕；flora/livestock 为 wiki 展示数据）。</summary>
+/// <summary>生态包（Fauna 掉落表与 Crops 开田配比供逻辑方消费；flora/livestock 与展示字段供游戏内百科/wiki 渲染）。</summary>
 public sealed class PackEcology
 {
+    public List<PackSpecies> Flora { get; set; } = new();
     public List<PackSpecies> Fauna { get; set; } = new();
     public List<PackCrop> Crops { get; set; } = new();
+    public List<PackSpecies> Livestock { get; set; } = new();
 }
 
 /// <summary>涌·一诀条目（content/manuals.yaml——机制键 id 留逻辑，诀名与叙事是皮）。</summary>
