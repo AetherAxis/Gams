@@ -249,8 +249,10 @@ public static partial class WildsSteadySim
                 if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, ing.Crop);
             }
         }
-        if (TryCraftPill(market, m, alchemy.CoreGatePill, 1)) return;
-        if (TryCraftPill(market, m, alchemy.FoundationGatePill, 1)) return;
+        if (TryCraftPill(market, m, alchemy.CoreGatePill, 2)) return;
+        // 筑基丹 cap 1→2（筑基层厚化·平衡杠杆①）：门丹只临门买不当饭——架上常备 2 粒让
+        // 同窗两位九层修士都能临门购丹（cap 1 时先到者买走、后者干等一代）。
+        if (TryCraftPill(market, m, alchemy.FoundationGatePill, 2)) return;
         if (TryCraftPill(market, m, alchemy.FoundationLayerPill, 4)) return;
         if (TryCraftPill(market, m, alchemy.CoreLayerPill, 3)) return;
         if (TryCraftPill(market, m, alchemy.Tier2Pill, 3)) return;
