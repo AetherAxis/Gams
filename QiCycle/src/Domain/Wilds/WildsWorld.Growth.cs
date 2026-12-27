@@ -249,7 +249,9 @@ public sealed partial class WildsWorld
                 _ladder.Realms[mortal.RealmIndex].Name, Qi.Of(need + pillQi)));
             return BreakthroughResult.Success;
         }
-        // 门败：一粒门丹白吃（全额散归天——相当于没吃）＋跌一层（跌回层修为回吐，靠层丹爬回）、限次记一、冷却
+        // 门败：一粒门丹白吃（全额散归天——相当于没吃）＋修为回吐六成（留在末层——**不跌层**·
+        // 2026-12-27 拍板「人均寿拉上去」：跌层曾让九层修士掷败后重爬数年、限次内掷不满白坐化；
+        // 留层重掷＝同寿内多次叩门·筑基延寿才真生效）、限次记一、冷却
         var wasted = Qi.Of(pillQi);
         mortal.DissipatePillQi(wasted, pillName);
         if (wasted.IsPositive)
@@ -257,13 +259,13 @@ public sealed partial class WildsWorld
             _wallet.Receive(wasted);
             _ledger.RecordDeposit(Tick, mortal.LedgerName, wasted);
         }
-        mortal.DropLayer(RootNeedOfLayer(mortal, mortal.Layer - 1)); // 跌一层：跌回层修为回吐（该修士灵根口径——层进炼入即按此折）
-        // 修为回吐归天（守恒：修为凭空消失即破账——跌落的份量归钱包；量与炼入口径一致）
-        var dropped = Qi.Of(RootNeedOfLayer(mortal, mortal.Layer));
+        // 修为回吐（守恒：修为凭空消失即破账——回吐份量归钱包；量＝六成溃散同源）
+        var dropped = Qi.Of(RootNeedOfLayer(mortal, mortal.Layer) * 6 / 10);
         if (dropped.IsPositive)
         {
             _wallet.Receive(dropped);
             _ledger.RecordDeposit(Tick, mortal.LedgerName, dropped);
+            mortal.GateFailInvestedLoss(RootNeedOfLayer(mortal, mortal.Layer) * 6 / 10); // 修为同额回吐
         }
         mortal.SpendGateAttempt();
         mortal.GateCooldown = gate.CooldownTicks;

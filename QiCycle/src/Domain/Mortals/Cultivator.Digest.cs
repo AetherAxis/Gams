@@ -210,6 +210,16 @@ public sealed partial class Cultivator
             : Qi.Zero; // 修为回吐（该层炼入撤销——防御不穿底）
     }
 
+    /// <summary>闯门败留层回吐（2026-12-27 拍板「人均寿拉上去」——门败不再跌层：位置留末层，
+    /// 已炼修为回吐 <paramref name="lostStrands"/>（六成·聚合根送回钱包），攒回重掷——
+    /// 同寿内多次叩门，筑基延寿才真生效）。</summary>
+    internal void GateFailInvestedLoss(long lostStrands)
+    {
+        Invested = Invested.Strands >= lostStrands
+            ? Invested - Qi.Of(lostStrands)
+            : Qi.Zero; // 修为回吐（防御不穿底）
+    }
+
     /// <summary>大境界晋升：层归零，寿元抬至新境界上限（取 max）；
     /// 门限清零——新境界有新的门。</summary>
     internal void AdvanceRealm(long lifespanFloorTicks)
