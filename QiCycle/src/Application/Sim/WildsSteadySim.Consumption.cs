@@ -191,15 +191,21 @@ public static partial class WildsSteadySim
         }
     }
 
-    /// <summary>买一柄青锋剑护身（仙剑首品·攻击之器——架上有货、付得起且留足底石；持有不吞、不作丹食）。</summary>
+    /// <summary>买一柄仙剑护身（攻击之器——架上有货、付得起且留足底石；持有不吞、不作丹食）。
+    /// 2026-12-27 泛化：从青锋剑单品扩展为仙剑族——买得起的最贵一柄（T1青锋→T2玄铁→T3灵纹），
+    /// 已有剑不重复购买（一柄终身护身）。</summary>
     private static bool TryBuySword(ChiefMarket market, Cultivator m, int minReserve)
     {
-        if (m.Pills.Any(p => p.Name == CraftCatalog.SwordName)) return false;
-        var sword = market.PillShelf.FirstOrDefault(p => p.Name == CraftCatalog.SwordName);
-        if (sword == null) return false;
-        var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, sword);
-        if (price <= 0 || m.Stones < price + minReserve) return false;
-        return market.BuyPill(m, CraftCatalog.SwordName) != null;
+        // 已有任何仙剑即不重复购买
+        if (m.Pills.Any(p => GoodCatalog.Of(p.Name).Family == "仙剑")) return false;
+        // 买得起的最贵一柄（高阶优先）
+        var pick = market.PillShelf
+            .Where(p => GoodCatalog.Of(p.Name).Family == "仙剑")
+            .Select(p => (p, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, p)))
+            .Where(x => x.price > 0 && m.Stones >= x.price + minReserve)
+            .OrderByDescending(x => x.price).FirstOrDefault();
+        if (pick.p == null) return false;
+        return market.BuyPill(m, pick.p.Name) != null;
     }
 
     /// <summary>
@@ -229,8 +235,8 @@ public static partial class WildsSteadySim
 
     /// <summary>阵法师日常（2026-12-25 拍板修正「阵法你理解成跟炼器一样呗。买好阵法可以自己布。
     /// 但是阵法做出来是专门的阵法师的失败帐的」）：与器师同律——在成品架上按方合阵（阵旗/阵盘为
-    /// 器坊成品料），每个阵各自记失败账（未满实际所需必败：基础 4 败−阵门已掌握阵数〔floor 0〕：料废归天、记一败；满数成阵上架、
-    /// 成阵工费自市钱袋付阵法师）。成阵即成品，买家买下后自行布置。一年一炉；聚灵阵/护山阵按年轮先。</summary>
+    /// 器坊成品料），每个阵各自记失败账（未满实际所需必败：基础 4 败−阵门已掌握阵数〔floor 0〕：料废归天、记一败；满数成阵上架
+    /// ——挂价＝继承阵材挂价合计＋成阵工费；买家买下时全款结算，工费归阵法师）。成阵即成品，买家买下后自行布置。一年一炉；聚灵阵/护山阵按年轮先。</summary>
     private static void ActArrayMaster(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, ArrayCraftStats stats)
     {
@@ -306,6 +312,16 @@ public static partial class WildsSteadySim
             var bought = market.BuyPill(m, pillName);
             if (bought != null) world.EatPill(m, bought);
         }
+    }
+
+    /// <summary>亡者享年均龄（2026-12-27 拍板「只统计最终存活的年纪」——坐化/劫杀/决斗亡者的均龄；
+    /// 被兽噬的初始牺牲不入均寿——残酷修仙界有牺牲，但牺牲不拉低生者的寿数账）。</summary>
+    private static string DeathAgeStat(List<long> deathAges)
+    {
+        if (deathAges.Count == 0) return "—";
+        long sum = 0;
+        foreach (var a in deathAges) sum += a;
+        return $"{sum / deathAges.Count} 岁/{deathAges.Count} 人";
     }
 
     private static string PopStat(WildsWorld world)

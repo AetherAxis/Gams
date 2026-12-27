@@ -15,8 +15,9 @@ internal static class Program
     private static int Main(string[] args)
     {
         ulong seed = 7;
-        long ticks = 12_000;
+        long ticks = 36_000;
         var fromZero = false;
+        var roster = false;
         var stage = "wilds";
 
         for (var i = 0; i < args.Length; i++)
@@ -26,6 +27,7 @@ internal static class Program
                 case "--seed": seed = (ulong)ParseInt(args, ref i, 7); break;
                 case "--ticks": ticks = ParseInt(args, ref i, 12_000); break;
                 case "--from-zero": fromZero = true; break;
+                case "--roster": roster = true; break;
                 case "--stage": stage = ParseString(args, ref i, "wilds"); break;
                 default: break;
             }
@@ -38,7 +40,7 @@ internal static class Program
         }
 
         Console.WriteLine($"════════ 荒野世界局 · 种子 {seed} · {ticks} 息{(fromZero ? " · 从零起步" : "")} ════════");
-        return WildsSteadySim.Run(seed, ticks, fromZero);
+        return WildsSteadySim.Run(seed, ticks, fromZero, roster);
     }
 
     private static int ParseInt(string[] args, ref int i, int fallback)

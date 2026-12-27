@@ -88,9 +88,9 @@ public sealed partial class WildsWorld
     /// 野粟卖钱（野粟入货品目录）：野采一株野粟整株易主，按含灵折石——
     /// 满 <see cref="GoodCatalog.YeSu"/> 一份（100 缕＝100 石）才成一份「野粟」卖入坊市：
     /// 没长成一份的草不采不卖、计 0 份（野粟货品只从真长成的野草里来，人体余气不折野粟）；
-    /// 市有现石现结；市无现石寄售入仓、记应收待买家/丹师耗用后结付（不铸初值、不添一缕）；
-    /// 整株采下满份之外的余缕留在采草人身上（下次攒够再卖或自用）。
-    /// 返回实采灵气、入市单位数（现结＋寄售入仓）与市现付灵石。
+    /// 寄售入仓上架（纯交易场所不持石不现结——货款记在该批货的挂价分配表上，买家成交时全归卖家；
+    /// 不铸初值、不添一缕）；整株采下满份之外的余缕留在采草人身上（下次攒够再卖或自用）。
+    /// 返回实采灵气、入市单位数与现结石（恒 0，成交时买家付）。
     /// </summary>
     public (Qi Gathered, long Units, int PaidStones) GatherHerbAndSell(ChiefMarket market, WildsCarrier herb,
         Cultivator gatherer)
@@ -276,28 +276,27 @@ public sealed partial class WildsWorld
                     (old?.PillQi ?? 0) + pillsLeft.Sum(p => p.Qi.Strands), int.MaxValue);
                 _events.Add(new DeathBagLicked(Tick, target.Id, stonesLeft, pillsLeft.Count));
             }
-            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft));
+            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft,
+                (int)(target.AgeInTicks / 12), target.RealmIndex, target.Layer));
         }
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }
 
     /// <summary>
-    /// 野药守护兽（2026-12-27 拍板「野外灵药容易有对应的妖兽守护——小说常见套路」）：
-    /// 野药采集位每轮出一份野生灵药（九叶凝神芝/龙纹血参·tier3/tier4），同步召来一头
-    /// **对应级守护兽**（tier3 铁背猪档/tier4 蛟龙档·蕴灵×3——守护即试炼）：
-    /// 采药人须有战力（武装/炼体/修为）才采得到——杀守护兽＝兽躯蕴灵＋分解兽材大补（正反馈正向门）。
-    /// 守护兽不占游荡上限、直冲采药人（认人——它守的是自己的巢）。
+    /// 野药守护兽（门丹主药野外难得·妖兽守护套路）：采药人（Tier≥1·已开脉）采到野生灵药时
+    /// 召来一头对应级守护兽（tier3 药→铁背猪档 / tier4 药→蛟龙档），蕴灵随采药人实力浮动——
+    /// 杀之得兽躯蕴灵大补，打不过则身死药失（负向调节即正向门）。新人无修为不引兽（防开局团灭）。
     /// </summary>
     public void SummonWildHerbGuardian(Cultivator gatherer, int herbTier)
     {
         if (!_mortals.Contains(gatherer)) return;
         var loc = LocationOf(gatherer);
         if (loc == null) return;
-        var grade = herbTier >= 4 ? 2 : 1;                       // T3 药→铁背猪档 / T4 药→蛟龙档
-        var beast = new WildsCarrier(false, grade, loc);
+        var grade = herbTier >= 4 ? 2 : 1;                       // T4 药→蛟龙档 / T3 药→铁背猪档
+        var beast = new WildsCarrier(false, grade, loc, speciesTier: herbTier >= 4 ? 4 : 3);
         var power = Math.Max(30, StrengthOf(gatherer) * (80 + (int)(_rng.NextLong(0, 41))) / 100);
         BeastArrives(beast, Qi.Min(Qi.Of(power), _wallet.Balance), openingWave: false);
-        beast.HuntTarget = gatherer.Id;                          // 直冲采药人（守护者认贼）
+        beast.HuntTarget = gatherer.Id;                          // 守护者认贼——直冲采药人
         _events.Add(new WildsBeastArrived(Tick, beast.Grade, beast.Stored, false));
     }
 

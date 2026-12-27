@@ -235,8 +235,11 @@ public sealed partial class WildsWorld
 
         if (_sites.Count == 0)
         {
-            // 旧版单一旷野口径（未登记地点——向后兼容既有规则测试）
-            if (Tick % _rules.HerbSproutEveryTicks == 0 && _herbs.Count < _rules.MaxWildHerbs)
+            // 旧版单一旷野口径（未登记地点——向后兼容既有规则测试）。
+            // **破土节律掷骰**（随机性优先·JitterCadence）：每息按 1/基律 概率破土——期望节律不变、分布活；
+            // 默认关（单域规则测试锁定时序），世界局开。
+            if (_herbs.Count < _rules.MaxWildHerbs &&
+                (_rules.JitterCadence ? _rng.NextLong(0, _rules.HerbSproutEveryTicks) == 0 : Tick % _rules.HerbSproutEveryTicks == 0))
             {
                 var herb = new WildsCarrier(true, RollWildGrade());
                 _herbs.Add(herb);
@@ -248,12 +251,21 @@ public sealed partial class WildsWorld
             {
                 BeastArrives(new WildsCarrier(false, GradeRules.Low), Qi.Of(_rules.FirstBeastQi), openingWave: true);
             }
-            else if (Tick % _rules.BeastArriveEveryTicks == 0 && _beasts.Count < _rules.MaxWildBeasts)
+            else if ((_rules.JitterCadence
+                        ? _rng.NextLong(0, _rules.BeastArriveEveryTicks) == 0
+                        : Tick % _rules.BeastArriveEveryTicks == 0)
+                     && _beasts.Count < _rules.MaxWildBeasts)
             {
-                // 兽段对齐（2026-12-26 拍板）：游兽掷段（T1 荒狼为主 80%/12%/6%/2%），段挂兽身——
-                // 杀兽分解按段出料（LootBeastDrops）；兽躯蕴灵仍按行来气骰（温世口径不变）。
+                // 兽段对齐：游兽掷段（T1 荒狼为主 80%/12%/6%/2%），段挂兽身——杀兽分解按段出料；
+                // 兽躯蕴灵：T1 游荡范围（弱兽·15~40 缕），T2+ 饱兽蕴灵＝掉落合计（800/1100/1400）
+                // ——T2+ 强兽皮厚肉多、材料丰厚，但战力也高（需武装/护阵/聚落互保方能猎）。
+                // **来兽节律掷骰**（随机性优先·JitterCadence）：每息 1/基律 概率——
+                // 期望节律不变、分布活；默认关（单域规则测试锁定时序），世界局开。
                 var beast = new WildsCarrier(false, RollWildGrade(), speciesTier: RollBeastTier());
-                var qi = _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
+                var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+                var qi = beast.SpeciesTier >= 2 && species != null && _rules.BeastTierQiScaling
+                    ? BeastCatalog.QiOf(species)
+                    : _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
                 BeastArrives(beast, Qi.Of(qi), openingWave: false);
             }
         }
@@ -283,7 +295,10 @@ public sealed partial class WildsWorld
                     && _beasts.Count(b => b.Location == site.Name) < site.MaxWildBeasts)
                 {
                     var beast = new WildsCarrier(false, RollWildGrade(), site.Name, speciesTier: RollBeastTier());
-                    var qi = _rng.NextLong(site.WanderingBeastQiMin, site.WanderingBeastQiMax);
+                    var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+                    var qi = beast.SpeciesTier >= 2 && species != null && _rules.BeastTierQiScaling
+                        ? BeastCatalog.QiOf(species)
+                        : _rng.NextLong(site.WanderingBeastQiMin, site.WanderingBeastQiMax);
                     BeastArrives(beast, Qi.Of(qi), openingWave: false);
                 }
             }
@@ -399,6 +414,12 @@ public sealed partial class WildsWorld
     public FieldAudit Audit()
     {
         DrainMarketsCraftWaste(); // 审计前：结算挂账废料归天（任何时点核账都平——九拍手艺学费）
+        return AuditRaw();
+    }
+
+    /// <summary>无副作用的审计快照（不结算废料）——用于调试时在 tick 内部做前后对比。</summary>
+    public FieldAudit AuditRaw()
+    {
         long herbHold = 0;
         foreach (var h in _herbs) herbHold += h.Stored.Strands;
         long beastHold = 0;

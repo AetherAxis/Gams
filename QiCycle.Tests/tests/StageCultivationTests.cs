@@ -254,8 +254,8 @@ public class StageCultivationTests
         Assert.Equal(need, mortal.Qi.Strands);
 
         // 错丹不顶用：筑基丹（门丹）/结金丹（金丹门丹）都不算筑基期对口
-        FeedPillQi(world, mortal, "筑基丹", GoodCatalog.Of("筑基丹").QiPerUnit); // 门丹蕴灵（新方 950 缕·2026-12-27 多味化）
-        FeedPillQi(world, mortal, "结金丹", GoodCatalog.Of("结金丹").QiPerUnit); // 门丹蕴灵（新方 2250 缕）
+        FeedPillQi(world, mortal, "筑基丹", GoodCatalog.Of("筑基丹").QiPerUnit);   // 一粒门丹（950）
+        FeedPillQi(world, mortal, "结金丹", GoodCatalog.Of("结金丹").QiPerUnit);   // 一粒门丹（2250）
         Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
         Assert.Equal(0, mortal.Layer);
         Assert.True(mortal.PillQiStrandsOf("筑基丹") >= GoodCatalog.Of("筑基丹").QiPerUnit);
@@ -296,7 +296,7 @@ public class StageCultivationTests
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         ClimbLayers(world, mortal, 8);
         var need = world.RootNeedOf(mortal);
-        var pillQi = GoodCatalog.Of("筑基丹").QiPerUnit;   // 一粒门丹蕴灵（敲门砖·新方 950 缕）
+        var pillQi = GoodCatalog.Of("筑基丹").QiPerUnit;   // 一粒门丹蕴灵（敲门砖——450 缕）
         var qiBeforeGate = mortal.Qi.Strands;
         var investedBefore = mortal.Invested.Strands;
         var gateQi = FeedPillQi(world, mortal, "筑基丹", pillQi, settle: false); // 服一粒门丹（一粒开门——2026-12-25 八拍）
@@ -307,7 +307,7 @@ public class StageCultivationTests
         // 闭关中叩门：药力未化——不掷
         Assert.Equal(BreakthroughResult.Retreating, world.Breakthrough(mortal));
 
-        AgeTo(mortal, 300);       // 25 岁——黄金窗口内（22–80）
+        AgeTo(mortal, 300);       // 25 岁——黄金窗口内（22–100）
         SettleDigest(mortal);     // 闭关一年：丹气化毕
         Assert.Equal(0, mortal.Digesting.Strands);
         Assert.Equal(qiBeforeGate + gateQi + need, mortal.Qi.Strands); // 丹气到账＋末层需求在身
@@ -316,7 +316,7 @@ public class StageCultivationTests
         // 一粒门丹在手＋气满——掷门
         var result = world.Breakthrough(mortal);
 
-        Assert.Equal(BreakthroughResult.Success, result);   // 窗内 60% 成数——掷中
+        Assert.Equal(BreakthroughResult.Success, result);   // 窗内 70% 成数——掷中
         Assert.Equal(1, mortal.RealmIndex);                 // 筑基
         Assert.Equal(0, mortal.Layer);                      // 新境界从初期重来
         Assert.Empty(mortal.Pills);                         // 丹已入口（吃下去就不退）
@@ -332,17 +332,17 @@ public class StageCultivationTests
     }
 
     [Fact]
-    public void 修二_破境窗内败_一粒门丹白吃归天_跌一层靠层丹补_限次记一_冷却三年()
+    public void 修二_破境窗内败_一粒门丹白吃归天_留层修为回吐六成_限次记一_冷却两年()
     {
-        // 剧本 0.9：小层成数 92% 层层过（0.9<0.92）→ 门掷 0.9 ≥ 60%——必败
+        // 剧本 0.9：小层成数 92% 层层过（0.9<0.92）→ 门掷 0.9 ≥ 70%——必败
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.9));
         var mortal = world.BirthMortal("孟小楼", null, Root(1.0));
         ClimbLayers(world, mortal, 8);
         var need = world.RootNeedOf(mortal);
-        var pillQi = GoodCatalog.Of("筑基丹").QiPerUnit;  // 一粒门丹蕴灵（敲门砖——450 缕）
+        var pillQi = GoodCatalog.Of("筑基丹").QiPerUnit;  // 一粒门丹蕴灵（敲门砖——950 缕）
         var qiBeforeGate = mortal.Qi.Strands;
         var investedBefore = mortal.Invested.Strands;
-        var droppedNeed = world.Ladder.NeedOf(0, 7);      // 跌回层（八层）需求——修为回吐量
+        var investLoss = need * 6 / 10;                   // 留层回吐＝本层修为六成（2026-12-27 拍板·不跌层）
         var gateQi = FeedPillQi(world, mortal, "筑基丹", pillQi); // 服一粒门丹并化毕（一粒开门——八拍）
         world.EndowForTest(mortal, need);                 // 末层需求攒满（普通灵气）
         var walletBefore = world.WalletBalance.Strands;
@@ -350,27 +350,25 @@ public class StageCultivationTests
 
         var result = world.Breakthrough(mortal);
 
-        Assert.Equal(BreakthroughResult.Fail, result);      // 窗内 60%——这次没掷中
+        Assert.Equal(BreakthroughResult.Fail, result);      // 窗内 70%——这次没掷中
         Assert.Equal(qiBeforeGate + gateQi + need - pillQi, mortal.Qi.Strands); // 一粒门丹白吃（全额散归天）——末层攒的气留身（重修之资）
         Assert.Equal(0, mortal.PillQiStrandsOf("筑基丹")); // 门丹丹气全散（相当于没吃）
-        Assert.Equal(walletBefore + pillQi + droppedNeed, world.WalletBalance.Strands); // 一粒药力＋跌层修为回吐归还天地（守恒）
-        Assert.Equal(7, mortal.Layer);                     // 跌一层：九层 → 八层（境界跌落——爬回靠固元丹层丹补）
-        Assert.Equal(investedBefore - droppedNeed, mortal.Invested.Strands); // 跌回层（八层）修为回吐——元气大伤
+        Assert.Equal(walletBefore + pillQi + investLoss, world.WalletBalance.Strands); // 一粒药力＋留层修为回吐归还天地（守恒）
+        Assert.Equal(8, mortal.Layer);                     // **不跌层**（2026-12-27 拍板·留末层重掷——筑基延寿才真生效）
+        Assert.Equal(investedBefore - investLoss, mortal.Invested.Strands); // 本层修为六成回吐
         Assert.Equal(1, mortal.GateAttempts);               // 一生限次记一
-        Assert.Equal(36, mortal.GateCooldown);              // 门后冷却三年（36 息）
+        Assert.Equal(24, mortal.GateCooldown);              // 门后冷却两年（24 息）
         Assert.True(world.Audit().Passed);
         var failed = world.DequeueEvents().OfType<RealmGateFailed>().Single();
         Assert.Equal(pillQi, failed.Dissipated.Strands);
 
-        // 跌层后已非末层（九层→八层）——冷却未过且位置未回，门不开（先吃固元丹爬回九层才谈再叩）
-        Assert.Equal(BreakthroughResult.NotAtLastLayer, world.Breakthrough(mortal));
+        // 留层仍是末层——冷却期内门不开（Retreating/Cooldown），冷却过后可再掷（攒回修为）
+        var second = world.Breakthrough(mortal);
+        Assert.True(second is BreakthroughResult.Cooldown or BreakthroughResult.Retreating
+            or BreakthroughResult.NotFull, $"冷却期掷门应被挡（实得 {second}）");
 
-        // 跌落靠层丹补（八拍实义）：固元丹层进爬回九层（重攒八层需求＋对口丹气）
-        ClimbLayers(world, mortal, 1);
-        Assert.Equal(8, mortal.Layer); // 九层（层丹补回——「境界跌落是靠之前的层丹补」）
-
-        // 限次用尽：掷完即此生无门（直推到 5 次）
-        for (var i = 0; i < 4; i++) mortal.SpendGateAttempt();
+        // 限次用尽：掷完即此生无门（直推到 8 次）
+        for (var i = 0; i < 7; i++) mortal.SpendGateAttempt();
         Assert.Equal(BreakthroughResult.OutOfAttempts, world.Breakthrough(mortal)); // 此生无门
         Assert.True(world.Audit().Passed);
     }
@@ -388,9 +386,9 @@ public class StageCultivationTests
         AgeTo(old, 2000);   // 166 岁——窗后（指数衰减）
 
         // 成数＝门 p × factor：窗前 ×0.1 · 窗内 ×1.0 · 窗后 exp(−(age−w1)/τ)
-        Assert.Equal(0.06, world.GateChanceOf(young), 5);
-        Assert.Equal(0.60, world.GateChanceOf(mid), 5);
-        Assert.Equal(0.60 * Math.Exp(-(2000 - 960) / 300.0), world.GateChanceOf(old), 5);
+        Assert.Equal(0.07, world.GateChanceOf(young), 5);
+        Assert.Equal(0.70, world.GateChanceOf(mid), 5);
+        Assert.Equal(0.70 * Math.Exp(-(2000 - 1200) / 300.0), world.GateChanceOf(old), 5);
     }
 
     [Fact]

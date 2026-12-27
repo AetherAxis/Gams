@@ -38,25 +38,48 @@ public static partial class WildsSteadySim
     }
 
     /// <summary>社·附庸（岁首）：寒门散修（&lt;300 石、未投靠）自愿投同地最强产业主
-    /// （农/矿/猎/丹/器——劫修是邪途不可投）；一人一主，主可多附庸。投靠零对价。</summary>
+    /// （农/矿/猎/丹/器——劫修是邪途不可投）；一人一主，主可多附庸。投靠零对价。
+    /// 2026-12-27 据点保护律：炼气1层修士（不论贫富·未开脉或一层）可投靠同地境界最高修士
+    /// （炼气3层+方为据点主——高境界修士建据点庇护底层·底层上贡岁贡一成换人祸互保）。
+    /// 据点主的聚落互保已增强（60%——同地强者出力护底层免遭兽噬），附庸再加三成人祸互保。</summary>
     private static long TrySwearVassals(WildsWorld world, List<RoleSlot> slots)
     {
         long sworn = 0;
+        // 据点主：同地境界最高者（炼气3层+方有资格开据点——能打才能护人）
+        var strongholdMasters = slots
+            .Where(s => s.Holder != null && world.Cultivators.Contains(s.Holder!))
+            .Select(s => s.Holder!)
+            .Distinct()
+            .Where(m => m.RealmIndex == 0 && m.Layer >= 2) // 炼气3层+（Layer 是 0-based: 2=三层）
+            .OrderByDescending(m => m.RealmIndex * 1000 + m.Layer)
+            .ThenByDescending(m => world.StrengthOf(m))
+            .ToList();
         foreach (var foragerSlot in slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null))
         {
             var forager = foragerSlot.Holder!;
             if (!world.Cultivators.Contains(forager)) continue;
-            if (forager.Stones >= 300) continue;          // 寒门才投靠（有钱的散修自立）
             if (world.LiegeOf(forager) != null) continue; // 一人一主
-            var liege = slots
-                .Where(s => s.Site == foragerSlot.Site
-                    && s.Role is not (Endeavor.Robber or Endeavor.Forager)
-                    && s.Holder != null && world.Cultivators.Contains(s.Holder!)
-                    && s.Holder!.Id != forager.Id)
-                .Select(s => s.Holder!)
-                .Distinct()
-                .OrderByDescending(h => world.StrengthOf(h))
-                .FirstOrDefault();
+            // 据点保护律：炼气1层（未开脉或一层）修士投同地据点主（不论贫富——底层皆需庇护）
+            var isLowLayer = !forager.HasStartedCultivation || (forager.RealmIndex == 0 && forager.Layer == 0);
+            Cultivator? liege = null;
+            if (isLowLayer && strongholdMasters.Count > 0)
+            {
+                liege = strongholdMasters.FirstOrDefault(m => m.Id != forager.Id
+                    && slots.Any(s => s.Holder == m && s.Site == foragerSlot.Site));
+            }
+            if (liege == null && forager.Stones >= 300) continue;          // 寒门才投靠（有钱的散修自立）
+            if (liege == null)
+            {
+                liege = slots
+                    .Where(s => s.Site == foragerSlot.Site
+                        && s.Role is not (Endeavor.Robber or Endeavor.Forager)
+                        && s.Holder != null && world.Cultivators.Contains(s.Holder!)
+                        && s.Holder!.Id != forager.Id)
+                    .Select(s => s.Holder!)
+                    .Distinct()
+                    .OrderByDescending(h => world.StrengthOf(h))
+                    .FirstOrDefault();
+            }
             if (liege == null) continue;
             if (world.SwearVassal(forager, liege)) sworn++;
         }
@@ -67,7 +90,8 @@ public static partial class WildsSteadySim
         => key == "农社"
             ? slot.Role == Endeavor.Farmer || (slot.Role == Endeavor.Forager && slot.ForageKind is "农" or "渔")
             : key == "猎队"
-                ? slot.Role == Endeavor.Hunter || (slot.Role == Endeavor.Forager && slot.ForageKind == "猎")
+                // 猎妖队副业（散修收入线）：猎户＋猎林散修＋矿/百工散修——凡可能遇兽的席位皆可记功领悬赏
+                ? slot.Role == Endeavor.Hunter || (slot.Role == Endeavor.Forager && slot.ForageKind is "猎" or "矿" or "百工")
                 : slot.Role is Endeavor.Miner or Endeavor.Alchemist or Endeavor.Artisan
                         or Endeavor.TalismanMaster or Endeavor.ArrayMaster
                     || (slot.Role == Endeavor.Forager && slot.ForageKind is "矿" or "百工");
@@ -102,18 +126,19 @@ public static partial class WildsSteadySim
             }
             if (tick % 12 != 0 || members.Count == 0) continue;
 
-            // 会费：农社/百工只向殷实者（≥3000 石）征收 100＋(身家−3000)/5，封顶 1000，留 3000 石底子——
-            // 既不让人囤石成山，也不夺寒门活命本钱与高阶修士攒门丹的指望。
-            // 猎妖队是赏金行会：成员薄有积蓄（≥200 石）即纳 20＋(身家−200)/5，封顶 200，留 200 石底——
-            // 会费先兑除妖悬赏、余者周济（取之于猎户、用之于猎户）
+            // 会费【流通律·2026-12-27 用户拍板「不想让任何一个节点聚集东西·让它流通起来」】：
+            // 富余者纳「流水基线＋身家一成」——**不设封顶**（旧 1000 石帽曾让巨富年入数万只纳千·
+            // 财富单向聚集）；但留底子（农/百工 3000·猎队 200）不夺活命本钱。灵石必须流起来：
+            // 会费 pot 全额当年回流（悬赏→周济→补缺），义仓不留隔年陈账。
+            // 猎妖队是赏金行会：成员薄有积蓄（≥200 石）即纳 20＋(身家−200)/10，留 200 石底。
             long pot = 0;
             var dueFloor = f.Key == "猎队" ? 200 : 3000;
             var dueBase = f.Key == "猎队" ? 20 : 100;
-            var dueCap = f.Key == "猎队" ? 200 : 1000;
+            var dueRate = f.Key == "猎队" ? 10 : 10;   // 流水基线＋身家一成（比例抽成·无帽）
             foreach (var m in members)
             {
                 if (m.Stones < dueFloor) continue;
-                var due = (int)Math.Min(dueCap, dueBase + (m.Stones - dueFloor) / 5);
+                var due = dueBase + (m.Stones - dueFloor) * dueRate / 100;
                 due = Math.Min(due, m.Stones - dueFloor);
                 if (due <= 0) continue;
                 m.SpendStones(due);

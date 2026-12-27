@@ -248,17 +248,13 @@ public class StageLandTests
     {
         var world = NewWorld();
         var market = world.OpenMarket("旷野");         // 市常开——不随任何人的存在或亡故
-        var founder = NewMan(world, "垫资人");
-        world.MintStonesForTest(founder, 2);           // 市的钱袋从铸石来（枚数账体外——测试造局）
-        founder.SpendStones(2);
-        market.ReceiveStonesForTest(2);                // 2 石入市
         var seller = NewMan(world, "卖货人");
         world.EndowForTest(seller, 300);
 
         var (got, paid) = market.SellGoods(seller, Qi.Of(100), 0.01);
-        Assert.Equal(100, got.Strands);                 // 市照常收货（1 石=100 缕）
-        Assert.Equal(1, paid);
-        Assert.Equal(1, market.StoneStock);             // 收付两清（2−1）
+        Assert.Equal(100, got.Strands);                 // 市照常收寄售上架（1 石=100 缕）
+        Assert.Equal(0, paid);                          // 坊市不垫石
+        Assert.Equal(0, market.StoneStock);             // 坊市不持石
 
         seller.AgeOneTick();
         while (seller.AgeInTicks < seller.LifespanInTicks - 1) seller.AgeOneTick();
@@ -266,7 +262,8 @@ public class StageLandTests
 
         Assert.Equal(1, world.PassedAwayTotal);
         Assert.NotNull(world.MarketOf("旷野"));         // 市还在——市常开
-        Assert.Equal(1, world.MarketOf("旷野")!.StoneStock); // 市的钱袋不随人走
+        Assert.Equal(0, world.MarketOf("旷野")!.StoneStock);
+        Assert.Equal(100, world.MarketOf("旷野")!.Granary.Strands); // 寄售货留市（人殁货留架）
         Assert.True(world.Audit().Passed);
     }
 

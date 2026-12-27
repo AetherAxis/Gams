@@ -9,7 +9,7 @@ using QiCycle.Domain.Rules;
 /// <summary>坊市功法书（孤本——一人一本，卖出即易主）。知识不入灵气账——只有灵石枚数账在动；
 /// 价随书走由上架者自带。Stocker：上架者——挂上了就挂上了（2026-12-23 拍板「书不随人灭」）：
 /// 在世成交对价**点对点归他**（市不经手）；人殁则书**留架**（对价权随人灭——Stocker 置空），
-/// 此后成交对价**归死亡那条线＝回收**（入坊市库存，政·三口径——不归任何活人）。
+/// 此后成交对价**归死亡那条线＝回收**（归天地，不归任何活人、不入市库）。
 /// 知识永不灭：书在架上，谁攒够对价谁学。</summary>
 public sealed record ChiefManual(string Name, int StonePrice, Cultivator? Stocker = null)
 {
@@ -48,15 +48,15 @@ public sealed class BuyOrder
 }
 
 /// <summary>
-/// 坊市（2026-12-23 拍板「没有村长」——**市是常设设施，不属于任何人，市常开**）：
+/// 坊市（2026-12-23 拍板「没有村长」——**市是常设设施，不属于任何人，市常开**；
+/// 2026-12-27 用户拍板「工费就是该赚的钱……坊市啥都不该有吧，它只是一个交易的东西」）：
+/// **纯交易场所**——市不持有自有钱袋、不垫付、不挣差价：买家付的钱一枚不留，全按挂价
+/// 分给卖家（原料寄售人应收先结、工费/货款归上架匠人；无主部分归天地钱包）。
 /// 卖功法（**空架开张**：功法不白给，悟出者经 <see cref="StockManual"/> 上架售诀）、
-/// 收人的货（供养走交易——人卖收成，市以灵石付对价）、卖货（粮石对流——经济成环）、
+/// 人卖货＝寄售上架（货入粮仓代卖，成交才收钱）、卖货（粮石对流——经济成环）、
 /// 炼制（三味合炼——按味取料，无方不炼）。
-/// 两格库房：灵石库存（枚——市攒下的「钱」）与粮仓（按品种分仓，记各品种所含灵气，
-/// **按品种分仓**：野粟、灵米与各味药各自成仓，炼制按味取料）。
-/// 坊市是修士（DESIGN 天地法则 5）：库存与粮仓计**市自己**名下，同等入账对账。
-/// 账：买功法是「人灵石 → 坊市库存」（枚数账换手，灵气账不动一缕）；
-/// 卖货是「坊市库存 → 人」＋「货 → 粮仓」对价两笔皆平；没有征收环节——全是自愿交易。
+/// 两格库房：粮仓（按品种分仓，寄售代管的活气）与成品架（丹/器/符/阵——代售）。
+/// 托管货计入审计持有侧（货还在天地间）；灵石库存恒为 0（<see cref="StoneStock"/>）。
 /// </summary>
 public sealed partial class ChiefMarket
 {
@@ -77,21 +77,23 @@ public sealed partial class ChiefMarket
         return waste;
     }
 
-    /// <summary>绘符失败：符身料按方扣仓、封存废符残气格（耗损不回天地钱包）——纸身不入账，无符身方（如火球符）返还 0。</summary>
-    public long WasteTalismanMaterials(string product)
+    /// <summary>绘符失败：符身料按方扣仓、封存废符残气格（耗损不回天地钱包）——纸身不入账，无符身方（如火球符）返还 0。
+    /// 料主应收由绘符人承担（记欠账，日后绘符收入偿还）。</summary>
+    public long WasteTalismanMaterials(Cultivator? drawer, string product)
     {
         var recipe = CraftCatalog.Of(product);
         if (recipe == null || !CraftCatalog.IsTalisman(product) || recipe.Ingredients.Count == 0) return 0;
         long wasted = 0;
+        var claims = new List<DueClaim>();
         foreach (var ing in recipe.Ingredients)
         {
             var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
-            ConsumeConsignments(ing.Crop, qi);
+            claims.AddRange(TakeConsignmentClaims(ing.Crop, qi));
             _granary[ing.Crop] -= qi;
             _talismanWaste += qi; // 料废封存废符残气格——耗损、不回天地钱包
             wasted += qi;
         }
-        PayDues();
+        if (drawer != null) ChargeFailureDebts(drawer, claims);
         return wasted;
     }
 
@@ -104,23 +106,29 @@ public sealed partial class ChiefMarket
     /// <summary>野粟品种名（货品目录在册·坊市默认品种）。</summary>
     public const string YeSuCrop = "野粟";
 
-    /// <summary>寄售在库上限（全品种合计，按所含灵气计）——市无现石时赊账代卖的仓容封顶，防死库存锁死活气。
-    /// 2026-12-24 百工扩市：原 4000 缕（40 石）被高阶药材堆满后堵死低阶药寄售路，扩至 12000 缕（120 石）。</summary>
-    public const long ConsignCapStrands = 12000;
-
     /// <summary>每品种仓容上限（按所含灵气计）——市「只收装得下的」：仓满即不再收货，免得无销路货物把活气全锁进粮仓。</summary>
     public const long GranaryCapPerCrop = 1500;
 
+    /// <summary>寄售在库上限（全品种合计，按所含灵气计）——纯交易场所的托售仓帽，防死库存锁死活气。
+    /// 2026-12-28 势能接线（用户拍板「把每个物品、节点的势能算清楚然后直接接线」）：
+    /// 总帽 = 原料品种数 × 每品种仓帽——保证分仓帽先于总帽生效（总帽不再堵死稀世野药）。
+    /// 26 味原料 × 1500 = 39000；加原料时总帽自动跟随，不写死。
+    /// 历史：4000→12000（百工扩市）→14000（金丹通路试）→30000（仍不足）→自算（本版）。</summary>
+    public static long ConsignCapStrands => GoodCatalog.Raw.Count * GranaryCapPerCrop;
+
     private readonly List<ChiefManual> _shelf;
-    private readonly Dictionary<string, long> _granary = new(); // 品种 → 含灵气（分仓收货）
-    private readonly List<Pill> _pillShelf = new();             // 丹架（炼制成品——市持有）
+    private readonly Dictionary<string, long> _granary = new(); // 品种 → 含灵气（分仓托售）
+    private readonly List<ShelfListing> _pillShelf = new();     // 成品架（丹/器/符/阵——寄售在架，成交才结算）
     private readonly Dictionary<string, List<SellOrder>> _sellBook = new(); // 品种 → 卖单（喊价意向）
     private readonly Dictionary<string, List<BuyOrder>> _buyBook = new();  // 品种 → 买单（喊价意向）
     private readonly Dictionary<string, List<ManualBuyOrder>> _manualBuyBook = new(); // 诀名 → 求购单（求购在先——没悟出来前就一直有人求购）
-    private readonly Dictionary<string, List<ConsignmentLot>> _consignments = new(); // 品种 → 寄售批次（市无石可付时赊账代卖，售后结付）
-    private readonly List<DueClaim> _dueClaims = new(); // 已耗用/已售出的寄售货对应付未付（等市有石再结）
+    private readonly Dictionary<string, List<ConsignmentLot>> _consignments = new(); // 品种 → 寄售批次（成交时直接结付卖家）
+    // 学艺失败欠账（匠人 → 料主，从日后成交收入里优先扣还——学费自担，不摊给市）
+    private readonly Dictionary<Cultivator, List<DueClaim>> _craftDebts = new();
+    // 符师垫笔欠账（serial → 应付清单·后续绘符收入优先偿还给笔的货主/料主）
+    private readonly Dictionary<long, List<DueClaim>> _brushDebts = new();
 
-    /// <summary>寄售批次（市无现石收货的过渡形态：货入粮仓、卖家记一笔应收，货卖出后由货款结付）。</summary>
+    /// <summary>寄售批次：货入粮仓代卖、卖家记一笔应收，买主付款那一刻直接结清。</summary>
     private sealed class ConsignmentLot
     {
         public Cultivator? Seller { get; set; }
@@ -128,11 +136,29 @@ public sealed partial class ChiefMarket
         public required double PricePerStrand { get; init; }
     }
 
+    /// <summary>一笔货款去向（卖家/料主/匠人工费）；Seller 为空＝无主（人殁/捐入）——对价归天地钱包。</summary>
     private sealed class DueClaim
     {
-        public required Cultivator Seller { get; init; }
+        public Cultivator? Seller { get; set; }
         public int Stones { get; set; }
     }
+
+    /// <summary>成品架上一件寄售品：挂价（含原料与工费）与货款分配表——买家付一枚，全表照付。</summary>
+    private sealed class ShelfListing
+    {
+        public required Pill Good { get; init; }
+        public Cultivator? Seller { get; set; }
+        public List<DueClaim> Claims { get; init; } = new();
+        public int AskPrice => Good.AskPrice;
+
+        public List<DueClaim> CopyClaims()
+            => Claims.Where(c => c.Stones > 0)
+                .Select(c => new DueClaim { Seller = c.Seller, Stones = c.Stones })
+                .ToList();
+    }
+
+    /// <summary>无主对价归天（石→天地钱包，封灵回钱包）——由 WildsWorld 开市时接线。</summary>
+    internal Action<int>? RecycleStones { get; set; }
 
     /// <summary>某品种的卖单簿（喊价意向——价升序由撮合方扫，簿本身按挂单次序）。</summary>
     public IReadOnlyList<SellOrder> SellOrdersOf(string crop)
@@ -177,7 +203,8 @@ public sealed partial class ChiefMarket
     }
 
     /// <summary>清掉某人的全部挂单（意向作废——人殁时市随人清；货与石都没动过，零残留）；
-    /// 同时**孤本归市**：人殁上架者的对价权随人灭（书留市上——对价改入坊市库存，政·三口径）。</summary>
+    /// 同时**孤本归天**：人殁上架者的对价权随人灭、寄售货的应收权随人灭、
+    /// 成品架上属于他的货款分配项也改归无主（成交对价归天）。</summary>
     internal void RemoveOrdersOf(Cultivator mortal)
     {
         foreach (var list in _sellBook.Values) list.RemoveAll(o => o.Seller == mortal);
@@ -187,10 +214,23 @@ public sealed partial class ChiefMarket
         // 批次仍留在簿上（Seller 置空）继续占寄售仓容——免得一死就腾帽、仓里死货无界堆高
         foreach (var list in _consignments.Values)
             foreach (var lot in list.Where(l => l.Seller == mortal)) lot.Seller = null;
-        _dueClaims.RemoveAll(c => c.Seller == mortal);
+        // 成品架：上架人殁，挂价码中属于他的款项改归无主（成交后归天），货仍留架
+        foreach (var listing in _pillShelf)
+        {
+            if (listing.Seller == mortal) listing.Seller = null;
+            foreach (var claim in listing.Claims)
+                if (claim.Seller == mortal) claim.Seller = null;
+        }
+        // 欠账：人殁债清（账不欠死人）；他欠别人的免了，别人欠他的随人灭
+        _craftDebts.Remove(mortal);
+        foreach (var debts in _craftDebts.Values)
+            foreach (var debt in debts.Where(d => d.Seller == mortal)) debt.Seller = null;
+        _brushDebts.Remove(mortal.Id.Serial);
+        foreach (var debts in _brushDebts.Values)
+            foreach (var debt in debts.Where(d => d.Seller == mortal)) debt.Seller = null;
         for (var i = _shelf.Count - 1; i >= 0; i--) // 挂上了就挂上了——人殁书留架（2026-12-23 拍板）
             if (ReferenceEquals(_shelf[i].Stocker, mortal))
-                _shelf[i] = _shelf[i] with { Stocker = null }; // 对价权随人灭——此后成交对价回收
+                _shelf[i] = _shelf[i] with { Stocker = null }; // 对价权随人灭——此后成交对价归天
     }
 
     /// <summary>撮合方删单（跳过的死单/空单——意向作废）。</summary>
@@ -225,15 +265,20 @@ public sealed partial class ChiefMarket
     }
 
     public string Location { get; }
-    public int StoneStock { get; private set; }
+    /// <summary>坊市不持石——纯交易场所，买卖款当笔结清；此读数恒为 0（留作报表/审计形状）。</summary>
+    public int StoneStock => 0;
     public IReadOnlyList<ChiefManual> Shelf => _shelf;
     public long ManualsSoldTotal { get; private set; }
     public long PillsCraftedTotal { get; private set; }
 
     private readonly Dictionary<string, long> _pillsCraftedByName = new();
+    private readonly Dictionary<string, long> _goodsCraftedByName = new(); // 器/阵/材成品按名（品种覆盖表用）
 
     /// <summary>丹房产出按丹名计数（report / 校验用）。</summary>
     public IReadOnlyDictionary<string, long> PillsCraftedByName => _pillsCraftedByName;
+
+    /// <summary>器/阵/材成品按名计数（品种覆盖表用）。</summary>
+    public IReadOnlyDictionary<string, long> GoodsCraftedByName => _goodsCraftedByName;
     public long GoodsCraftedTotal { get; private set; }
 
     /// <summary>粮仓合计（各品种仓之和——读数向后兼容；分仓见 <see cref="GranaryOf"/>）。</summary>
@@ -245,11 +290,14 @@ public sealed partial class ChiefMarket
     /// <summary>某品种仓按品种单位计的数量（整单位；仓里余数不足一单位不计）。</summary>
     public long GranaryUnitsOf(string crop) => GoodCatalog.UnitsIn(crop, _granary.TryGetValue(crop, out var v) ? v : 0);
 
+    /// <summary>可食粮仓合计（缕）——人口水位与市立市前判定用（Edible 组逐仓求和）。</summary>
+    public long GoodCatalogEdibleGranary() => GoodCatalog.Edible.Sum(u => GranaryOf(u.Crop).Strands);
+
     /// <summary>某品种仓容按品种单位计（每品种含灵气上限 1500 → 合碧穗参 15 株）。</summary>
     public long GranaryCapUnitsOf(string crop) => GoodCatalog.UnitsIn(crop, GranaryCapPerCrop);
 
-    /// <summary>丹架（成品丹待售——蕴灵计入市持有：坊市本质是修士）。</summary>
-    public IReadOnlyList<Pill> PillShelf => _pillShelf;
+    /// <summary>丹架/成品架（寄售成品——蕴灵计入托管持有，成交时货款全归卖家/料主）。</summary>
+    public IReadOnlyList<Pill> PillShelf => _pillShelf.Select(l => l.Good).ToList();
 
     public ChiefMarket(string location)
     {
@@ -284,7 +332,7 @@ public sealed partial class ChiefMarket
     /// **习得永在**（学会不会忘——名册不随书走）。买者日后可转手再上架（孤本流转——
     /// 一次一手，线性扩散）。**对价点对点归在世上架者**（市六口径——市不碰钱不经手书）；
     /// 人殁书留架（挂上了就挂上了——知识永远不会灭），此后成交对价**归死亡那条线＝回收**
-    /// （入坊市库存，政·三口径）；知识不入任何灵气账，习得记入买家功法名册。
+    /// （归天地钱包，不归任何活人、不入市库）；知识不入任何灵气账，习得记入买家功法名册。
     /// 无此书或灵石不足则整笔不成。
     /// </summary>
     public bool BuyManual(Cultivator buyer, string manualName)
@@ -294,16 +342,15 @@ public sealed partial class ChiefMarket
     }
 
     /// <summary>架上孤本成交原语（撮合双方共用）：按成交价结算——**点对点归在世上架者**；
-    /// 上架者已殁（书留架、Stocker 空）则对价**归死亡那条线＝回收**（入坊市库存——政·三
-    /// 口径，不归任何活人）。孤本卖出即易主（架上再无此书）、习得永在（名册不随书走）。
-    /// 付不起整笔不成。</summary>
+    /// 上架者已殁（书留架、Stocker 空）则对价**归死亡那条线＝回收**（归天地钱包，不归任何活人）。
+    /// 孤本卖出即易主（架上再无此书）、习得永在（名册不随书走）。付不起整笔不成。</summary>
     internal bool SellShelfManual(Cultivator buyer, string manualName, int stones)
     {
         var book = _shelf.FirstOrDefault(b => b.Name == manualName);
         if (book == null || buyer.Stones < stones) return false;
         buyer.SpendStones(stones);
         if (book.Stocker != null) book.Stocker.ReceiveStones(stones); // 点对点——悟者得利（市不经手）
-        else StoneStock += stones;                                    // 人殁书留架——对价回收（死亡那条线）
+        else Recycle(stones);                                         // 人殁书留架——对价归天（死亡那条线）
         ManualsSoldTotal++;
         buyer.MarkTrade();
         if (book.Stocker != null) book.Stocker.MarkTrade();
@@ -313,8 +360,7 @@ public sealed partial class ChiefMarket
     }
 
     /// <summary>
-    /// 按品种单位卖货给市：<paramref name="units"/> 个单位（如 2 株碧穗参），每单位灵石价缺省按平价
-    /// （1 石＝1 灵气；100 含灵气/株 → 100 石/株）。返回实收单位与实付灵石。
+    /// 按品种单位卖货（寄售上架——货入仓代卖，买家付钱那一刻全款归卖家）。返回实收单位与现结石（恒 0）。
     /// </summary>
     public (long Units, int PaidStones) SellGoodsInUnits(Cultivator seller, long units, string crop = YeSuCrop,
         double? stonesPerUnit = null)
@@ -326,75 +372,48 @@ public sealed partial class ChiefMarket
         return (GoodCatalog.UnitsIn(crop, received.Strands), paid);
     }
 
-    /// <summary>按品种单位卖货或寄售（市无现石时余量寄售代卖）。返回实收单位与实付灵石。</summary>
+    /// <summary>按品种单位寄售上架（等价 <see cref="SellGoodsInUnits"/>——市不垫款，统一收寄售）。</summary>
     public (long Units, int PaidStones) SellGoodsOrConsignInUnits(Cultivator seller, long units,
         string crop = YeSuCrop, double? stonesPerUnit = null)
-    {
-        var u = GoodCatalog.Of(crop);
-        var price = stonesPerUnit ?? GoodCatalog.ParityStonesPerUnit(crop);
-        if (units <= 0 || price <= 0) return (0, 0);
-        var (received, paid) = SellGoodsOrConsign(seller, Qi.Of(GoodCatalog.QiFor(crop, units)), price / u.QiPerUnit, crop);
-        return (GoodCatalog.UnitsIn(crop, received.Strands), paid);
-    }
+        => SellGoodsInUnits(seller, units, crop, stonesPerUnit);
 
     /// <summary>
-    /// 人向市卖货（供养走交易——卖收成，市以灵石付对价）。
-    /// <paramref name="crop"/> 品种入对应仓（三味药各自成仓——炼制按味取料）。
-    /// 库存不足则只收装得下的部分（钱袋见底就少收，余货留卖家手里下次再卖）。
-    /// 返回实收灵气（入粮仓）与实付灵石。
+    /// 人向市卖货（【纯交易场所】市不自己出石买货）：货进粮仓**寄售上架**、记卖家应得价，
+    /// 待买主用劳动所得的石买走，货款一枚不留全归卖家。仓容/寄售帽封顶，
+    /// 装不下的余货留卖家身上下次再卖。返回实收灵气（入粮仓）与现结石（恒 0）。
     /// </summary>
     public (Qi Received, int PaidStones) SellGoods(Cultivator seller, Qi goods, double stonesPerStrand,
         string crop = YeSuCrop)
-    {
-        if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
-        var goodsStrands = goods.Strands;
-        var held = _granary.TryGetValue(crop, out var heldNow) ? heldNow : 0;
-        var room = Math.Max(0, GranaryCapPerCrop - held);
-        var affordable = Math.Min(Math.Min(goodsStrands, room), (long)(StoneStock / stonesPerStrand));
-        if (affordable <= 0) return (Qi.Zero, 0); // 市的钱袋见底或仓已装满——货留在卖家身上，下次再卖
-        var taken = Qi.Of(affordable);
-        seller.Spend(taken);           // 货从卖家身上易主（聚合根账本记易主）
-        _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + affordable; // 入粮仓
-        var paid = (int)(affordable * stonesPerStrand);
-        StoneStock -= paid;
-        seller.ReceiveStones(paid);    // 对价灵石归卖家——供养的回流形态
-        seller.MarkTrade();
-        return (taken, paid);
-    }
+        => SellGoodsOrConsign(seller, goods, stonesPerStrand, crop);
 
     /// <summary>
-    /// 卖货或寄售（世界局无初值口径）：市有现石先按 <see cref="SellGoods"/> 现结；
-    /// 市无石可付的余货不退回卖家，而是**寄售入仓**（货移入粮仓、记卖家一笔应收），
-    /// 待买主用劳动所得的石买走该货，再从货款里结给寄售人——**灵石一枚不预售、不铸底金**，
-    /// 第一枚石仍从矿工劳动里出（「灵石无初值」拍板）。寄售是代卖，不增灵气账。
+    /// 卖货或寄售（纯交易场所口径）：一律寄售上架——货移入粮仓、记卖家应得价；
+    /// 寄售有上限（仓帽/品种帽），余货退回卖家自持，免得无销路库存把天地活气全锁进粮仓。
+    /// 买家成交时货款**按批次直接进卖家兜里**（市不经手、不截留）。
     /// </summary>
     public (Qi Received, int PaidStones) SellGoodsOrConsign(Cultivator seller, Qi goods,
         double stonesPerStrand, string crop = YeSuCrop)
     {
         if (!goods.IsPositive || stonesPerStrand <= 0) return (Qi.Zero, 0);
-        var (received, paid) = SellGoods(seller, goods, stonesPerStrand, crop);
-        var remain = goods.Strands - received.Strands;
-        if (remain <= 0) return (received, paid);
-        // 寄售有上限：市不无限吞货——仓里寄售未售罄（全品种合计 ≤ 4000 缕）后余货退回卖家自持，
-        // 免得无销路的库存把天地活气全锁进粮仓（钱包枯竭→田荒→人弱，经济死局）
         var consigned = _consignments.Values.Sum(l => l.Sum(x => x.Strands));
         var heldNow = _granary.TryGetValue(crop, out var h) ? h : 0;
         var room = Math.Min(Math.Max(0, ConsignCapStrands - consigned),
             Math.Max(0, GranaryCapPerCrop - heldNow));
-        var accept = Math.Min(remain, room);
-        if (accept <= 0) return (received, paid);
-        seller.Spend(Qi.Of(accept));   // 货：卖家 → 市粮仓（寄售）
-        _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + accept;
+        var accept = Math.Min(goods.Strands, room);
+        if (accept <= 0) return (Qi.Zero, 0);
+        seller.Spend(Qi.Of(accept));   // 货：卖家 → 市粮仓（寄售代管）
+        _granary[crop] = heldNow + accept;
         if (!_consignments.TryGetValue(crop, out var lots)) _consignments[crop] = lots = new();
         lots.Add(new ConsignmentLot { Seller = seller, Strands = accept, PricePerStrand = stonesPerStrand });
         seller.MarkTrade();
-        return (Qi.Of(received.Strands + accept), paid);
+        return (Qi.Of(accept), 0);
     }
 
-    /// <summary>寄售货离开粮仓（被买走或被丹师炼制耗用）时，按批次 FIFO 转成应付（不立即扣市石）。</summary>
-    private void ConsumeConsignments(string crop, long strands)
+    /// <summary>寄售货离开粮仓（被买走或被丹师炼制耗用）时，按批次 FIFO 归集应付清单（不立即付款）。</summary>
+    private List<DueClaim> TakeConsignmentClaims(string crop, long strands)
     {
-        if (!_consignments.TryGetValue(crop, out var lots)) return;
+        var claims = new List<DueClaim>();
+        if (!_consignments.TryGetValue(crop, out var lots)) return claims;
         var remaining = strands;
         while (remaining > 0 && lots.Count > 0)
         {
@@ -403,33 +422,27 @@ public sealed partial class ChiefMarket
             var due = (int)Math.Round(take * lot.PricePerStrand);
             lot.Strands -= take;
             remaining -= take;
-            if (due > 0 && lot.Seller != null) _dueClaims.Add(new DueClaim { Seller = lot.Seller, Stones = due });
+            if (due > 0) claims.Add(new DueClaim { Seller = lot.Seller, Stones = due });
             if (lot.Strands <= 0) lots.RemoveAt(0);
         }
+        return claims;
     }
 
-    /// <summary>市有进账就按先来后到结付应付（寄售货款/加工耗料）——只移市石，不垫不铸。</summary>
-    private void PayDues()
+    /// <summary>等势热度年衰减（岁首调——同业拥挤按年遗忘一半：市场记忆不跨代）。</summary>
+    public void CoolCraftHeat()
     {
-        while (_dueClaims.Count > 0 && StoneStock > 0)
-        {
-            var claim = _dueClaims[0];
-            var pay = Math.Min(claim.Stones, StoneStock);
-            if (pay > 0)
-            {
-                StoneStock -= pay;
-                claim.Seller.ReceiveStones(pay);
-                claim.Stones -= pay;
-            }
-            if (claim.Stones <= 0) _dueClaims.RemoveAt(0);
-            else break;
-        }
+        var keys = _craftHeatByCategory.Keys.ToList();
+        foreach (var k in keys)
+            _craftHeatByCategory[k] = _craftHeatByCategory[k] / 2;
+        var names = _craftHeatByName.Keys.ToList();
+        foreach (var k in names)
+            _craftHeatByName[k] = _craftHeatByName[k] / 2;
     }
 
     /// <summary>
-    /// 市**卖货**（市 → 人——灵石换货）：收货是「人 → 市」（供养回流），卖货是回程——
-    /// **矿工铸石买粮修炼、粮石对流，聚落经济才成环**。钳三方：粮仓（有货才卖）、
-    /// 买家石（买得起多少卖多少）、求购量；品种出对应仓。返回实得灵气（入买家体内）与实付灵石。
+    /// 市**卖货**（粮仓 → 买主——灵石换货）：卖的是寄售仓里的货，买家付的石按批次
+    /// **点对点全归寄售卖家**（无主货/人殁批次对价归天）。钳三方：粮仓（有货才卖）、
+    /// 买家石（买得起多少卖多少）、求购量。返回实得灵气与实付灵石。
     /// </summary>
     public (Qi Sold, int PaidStones) BuyGoods(Cultivator buyer, Qi want, double stonesPerStrand,
         string crop = YeSuCrop)
@@ -445,16 +458,23 @@ public sealed partial class ChiefMarket
         buyer.Receive(sold);                 // 货易主归买家（入体灵气——买粮为修炼）
         var paid = (int)(affordable * stonesPerStrand);
         buyer.SpendStones(paid);
-        StoneStock += paid;                  // 石入市的钱袋——收付两清
-        ConsumeConsignments(crop, affordable); // 若此货是寄售代卖，转应付
-        PayDues();                             // 买主刚付的石转付寄售人（不垫不铸）
+        var claims = TakeConsignmentClaims(crop, affordable); // 此货是寄售——结算清单归集
+        var remaining = paid;
+        foreach (var claim in claims)
+        {
+            if (remaining <= 0) break;
+            var pay = Math.Min(claim.Stones, remaining);
+            remaining -= pay;
+            Pay(claim.Seller, pay);
+        }
+        if (remaining > 0) Recycle(remaining); // 无主货（捐入/人殁批次）对价归天——市不留一枚
         buyer.MarkTrade();
         return (sold, paid);
     }
 
     /// <summary>
     /// 按品种单位向市买货：要 <paramref name="wantUnits"/> 个单位，按每单位灵石价结算；
-    /// 钱袋不足按买得起的整单位收量。返回实得单位与实付灵石。
+    /// 钱不足按买得起的整单位收量。返回实得单位与实付灵石。
     /// </summary>
     public (long Units, int PaidStones) BuyGoodsInUnits(Cultivator buyer, long wantUnits, string crop = YeSuCrop,
         double? stonesPerUnit = null)
@@ -466,10 +486,7 @@ public sealed partial class ChiefMarket
         return (GoodCatalog.UnitsIn(crop, sold.Strands), paid);
     }
 
-    /// <summary>测试编排——市的凭空入石（枚数账体外守恒，不涉灵气账）。</summary>
-    public void ReceiveStonesForTest(int count) => StoneStock += count;
-
-    /// <summary>测试造局——货白送入仓（绕开卖方对价，只造库存；灵气账仍要来路正）。</summary>
+    /// <summary>测试造局——货白送入仓（绕开卖方对价，只造库存；成交时该部分对价归天）。</summary>
     internal void DonateGoodsForTest(Qi goods, string crop = YeSuCrop)
         => _granary[crop] = (_granary.TryGetValue(crop, out var v) ? v : 0) + goods.Strands;
 
@@ -482,7 +499,84 @@ public sealed partial class ChiefMarket
         return Qi.Of(give);
     }
 
-    /// <summary>坊市的身家（坊市库存——计入持有；DESIGN 天地法则 5 坊市本质是修士）。</summary>
+    /// <summary>坊市的身家（不持石——恒为 0；托管货在 <see cref="Granary"/> / <see cref="PillShelf"/>）。</summary>
     public long Holdings => StoneStock;
+
+    // ── 结算原语（纯交易场所口径：买家付款当笔全部分给卖家/料主/匠人；无主归天） ──
+
+    /// <summary>无主对价归天：石 → 天地钱包（封灵回钱包，恒等式不动）。</summary>
+    private void Recycle(int stones)
+    {
+        if (stones <= 0) return;
+        RecycleStones?.Invoke(stones);
+    }
+
+    /// <summary>付款给某人：先扣还其欠料主/料主的学艺欠账，余款入其囊；null＝无主归天。</summary>
+    private void Pay(Cultivator? payee, int stones)
+    {
+        if (stones <= 0) return;
+        if (payee == null) { Recycle(stones); return; }
+        if (_craftDebts.TryGetValue(payee, out var debts) && debts.Count > 0)
+        {
+            var left = stones;
+            while (left > 0 && debts.Count > 0)
+            {
+                var debt = debts[0];
+                var pay = Math.Min(debt.Stones, left);
+                debt.Stones -= pay;
+                left -= pay;
+                PayRaw(debt.Seller, pay);
+                if (debt.Stones <= 0) debts.RemoveAt(0);
+            }
+            if (debts.Count == 0) _craftDebts.Remove(payee);
+            stones = left;
+        }
+        if (stones > 0) PayRaw(payee, stones);
+    }
+
+    private void PayRaw(Cultivator? payee, int stones)
+    {
+        if (stones <= 0) return;
+        if (payee != null) payee.ReceiveStones(stones);
+        else Recycle(stones);
+    }
+
+    /// <summary>学艺失败：料主应收由匠人承担（记欠账，先尽其身上现石，余欠从日后成交收入里扣还）。</summary>
+    private void ChargeFailureDebts(Cultivator crafter, IEnumerable<DueClaim> claims)
+    {
+        if (!_craftDebts.TryGetValue(crafter, out var debts)) _craftDebts[crafter] = debts = new();
+        foreach (var claim in claims)
+        {
+            if (claim.Stones <= 0 || claim.Seller == null) continue; // 无主/人殁料主：无人可偿
+            debts.Add(new DueClaim { Seller = claim.Seller, Stones = claim.Stones });
+        }
+        CollectDebtsFromStones(crafter);
+    }
+
+    private void CollectDebtsFromStones(Cultivator debtor)
+    {
+        if (!_craftDebts.TryGetValue(debtor, out var debts) || debts.Count == 0) return;
+        while (debtor.Stones > 0 && debts.Count > 0)
+        {
+            var debt = debts[0];
+            var pay = (int)Math.Min(debt.Stones, debtor.Stones);
+            debtor.SpendStones(pay);
+            debt.Stones -= pay;
+            PayRaw(debt.Seller, pay);
+            if (debt.Stones <= 0) debts.RemoveAt(0);
+        }
+        if (debts.Count == 0) _craftDebts.Remove(debtor);
+    }
+
+    /// <summary>某匠人尚未清偿的学艺欠账（料款——石数）。</summary>
+    public long CraftDebtOf(Cultivator debtor)
+        => _craftDebts.TryGetValue(debtor, out var debts) ? debts.Sum(d => (long)d.Stones) : 0;
+
+    /// <summary>成品成交结算：买家付的挂价按货款分配表逐项付清（料主/无主归天/匠人工费），一枚不留。</summary>
+    private void SettleListing(ShelfListing listing)
+    {
+        foreach (var claim in listing.Claims)
+            Pay(claim.Seller, claim.Stones);
+    }
 
 }

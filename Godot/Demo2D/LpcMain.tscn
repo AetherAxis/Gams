@@ -1,0 +1,131 @@
+[gd_scene load_steps=11 format=3 uid="uid://demo2dlpc"]
+
+[ext_resource type="Texture2D" path="res://Assets/LPC/body_walk.png" id="1_body"]
+[ext_resource type="Texture2D" path="res://Assets/LPC/torso_walk.png" id="2_torso"]
+[ext_resource type="Texture2D" path="res://Assets/LPC/legs_walk.png" id="3_legs"]
+[ext_resource type="Texture2D" path="res://Assets/Terrain/Grass.png" id="4_grass"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Tree.png" id="5_tree"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Rock.png" id="6_rock"]
+[ext_resource type="Script" path="res://LpcPlayer.gd" id="7_script"]
+[ext_resource type="Script" path="res://World.gd" id="8_worldscript"]
+
+[sub_resource type="RectangleShape2D" id="ObsShape"]
+size = Vector2(24, 16)
+
+[node name="LpcMain" type="Node2D"]
+script = ExtResource("8_worldscript")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Ground" type="Node2D" parent="World"]
+
+[node name="G1" type="Sprite2D" parent="World/Ground"]
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G2" type="Sprite2D" parent="World/Ground"]
+position = Vector2(256, 0)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G3" type="Sprite2D" parent="World/Ground"]
+position = Vector2(512, 0)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G4" type="Sprite2D" parent="World/Ground"]
+position = Vector2(0, 256)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G5" type="Sprite2D" parent="World/Ground"]
+position = Vector2(256, 256)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G6" type="Sprite2D" parent="World/Ground"]
+position = Vector2(512, 256)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G7" type="Sprite2D" parent="World/Ground"]
+position = Vector2(768, 0)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G8" type="Sprite2D" parent="World/Ground"]
+position = Vector2(768, 256)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G9" type="Sprite2D" parent="World/Ground"]
+position = Vector2(0, 512)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G10" type="Sprite2D" parent="World/Ground"]
+position = Vector2(256, 512)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G11" type="Sprite2D" parent="World/Ground"]
+position = Vector2(512, 512)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="G12" type="Sprite2D" parent="World/Ground"]
+position = Vector2(768, 512)
+texture = ExtResource("4_grass")
+centered = false
+
+[node name="Decor" type="Node2D" parent="World"]
+
+[node name="Tree1" type="Sprite2D" parent="World/Decor"]
+position = Vector2(320, 200)
+texture = ExtResource("5_tree")
+
+[node name="Tree2" type="Sprite2D" parent="World/Decor"]
+position = Vector2(850, 430)
+texture = ExtResource("5_tree")
+
+[node name="Rock1" type="Sprite2D" parent="World/Decor"]
+position = Vector2(620, 700)
+texture = ExtResource("6_rock")
+
+[node name="Obstacles" type="Node2D" parent="World"]
+
+[node name="Ob1" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(320, 230)
+
+[node name="S" type="CollisionShape2D" parent="World/Obstacles/Ob1"]
+shape = SubResource("ObsShape")
+
+[node name="Ob2" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(850, 460)
+
+[node name="S" type="CollisionShape2D" parent="World/Obstacles/Ob2"]
+shape = SubResource("ObsShape")
+
+[node name="Ob3" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(620, 710)
+
+[node name="S" type="CollisionShape2D" parent="World/Obstacles/Ob3"]
+shape = SubResource("ObsShape")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(576, 324)
+script = ExtResource("7_script")
+
+[node name="LegsLayer" type="Sprite2D" parent="Player"]
+texture = ExtResource("3_legs")
+
+[node name="BodyLayer" type="Sprite2D" parent="Player"]
+texture = ExtResource("1_body")
+
+[node name="TorsoLayer" type="Sprite2D" parent="Player"]
+texture = ExtResource("2_torso")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(576, 324)
+zoom = Vector2(2, 2)
+position_smoothing_enabled = true

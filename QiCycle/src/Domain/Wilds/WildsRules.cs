@@ -31,7 +31,14 @@ public sealed record WildsRules(
     int BeastAttackCooldownTicks = 30,
     long MortalBloodPower = 5,
     long ChiefHuntQiMin = 80,
-    long ChiefHuntQiMax = 240)
+    long ChiefHuntQiMax = 240,
+    /// <summary>节律掷骰（随机性优先）：true＝野草破土/游兽来兽的节律按期望同律掷骰（每息 1/基律 概率）；
+    /// false＝刻板等距（Tick % 基律）——单域规则测试用 false 锁定时序。</summary>
+    bool JitterCadence = false,
+    /// <summary>T2+ 妖兽蕴灵按段缩放（false=全段统一 WanderingBeastQi 范围·测试默认；
+    /// true=T2+ 饱兽蕴灵＝掉落合计 800/1100/1400 缕·世界局 D 组开启——
+    /// T2+ 兽材供应链由此打通：强兽皮厚肉多·材料丰厚，但战力也高需武装/护阵方能猎）。</summary>
+    bool BeastTierQiScaling = false)
 {
     public static WildsRules Standard => new();
 
@@ -204,6 +211,11 @@ public static class VassalRules
 
     /// <summary>免贡线（石）——身家不足此数不贡：穷附庸不掏。</summary>
     public const int PoorTributeExemptStones = 10;
+
+    /// <summary>单附庸岁贡封顶（石·2026-12-27 负向调节）：附庸是寒门不是矿——岁贡过万石
+    /// 就成了「供养产业主」的税，钱单向泵入田主（财富集中 75~90% 的主因）；
+    /// 封顶 1000 石/附庸·年＝保护费口径（人身庇护的对价），不是身家抽成。</summary>
+    public const int TributeCapStones = 1000;
 
     /// <summary>人祸互保出力比例（%）——同地主/附庸各以三成实力入苦主一侧。</summary>
     public const int GuardAidPercent = 30;
