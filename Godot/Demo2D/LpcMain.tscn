@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://demo2dlpc"]
+[gd_scene load_steps=12 format=3 uid="uid://demo2dlpc"]
 
 [ext_resource type="Texture2D" path="res://Assets/LPC/body_walk.png" id="1_body"]
 [ext_resource type="Texture2D" path="res://Assets/LPC/torso_walk.png" id="2_torso"]
@@ -11,6 +11,9 @@
 
 [sub_resource type="RectangleShape2D" id="ObsShape"]
 size = Vector2(24, 16)
+
+[sub_resource type="RectangleShape2D" id="PlayerShape"]
+size = Vector2(20, 14)
 
 [node name="LpcMain" type="Node2D"]
 script = ExtResource("8_worldscript")
@@ -118,12 +121,22 @@ script = ExtResource("7_script")
 
 [node name="LegsLayer" type="Sprite2D" parent="Player"]
 texture = ExtResource("3_legs")
+hframes = 9
+vframes = 4
 
 [node name="BodyLayer" type="Sprite2D" parent="Player"]
 texture = ExtResource("1_body")
+hframes = 9
+vframes = 4
 
 [node name="TorsoLayer" type="Sprite2D" parent="Player"]
 texture = ExtResource("2_torso")
+hframes = 9
+vframes = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+position = Vector2(0, 22)
+shape = SubResource("PlayerShape")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(576, 324)

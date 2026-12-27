@@ -17,3 +17,5 @@ func _physics_process(_delta: float) -> void:
 	# 人物不出界（双保险——碰撞体之外再钳一次）
 	player.global_position = player.global_position.clamp(
 		WORLD_RECT.position + Vector2(24, 24), WORLD_RECT.end - Vector2(24, 24))
+	# 摄像机跟随（limit 钳在地图内）
+	$Camera2D.global_position = player.global_position
