@@ -261,10 +261,9 @@ public sealed partial class WildsWorld
                 // ——T2+ 强兽皮厚肉多、材料丰厚，但战力也高（需武装/护阵/聚落互保方能猎）。
                 // **来兽节律掷骰**（随机性优先·JitterCadence）：每息 1/基律 概率——
                 // 期望节律不变、分布活；默认关（单域规则测试锁定时序），世界局开。
-                var tier = RollBeastTier();
-                var beast = new WildsCarrier(false, RollWildGrade(), speciesTier: tier);
-                var species = BeastCatalog.SpeciesOfTier(tier);
-                var qi = tier >= 2 && species != null && _rules.BeastTierQiScaling
+                var beast = new WildsCarrier(false, RollWildGrade(), speciesTier: RollBeastTier());
+                var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+                var qi = beast.SpeciesTier >= 2 && species != null && _rules.BeastTierQiScaling
                     ? BeastCatalog.QiOf(species)
                     : _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
                 BeastArrives(beast, Qi.Of(qi), openingWave: false);
@@ -295,10 +294,9 @@ public sealed partial class WildsWorld
                 if (Tick % site.BeastArriveEveryTicks == 0
                     && _beasts.Count(b => b.Location == site.Name) < site.MaxWildBeasts)
                 {
-                    var tier = RollBeastTier();
-                    var beast = new WildsCarrier(false, RollWildGrade(), site.Name, speciesTier: tier);
-                    var species = BeastCatalog.SpeciesOfTier(tier);
-                    var qi = tier >= 2 && species != null && _rules.BeastTierQiScaling
+                    var beast = new WildsCarrier(false, RollWildGrade(), site.Name, speciesTier: RollBeastTier());
+                    var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+                    var qi = beast.SpeciesTier >= 2 && species != null && _rules.BeastTierQiScaling
                         ? BeastCatalog.QiOf(species)
                         : _rng.NextLong(site.WanderingBeastQiMin, site.WanderingBeastQiMax);
                     BeastArrives(beast, Qi.Of(qi), openingWave: false);
