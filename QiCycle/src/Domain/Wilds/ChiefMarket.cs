@@ -106,12 +106,15 @@ public sealed partial class ChiefMarket
     /// <summary>野粟品种名（货品目录在册·坊市默认品种）。</summary>
     public const string YeSuCrop = "野粟";
 
-    /// <summary>寄售在库上限（全品种合计，按所含灵气计）——纯交易场所的托售仓帽，防死库存锁死活气。
-    /// 2026-12-24 百工扩市：原 4000 缕（40 石）被高阶药材堆满后堵死低阶药寄售路，扩至 12000 缕（120 石）。</summary>
-    public const long ConsignCapStrands = 12000;
-
     /// <summary>每品种仓容上限（按所含灵气计）——市「只收装得下的」：仓满即不再收货，免得无销路货物把活气全锁进粮仓。</summary>
     public const long GranaryCapPerCrop = 1500;
+
+    /// <summary>寄售在库上限（全品种合计，按所含灵气计）——纯交易场所的托售仓帽，防死库存锁死活气。
+    /// 2026-12-28 势能接线（用户拍板「把每个物品、节点的势能算清楚然后直接接线」）：
+    /// 总帽 = 原料品种数 × 每品种仓帽——保证分仓帽先于总帽生效（总帽不再堵死稀世野药）。
+    /// 26 味原料 × 1500 = 39000；加原料时总帽自动跟随，不写死。
+    /// 历史：4000→12000（百工扩市）→14000（金丹通路试）→30000（仍不足）→自算（本版）。</summary>
+    public static long ConsignCapStrands => GoodCatalog.Raw.Count * GranaryCapPerCrop;
 
     private readonly List<ChiefManual> _shelf;
     private readonly Dictionary<string, long> _granary = new(); // 品种 → 含灵气（分仓托售）

@@ -30,10 +30,10 @@ realms:
       - { fromEnter: 7, toEnter: 9, sources: [固元丹] }                         # 入七~九层：固元丹
     gate:                # 炼气九层末 → 筑基门
       pill: 筑基丹        # 门丹（硬前置——门需每缕皆须）
-      windowYears: [22, 80]
-      chance: 0.60
-      attempts: 5
-      cooldownYears: 3
+      windowYears: [22, 100]
+      chance: 0.70
+      attempts: 8
+      cooldownYears: 2
       failDissipate: 0.60
       tauYears: 25       # 窗口后衰减 τ（软沿——游戏侧口径，实验室取硬窗）
   - id: foundation
@@ -49,10 +49,10 @@ realms:
       - { fromEnter: 2, toEnter: 3, sources: [培元丹] }   # 入中期/后期（初→中、中→后）：培元丹；末层〔后期→金丹门〕不设层段，走门
     gate:                # 筑基三层末 → 金丹门
       pill: 结金丹
-      windowYears: [45, 140]
-      chance: 0.45
-      attempts: 3
-      cooldownYears: 5
+      windowYears: [45, 200]
+      chance: 0.55
+      attempts: 5
+      cooldownYears: 3
       failDissipate: 0.60
       tauYears: 40
   - id: core

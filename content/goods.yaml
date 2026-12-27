@@ -65,8 +65,11 @@ goods:
   - { id: spirit_brush,   name: 符笔,   unit: 支, qi: 180,  grade: 1, tier: 1, kind: processed, family: 符笔, source: manmade, craft: artifact, origin: '工坊（妖筋×1 合炼）', note: '绘符之器：一个符师只需一支，终身可用、不磨废；笔认主，主亡笔灭（朱砂/兽血不用）' }
   # ── 成品 · 仙剑（攻击之器）──
   - { id: qing_feng_sword, name: 青锋剑, unit: 柄, qi: 600,  grade: 1, tier: 1, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（铁矿石×10 合炼）', note: '攻击之器——仙剑主攻、法器主守（决斗用剑不用符·公平斗）' }
+  - { id: xuan_tie_sword,  name: 玄铁剑, unit: 柄, qi: 720,  grade: 2, tier: 2, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（灵铁矿×3＋赤铜矿×2 合炼）', note: '二阶仙剑——练气中期猎手/散修的攻击之器（灵铁矿锻体·赤铜淬锋）' }
+  - { id: ling_wen_sword,  name: 灵纹剑, unit: 柄, qi: 960,  grade: 3, tier: 3, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（玄银矿×2＋赤铜矿×2 合炼）', note: '三阶仙剑——练气后期/筑基初期的攻击之器（玄银刻纹·灵气导引）' }
   # ── 成品 · 灵符（储能消耗品）──
   - { id: fire_ball_talisman, name: 火球符, unit: 张, qi: 850, grade: 1, tier: 1, kind: processed, family: 灵符, source: manmade, craft: talisman, origin: '符坊（纸身不计＋引灵 850 自绘符人自身灵气引出）', note: '攻击符——掷出即轰（对兽/对人）、做功归天；绘符须先吸收足够灵气（自身随身灵气 ≥ 引灵 850）方能画，锁灵 12 息、须符笔（一支终身可用）；绘符失败材料＋自己灵气俱损（自身引灵 850 封存废符耗损、不回天地钱包＋符身料扣仓）；画符配一丹补气丹（850 缕）正好' }
+  - { id: lie_yan_talisman,   name: 烈焰符, unit: 张, qi: 740, grade: 2, tier: 2, kind: processed, family: 灵符, source: manmade, craft: talisman, origin: '符坊（火狐皮符身 240＋引灵 500 自绘符人自身灵气引出）', note: '二阶攻击符——火狐皮为身引灵 500（配补气丹 850 足额）：练气中期猎手对 T2 妖兽的底气；符线补段：火球符T1→烈焰符T2→护身符T3→破煞符T4' }
   - { id: guard_talisman_t3, name: 护身符T3, unit: 张, qi: 1200, grade: 3, tier: 3, kind: processed, family: 灵符, source: manmade, craft: talisman, origin: '符坊（铁背猪皮符身 360＋引灵 840 自绘符人自身灵气引出）', note: '护身符——挡兽袭/挡劫（用符做功归天·人一缕不得）：兽面符身挡得住 T3 兽扑；绘符须先吸足引灵 840（配一丹补气丹 850 正好）；铁背猪皮为身（2026-12-26 拍板入册——矿岭猎户的护身底气）' }
   - { id: break_evil_talisman_t4, name: 破煞符T4, unit: 张, qi: 1800, grade: 4, tier: 4, kind: processed, family: 灵符, source: manmade, craft: talisman, origin: '符坊（蛟龙皮符身 480＋引灵 1320 自绘符人自身灵气引出）', note: '破煞符——高阶护身符（挡 T4 兽扑/强劫）：蛟龙皮为身·引灵 1320（配一丹补气丹 850＋余灵自足）；符线四段齐：火球符T1→护身符T3→破煞符T4（纸符→兽皮符）' }
   # ── 成品 · 阵法（阵材＋组装之阵——工艺在器坊、归属在布阵）──

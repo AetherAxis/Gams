@@ -15,7 +15,7 @@ internal static class Program
     private static int Main(string[] args)
     {
         ulong seed = 7;
-        long ticks = 12_000;
+        long ticks = 36_000;
         var fromZero = false;
         var roster = false;
         var stage = "wilds";

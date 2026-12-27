@@ -72,11 +72,11 @@ public static partial class WildsSteadySim
         var sites = new[]
         {
             new WildsSiteRules(home, "一地聚居·沃土/矿岭/猎林/水泽",
-                MaxWildHerbs: 29, HerbSproutEveryTicks: 3, WildHerbIntakePerTick: 2,
+                MaxWildHerbs: 42, HerbSproutEveryTicks: 2, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 13, BeastArriveEveryTicks: 20, WanderingBeastQiMin: 15, WanderingBeastQiMax: 40,
                 BeastAttackCooldownTicks: 90, OpeningBeastQi: 3, FarmYieldPercent: 110,
                 MineYieldPercent: 150, MineDepletionPerHarvestPercent: 1,
-                MortalCapacity: 82, SettlementAidPercent: 45,
+                MortalCapacity: 84, SettlementAidPercent: 60,
                 BeastTidePerPop: 10, BeastTideWaveSize: 3),
         };
         foreach (var site in sites) world.RegisterSite(site);
@@ -133,6 +133,7 @@ public static partial class WildsSteadySim
         // 散修营生分工（农/渔/矿/猎/药/百工——不是地点，是同域内的不同活路；器师四席拆三席＋符师一席，总席 82 不变）。
         // 药 2 席（野药采集·小步重做）：门丹主药九叶凝神芝/龙纹血参的采集位——旷野深处妖兽守护，
         // Tier≥1 才引守护兽（新人无修为不引兽防团灭）。
+        // 散修营生分工（2026-12-27 恢复原始数量——药田入田替换不增总田·散修不减）
         foreach (var (kind, n) in new[] { ("农", 18), ("渔", 7), ("矿", 3), ("猎", 2), ("药", 2), ("百工", 1) })
             for (var i = 0; i < n; i++)
                 slots.Add(new RoleSlot(home, Endeavor.Forager, forageKind: kind));
@@ -146,6 +147,18 @@ public static partial class WildsSteadySim
             {
                 var born = world.BirthMortal($"{home}·{RoleName(slot.Role)}{++birthSeq}", home);
                 slot.Holder = born;
+                // 药田安家种本（2026-12-27 瓶颈调优）：碧穗参(100)/垂柳芝(150)/寒泉莲(200)/赤阳果(300)/紫髓芝(450)
+                // 种苗对0气农夫太贵——自钱包划三株种本让药田首息即下种。
+                // 玉髓莲(600)种本三倍会抽干钱包——改一倍补贴(600)让结金丹材料稳供不绝。
+                // 九叶凝神芝(500)/龙纹血参(900)不入田·靠野药采集。
+                if (slot.Plot != null && slot.Plot.Crop != GoodCatalog.Rice.Crop)
+                {
+                    var cropQi = GoodCatalog.Of(slot.Plot.Crop).QiPerUnit;
+                    if (cropQi < 500)
+                        world.DrawForWork(born, cropQi * 3, "药田安家种本");
+                    else if (cropQi < 700)
+                        world.DrawForWork(born, cropQi, "药田安家种本"); // 高阶药田一倍补贴（不抽干钱包）
+                }
             }
         }
         // 从零起步（--from-zero）：0 人开野，82 席全空——逐年补员（核心席一年至多 9 人、散修席每 5 年一批）。
@@ -189,6 +202,8 @@ public static partial class WildsSteadySim
         long landSeized = 0;
         long vassalsSworn = 0, vassalTributeStones = 0;
         long oxPenned = 0;
+        long strongholdPeak = 0;   // 据点峰值：历年同地炼气3层+修士最高数（据点主人数）
+        long highTierGathered = 0; // 筑基采药：筑基+修士采集高阶野药（九叶凝神芝/龙纹血参）总数
 
         for (var t = 1L; t <= ticks; t++)
         {
@@ -217,7 +232,17 @@ public static partial class WildsSteadySim
                 vassalsSworn += TrySwearVassals(world, slots);
                 vassalTributeStones += world.CollectVassalTributes();
                 world.CoolAllCraftHeat(); // 等势热度岁首半衰（市场记忆不跨代）
+                // 据点统计：同地炼气3层+修士数（据点主——庇护炼气1层·底层上贡岁贡一成）
+                var masters = world.Cultivators.Count(m => m.RealmIndex == 0 && m.Layer >= 2);
+                strongholdPeak = Math.Max(strongholdPeak, masters);
             }
+
+            // 金字塔供养律·定向采药（2026-12-27 用户拍板「金丹材料需筑基的人来采集」）：
+            // 筑基+修士每年深入旷野采一味高阶野药（九叶凝神芝/龙纹血参）——练气打不过守护兽·
+            // 筑基修士的副业·金丹材料的唯一稳供来路。这是金字塔中间层的经济角色。
+            // 冷启动：练气7层+修士可采九叶凝神芝（500缕档）——为首批筑基丹提供材料来源。
+            if (t % 12 == 0 && market != null)
+                highTierGathered += GatherHighTierHerbs(world, market, rawSold);
 
             // 灵牛棚·岁施改土（三章·兽栏·九拍两轨）：灵牛过手灵粪入肥池，年年施入头一块未至上品的
             // 药田（固定序——先开的田先得肥，中/上品梯度逐世纪铺开）；肥是转移不是产出，恒等式不动
@@ -518,6 +543,10 @@ public static partial class WildsSteadySim
             }));
         Console.WriteLine($"  各业修为：{roleRealms}");
         Console.WriteLine($"  成品去向：聚灵阵布田 {plots.Count(p => p.HasSpiritGatherArray)} 座 · 护山阵守地 {world.GuardArraySites.Count} 处 · 青锋剑持有 {world.Cultivators.Sum(m => m.Pills.Count(p => p.Name == CraftCatalog.SwordName))} 柄 · 持符备劫 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册目标 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 石 · 夺田易主 {landSeized} 次 · 附庸投靠 {vassalsSworn} 人次/岁贡 {vassalTributeStones} 石");
+        var currentMasters = world.Cultivators.Count(m => m.RealmIndex == 0 && m.Layer >= 2);
+        var protectedLow = world.Cultivators.Count(m => (!m.HasStartedCultivation || (m.RealmIndex == 0 && m.Layer == 0)) && world.LiegeOf(m) != null);
+        Console.WriteLine($"  据点保护：据点主峰值 {strongholdPeak} 人（炼气3层+建据点·聚落互保 60%·人祸互保 30%）· 现有据点主 {currentMasters} 人 · 庇护炼气1层 {protectedLow} 人（底层上贡岁贡一成·强者护弱者·弱者供强者）");
+        Console.WriteLine($"  定向采药：筑基+及练气7层+修士采集高阶野药 {highTierGathered} 株（金字塔中间层经济角色·九叶凝神芝/龙纹血参的唯一稳供来路·练气7层+可采九叶凝神芝冷启动·龙纹血参需筑基+）");
         Console.WriteLine($"  阵法师：合阵上架 {arrayService.Crafted} 座（聚灵阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.SpiritGatherArrayName)} · 护山阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.GuardArrayName)}）"
             + $" · 合阵失败 {arrayService.Failed} 次（聚灵阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.SpiritGatherArrayName)} 败 · 护山阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.GuardArrayName)} 败）"
             + $" · 成阵工费累计 {arrayService.FeesEarned} 石 · 失败料废归天 {arrayService.FailedByName.Sum(kv => kv.Value * GoodCatalog.QiFor(kv.Key, 1))} 缕");

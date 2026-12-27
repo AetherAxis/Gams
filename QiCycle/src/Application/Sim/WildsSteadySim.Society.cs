@@ -38,25 +38,48 @@ public static partial class WildsSteadySim
     }
 
     /// <summary>社·附庸（岁首）：寒门散修（&lt;300 石、未投靠）自愿投同地最强产业主
-    /// （农/矿/猎/丹/器——劫修是邪途不可投）；一人一主，主可多附庸。投靠零对价。</summary>
+    /// （农/矿/猎/丹/器——劫修是邪途不可投）；一人一主，主可多附庸。投靠零对价。
+    /// 2026-12-27 据点保护律：炼气1层修士（不论贫富·未开脉或一层）可投靠同地境界最高修士
+    /// （炼气3层+方为据点主——高境界修士建据点庇护底层·底层上贡岁贡一成换人祸互保）。
+    /// 据点主的聚落互保已增强（60%——同地强者出力护底层免遭兽噬），附庸再加三成人祸互保。</summary>
     private static long TrySwearVassals(WildsWorld world, List<RoleSlot> slots)
     {
         long sworn = 0;
+        // 据点主：同地境界最高者（炼气3层+方有资格开据点——能打才能护人）
+        var strongholdMasters = slots
+            .Where(s => s.Holder != null && world.Cultivators.Contains(s.Holder!))
+            .Select(s => s.Holder!)
+            .Distinct()
+            .Where(m => m.RealmIndex == 0 && m.Layer >= 2) // 炼气3层+（Layer 是 0-based: 2=三层）
+            .OrderByDescending(m => m.RealmIndex * 1000 + m.Layer)
+            .ThenByDescending(m => world.StrengthOf(m))
+            .ToList();
         foreach (var foragerSlot in slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null))
         {
             var forager = foragerSlot.Holder!;
             if (!world.Cultivators.Contains(forager)) continue;
-            if (forager.Stones >= 300) continue;          // 寒门才投靠（有钱的散修自立）
             if (world.LiegeOf(forager) != null) continue; // 一人一主
-            var liege = slots
-                .Where(s => s.Site == foragerSlot.Site
-                    && s.Role is not (Endeavor.Robber or Endeavor.Forager)
-                    && s.Holder != null && world.Cultivators.Contains(s.Holder!)
-                    && s.Holder!.Id != forager.Id)
-                .Select(s => s.Holder!)
-                .Distinct()
-                .OrderByDescending(h => world.StrengthOf(h))
-                .FirstOrDefault();
+            // 据点保护律：炼气1层（未开脉或一层）修士投同地据点主（不论贫富——底层皆需庇护）
+            var isLowLayer = !forager.HasStartedCultivation || (forager.RealmIndex == 0 && forager.Layer == 0);
+            Cultivator? liege = null;
+            if (isLowLayer && strongholdMasters.Count > 0)
+            {
+                liege = strongholdMasters.FirstOrDefault(m => m.Id != forager.Id
+                    && slots.Any(s => s.Holder == m && s.Site == foragerSlot.Site));
+            }
+            if (liege == null && forager.Stones >= 300) continue;          // 寒门才投靠（有钱的散修自立）
+            if (liege == null)
+            {
+                liege = slots
+                    .Where(s => s.Site == foragerSlot.Site
+                        && s.Role is not (Endeavor.Robber or Endeavor.Forager)
+                        && s.Holder != null && world.Cultivators.Contains(s.Holder!)
+                        && s.Holder!.Id != forager.Id)
+                    .Select(s => s.Holder!)
+                    .Distinct()
+                    .OrderByDescending(h => world.StrengthOf(h))
+                    .FirstOrDefault();
+            }
             if (liege == null) continue;
             if (world.SwearVassal(forager, liege)) sworn++;
         }

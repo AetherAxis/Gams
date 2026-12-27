@@ -191,15 +191,21 @@ public static partial class WildsSteadySim
         }
     }
 
-    /// <summary>买一柄青锋剑护身（仙剑首品·攻击之器——架上有货、付得起且留足底石；持有不吞、不作丹食）。</summary>
+    /// <summary>买一柄仙剑护身（攻击之器——架上有货、付得起且留足底石；持有不吞、不作丹食）。
+    /// 2026-12-27 泛化：从青锋剑单品扩展为仙剑族——买得起的最贵一柄（T1青锋→T2玄铁→T3灵纹），
+    /// 已有剑不重复购买（一柄终身护身）。</summary>
     private static bool TryBuySword(ChiefMarket market, Cultivator m, int minReserve)
     {
-        if (m.Pills.Any(p => p.Name == CraftCatalog.SwordName)) return false;
-        var sword = market.PillShelf.FirstOrDefault(p => p.Name == CraftCatalog.SwordName);
-        if (sword == null) return false;
-        var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, sword);
-        if (price <= 0 || m.Stones < price + minReserve) return false;
-        return market.BuyPill(m, CraftCatalog.SwordName) != null;
+        // 已有任何仙剑即不重复购买
+        if (m.Pills.Any(p => GoodCatalog.Of(p.Name).Family == "仙剑")) return false;
+        // 买得起的最贵一柄（高阶优先）
+        var pick = market.PillShelf
+            .Where(p => GoodCatalog.Of(p.Name).Family == "仙剑")
+            .Select(p => (p, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, p)))
+            .Where(x => x.price > 0 && m.Stones >= x.price + minReserve)
+            .OrderByDescending(x => x.price).FirstOrDefault();
+        if (pick.p == null) return false;
+        return market.BuyPill(m, pick.p.Name) != null;
     }
 
     /// <summary>

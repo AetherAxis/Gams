@@ -310,21 +310,17 @@ public static partial class WildsSteadySim
                 if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, ing.Crop);
             }
         }
-        if (TryCraftPill(market, m, alchemy.CoreGatePill, 2)) return;
-        // 筑基丹 cap 1→2（筑基层厚化·平衡杠杆①）：门丹只临门买不当饭——架上常备 2 粒让
-        // 同窗两位九层修士都能临门购丹（cap 1 时先到者买走、后者干等一代）。
-        if (TryCraftPill(market, m, alchemy.FoundationGatePill, 2)) return;
-        if (TryCraftPill(market, m, alchemy.FoundationLayerPill, 4)) return;
-        if (TryCraftPill(market, m, alchemy.CoreLayerPill, 3)) return;
-        if (TryCraftPill(market, m, alchemy.Tier2Pill, 3)) return;
-        if (TryCraftPill(market, m, alchemy.Tier1Pill, 4)) return;
-        if (TryCraftPill(market, m, AlchemyRules.Standard.IgnitionPillName, 6)) return;   // 文明火种优先（十拍：丹架常备引气丹——未开脉者见丹即买吃）
-        // 补气丹（绘符再拍）——符线的命脉：符师等补气丹出来才能真正出现（一丹 850 补一画 850）。
-        // 备 4 粒（符师 mastery 涨要烧 2~3 笔才成一张，两张符两年——4 粒够一个循环不断供）。
-        if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return;
-        // 辟谷丹（口粮丹）——82 人的饭（对口全额 200 缕/粒 vs 生食半损——丹饭效率仍 ×2.9，是层进的正向主引擎；
-        // 备 30 粒：82 人×年耗 23 粒的世代量级，cap 30 让囤料律有动力持续进料，产能不再卡 10 粒库存帽）。
-        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 30)) return;
+        // 2026-12-27 瓶颈调优·保留原始自上而下优先级（高阶丹快速跳过后·凝元丹先于引气丹尝试·
+        // 丹师能在灵米被饭口吃光前抢到料）。原始顺序不变——结金丹先试（快速失败/成功不消耗碧穗参）→筑基丹。
+        if (TryCraftPill(market, m, alchemy.CoreGatePill, 2)) return;        // 结金丹（不消耗碧穗参·料齐才做·料不齐秒跳过）
+        if (TryCraftPill(market, m, alchemy.FoundationGatePill, 2)) return;  // 筑基丹（消耗碧穗参·排结金丹后）
+        if (TryCraftPill(market, m, alchemy.FoundationLayerPill, 4)) return; // 培元丹
+        if (TryCraftPill(market, m, alchemy.CoreLayerPill, 3)) return;       // 玄元丹
+        if (TryCraftPill(market, m, alchemy.Tier2Pill, 3)) return;           // 固元丹
+        if (TryCraftPill(market, m, alchemy.Tier1Pill, 4)) return;           // 凝元丹
+        if (TryCraftPill(market, m, AlchemyRules.Standard.IgnitionPillName, 6)) return;   // 引气丹
+        if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
+        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 30)) return;    // 辟谷丹
         if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
         if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
         if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
@@ -583,8 +579,13 @@ public static partial class WildsSteadySim
         for (var k = 0; k < cycle.Count; k++)
         {
             var unit = cycle[(start + k) % cycle.Count];
-            // 只取钱包余量（留足 3000 缕给灵田抽穗/野草生长/矿脉增益，不把天地活气抽干换原料）
-            if (world.WalletBalance.Strands < unit.QiPerUnit + 3000) continue;
+            // 只取钱包余量（留足 1000 缕给灵田抽穗/野草生长——2026-12-27 调优 3000→1000）
+            if (world.WalletBalance.Strands < unit.QiPerUnit + 1000) continue;
+            // 金字塔供养律（2026-12-27 用户拍板「金丹材料需筑基的人来采集」）：
+            // ≥900缕（龙纹血参）需筑基+——练气打不过蛟龙级守护兽·金丹材料必须由筑基修士采；
+            // ≥500缕（九叶凝神芝）需练气7层+或筑基+——冷启动：练气后期修士实力足以战守护兽
+            if (unit.QiPerUnit >= 900 && m.RealmIndex < 1) continue;
+            if (unit.QiPerUnit >= 500 && m.RealmIndex < 1 && m.Layer < 6) continue;
             var drawn = world.DrawForWork(m, unit.QiPerUnit, source);
             if (drawn.Strands < unit.QiPerUnit) return; // 钱包不够（按实折也凑不出一单位）——留在体内
             // 原料寄售上架（纯交易场所只代卖不持石——矿石/兽材生产靠买家成交变现，器坊与阵法师无料可用则断链）
@@ -592,6 +593,46 @@ public static partial class WildsSteadySim
             if (sold > 0) Increment(rawSold, unit.Crop, sold);
             return;
         }
+    }
+
+    /// <summary>金字塔供养律·定向采药（2026-12-27 用户拍板「金丹材料需筑基的人来采集·形成金字塔」）：
+    /// 筑基+修士每年深入旷野采一味高阶野药（≥500缕：九叶凝神芝/龙纹血参）——练气修士打不过
+    /// 守护兽·这些材料是筑基丹/结金丹的主药·筑基修士的副业是金丹材料的唯一稳供来路。
+    /// 冷启动：练气6层+修士实力足以战九叶凝神芝守护兽（500缕档）——可定向采九叶凝神芝
+    /// （龙纹血参 900缕档仍需筑基+——蛟龙级守护兽练气打不过）。
+    /// 筑基+优先采龙纹血参（金丹材料·只有筑基能采·不轮转浪费）→ 失败再采九叶凝神芝。
+    /// 练气6层+只采九叶凝神芝（冷启动）。一年一味·卖市供丹师。</summary>
+    private static long GatherHighTierHerbs(WildsWorld world, ChiefMarket market,
+        Dictionary<string, long> rawSold)
+    {
+        long gathered = 0;
+        // 高阶野药按灵气降序排列——筑基+优先采龙纹血参(900)再九叶凝神芝(500)
+        var highTierAll = GoodCatalog.WildHerbs.Where(w => w.QiPerUnit >= 500)
+            .OrderByDescending(w => w.QiPerUnit).ToList();
+        var highTierMid = GoodCatalog.WildHerbs.Where(w => w.QiPerUnit >= 500 && w.QiPerUnit < 900)
+            .OrderByDescending(w => w.QiPerUnit).ToList();
+        foreach (var m in world.Cultivators.ToList())
+        {
+            var isJiZhu = m.RealmIndex >= 1;
+            var isHighLianQi = m.RealmIndex == 0 && m.Layer >= 6; // 练气7层+（Layer 0-based: 6=七层）
+            if (!isJiZhu && !isHighLianQi) continue;
+            var pool = isJiZhu ? highTierAll : highTierMid;
+            if (pool.Count == 0) continue;
+            // 按优先级试采（不再轮转——筑基+先试龙纹血参·失败再试九叶凝神芝）
+            foreach (var unit in pool)
+            {
+                if (world.WalletBalance.Strands < unit.QiPerUnit + 500)
+                    continue;
+                var label = isJiZhu ? "筑基采药" : "高阶采药";
+                var drawn = world.DrawForWork(m, unit.QiPerUnit, label);
+                if (drawn.Strands < unit.QiPerUnit)
+                    continue;
+                var (sold, _) = market.SellGoodsOrConsignInUnits(m, 1, unit.Crop);
+                if (sold > 0) { Increment(rawSold, unit.Crop, sold); gathered++; }
+                break; // 一年一味（无论成否都结束本修士本轮）
+            }
+        }
+        return gathered;
     }
 
     /// <summary>

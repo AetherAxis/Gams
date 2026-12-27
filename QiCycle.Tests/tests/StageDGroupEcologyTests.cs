@@ -264,7 +264,7 @@ public class StageDGroupEcologyTests
         var farmer = world.BirthMortal("田农");
         world.EndowForTest(farmer, 5000);
 
-        // 每品种仓容 1500 缕：市空钱袋只能寄售 1500，余 3500 留卖家体内（不锁死活气）
+        // 每品种仓容 GranaryCapPerCrop 缕：超量留卖家体内（不锁死活气）
         var (received, paid) = market.SellGoodsOrConsign(farmer, Qi.Of(5000), 0.01, "灵米");
         Assert.Equal(ChiefMarket.GranaryCapPerCrop, received.Strands);
         Assert.Equal(0, paid);
@@ -463,19 +463,21 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
-    public void 按品种单位仓容_每品种上限15束_第16束留卖家()
+    public void 按品种单位仓容_每品种上限封顶_超量留卖家()
     {
         var world = NewWorld();
         var market = world.OpenMarket("坊市");
         var farmer = world.BirthMortal("田农");
-        world.EndowForTest(farmer, 1600);                // 16 束灵米
+        var capUnits = (int)(ChiefMarket.GranaryCapPerCrop / 100);  // 灵米每束 100 缕 → 仓容折束数
+        var totalUnits = capUnits + 1;                              // 超出 1 束
+        world.EndowForTest(farmer, totalUnits * 100);              // 灵米每束 100 缕
 
-        var (units, paid) = market.SellGoodsOrConsignInUnits(farmer, 16, "灵米");
-        Assert.Equal(15, units);                         // 仓容上限 1500 含灵气 = 15 束
+        var (units, paid) = market.SellGoodsOrConsignInUnits(farmer, totalUnits, "灵米");
+        Assert.Equal(capUnits, units);                             // 仓容上限＝只收装得下的
         Assert.Equal(0, paid);
-        Assert.Equal(15, market.GranaryUnitsOf("灵米"));
-        Assert.Equal(1500, market.GranaryOf("灵米").Strands);
-        Assert.Equal(100, farmer.Qi.Strands);            // 第 16 束留卖家
+        Assert.Equal(capUnits, market.GranaryUnitsOf("灵米"));
+        Assert.Equal(ChiefMarket.GranaryCapPerCrop, market.GranaryOf("灵米").Strands);
+        Assert.Equal(100, farmer.Qi.Strands);                     // 第 N+1 束留卖家
         Assert.Equal(0, farmer.Stones);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
@@ -539,8 +541,8 @@ public class StageDGroupEcologyTests
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
         Assert.Equal(26, GoodCatalog.Raw.Count);           // 药材8〔6＋九叶凝神芝＋龙纹血参〕＋谷米1＋鱼鲜1＋兽肉1＋兽材9＋矿石4＋野草1
-        Assert.Equal(24, GoodCatalog.Processed.Count);     // 丹药14＋符笔1＋仙剑1＋灵符3〔火球＋护身T3＋破煞T4〕＋阵法4＋法器1
-        Assert.Equal(50, GoodCatalog.All.Count);           // 目录 50 味（凡可卖者皆在册）
+        Assert.Equal(27, GoodCatalog.Processed.Count);     // 丹药14＋符笔1＋仙剑3〔青锋＋玄铁＋灵纹〕＋灵符4〔火球＋烈焰＋护身T3＋破煞T4〕＋阵法4＋法器1
+        Assert.Equal(53, GoodCatalog.All.Count);           // 目录 53 味（凡可卖者皆在册）
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 

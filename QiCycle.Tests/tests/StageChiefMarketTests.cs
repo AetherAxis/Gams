@@ -262,13 +262,13 @@ public class StageChiefMarketTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(31));
         var farmer = world.BirthMortal("孟小楼");
         var market = world.OpenMarket("旷野");
-        world.EndowForTest(farmer, 2000);                // 农夫有 2000 缕要寄售
+        world.EndowForTest(farmer, 4000);                // 农夫有 4000 缕要寄售
 
-        var (received, paid) = market.SellGoods(farmer, Qi.Of(2000), stonesPerStrand: 0.01);
+        var (received, paid) = market.SellGoods(farmer, Qi.Of(4000), stonesPerStrand: 0.01);
 
-        Assert.Equal(ChiefMarket.GranaryCapPerCrop, received.Strands); // 每品种仓容 1500 缕——只收装得下的
+        Assert.Equal(ChiefMarket.GranaryCapPerCrop, received.Strands); // 每品种仓容封顶——只收装得下的
         Assert.Equal(0, paid);                           // 寄售上架不即时付石
-        Assert.Equal(2000 - ChiefMarket.GranaryCapPerCrop, farmer.Qi.Strands); // 余货留卖家身上
+        Assert.Equal(4000 - ChiefMarket.GranaryCapPerCrop, farmer.Qi.Strands); // 余货留卖家身上
         Assert.Equal(0, farmer.Stones);
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(ChiefMarket.GranaryCapPerCrop, market.Granary.Strands);
