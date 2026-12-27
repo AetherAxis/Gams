@@ -34,7 +34,11 @@ public sealed record WildsRules(
     long ChiefHuntQiMax = 240,
     /// <summary>节律掷骰（随机性优先）：true＝野草破土/游兽来兽的节律按期望同律掷骰（每息 1/基律 概率）；
     /// false＝刻板等距（Tick % 基律）——单域规则测试用 false 锁定时序。</summary>
-    bool JitterCadence = false)
+    bool JitterCadence = false,
+    /// <summary>T2+ 妖兽蕴灵按段缩放（false=全段统一 WanderingBeastQi 范围·测试默认；
+    /// true=T2+ 饱兽蕴灵＝掉落合计 800/1100/1400 缕·世界局 D 组开启——
+    /// T2+ 兽材供应链由此打通：强兽皮厚肉多·材料丰厚，但战力也高需武装/护阵方能猎）。</summary>
+    bool BeastTierQiScaling = false)
 {
     public static WildsRules Standard => new();
 
