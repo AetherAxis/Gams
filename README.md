@@ -22,6 +22,7 @@
 | `QiCycle.Tests/` | **规则测试**（xunit 一条一测，`dotnet test` 全库——测试名即规则名） |
 | `game-cs/` | **C# 游戏试验场**（Godot 4.8 .NET 工程引用 QiCycle；游戏内百科〔GuideContent——由 content/*.yaml 现场生成〕在此，游戏本体动工由此起） |
 | `DESIGN.md` / `README.md` | 唯一规格源 · 项目总览 |
+| `UNLOCKS.md` | **解锁阶梯**（从冷启动到全节点：每层门槛→解锁内容→新路径·网络容量与溢出规则） |
 
 ## 验证（不是口头保证）
 
