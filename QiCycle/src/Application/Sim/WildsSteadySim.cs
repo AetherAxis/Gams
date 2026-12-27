@@ -476,6 +476,8 @@ public static partial class WildsSteadySim
             }
 
             var fullError = world.Audit().IdentityError;
+            if (fullError != 0)
+                Console.WriteLine($"  [审计泄漏] tick={t} (年{t/12}) 误差={fullError}");
             errMax = Math.Max(errMax, Math.Abs(fullError));
             var pop = world.Cultivators.Count;
             popMin = Math.Min(popMin, pop);
