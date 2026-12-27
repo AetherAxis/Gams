@@ -30,6 +30,50 @@ public static class PathPotentials
         double Potential)     // 势＝QiPerCycle ÷ TicksPerCycle（缕/息）
     { public override string ToString() => $"{Name}：势 {Potential:F2} 缕/息（门槛 {GateStones} 石·一轮 {QiPerCycle} 缕/{TicksPerCycle} 息）"; }
 
+    /// <summary>筑基线记录：符道阶梯一路走到顶，最终对标「筑基丹」这道门。</summary>
+    public sealed record FoundationLine(
+        string GatePill,            // 门丹名（筑基丹）
+        long GatePillQi,            // 门丹蕴灵（950 缕）
+        int GatePrice,              // 门丹市价（1425 石）
+        string TopTalisman,         // 符道顶符（雷暴符）
+        long TopTalismanNet,        // 顶符净得（价−引灵）
+        double GatePillsPerTop)     // 一张顶符净得可易几颗门丹
+    {
+        public override string ToString()
+            => $"筑基线：{GatePill} 价 {GatePrice} 石（{GatePillQi} 缕）——符道顶符 {TopTalisman} 净得 {TopTalismanNet} 缕/张（一张可易 {GatePillsPerTop:F2} 颗{GatePill}）";
+    }
+
+    /// <summary>
+    /// 符道势能阶梯：逐符一条（品阶升序）——每张符的势＝净得附加值 ÷ 12 息。
+    /// 净得＝符价−符含灵气（引灵是绘符人自身随身灵气、按平价偿还；符身料本归还料主）＝品阶溢价。
+    /// 符阶越高势越高——修士自动往上爬（纸符→兽皮符→顶符）；顶符势即符道总势。
+    /// </summary>
+    public static IReadOnlyList<PathPotential> TalismanLadder()
+    {
+        var list = new List<PathPotential>();
+        foreach (var t in GoodCatalog.Talismans)
+        {
+            if (CraftCatalog.Of(t.Crop) is not { } recipe) continue;
+            var total = GoodCatalog.QiFor(t.Crop, 1);
+            var net = CraftCatalog.PriceOf(recipe, total) - total;
+            list.Add(new($"符·{t.Crop}", TuitionOf(t.Crop), net, 12, Rate(net, 12)));
+        }
+        return list.OrderBy(p => p.Potential).ThenBy(p => p.Name, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>筑基线：符道顶符净得对标筑基丹价——「绘符攒丹钱，最后走到筑基这条线」。</summary>
+    public static FoundationLine ComputeFoundationLine(AlchemyRules alchemy)
+    {
+        var gatePill = alchemy.FoundationGatePill;
+        var gateQi = GoodCatalog.QiFor(gatePill, 1);
+        var gatePrice = (int)Math.Round((double)gateQi * (100 + alchemy.PillMarkupPercent) / 100.0, MidpointRounding.ToEven);
+        var ladder = TalismanLadder();
+        var top = ladder.Count > 0 ? ladder[^1] : new PathPotential("符", 0, 0, 12, 0);
+        var topName = top.Name.StartsWith("符·", StringComparison.Ordinal) ? top.Name["符·".Length..] : top.Name;
+        return new FoundationLine(gatePill, gateQi, gatePrice, topName, top.QiPerCycle,
+            gatePrice > 0 ? (double)top.QiPerCycle / gatePrice : 0);
+    }
+
     /// <summary>
     /// 现算各路的势（数值从内容包与规则读，不硬编码）。
     /// 折算口径：1 石＝1 缕（卖原料得石→买粮吃→Qi），所以「石产出」直接可比「缕产出」。
@@ -66,13 +110,14 @@ public static class PathPotentials
             list.Add(new("器", TuitionOf(brush.Crop), brushFee, 12, Rate(brushFee, 12)));
         }
 
-        // 符道：火球符净得＝符价−引灵（自身体内出的 850 按平价偿还）＝附加值
-        var fireball = GoodCatalog.Talismans.FirstOrDefault(t => t.Grade <= 1);
-        if (fireball != null && CraftCatalog.Of(fireball.Crop) is { } fb)
+        // 符道：阶梯逐符（2026-12-28 内容扩展）——纸符→兽皮符→顶符，
+        // 每符净得＝符价−符含灵气（引灵按平价偿还、符身料本归料主）＝附加值；总势取阶梯顶符。
+        var talismanLadder = TalismanLadder();
+        if (talismanLadder.Count > 0)
         {
-            var drawn = CraftCatalog.DrawnStrandsOf(fb);                   // 850（自身体内出）
-            var net = CraftCatalog.PriceOf(fb, GoodCatalog.QiFor(fireball.Crop, 1)) - drawn;
-            list.Add(new("符", TuitionOf(fireball.Crop), net, 12, Rate(net, 12)));
+            var top = talismanLadder[^1];
+            list.Add(new("符", top.GateStones, top.QiPerCycle, top.TicksPerCycle, top.Potential));
+            list.AddRange(talismanLadder);
         }
 
         // 阵道：聚灵阵工费＝阵价−旗盘料本

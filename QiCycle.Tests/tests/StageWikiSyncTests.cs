@@ -23,15 +23,15 @@ public class StageWikiSyncTests
         var pack = ContentPack.Goods.Goods;
 
         // 包加载完整：53 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
-        Assert.Equal(55, pack.Count);
-        Assert.Equal(55, GoodCatalog.All.Count);
+        Assert.Equal(64, pack.Count);
+        Assert.Equal(64, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
         // 目录 53 味（原料 26＝24＋九叶凝神芝＋龙纹血参·野生主药；成品 27——妖丹跟兽走四味＋铁背猪皮＋血气丹＋炼体T1~T4＋护身符T3＋破煞符T4＋烈焰符＋玄铁剑＋灵纹剑）
-        Assert.Equal(26, GoodCatalog.Raw.Count);
-        Assert.Equal(29, GoodCatalog.Processed.Count);
+        Assert.Equal(31, GoodCatalog.Raw.Count);
+        Assert.Equal(33, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
@@ -68,7 +68,7 @@ public class StageWikiSyncTests
             alchemy.IgnitionPillName, alchemy.RationPillName, alchemy.QiReplenishPillName,
             alchemy.GatePillNameOf(0), alchemy.GatePillNameOf(1),
         };
-        Assert.Equal(15, pack.Pills.Count); // 丹房十五方：九方＋血气丹＋炼体丹T1~T4＋破障丹（2026-12-28 练气中后子门丹）
+        Assert.Equal(16, pack.Pills.Count); // 丹房十六方：九方＋血气丹＋炼体丹T1~T4＋破障丹＋回灵丹（2026-12-28 符道内容扩展）
         // 层段丹（stage 角色）按段查名——三境各段一层丹，逐境覆盖
         foreach (var (realmIndex, layers) in new[] { (0, 9), (1, 3), (2, 3) })
             for (var layer = 0; layer < layers; layer++)
@@ -88,8 +88,8 @@ public class StageWikiSyncTests
         foreach (var p in pack.Pills)
             Assert.Equal(p.Grade, GoodCatalog.Of(p.Product).Grade);
 
-        // 百工十三方：包 crafts ↔ CraftCatalog.All 逐方一致（含 kind 口径——灵符＝talisman）
-        Assert.Equal(14, pack.Crafts.Count);
+        // 百工十七方：包 crafts ↔ CraftCatalog.All 逐方一致（含 kind 口径——灵符＝talisman）
+        Assert.Equal(17, pack.Crafts.Count);
         Assert.Equal(
             pack.Crafts.OrderBy(c => c.Product).Select(c => (c.Product, c.Grade, c.Kind)).ToList(),
             CraftCatalog.All.OrderBy(r => r.Product)

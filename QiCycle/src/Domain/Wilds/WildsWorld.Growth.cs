@@ -83,8 +83,9 @@ public sealed partial class WildsWorld
                 && CultivationRules.IsSourceTierValid(eater.Tier, pill.Name))
             || _cultRules.GatePillFor(eater.RealmIndex) == pill.Name
             || _cultRules.SubGatePillFor(eater.RealmIndex, eater.Layer) == pill.Name;
-        // 补气丹（绘符再拍）：全额补自身随身灵气 850——不受层段折扣、不顶层进/破门口径。
-        var isReplenish = pill.Name == AlchemyRules.Standard.QiReplenishPillName;
+        // 补气丹族（绘符再拍·2026-12-28 扩为 pillRole=supplement 全族：补气丹 850 / 回灵丹 1500）：
+        // 全额补自身随身灵气——不受层段折扣、不顶层进/破门口径。
+        var isReplenish = AlchemyRules.IsReplenishPill(pill.Name);
         // 吃食侧段位校验（2026-12-26 拍板）三闸同尺：
         //   ① 对口且段闸过 → 全额（对口丹/门丹/补气丹——商业规矩：贵是经济的事）；
         //   ② 非对口 → 层段折扣 50%（grade 差等效——低丹高人打对折·旧律）；

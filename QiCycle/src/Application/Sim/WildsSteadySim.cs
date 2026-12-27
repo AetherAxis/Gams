@@ -574,7 +574,7 @@ public static partial class WildsSteadySim
         Console.WriteLine("  绘符产出：" + string.Join(" · ", GoodCatalog.Talismans.Select(u =>
             $"{u.Crop}{(talismansDrawn.TryGetValue(u.Crop, out var c) ? c : 0)}"))
             + $" · 绘符失败 {talismanService.Failed} 次 · 失败耗损 {talismanService.WastedQi} 缕（封存废符·不回天地钱包）"
-            + $" · 补气丹配符 {talismanService.PillsUsed} 粒（一丹 850 补一画 850）"
+            + $" · 补气丹族配符 {talismanService.PillsUsed} 粒（补气丹 850 / 回灵丹 1500）"
             + $" · 自身灵气引灵封存（先吸足自身灵气才可画 · 一符一画锁灵 {TalismanRules.LockTicks} 息 · 符笔一支终身可用）");
         Console.WriteLine("  原料产出：" + string.Join(" · ", GoodCatalog.Raw
             .Where(u => u.Family is "药材" or "谷米" or "鱼鲜" or "兽肉" or "兽材" or "矿石" or "野草")
@@ -618,6 +618,13 @@ public static partial class WildsSteadySim
         // 势差是修士迁徙的驱动力（势高自动有人走）；调参时看哪条路堵了（势远低于邻居＝门槛过高/产出过低）。
         var potentials = PathPotentials.Compute(AlchemyRules.Standard);
         Console.WriteLine("  路径势表：" + string.Join(" ｜ ", potentials.Select(p => $"{p.Name} {p.Potential:F2}（门槛{p.GateStones}·轮产{p.QiPerCycle}/{p.TicksPerCycle}息）")) + " 缕/息");
+        var talismanLadder = PathPotentials.TalismanLadder();
+        if (talismanLadder.Count > 0)
+        {
+            Console.WriteLine("  符道势能阶梯：" + string.Join(" → ", talismanLadder.Select(p =>
+                $"{(p.Name.StartsWith("符·", StringComparison.Ordinal) ? p.Name["符·".Length..] : p.Name)} {p.Potential:F1}（净得{p.QiPerCycle}缕/张·门槛{p.GateStones}石）"))
+                + " → " + PathPotentials.ComputeFoundationLine(AlchemyRules.Standard));
+        }
         if (printRoster) PrintRoster(world, market, slots, plots, factions);
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");

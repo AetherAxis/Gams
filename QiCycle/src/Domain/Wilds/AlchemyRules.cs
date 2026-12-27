@@ -49,6 +49,17 @@ public sealed record AlchemyRules(
     /// <summary>补气丹（绘符再拍：一符引灵＝一丹补气；全额补气不受层段折扣）。</summary>
     public string QiReplenishPillName => NameOf("supplement");
 
+    /// <summary>是否补气丹族（pillRole=supplement 派生——补气丹/回灵丹皆全额补自身随身灵气、不受层段折扣）。</summary>
+    public static bool IsReplenishPill(string pillName)
+        => ContentPack.Goods.Goods.Any(g => g.Name == pillName && g.PillRole == "supplement");
+
+    /// <summary>补气丹族全谱（pillRole=supplement 派生——按蕴灵升序：补气丹 850 / 回灵丹 1500；改包即跟随）。</summary>
+    public static IReadOnlyList<GoodUnit> ReplenishPills
+        => ContentPack.Goods.Goods
+            .Where(g => g.PillRole == "supplement")
+            .Select(g => GoodCatalog.Of(g.Name))
+            .OrderBy(u => u.QiPerUnit).ToArray();
+
     /// <summary>层段丹按境按层查名（CultivationRules.LayerPillFor 的公开转发——测试用）。</summary>
     public string? LayerPillForPublic(int realmIndex, int layer)
         => CultivationRules.Standard.LayerPillFor(realmIndex, layer);

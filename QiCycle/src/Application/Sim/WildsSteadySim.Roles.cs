@@ -326,6 +326,7 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, "破障丹", 2)) return;                    // 子门丹（练气中期→后期·2026-12-28 拍板·备 2 粒）
         if (TryCraftPill(market, m, alchemy.Tier1Pill, 4)) return;           // 凝元丹
         if (TryCraftPill(market, m, AlchemyRules.Standard.IgnitionPillName, 6)) return;   // 引气丹
+        if (TryCraftPill(market, m, "回灵丹", 2)) return; // 四阶补气丹（顶符配丹·1500 缕·2026-12-28 拍板·备 2 粒）
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
         if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 辟谷丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
         // 妖丹线（2026-12-28 炼气三段丰富·高阶先试）：T2+ 妖丹稀缺（兽段骰 12/6/2% 且 20% 概率位）——
@@ -416,9 +417,7 @@ public static partial class WildsSteadySim
             ProduceRawAnnual(world, market, m, GoodCatalog.BeastMaterials.Where(b => b.Crop == "妖筋").ToList(),
                 tick, new Dictionary<string, long>(), "符师采办");
         market.RepayBrushDebt(m);
-        var ownNeed = GoodCatalog.Talismans
-            .Select(t => CraftCatalog.Of(t.Crop) is { } r ? CraftCatalog.DrawnStrandsOf(r) : 0)
-            .DefaultIfEmpty(0).Max();
+        var ownNeed = TalismanDrawNeed(market);
         if (m.Qi.Strands < ownNeed) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit); // 自己引灵先吸足灵气
         if (tick % 12 != 0) return;
         if (!m.HasBrush) TryBuyBrush(world, market, m);
@@ -439,6 +438,24 @@ public static partial class WildsSteadySim
                 return; // 失败亦锁灵一年
             }
         }
+    }
+
+    /// <summary>符师下一张待画之符的引灵需求（架无此符、且符身已到仓或本无符身者取最小引灵——先画低阶再逐阶往上；无待画则守最低引灵）。</summary>
+    private static long TalismanDrawNeed(ChiefMarket market)
+    {
+        long minReady = long.MaxValue, minAll = long.MaxValue;
+        foreach (var t in GoodCatalog.Talismans)
+        {
+            if (CraftCatalog.Of(t.Crop) is not { } r) continue;
+            var drawn = CraftCatalog.DrawnStrandsOf(r);
+            if (drawn <= 0) continue;
+            if (drawn < minAll) minAll = drawn;
+            if (market.PillShelf.Any(p => p.Name == t.Crop)) continue;
+            if (r.Ingredients.Count > 0 && !market.HasCraftIngredientsFor(t.Crop)) continue;
+            if (drawn < minReady) minReady = drawn;
+        }
+        if (minReady != long.MaxValue) return minReady;
+        return minAll != long.MaxValue ? minAll : 0;
     }
 
     /// <summary>器师买笔装笔（架上有 符笔、留 100 石底买得起——笔之灵气并入笔格，占盘不变）。</summary>

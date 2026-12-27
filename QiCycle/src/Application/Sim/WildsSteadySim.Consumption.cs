@@ -23,26 +23,40 @@ public static partial class WildsSteadySim
             var ignition = market.BuyPill(m, AlchemyRules.Standard.IgnitionPillName);
             if (ignition != null) { world.EatPill(m, ignition); return; }
         }
-        // 符师配丹（2026-12-25 绘符再拍「画符配一个补气丹，就正好了」）：自身灵气不足引灵时，
-        // 手头有补气丹即服；无则攒石买丹（一丹 850 正好补一画 850）；余石留作买丹/买笔，不买别的。
+        // 符师配丹（2026-12-25 绘符再拍「画符配一个补气丹，就正好了」；2026-12-28 扩为补气丹族）：
+        // 自身灵气不足下一张待画之符的引灵时，手头有补气丹族（补气丹 850 / 回灵丹 1500）即服；
+        // 无则攒石买丹（够补缺口的最小丹优先）；余石留作买丹/买笔，不买别的。
         if (role == Endeavor.TalismanMaster)
         {
-            var ownNeed = GoodCatalog.Talismans
-                .Select(t => CraftCatalog.Of(t.Crop) is { } r ? CraftCatalog.DrawnStrandsOf(r) : 0)
-                .DefaultIfEmpty(0).Max();
-            var replenish = AlchemyRules.Standard.QiReplenishPillName;
+            var ownNeed = TalismanDrawNeed(market);
             if (ownNeed > 0 && m.Qi.Strands < ownNeed && m.Digesting.Strands == 0)
             {
-                var held = m.Pills.FirstOrDefault(p => p.Name == replenish);
-                if (held != null)
+                var missing = ownNeed - m.Qi.Strands;
+                var heldCandidates = AlchemyRules.ReplenishPills
+                    .Select(u => (unit: u, pill: m.Pills.FirstOrDefault(p => p.Name == u.Crop)))
+                    .Where(x => x.pill != null).ToList();
+                var heldPick = heldCandidates.Where(x => x.unit.QiPerUnit >= missing)
+                    .OrderBy(x => x.unit.QiPerUnit).FirstOrDefault();
+                if (heldPick.pill == null && heldCandidates.Count > 0)
+                    heldPick = heldCandidates.OrderByDescending(x => x.unit.QiPerUnit).First();
+                if (heldPick.pill != null)
                 {
-                    world.EatPill(m, held);
+                    world.EatPill(m, heldPick.pill);
                     if (talismanStats != null) talismanStats.PillsUsed++;
                     return;
                 }
-                if (market.PillShelf.Any(p => p.Name == replenish))
+                var shelfCandidates = AlchemyRules.ReplenishPills
+                    .Select(u => (unit: u, pill: market.PillShelf.FirstOrDefault(p => p.Name == u.Crop)))
+                    .Where(x => x.pill != null)
+                    .Select(x => (x.unit, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, x.pill!)))
+                    .Where(x => x.price > 0 && m.Stones >= x.price).ToList();
+                var buyPick = shelfCandidates.Where(x => x.unit.QiPerUnit >= missing)
+                    .OrderBy(x => x.unit.QiPerUnit).FirstOrDefault();
+                if (buyPick.unit == null && shelfCandidates.Count > 0)
+                    buyPick = shelfCandidates.OrderByDescending(x => x.unit.QiPerUnit).First();
+                if (buyPick.unit != null)
                 {
-                    var bought = market.BuyPill(m, replenish);
+                    var bought = market.BuyPill(m, buyPick.unit.Crop);
                     if (bought != null)
                     {
                         world.EatPill(m, bought);

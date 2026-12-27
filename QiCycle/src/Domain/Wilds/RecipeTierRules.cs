@@ -62,7 +62,7 @@ public static class RecipeTierRules
     }
 
     /// <summary>
-    /// 包全量校验（丹房九方＋百工八方）：任何错配抛 InvalidOperationException（带清单）——
+    /// 包全量校验（丹房十六方＋百工十七方）：任何错配抛 InvalidOperationException（带清单）——
     /// 测试即守卫、启动即哨兵（StageWikiSyncTests 调用；SimRunner/WildsWorld 构造亦可调）。
     /// </summary>
     public static void ValidatePack()
