@@ -132,6 +132,7 @@ public static partial class WildsSteadySim
 
         var birthSeq = 0;
         var newPlotSeq = 0; // 软承载开荒新田序号（2026-12-27 撤硬席位帽）
+        var newMineSeq = 0; // 新矿洞序号（铸币产能随人口长——防通缩）
         if (!fromZero)
         {
             foreach (var slot in slots.Where(x => x.Role != Endeavor.Forager))
@@ -282,10 +283,22 @@ public static partial class WildsSteadySim
                     if (pick == null)
                     {
                         if (!canGrow) break;
-                        var newPlot = world.OpenFarm($"新田{++newPlotSeq}", home, GoodCatalog.Rice.Crop);
-                        var newSlot = new RoleSlot(home, Endeavor.Farmer, plot: newPlot);
-                        slots.Add(newSlot);
-                        pick = newSlot;
+                        // **新拓轮换**（旷野挖盖口径·供给随人口同步长）：偶数年拓田（粮食）·
+                        // 奇数年开新矿洞设矿工席（灵石铸币产能——否则人口涨而币不涨·通缩）。
+                        if (newPlotSeq % 2 == 0)
+                        {
+                            var newPlot = world.OpenFarm($"新田{++newPlotSeq}", home, GoodCatalog.Rice.Crop);
+                            var newSlot = new RoleSlot(home, Endeavor.Farmer, plot: newPlot);
+                            slots.Add(newSlot);
+                            pick = newSlot;
+                        }
+                        else
+                        {
+                            var newMine = world.OpenMine($"新矿洞{++newMineSeq}", home);
+                            var newSlot = new RoleSlot(home, Endeavor.Miner, mine: newMine);
+                            slots.Add(newSlot);
+                            pick = newSlot;
+                        }
                     }
                     var newborn = world.BirthMortal($"{home}·{RoleName(pick.Role)}{++birthSeq}", home);
                     pick.Holder = newborn;
