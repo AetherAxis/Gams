@@ -276,7 +276,8 @@ public sealed partial class WildsWorld
                     (old?.PillQi ?? 0) + pillsLeft.Sum(p => p.Qi.Strands), int.MaxValue);
                 _events.Add(new DeathBagLicked(Tick, target.Id, stonesLeft, pillsLeft.Count));
             }
-            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft));
+            _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft,
+                (int)(target.AgeInTicks / 12), target.RealmIndex, target.Layer));
         }
         beast.AttackCooldown = _rules.BeastAttackCooldownTicks; // 袭后饱食冷却
     }

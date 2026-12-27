@@ -132,7 +132,8 @@ public sealed partial class WildsWorld
         // 田·三的例外：败者名下田随胜者走（不归无主池）；佃约随田（新主可续可换）
         foreach (var plot in _farms) plot.TransferIfHolder(loser.Id, winner.Id);
 
-        var settled = new DuelSettled(Tick, LocationOf(winner) ?? "", a.Id, b.Id, winner.Id, loser.Id, spoils, spoilsStones);
+        var settled = new DuelSettled(Tick, LocationOf(winner) ?? "", a.Id, b.Id, winner.Id, loser.Id, spoils, spoilsStones,
+            (int)(loser.AgeInTicks / 12), loser.RealmIndex, loser.Layer);
         _events.Add(settled);
         return settled;
     }
@@ -317,7 +318,7 @@ public sealed partial class WildsWorld
         }
         PassedAwayTotal++;
         _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft,
-            (int)(mortal.AgeInTicks / 12), deathBy));
+            (int)(mortal.AgeInTicks / 12), deathBy, mortal.RealmIndex, mortal.Layer));
         // 死则袋律：袋落原地（坐化/劫杀——灵石/丹药打包，倒计时 12 息；兽杀走兽舔袋）
         if ((deathBy == "坐化" || deathBy == "劫杀") && (stonesLeft > 0 || pillsLeft.Count > 0))
         {

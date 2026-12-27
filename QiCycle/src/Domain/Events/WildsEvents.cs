@@ -20,7 +20,7 @@ public sealed record WildsBeastSlain(long Tick, CultivatorId VictorId, int Grade
 
 /// <summary>荒·二：兽噬人（随身灵气＋修为转入兽腹——兽愈凶；装不下的溢出尸解归天。
 /// 灵石实物遗落原地——死亡结算总则「物品可以拿走」，兽不吃实物）。</summary>
-public sealed record WildsCultivatorDevoured(long Tick, CultivatorId VictimId, int BeastGrade, Qi Absorbed, Qi Overflow, int StonesLeft) : IDomainEvent;
+public sealed record WildsCultivatorDevoured(long Tick, CultivatorId VictimId, int BeastGrade, Qi Absorbed, Qi Overflow, int StonesLeft, int VictimAgeAtDeath = 0, int VictimRealm = 0, int VictimLayer = 0) : IDomainEvent;
 
 /// <summary>垦·一：一株种苗下田（人 → 田整株易主——播种是付出，不是收获；Crop＝品种——三村三味由此见账）。</summary>
 public sealed record FarmCropPlanted(long Tick, CultivatorId FarmerId, string Crop, Qi Seed) : IDomainEvent;
@@ -67,7 +67,7 @@ public sealed record WildsDigestSettled(long Tick, CultivatorId Id, Qi Settled) 
 /// （灵气＋修为＋灵石＋功法＋田——实物不经储物袋直拿；决斗是夺田的致死升级版）。
 /// </summary>
 public sealed record DuelSettled(long Tick, string Location, CultivatorId ChallengerId, CultivatorId DefenderId,
-    CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, int Stones) : IDomainEvent;
+    CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, int Stones, int LoserAgeAtDeath = 0, int LoserRealm = 0, int LoserLayer = 0) : IDomainEvent;
 
 /// <summary>
 /// 劫修拦路：买卖成交后触发劫修事件——实力高者胜，败者身亡，胜者当场拾走败者储物袋
@@ -141,7 +141,7 @@ public sealed record ManualTraded(long Tick, CultivatorId Buyer, string ManualNa
 /// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵石实物遗落原地——枚数账体外，
 /// 谁到谁拿是后续拾遗规则的事）。
 /// </summary>
-public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft, int AgeAtDeath = 0, string DeathBy = "") : IDomainEvent;
+public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft, int AgeAtDeath = 0, string DeathBy = "", int DeathRealm = 0, int DeathLayer = 0) : IDomainEvent;
 
 /// <summary>
 /// 田·一：下种即占（无主田上播种者成为持有者——占有即产权，先占先得）。

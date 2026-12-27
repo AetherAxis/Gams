@@ -167,6 +167,16 @@ public static partial class WildsSteadySim
         // 只收「坐化」（寿尽之数）与「劫杀/决斗」（成年修士的横死）——噬人（初代被兽搞挂）不入均寿。
         var deathAges = new List<long>();      // 亡者享年（息）
         long devouredYoung = 0;                // 被兽噬人数（不入均寿——残酷修仙界的牺牲）
+        // **阶段死亡率表**（2026-12-27 用户拍板「看每个阶段闯过去的比例·需要死亡率·注意每个阶段」）：
+        // 每境每层（含凡人前）死亡人数按「亡时境界/层」分桶——对照在境人数即得各阶段存活率，
+        // 卡点一眼可见（伪根修士卡在低层打工一辈子＝低层死亡率常年高位·供养上层的人口池）。
+        var deathByStage = new Dictionary<string, long>(); // "炼气三层" → 死亡人数
+        void CountDeath(int realm, int layer)
+        {
+            var realmName = realm < ContentPack.Realms.Realms.Count ? ContentPack.Realms.Realms[realm].Name : $"境{realm}";
+            var key = $"{realmName}{layer + 1}层";
+            deathByStage[key] = deathByStage.GetValueOrDefault(key) + 1;
+        }
         long landSeized = 0;
         long vassalsSworn = 0, vassalTributeStones = 0;
         long oxPenned = 0;
@@ -313,6 +323,12 @@ public static partial class WildsSteadySim
                     // 也算（搏命者的享年）；被兽噬（WildsCultivatorDevoured·初始牺牲）不入均寿。
                     if (pa.DeathBy == "坐化" || pa.DeathBy == "劫杀" || pa.DeathBy == "决斗")
                         deathAges.Add(pa.AgeAtDeath);
+                    CountDeath(pa.DeathRealm, pa.DeathLayer);
+                }
+                else if (e is WildsCultivatorDevoured dv)
+                {
+                    devouredYoung++;
+                    CountDeath(dv.VictimRealm, dv.VictimLayer); // 兽噬牺牲也入阶段死亡率（残酷修仙界）
                 }
                 else if (e is WildsBeastSlain bs)
                 {
@@ -347,6 +363,10 @@ public static partial class WildsSteadySim
                 var shelfCounts = string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
                 Console.WriteLine($"        层进 {layerTotal} · 破门 {gateBroken} · 在境 筑基及以上{realm1}/金丹及以上{realm2}"
                     + $" · 享年均 {DeathAgeStat(deathAges)}（寿尽/横死者均龄·不含兽噬牺牲） · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
+                // 阶段死亡率（每境每层死亡人数——对照在境人数得各阶段闯过比例·卡点一眼可见）
+                Console.WriteLine("        阶段死亡：" + string.Join(" · ",
+                    deathByStage.OrderBy(kv => kv.Key.Length).ThenBy(kv => kv.Key)
+                        .Select(kv => $"{kv.Key} {kv.Value}")) + $"（兽噬 {devouredYoung} 含内）");
                 Console.WriteLine($"        成品架[{shelfCounts}] · 粮仓 "
                     + string.Join("/", GoodCatalog.Edible.Select(u => FormatStack(market, u.Crop))));
             }
