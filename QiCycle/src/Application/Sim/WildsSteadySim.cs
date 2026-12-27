@@ -414,6 +414,24 @@ public static partial class WildsSteadySim
             .Select(u => $"{u.Crop}{(market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc : 0)}"))
             + $" · 架上余[{string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"))}]"
             + " · 药仓 " + string.Join("/", GoodCatalog.Herbs.Select(u => FormatStack(market, u.Crop))));
+
+        // 品种覆盖总表（2026-12-27 用户拍板「所有节点的情况都展示一下·是否有产出是否使用」）：
+        // 全目录 50 味逐味一行——产出数 / 市架余 / 粮仓余 / 被炼制耗用（配方引用即"被使用"）。
+        // 产出 0 的品种一眼可见（断供的节点）；有产出无去化的品种是库存积压（势满的信号）。
+        var coverage = new List<string>();
+        foreach (var u in GoodCatalog.All)
+        {
+            var produced = market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc
+                         : rawSold.TryGetValue(u.Crop, out var rc) ? rc : 0;
+            var onShelf = market.PillShelf.Count(p => p.Name == u.Crop);
+            var inGranary = market.GranaryUnitsOf(u.Crop);
+            var used = AlchemyRules.Standard.IngredientsOf(u.Crop).Count > 0
+                     || ContentPack.Recipes.Crafts.Any(c => c.Ingredients.Any(i => i.Crop == u.Crop));
+            var usedMark = produced > 0 && !used ? "（终品）" : used ? "" : "（无去化）";
+            coverage.Add($"{u.Crop} 产{produced}/架{onShelf}/仓{inGranary}{usedMark}");
+        }
+        Console.WriteLine("  品种覆盖：\n    " + string.Join("\n    ", coverage));
+
         Console.WriteLine("  生态自检：封闭账平（零输入/零泄漏）· 生产者（灵田/野草/矿脉/鱼泽/灵牛棚/兽材）→ 消费者（修士/丹师/猎户/器师/阵法师）→ 分解者（坐化/溃散/袋消散归钱包）"
             + $" · 抑制：限株/兽上限/人口承载/矿衰/灵石在册目标{MoneySupplyTarget}"
             + " · 促进：辟谷丹/凝元丹/固元丹/筑基丹/培元丹/九转金丹/聚灵阵/护山阵/聚落互保/三社义仓/灵牛灵粪改土/鱼泽繁殖 · 劫修劫袋/万魂幡摄魂炼魂");
