@@ -1,0 +1,156 @@
+[gd_scene load_steps=9 format=3 uid="uid://demo2dmain"]
+
+[ext_resource type="Texture2D" path="res://Assets/Terrain/Grass.png" id="1_grass"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Tree.png" id="2_tree"]
+[ext_resource type="Texture2D" path="res://Assets/Environment/Rock.png" id="3_rock"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Cultivator.png" id="4_player"]
+[ext_resource type="Script" path="res://Player.gd" id="5_playerscript"]
+[ext_resource type="Script" path="res://World.gd" id="6_worldscript"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tree"]
+size = Vector2(24, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rock"]
+size = Vector2(60, 32)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("6_worldscript")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Ground" type="Node2D" parent="World"]
+
+[node name="Grass1" type="Sprite2D" parent="World/Ground"]
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass2" type="Sprite2D" parent="World/Ground"]
+position = Vector2(256, 0)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass3" type="Sprite2D" parent="World/Ground"]
+position = Vector2(0, 256)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass4" type="Sprite2D" parent="World/Ground"]
+position = Vector2(256, 256)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass5" type="Sprite2D" parent="World/Ground"]
+position = Vector2(512, 0)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass6" type="Sprite2D" parent="World/Ground"]
+position = Vector2(512, 256)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass7" type="Sprite2D" parent="World/Ground"]
+position = Vector2(0, 512)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass8" type="Sprite2D" parent="World/Ground"]
+position = Vector2(256, 512)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Grass9" type="Sprite2D" parent="World/Ground"]
+position = Vector2(512, 512)
+texture = ExtResource("1_grass")
+centered = false
+
+[node name="Decorations" type="Node2D" parent="World"]
+
+[node name="Tree1" type="Sprite2D" parent="World/Decorations"]
+position = Vector2(300, 200)
+texture = ExtResource("2_tree")
+
+[node name="Tree2" type="Sprite2D" parent="World/Decorations"]
+position = Vector2(800, 420)
+texture = ExtResource("2_tree")
+
+[node name="Tree3" type="Sprite2D" parent="World/Decorations"]
+position = Vector2(1500, 260)
+texture = ExtResource("2_tree")
+
+[node name="Tree4" type="Sprite2D" parent="World/Decorations"]
+position = Vector2(1900, 700)
+texture = ExtResource("2_tree")
+
+[node name="Rock1" type="Sprite2D" parent="World/Decorations"]
+position = Vector2(600, 700)
+texture = ExtResource("3_rock")
+
+[node name="Rock2" type="Sprite2D" parent="World/Decorations"]
+position = Vector2(1200, 180)
+texture = ExtResource("3_rock")
+
+[node name="Rock3" type="Sprite2D" parent="World/Decorations"]
+position = Vector2(1700, 950)
+texture = ExtResource("3_rock")
+
+[node name="Obstacles" type="Node2D" parent="World"]
+
+[node name="ObstacleTree1" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(300, 230)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Obstacles/ObstacleTree1"]
+shape = SubResource("RectangleShape2D_tree")
+
+[node name="ObstacleTree2" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(800, 450)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Obstacles/ObstacleTree2"]
+shape = SubResource("RectangleShape2D_tree")
+
+[node name="ObstacleTree3" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(1500, 290)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Obstacles/ObstacleTree3"]
+shape = SubResource("RectangleShape2D_tree")
+
+[node name="ObstacleTree4" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(1900, 730)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Obstacles/ObstacleTree4"]
+shape = SubResource("RectangleShape2D_tree")
+
+[node name="ObstacleRock1" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(600, 710)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Obstacles/ObstacleRock1"]
+shape = SubResource("RectangleShape2D_rock")
+
+[node name="ObstacleRock2" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(1200, 190)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Obstacles/ObstacleRock2"]
+shape = SubResource("RectangleShape2D_rock")
+
+[node name="ObstacleRock3" type="StaticBody2D" parent="World/Obstacles"]
+position = Vector2(1700, 960)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Obstacles/ObstacleRock3"]
+shape = SubResource("RectangleShape2D_rock")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(576, 324)
+script = ExtResource("5_playerscript")
+
+[node name="Sprite2D" type="Sprite2D" parent="Player"]
+texture = ExtResource("4_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("RectangleShape2D_rock")
+scale = Vector2(0.35, 0.5)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(576, 324)
+zoom = Vector2(1.2, 1.2)
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
