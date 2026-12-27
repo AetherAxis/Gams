@@ -151,7 +151,7 @@ public sealed partial class ChiefMarket
         _pillShelf.Add(good);
         PillsCraftedTotal++;
         if (isPill) _pillsCraftedByName[name] = _pillsCraftedByName.GetValueOrDefault(name) + 1;
-        else GoodsCraftedTotal++;
+        else { GoodsCraftedTotal++; _goodsCraftedByName[name] = _goodsCraftedByName.GetValueOrDefault(name) + 1; }
         if (crafter != null)
         {
             crafter.RegisterCraftSuccess(name); // 炼成即掌握本种——同门后续方少败一次

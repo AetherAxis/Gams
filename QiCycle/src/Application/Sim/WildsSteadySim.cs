@@ -422,6 +422,7 @@ public static partial class WildsSteadySim
         foreach (var u in GoodCatalog.All)
         {
             var produced = market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc
+                         : market.GoodsCraftedByName.TryGetValue(u.Crop, out var gc) ? gc
                          : rawSold.TryGetValue(u.Crop, out var rc) ? rc : 0;
             var onShelf = market.PillShelf.Count(p => p.Name == u.Crop);
             var inGranary = market.GranaryUnitsOf(u.Crop);

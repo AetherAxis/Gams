@@ -232,9 +232,13 @@ public sealed partial class ChiefMarket
     public long PillsCraftedTotal { get; private set; }
 
     private readonly Dictionary<string, long> _pillsCraftedByName = new();
+    private readonly Dictionary<string, long> _goodsCraftedByName = new(); // 器/阵/材成品按名（品种覆盖表用）
 
     /// <summary>丹房产出按丹名计数（report / 校验用）。</summary>
     public IReadOnlyDictionary<string, long> PillsCraftedByName => _pillsCraftedByName;
+
+    /// <summary>器/阵/材成品按名计数（品种覆盖表用）。</summary>
+    public IReadOnlyDictionary<string, long> GoodsCraftedByName => _goodsCraftedByName;
     public long GoodsCraftedTotal { get; private set; }
 
     /// <summary>粮仓合计（各品种仓之和——读数向后兼容；分仓见 <see cref="GranaryOf"/>）。</summary>
