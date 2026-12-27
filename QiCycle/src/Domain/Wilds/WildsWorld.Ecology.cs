@@ -88,9 +88,9 @@ public sealed partial class WildsWorld
     /// 野粟卖钱（野粟入货品目录）：野采一株野粟整株易主，按含灵折石——
     /// 满 <see cref="GoodCatalog.YeSu"/> 一份（100 缕＝100 石）才成一份「野粟」卖入坊市：
     /// 没长成一份的草不采不卖、计 0 份（野粟货品只从真长成的野草里来，人体余气不折野粟）；
-    /// 市有现石现结；市无现石寄售入仓、记应收待买家/丹师耗用后结付（不铸初值、不添一缕）；
-    /// 整株采下满份之外的余缕留在采草人身上（下次攒够再卖或自用）。
-    /// 返回实采灵气、入市单位数（现结＋寄售入仓）与市现付灵石。
+    /// 寄售入仓上架（纯交易场所不持石不现结——货款记在该批货的挂价分配表上，买家成交时全归卖家；
+    /// 不铸初值、不添一缕）；整株采下满份之外的余缕留在采草人身上（下次攒够再卖或自用）。
+    /// 返回实采灵气、入市单位数与现结石（恒 0，成交时买家付）。
     /// </summary>
     public (Qi Gathered, long Units, int PaidStones) GatherHerbAndSell(ChiefMarket market, WildsCarrier herb,
         Cultivator gatherer)

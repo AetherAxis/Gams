@@ -7,7 +7,8 @@ using QiCycle.Domain.Rules;
 
 /// <summary>
 /// 坊市 · 工坊卷（partial）——丹坊/器坊/阵坊/绘符四路合炼（合炼一律 ConsumeMaterialsAndCraft：
-/// 集料→手艺门→成品上架→工费；阵从成品架取件、丹器从粮仓取料）与成品定价/买丹。
+/// 集料→手艺门→成品上架（挂价含料款与工费）→买家成交时全款按分配表付清；阵从成品架取件、丹器从粮仓取料）
+/// 与成品定价/买丹。坊市只是交易场所：不垫付工费、不持有石。
 /// </summary>
 public sealed partial class ChiefMarket
 {
@@ -61,13 +62,17 @@ public sealed partial class ChiefMarket
 
     /// <summary>粮仓是否备齐一份配方（按品种单位计——「有才许开工」的统一检料）。</summary>
     private bool HasGranaryMaterials(IReadOnlyList<PillIngredient> recipe)
-        => recipe.All(i => GranaryUnitsOf(i.Crop) >= i.Units);
+        => recipe.All(i => GranaryUnitsIn(i.Crop) >= i.Units);
+
+    private long GranaryUnitsIn(string crop)
+        => GoodCatalog.UnitsIn(crop, _granary.TryGetValue(crop, out var v) ? v : 0);
 
     /// <summary>
-    /// 合炼的公共后半段（2026-12-26 重构——丹/器/阵三路共律）：扣料（寄售记应付）→
-    /// 手艺门（未掌握必败：料废挂学费池、记一败）→ 成品上架（名·蕴灵·品阶）→
-    /// 工费（成品价−原料平价，自市钱袋付匠人；市无现石欠着不付）。丹/器从粮仓按味取料，
-    /// 阵从成品架按件取阵材（<paramref name="fromShelf"/> 分流取料口）。
+    /// 合炼的公共后半段（2026-12-27 纯交易场所口径——丹/器/阵三路共律）：扣料（记料主应收）→
+    /// 手艺门（未掌握必败：料废挂学费池、记一败、料主应收由匠人记欠自担）→
+    /// 成品上架（名·蕴灵·品阶·挂价＝料款＋工费）→ **不即时付款**：买家成交时付的挂价按货款分配表
+    /// 全数分给料主与匠人（无主料款归天）。丹/器从粮仓按味取料，阵从成品架按件取阵材
+    /// （<paramref name="fromShelf"/> 分流取料口），阵材挂价由阵买家一并付清、工费另加在挂价之上。
     /// </summary>
     private Pill? ConsumeMaterialsAndCraft(IReadOnlyList<PillIngredient> recipe, Cultivator? crafter,
         string name, int grade, bool fromShelf, bool isPill = false)
@@ -76,28 +81,28 @@ public sealed partial class ChiefMarket
         // 同一品种年内成品数达 <see cref="CraftOverflowHeat"/>（20 件）＝该节点蓄满——新炉整笔不成
         // （市场消化不了·再炼只是压价），匠人势能自然转向次高路径；岁首热度半衰后重新流通。
         // **口粮丹豁免**——饭是水流的主河道（83 人年耗 23 粒起），口粮永不满（满了＝断粮）。
-        // 这是路径网络的「容量」半边：热度折扣管「势随流量衰减」，溢出管「容量封顶」。
         if (name != AlchemyRules.Standard.RationPillName &&
             _craftHeatByName.GetValueOrDefault(name) >= CraftOverflowHeat) return null;
         // 先集料（不扣）：阵从成品架按件取、丹/器从粮仓按味取——两条取料口，账同一笔。
-        var materials = new List<(string Crop, long Qi)>();
-        List<Pill>? shelfPicks = null; // 阵材实体引用（先选后扣——避免集料与扣料之间架上变动）
+        long totalQi = 0;
+        List<ShelfListing>? shelfPicks = null; // 阵材实体引用（先选后扣——避免集料与扣料之间架上变动）
         if (fromShelf)
         {
-            shelfPicks = new List<Pill>();
+            shelfPicks = new List<ShelfListing>();
             foreach (var group in recipe.GroupBy(i => i.Crop))
             {
                 var need = (int)group.Sum(i => i.Units);
-                if (_pillShelf.Count(p => p.Name == group.Key) < need) return null; // 缺阵材——不成阵
-                var picks = _pillShelf.Where(p => p.Name == group.Key).Take(need).ToList();
+                var available = _pillShelf.Where(l => l.Good.Name == group.Key).ToList();
+                if (available.Count < need) return null; // 缺阵材——不成阵
+                var picks = available.Take(need).ToList();
                 shelfPicks.AddRange(picks);
-                materials.Add((group.Key, picks.Sum(p => p.Qi.Strands)));
+                totalQi += picks.Sum(p => p.Good.Qi.Strands);
             }
         }
         else
         {
             foreach (var ing in recipe)
-                materials.Add((ing.Crop, GoodCatalog.QiFor(ing.Crop, ing.Units)));
+                totalQi += GoodCatalog.QiFor(ing.Crop, ing.Units);
         }
         // 手艺门（九拍「配方所有人都有，只不过要失败多少次才能最终成功」）：未掌握必败——
         // 料入炉全废（挂市废料池、聚合根归天＝学费），记一败；失败满实际所需
@@ -106,71 +111,76 @@ public sealed partial class ChiefMarket
         if (crafter is not null && !crafter.IsCraftMastered(name, mastery))
         {
             long wasted = 0;
+            var failClaims = new List<DueClaim>();
             if (fromShelf)
             {
                 foreach (var material in shelfPicks!)
                 {
+                    failClaims.AddRange(material.CopyClaims());
                     _pillShelf.Remove(material);
-                    wasted += material.Qi.Strands;
+                    wasted += material.Good.Qi.Strands;
                 }
             }
             else
             {
-                foreach (var (crop, qi) in materials)
+                foreach (var ing in recipe)
                 {
-                    ConsumeConsignments(crop, qi);
-                    _granary[crop] -= qi;
+                    var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
+                    failClaims.AddRange(TakeConsignmentClaims(ing.Crop, qi));
+                    _granary[ing.Crop] -= qi;
                     wasted += qi;
                 }
             }
             if (wasted > 0) _craftWaste += wasted; // 废料挂账——DrainCraftWaste 归天（学费散佚）
-            PayDues();
+            ChargeFailureDebts(crafter, failClaims); // 料主应收由匠人承担（记欠账，日后收入扣还）
             crafter.RegisterCraftFail(name);
             return null; // 废品——手艺未成（学习过程的第 N 败）
         }
-        long totalQi = 0;
+        // 扣料并归集货款分配表：原料寄售人的应收（阵材则继承整件挂价分配表）
+        var claims = new List<DueClaim>();
         if (fromShelf)
         {
             foreach (var material in shelfPicks!)
             {
+                claims.AddRange(material.CopyClaims());
                 _pillShelf.Remove(material);
-                totalQi += material.Qi.Strands;
             }
         }
         else
         {
-            foreach (var (crop, qi) in materials)
+            foreach (var ing in recipe)
             {
-                ConsumeConsignments(crop, qi); // 寄售料被耗用 → 记应付
-                _granary[crop] -= qi;
-                totalQi += qi;
+                var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
+                claims.AddRange(TakeConsignmentClaims(ing.Crop, qi));
+                _granary[ing.Crop] -= qi;
             }
         }
-        PayDues();
-        var good = new Pill(name, Qi.Of(totalQi), grade);
-        _pillShelf.Add(good);
+        var recipeRecord = CraftCatalog.Of(name);
+        var standardPrice = recipeRecord is { } rec
+            ? CraftCatalog.PriceOf(rec, totalQi)
+            : PillPrice(AlchemyRules.Standard, new Pill(name, Qi.Of(totalQi), grade));
+        var rawParity = (int)(totalQi / AlchemyRules.Standard.StoneSealedQi);
+        // 工费＝成品价−原料平价（全额归匠人——工费就是匠人该赚的钱，不再按热度打折、不欠不截）
+        var fee = Math.Max(0, standardPrice - rawParity);
+        if (!fromShelf)
+        {
+            // 粮仓原料是寄售上架：料主应收 = claims 之和；捐入/无主料没有料主——其平价仍计入挂价
+            // （成品价 = 原料平价 + 工费），成交后该部分归天（归天地钱包）。
+            var claimsTotal = claims.Sum(c => c.Stones);
+            var unowned = Math.Max(0, rawParity - claimsTotal);
+            if (unowned > 0) claims.Add(new DueClaim { Seller = null, Stones = unowned });
+        }
+        if (fee > 0) claims.Add(new DueClaim { Seller = crafter, Stones = fee });
+        var askPrice = claims.Sum(c => c.Stones);
+        var good = new Pill(name, Qi.Of(totalQi), grade) { AskPrice = askPrice };
+        _pillShelf.Add(new ShelfListing { Good = good, Seller = crafter, Claims = claims });
         PillsCraftedTotal++;
         if (isPill) _pillsCraftedByName[name] = _pillsCraftedByName.GetValueOrDefault(name) + 1;
         else { GoodsCraftedTotal++; _goodsCraftedByName[name] = _goodsCraftedByName.GetValueOrDefault(name) + 1; }
         if (crafter != null)
         {
             crafter.RegisterCraftSuccess(name); // 炼成即掌握本种——同门后续方少败一次
-            var recipeRecord = CraftCatalog.Of(name);
-            var price = recipeRecord is { } rec ? CraftCatalog.PriceOf(rec, totalQi) : PillPrice(AlchemyRules.Standard, good);
-            var rawCost = (int)(totalQi / AlchemyRules.Standard.StoneSealedQi);
-            // 工费【路径等势调平·2026-12-27 用户拍板「每个时间阶段 Qi 在每条路径上等势」】：
-            // 基础工费＝成品价−原料平价；**行业热度调节**——本行业年内已出的成品越多，
-            // 本件工费越低（供给拥挤·价贱）：fee × 100/(100＋拥挤度×10)——十件同业成品把工费打到五成。
-            // 机制实义：势高的路自动降温、势低的路相对回暖——等势的市场机制，不是计划配额。
-            // （先读热度再 bump——本件计入下一件的拥挤度。）
-            var heat = HeatOf(name);
-            BumpHeat(name); // 等势热度＋1（同业下一件工费降温）
-            var fee = Math.Max(0, price - rawCost) * 100 / (100 + heat * CraftHeatDivisor);
-            if (fee > 0 && StoneStock >= fee)
-            {
-                StoneStock -= fee;
-                crafter.ReceiveStones(fee);
-            }
+            BumpHeat(name); // 等势热度＋1（势满溢出容量计——年内同品种 20 件即蓄满）
         }
         return good;
     }
@@ -180,9 +190,6 @@ public sealed partial class ChiefMarket
 
     /// <summary>各品种年内已出的成品数（势满溢出计——按品种封顶·岁首半衰）。</summary>
     private readonly Dictionary<string, int> _craftHeatByName = new();
-
-    /// <summary>行业热度折算系数：每件同业成品把下一件工费打九折的深度（10＝十件五成）。</summary>
-    private const int CraftHeatDivisor = 10;
 
     /// <summary>势满溢出线（件/年·**按品种计**）：同一品种年内成品达此数＝该节点蓄满——新炉整笔不成
     /// （市场消化不了·再炼只是压价），匠人势能自然转向次高路径；岁首半衰后重开。
@@ -200,9 +207,9 @@ public sealed partial class ChiefMarket
 
     /// <summary>
     /// 百工合造【工坊 · 器谱】（2026-12-24）：仙剑/法器/符笔按方取料——矿石、符材、兽材经此成器。
-    /// 合炼守恒同丹：器蕴灵＝各料「单位数×单位含灵气」之和；缺料不成器；工费＝成品价－原料平价，自市钱袋付匠人（无石欠着不付）。
-    /// 成品上成品架（Pill 载体——名、蕴灵、品阶）。**灵符不走此路**——符是储能消耗品，
-    /// 由 <see cref="DrawTalisman"/>（绘符引灵）造，不归合炼守恒管。
+    /// 合炼守恒同丹：器蕴灵＝各料「单位数×单位含灵气」之和；缺料不成器；挂价＝成品价（原料平价＋工费），
+    /// 买家成交时付款全数分给料主与匠人（工费归匠人）。成品上成品架（Pill 载体——名、蕴灵、品阶）。
+    /// **灵符不走此路**——符是储能消耗品，由 <see cref="DrawTalisman"/>（绘符引灵）造，不归合炼守恒管。
     /// </summary>
     public Pill? CraftGood(Cultivator? crafter, string productName)
     {
@@ -218,15 +225,16 @@ public sealed partial class ChiefMarket
         var recipe = CraftCatalog.Of(arrayName);
         if (recipe == null || !ArrayRules.IsArray(arrayName) || recipe.Ingredients.Count == 0) return false;
         return recipe.Ingredients.GroupBy(i => i.Crop)
-            .All(g => _pillShelf.Count(p => p.Name == g.Key) >= g.Sum(i => i.Units));
+            .All(g => _pillShelf.Count(p => p.Good.Name == g.Key) >= g.Sum(i => i.Units));
     }
 
     /// <summary>
     /// 阵法师合阵【阵坊 · 阵谱】（2026-12-25 拍板修正「阵法你理解成跟炼器一样呗」）：
     /// 与 <see cref="CraftGood"/> 同律——阵旗/阵盘自成品架按件取用（器坊成品料），
-    /// 未掌握此阵（每人每阵各自失败账，满 mastery 次方成）必败：料废挂池归天（学费）、记一败；
-    /// 满数必成：阵成上成品架（名、蕴灵、品阶），工费＝成品价−阵材平价自市钱袋付阵法师
-    /// （市无现石则欠着不付——同器坊口径）。缺料不成阵、不记败。
+    /// 未掌握此阵（每人每阵各自失败账，满 mastery 次方成）必败：料废挂池归天（学费）、记一败、
+    /// 阵材挂价由阵法师记欠自担；满数必成：阵成上成品架、挂价＝阵材挂价合计＋成阵工费
+    /// （成阵工费＝阵价−阵材平价），买家成交时全款分给料主/器坊与阵法师（无主项归天）。
+    /// 缺料不成阵、不记败。
     /// </summary>
     public Pill? CraftArray(Cultivator? crafter, string productName)
     {
@@ -242,8 +250,8 @@ public sealed partial class ChiefMarket
     ///   • 符身（纸/皮一单位）自粮仓取料，载体自带灵气并入符；
     ///   • 差额（符含灵气−符身）为**引灵**，由 WildsWorld 自绘符人自身随身灵气引出（自己引灵——2026-12-25 拍板）；
     ///   • 符含灵气＝符身＋引灵（两源相加，一缕不多）；缺符身/引灵数额不恰则不成；
-    ///   • 绘符对价＝符价−符身料平价（火球符净方即符价 1445 石）：自身引灵平价 850 由市偿还
-    ///     ＋附加值 595（＝符价−总蕴灵）归绘符人，自市钱袋付。
+    ///   • 挂价＝符价（符身料价＋绘符工费）；买家成交时付清：符身料主拿料款、绘符人拿工费
+    ///     （自身引灵按平价偿还＋附加值＝符价−总蕴灵）。
     /// 绘符的代价（锁灵；符笔一支终身可用，不磨）与失败扣料在 WildsWorld.CraftTalisman 结算，市这边只管料与货。
     /// </summary>
     public Pill? DrawTalisman(Cultivator? drawer, string product, Qi drawnQi)
@@ -254,36 +262,35 @@ public sealed partial class ChiefMarket
         var carrierQi = recipe.Ingredients.Sum(i => GoodCatalog.QiFor(i.Crop, i.Units));
         if (drawnQi.Strands != total - carrierQi) return null; // 引灵数额须恰补差额（封存守恒）
         foreach (var ing in recipe.Ingredients)
-            if (GranaryUnitsOf(ing.Crop) < ing.Units) return null; // 缺符身——不成符
+            if (GranaryUnitsIn(ing.Crop) < ing.Units) return null; // 缺符身——不成符
+        var claims = new List<DueClaim>();
         foreach (var ing in recipe.Ingredients)
         {
             var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
-            ConsumeConsignments(ing.Crop, qi); // 寄售符身被耗用 → 记应付
+            claims.AddRange(TakeConsignmentClaims(ing.Crop, qi)); // 寄售符身——料主应收
             _granary[ing.Crop] -= qi;
         }
-        PayDues();
-        var good = new Pill(product, Qi.Of(total), recipe.Grade);
-        _pillShelf.Add(good);
+        var price = CraftCatalog.PriceOf(recipe, total);
+        var claimsTotal = claims.Sum(c => c.Stones);
+        var unowned = Math.Max(0, (int)carrierQi - claimsTotal);
+        if (unowned > 0) claims.Add(new DueClaim { Seller = null, Stones = unowned });
+        // 工费＝符价−符身料平价（自身引灵是绘符人自带的料，按平价偿还＋附加值）
+        var fee = Math.Max(0, price - (int)carrierQi);
+        if (fee > 0) claims.Add(new DueClaim { Seller = drawer, Stones = fee });
+        var ask = claims.Sum(c => c.Stones);
+        var good = new Pill(product, Qi.Of(total), recipe.Grade) { AskPrice = ask };
+        _pillShelf.Add(new ShelfListing { Good = good, Seller = drawer, Claims = claims });
         PillsCraftedTotal++;
-        if (drawer != null)
-        {
-            var price = CraftCatalog.PriceOf(recipe, total);
-            // 对价＝符价−符身料平价（自身引灵是绘符人自带的料，按平价偿还＋附加值 595）
-            var due = (int)Math.Max(0, price - carrierQi);
-            if (due > 0 && StoneStock >= due)
-            {
-                StoneStock -= due;
-                drawer.ReceiveStones(due);
-            }
-        }
         return good;
     }
 
-    /// <summary>成品价：丹药按丹价（统一 50% 溢价），百工成品按阶差溢价（70/90/120/160%——高阶器符越贵）。</summary>
+    /// <summary>成品价：丹药按丹价（统一 50% 溢价），百工成品按阶差溢价（70/90/120/160%——高阶器符越贵）。
+    /// 架上成品以挂价 <see cref="Pill.AskPrice"/> 为准（阵法挂价＝阵材挂价＋阵工费）。</summary>
     public static int PriceOfPill(AlchemyRules r, Pill pill)
-        => CraftCatalog.Of(pill.Name) is { } recipe
-            ? CraftCatalog.PriceOf(recipe, pill.Qi.Strands)
-            : PillPrice(r, pill);
+        => pill.AskPrice > 0 ? pill.AskPrice
+            : CraftCatalog.Of(pill.Name) is { } recipe
+                ? CraftCatalog.PriceOf(recipe, pill.Qi.Strands)
+                : PillPrice(r, pill);
 
     /// <summary>丹价：蕴灵平价折石 ×(1＋溢价)，四舍六入五成双（1 石＝1 灵气：100→150 石、250→375、450→675、1350→2025）。</summary>
     public static int PillPrice(AlchemyRules r, Pill pill)
@@ -291,55 +298,65 @@ public sealed partial class ChiefMarket
             / (100.0 * r.StoneSealedQi), MidpointRounding.ToEven);
 
     /// <summary>
-    /// 买丹：灵石对价——丹蕴灵平价折石 × (1＋溢价)，整枚抹零（枚数账；价目待拍可调）。
-    /// 丹易主归修士随身（丹架下架 → 修士丹格）。架上无此丹或石不足则整笔不成。
+    /// 买丹：买家按挂价（蕴灵平价×(1＋溢价)·阵法含阵材挂价＋阵工费）付款——**付多少、全数按
+    /// 货款分配表给料主与卖家/匠人，坊市不截留一枚**（无主项归天）。丹易主归修士随身
+    /// （成品架下架 → 修士丹格）。架上无此丹或石不足则整笔不成。
     /// </summary>
     public Pill? BuyPill(Cultivator buyer, string pillName, AlchemyRules? rules = null)
     {
         var r = rules ?? AlchemyRules.Standard;
-        var index = _pillShelf.FindIndex(p => p.Name == pillName);
+        var index = _pillShelf.FindIndex(l => l.Good.Name == pillName);
         if (index < 0) return null;
-        var pill = _pillShelf[index];
-        var price = PriceOfPill(r, pill);
+        var listing = _pillShelf[index];
+        var price = listing.AskPrice > 0 ? listing.AskPrice : PriceOfPill(r, listing.Good);
         if (price <= 0 || buyer.Stones < price) return null;
         buyer.SpendStones(price);
-        StoneStock += price;
-        PayDues();                       // 丹款入市先结寄售料款
+        SettleListing(listing); // 买家付款全数归料主/匠人（无主归天）——市不留一枚
         _pillShelf.RemoveAt(index);
+        var pill = listing.Good;
         buyer.ReceivePill(pill); // 丹易主——修士随身携带
         buyer.MarkTrade();
         return pill;
     }
 
     /// <summary>
-    /// 垫笔【笔钱垫付律·2026-12-27 等势调平】：符师石不足时市赊账购笔——笔是产业基础设施
-    /// （如田之于农），符线不能因启动资金断供。笔自架上直接移交（市 −180 封灵、符师 +180），
-    /// 欠账记 <see cref="_brushDebts"/>（=笔价·后续绘符收入优先偿还——还时石真回市库存）；
-    /// **不出石不收石**（垫的是物不是钱——石动即破恒等式）。无笔可垫则不成。
+    /// 垫笔【笔钱垫付律·2026-12-27 等势调平（纯交易场所改口径）】：符师石不足时**赊账领笔**——
+    /// 笔是产业基础设施（如田之于农），符线不能因启动资金断供。笔自架上移交（器坊寄售的符笔），
+    /// 符师欠下笔价（记 <see cref="_brushDebts"/>：货款分配表——料主 + 器坊工费），
+    /// 日后有石即优先偿还给笔的货主/料主（还时石点对点归他们，不经市库）。
+    /// **不出石不收石**（垫的是货不是钱——石动即破恒等式）。无笔可垫则不成。
     /// </summary>
     public Pill? AdvanceBrush(Cultivator drawer, int price)
     {
-        var index = _pillShelf.FindIndex(p => p.Name == TalismanRules.BrushName);
+        var index = _pillShelf.FindIndex(l => l.Good.Name == TalismanRules.BrushName);
         if (index < 0) return null;
-        var brush = _pillShelf[index];
+        var listing = _pillShelf[index];
         _pillShelf.RemoveAt(index);
-        _brushDebts[drawer.Id.Serial] = _brushDebts.GetValueOrDefault(drawer.Id.Serial) + price;
-        drawer.ReceivePill(brush);
+        var debts = listing.CopyClaims();
+        if (debts.Count == 0 && price > 0)
+            debts.Add(new DueClaim { Seller = listing.Seller, Stones = price });
+        _brushDebts[drawer.Id.Serial] = debts;
+        drawer.ReceivePill(listing.Good);
         drawer.MarkTrade();
-        return brush;
+        return listing.Good;
     }
 
-    /// <summary>垫笔欠账回收：符师有石即优先还市（笔钱垫付律的偿还半边；无欠账不动）。</summary>
+    /// <summary>垫笔欠账回收：符师有石即优先还笔的货主/料主（笔钱垫付律的偿还半边；无欠账不动）。</summary>
     public void RepayBrushDebt(Cultivator drawer)
     {
-        var debt = _brushDebts.GetValueOrDefault(drawer.Id.Serial);
-        if (debt <= 0) return;
-        var pay = (int)Math.Min(debt, (long)drawer.Stones);
-        if (pay <= 0) return;
-        drawer.SpendStones(pay);
-        StoneStock += pay;
-        _brushDebts[drawer.Id.Serial] = debt - pay;
+        if (!_brushDebts.TryGetValue(drawer.Id.Serial, out var debts)) return;
+        while (debts.Count > 0 && drawer.Stones > 0)
+        {
+            var debt = debts[0];
+            var pay = (int)Math.Min(debt.Stones, drawer.Stones);
+            drawer.SpendStones(pay);
+            debt.Stones -= pay;
+            PayRaw(debt.Seller, pay);
+            if (debt.Stones <= 0) debts.RemoveAt(0);
+        }
+        if (debts.Count == 0) _brushDebts.Remove(drawer.Id.Serial);
     }
 
-    public long BrushDebtOf(Cultivator drawer) => _brushDebts.GetValueOrDefault(drawer.Id.Serial);
+    public long BrushDebtOf(Cultivator drawer)
+        => _brushDebts.TryGetValue(drawer.Id.Serial, out var debts) ? debts.Sum(d => (long)d.Stones) : 0;
 }

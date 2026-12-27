@@ -229,8 +229,8 @@ public static partial class WildsSteadySim
 
     /// <summary>阵法师日常（2026-12-25 拍板修正「阵法你理解成跟炼器一样呗。买好阵法可以自己布。
     /// 但是阵法做出来是专门的阵法师的失败帐的」）：与器师同律——在成品架上按方合阵（阵旗/阵盘为
-    /// 器坊成品料），每个阵各自记失败账（未满实际所需必败：基础 4 败−阵门已掌握阵数〔floor 0〕：料废归天、记一败；满数成阵上架、
-    /// 成阵工费自市钱袋付阵法师）。成阵即成品，买家买下后自行布置。一年一炉；聚灵阵/护山阵按年轮先。</summary>
+    /// 器坊成品料），每个阵各自记失败账（未满实际所需必败：基础 4 败−阵门已掌握阵数〔floor 0〕：料废归天、记一败；满数成阵上架
+    /// ——挂价＝继承阵材挂价合计＋成阵工费；买家买下时全款结算，工费归阵法师）。成阵即成品，买家买下后自行布置。一年一炉；聚灵阵/护山阵按年轮先。</summary>
     private static void ActArrayMaster(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, ArrayCraftStats stats)
     {

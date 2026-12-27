@@ -26,8 +26,9 @@ public sealed partial class WildsWorld
     ///     「失败不是归天啊……加一个丹药吧，补气丹，这样画符配一个补气丹，就正好了」）：
     ///     未掌握必败——**材料＋自己灵气都没了**：符身料按方扣仓、已引出的自身灵气作废，
     ///     连同废符封存于市废符残气格（耗损——**不回天地钱包**，不是归天），照常锁灵、记一败；**不磨笔**；
-    ///   • 成品上成品架，对价（符价−符身料平价；火球符净方即 1445 石）自市钱袋付绘符人——
-    ///     自身引灵按平价偿还，一丹补气丹 850 正好补一画之耗。
+    ///   • 成品上成品架（挂价＝符身寄售料款＋无主料款＋工费，火球符净方 1445 石）：纯交易场所不垫付——
+    ///     买家成交时全款按挂价分配表结算，工费归绘符人、料款归料主、无主料款归天地钱包。
+    ///     一丹补气丹 850 正好补一画之耗。
     /// </summary>
     public Pill? CraftTalisman(ChiefMarket market, Cultivator drawer, string product)
     {
@@ -47,7 +48,7 @@ public sealed partial class WildsWorld
         var mastery = CraftMasteryRules.RequiredFailsFor(drawer, product);
         if (!drawer.IsCraftMastered(product, mastery))
         {
-            market.WasteTalismanMaterials(product);                    // 符身料按方扣仓（无符身则零）封存废符
+            market.WasteTalismanMaterials(drawer, product);            // 符身料按方扣仓（无符身则零）封存废符；料主应收记绘符人欠账
             drawer.Spend(Qi.Of(drawn));                                // 自己引灵照出——失败连灵气一并没了
             _ledger.RecordTransfer(Tick, drawer.LedgerName, $"坊市·{market.Location}", Qi.Of(drawn));
             market.RecordTalismanWaste(Qi.Of(drawn));                  // 作废灵气封存废符残气格——耗损不回天地钱包
@@ -144,19 +145,23 @@ public sealed partial class WildsWorld
     /// </summary>
     public ChiefMarket OpenMarket(string location)
     {
-        if (!_markets.TryGetValue(location, out var m)) _markets[location] = m = new ChiefMarket(location);
+        if (!_markets.TryGetValue(location, out var m))
+        {
+            m = new ChiefMarket(location);
+            m.RecycleStones = RecycleMarketStones; // 无主对价归天：石→天地钱包（封灵回钱包，账平）
+            _markets[location] = m;
+        }
         return m;
     }
 
-    /// <summary>测试/编排用给市备石（来路要正：钱包出封灵、市得石——用于单测工费等
-    /// 需要有现石库存的场景；真世界市石只从买卖货款里来，不预铸）。</summary>
-    public void EndowMarketForTest(ChiefMarket market, int count)
+    /// <summary>坊市纯交易场所：无主（人殁/捐入）货品的成交对价归天——石离市入天地钱包，
+    /// 每枚石释放 1 缕封灵进钱包（审计恒等式不动）。</summary>
+    private void RecycleMarketStones(int count)
     {
+        if (count <= 0) return;
         var sealedQi = Qi.Of(count * StoneSealedQi);
-        if (count <= 0 || _wallet.Balance.Strands < sealedQi.Strands) return;
-        _wallet.Withdraw(sealedQi);
-        market.ReceiveStonesForTest(count);
-        _ledger.RecordTransfer(Tick, "编排", $"坊市·{market.Location}", sealedQi);
+        _wallet.Receive(sealedQi);
+        _ledger.RecordDeposit(Tick, "坊市·无主回收", sealedQi);
     }
 
     /// <summary>某地坊市（市常开——开过就在；未开则 null）。</summary>

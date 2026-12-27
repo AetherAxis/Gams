@@ -8,4 +8,9 @@ namespace QiCycle.Domain.Common;
 /// 境界每高一段，低阶药的吸收效率打对折（2026-12-23 拍板「境界每高一层，
 /// 对药物的吸收效率会打折扣」）；药高于人不折——贵是经济的事，天不打折。
 /// </summary>
-public sealed record Pill(string Name, Qi Qi, int Grade = 0);
+public sealed record Pill(string Name, Qi Qi, int Grade = 0)
+{
+    /// <summary>坊市上架挂价（石）——成品价含原料平价与匠人工费；0＝未上架/按标准价目计算。
+    /// 买家付的就是这个数（坊市只是交易场所，不截留一枚）。</summary>
+    public int AskPrice { get; init; }
+}

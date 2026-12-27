@@ -1,4 +1,4 @@
-using QiCycle.Application.Rng;
+﻿using QiCycle.Application.Rng;
 using QiCycle.Content;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Mortals;
@@ -12,7 +12,7 @@ namespace QiCycle.Tests;
 /// 但是阵法做出来是专门的阵法师的失败帐的」）：
 ///   • 阵法与炼器同型：阵法师按方合阵（阵旗/阵盘为器坊成品料），阵成上成品架；
 ///   • 每个阵各自失败账（mastery 4）：未掌握必败——料废归天、记一败、无工费；
-///   • 成阵上架、工费按炼器口径（阵价−阵材平价）自市钱袋付阵法师；
+///   • 成阵上架、挂价＝阵材挂价合计＋成阵工费；买家成交付款全数分给料主/器坊与阵法师（市不垫不持）；
 ///   • 买家买下阵后自行布置（嵌阵眼石做功归天、阵材蕴灵封入阵中）——恒等式逐笔为零。
 /// </summary>
 public class StageArrayMasterTests
@@ -26,7 +26,6 @@ public class StageArrayMasterTests
         var artisan = world.BirthMortal("器师", "聚居地");
         artisan.MasterCraftForTest(ArrayRules.FlagName);
         artisan.MasterCraftForTest(ArrayRules.PlateName);
-        world.EndowMarketForTest(market, 50_000); // 市备现石付器坊/阵坊工费（来路正：钱包封灵→市）
         return (world, market, artisan);
     }
 
@@ -92,26 +91,25 @@ public class StageArrayMasterTests
         Assert.True(master.IsCraftMastered(ArrayRules.SpiritGatherArrayName, 4));
         Assert.False(master.IsCraftMastered(ArrayRules.GuardArrayName, 4));
 
-        // 第五炉成阵上架：阵材 1020 缕封入阵中（架上阵 1020），市付成阵工费 714 石给阵法师
+        // 第五炉成阵上架：阵材 1020 缕封入阵中（架上阵 1020），挂价＝阵材挂价 1734＋成阵工费 714＝2448
         StockArrayMaterials(world, market, artisan, ArrayRules.SpiritGatherArrayName);
-        var marketStonesBeforeCraft = market.StoneStock;
         var crafted = market.CraftArray(master, ArrayRules.SpiritGatherArrayName);
         Assert.NotNull(crafted);
         Assert.Equal(1020, crafted!.Qi.Strands);
-        Assert.Equal(714, master.Stones);                                  // 成品价 1734−阵材平价 1020
-        Assert.Equal(marketStonesBeforeCraft - 714, market.StoneStock);
+        Assert.Equal(2448, crafted.AskPrice);                              // 阵材挂价合计 1734＋阵工费 714
+        Assert.Equal(0, master.Stones);                                    // 纯交易场所不垫工费——成交才结算
+        Assert.Equal(0, market.StoneStock);
         Assert.Equal(1, market.PillShelf.Count(p => p.Name == ArrayRules.SpiritGatherArrayName));
         Assert.DoesNotContain(market.PillShelf, p => p.Name is ArrayRules.FlagName or ArrayRules.PlateName);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 田主买阵（1734 石）：成品自架易主入袋；再自行布于自家灵田（另嵌阵眼石 2 枚做功归天）
-        world.MintStonesForTest(farmer, 1734 + 2);
-        var marketStonesAfterCraft = market.StoneStock;
+        // 田主买阵（2448 石）：成品自架易主入袋；再自行布于自家灵田（另嵌阵眼石 2 枚做功归天）
+        world.MintStonesForTest(farmer, 2448 + 2);
         var walletAtBuy = world.WalletBalance.Strands;
         var bought = market.BuyPill(farmer, ArrayRules.SpiritGatherArrayName);
         Assert.NotNull(bought);
         Assert.Equal(2, farmer.Stones);
-        Assert.Equal(marketStonesAfterCraft + 1734, market.StoneStock);
+        Assert.Equal(0, market.StoneStock);                                // 坊市一枚不留
         Assert.Contains(farmer.Pills, p => p.Name == ArrayRules.SpiritGatherArrayName);
         Assert.DoesNotContain(market.PillShelf, p => p.Name == ArrayRules.SpiritGatherArrayName);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
@@ -120,7 +118,7 @@ public class StageArrayMasterTests
         Assert.True(plot.HasSpiritGatherArray);
         Assert.Equal(0, farmer.Stones);
         Assert.DoesNotContain(farmer.Pills, p => p.Name == ArrayRules.SpiritGatherArrayName);
-        Assert.Equal(walletAtBuy + 2, world.WalletBalance.Strands);       // 阵眼石做功归天
+        Assert.Equal(walletAtBuy + 1020 + 2, world.WalletBalance.Strands); // 捐入原料无主 1020 归天＋阵眼石 2 枚做功归天
         Assert.True(world.Audit().Passed, world.Audit().ToString());       // 阵材蕴灵封入阵中，持有侧不破
 
         // 已布之田不可再布（无阵在身/阵已成皆不成，不动账）
@@ -160,19 +158,20 @@ public class StageArrayMasterTests
         Assert.True(master.IsCraftMastered(ArrayRules.GuardArrayName, 4));
         Assert.False(neighbor.IsCraftMastered(ArrayRules.GuardArrayName, 4));
 
-        // 第五炉成阵上架：工费 2346−1380＝966 石自市钱袋付阵法师
+        // 第五炉成阵上架：挂价＝阵材挂价 2346＋成阵工费 966＝3312（纯交易场所：成交时全数结算）
         StockArrayMaterials(world, market, artisan, ArrayRules.GuardArrayName);
         var stonesBefore = master.Stones;
         var crafted = market.CraftArray(master, ArrayRules.GuardArrayName);
         Assert.NotNull(crafted);
         Assert.Equal(1380, crafted!.Qi.Strands);
-        Assert.Equal(stonesBefore + 966, master.Stones);
+        Assert.Equal(3312, crafted.AskPrice);
+        Assert.Equal(stonesBefore, master.Stones);                         // 不垫工费——成交才结算
         Assert.Equal(1, market.PillShelf.Count(p => p.Name == ArrayRules.GuardArrayName));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 聚居地住户买阵（2346＋阵眼石 3＝2349）后自布于所在据点
+        // 聚居地住户买阵（3312＋阵眼石 3＝3315）后自布于所在据点
         var owner = world.BirthMortal("住户", "聚居地");
-        world.MintStonesForTest(owner, 2346 + 3);
+        world.MintStonesForTest(owner, 3312 + 3);
         Assert.NotNull(market.BuyPill(owner, ArrayRules.GuardArrayName));
         Assert.Equal(3, owner.Stones);
         var walletBeforePlace = world.WalletBalance.Strands;
@@ -218,12 +217,14 @@ public class StageArrayMasterTests
         Assert.False(plot.HasSpiritGatherArray);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 补一盘由成阵师合阵上架（造局已掌握）；田主只买得起阵（1734 石）而无阵眼石——买阵后布不成、阵留袋中
+        // 补一盘由成阵师合阵上架（造局已掌握）；田主只买得起阵（2448 石）而无阵眼石——买阵后布不成、阵留袋中
         StockMaterial(world, market, artisan, ArrayRules.PlateName, 1);
         var maker = world.BirthMortal("成阵师", "聚居地");
         maker.MasterCraftForTest(ArrayRules.SpiritGatherArrayName);
-        Assert.NotNull(market.CraftArray(maker, ArrayRules.SpiritGatherArrayName));
-        world.MintStonesForTest(farmer, 1734);
+        var arrayMade = market.CraftArray(maker, ArrayRules.SpiritGatherArrayName);
+        Assert.NotNull(arrayMade);
+        var arrayPrice = arrayMade!.AskPrice; // 阵材挂价 1734＋阵工费 714＝2448
+        world.MintStonesForTest(farmer, arrayPrice);
         Assert.NotNull(market.BuyPill(farmer, ArrayRules.SpiritGatherArrayName));
         Assert.Equal(0, farmer.Stones);
         var walletAtBuy = world.WalletBalance.Strands;

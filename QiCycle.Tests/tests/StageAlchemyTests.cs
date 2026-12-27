@@ -33,7 +33,9 @@ public class StageAlchemyTests
         donor.Spend(Qi.Of(200));
         market.DonateGoodsForTest(Qi.Of(100), "灵米");
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉");
-        return market.CraftPill(null, "辟谷丹")!;
+        var alchemist = world.BirthMortal("丹师");
+        alchemist.MasterCraftForTest("辟谷丹");
+        return market.CraftPill(alchemist, "辟谷丹")!;
     }
 
     [Fact]
@@ -42,16 +44,16 @@ public class StageAlchemyTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(41));
         var townMarket = world.OpenMarket("炼制地");
 
-        // 两味各一单位卖入市（分仓收货——品种是地点的第二层禀赋；1 石＝1 灵气：灵米 100 石/束、灵鱼肉 100）
-        world.EndowMarketForTest(townMarket, 200); // 市备 200 石现钱（来路：钱包封灵→市）
+        // 两味各一单位寄售上架（纯交易场所：市不垫石；分仓托售——1 石＝1 灵气：灵米 100 石/束、灵鱼肉 100）
         var farmerA = world.BirthMortal("孟小楼");
         world.EndowForTest(farmerA, 100);
         Assert.Equal(1, townMarket.SellGoodsInUnits(farmerA, 1, "灵米").Units);
         var farmerB = world.BirthMortal("柳下客");
         world.EndowForTest(farmerB, 100);
         Assert.Equal(1, townMarket.SellGoodsInUnits(farmerB, 1, "灵鱼肉").Units);
-        Assert.Equal(100, farmerA.Stones);                   // 1 束灵米 100 灵石
-        Assert.Equal(100, farmerB.Stones);
+        Assert.Equal(0, farmerA.Stones);                     // 还没人买——卖家未收钱
+        Assert.Equal(0, farmerB.Stones);
+        Assert.Equal(0, townMarket.StoneStock);
         Assert.Equal(100, townMarket.GranaryOf("灵米").Strands); // 两味各自成仓
         Assert.Equal(100, townMarket.GranaryOf("灵鱼肉").Strands);
 
@@ -86,7 +88,6 @@ public class StageAlchemyTests
         // 结金丹（四阶门丹·赤阳果＋紫髓芝＋玉髓莲＝1350 缕·需结金丹方——无方不炼）。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(47));
         var market = world.OpenMarket("炼制地");
-        world.EndowMarketForTest(market, 2000); // 市备工费现钱
         var donor = world.BirthMortal("捐客");
         world.EndowForTest(donor, 1500); // 1000＋灵米再 500＝1500（配平捐料·账平）
         donor.Spend(Qi.Of(1500));
@@ -121,7 +122,8 @@ public class StageAlchemyTests
         Assert.Equal(2250, core!.Qi.Strands);                // 龙纹血参 900＋赤阳果 300＋紫髓芝 450＋玉髓莲 600 守恒
         Assert.Equal(4, core.Grade);
         Assert.Equal(3375, ChiefMarket.PillPrice(AlchemyRules.Standard, core)); // 2250×1.5
-        Assert.Equal(1125, alchemist.Stones);                // 工费＝3375−2250＝1125 石（市→丹师）
+        Assert.Equal(0, alchemist.Stones);                   // 纯交易场所不垫工费——成交时买家付款全数分给料主与丹师
+        Assert.Equal(3375, core.AskPrice);                   // 挂价＝原料平价 2250＋工费 1125
         Assert.Null(market.CraftPill(alchemist, "结金丹")); // 高阶四味已尽——缺料不成丹
         Assert.Equal(2050, market.Granary.Strands);          // 4900−2250（结金丹料）−600（凝元 2 败学费：碧穗参×2＋灵米×4 归天）
 
@@ -156,7 +158,7 @@ public class StageAlchemyTests
         Assert.Equal(650, peiyuan!.Qi.Strands);              // 寒泉莲 200＋赤阳果 300＋垂柳芝 150
         Assert.Equal(3, peiyuan.Grade);
         Assert.Equal(975, ChiefMarket.PillPrice(AlchemyRules.Standard, peiyuan)); // 650×1.5
-        Assert.Equal(701, publicSmith.Stones);              // 三粒工费累计（等势热度折减·丹门热度 2/3/4）：固元 104（125×100/120）＋筑基 365（475×100/130）＋培元 232（325×100/140）＝701
+        Assert.Equal(0, publicSmith.Stones);                // 工费不预售不垫付——三粒成交时归丹师（工费全额＝料价外溢价：125/475/325）
 
         var ration = market.CraftPill(publicSmith, "辟谷丹");
         Assert.NotNull(ration);
@@ -188,7 +190,7 @@ public class StageAlchemyTests
         Assert.Single(buyer.Pills);                        // 丹易主——修士随身携带
         Assert.Equal("辟谷丹", buyer.Pills[0].Name);
         Assert.Empty(townMarket.PillShelf);                // 架上出清
-        Assert.Equal(300, townMarket.StoneStock);          // 丹钱入市
+        Assert.Equal(0, townMarket.StoneStock);            // 纯交易场所——买家付的 300 石全归卖家（工费 100）/无主料款归天，市不留一枚
         Assert.True(world.Audit().Passed);                 // 丹从市架到人袋——持有合计不变
 
         // 无此丹或石不足：整笔不成（丹留架上）
@@ -415,16 +417,25 @@ public class StageAlchemyTests
         Assert.True(market.HasCraftIngredientsFor("青锋剑"));
         Assert.Null(market.CraftGood(artisan, "火球符")); // 灵符不走合炼——CraftGood 门禁挡下
 
-        world.EndowMarketForTest(market, 420); // 市备 420 石现钱付工费（来路：钱包封灵→市）
         artisan.MasterCraftForTest("青锋剑");  // 造局掌握（九拍手艺律——器师已过学习期）
         var made = market.CraftGood(artisan, "青锋剑");
         Assert.NotNull(made);
         Assert.Equal(600, made!.Qi.Strands);
         Assert.Equal(1, made.Grade);
         Assert.Equal(0, market.GranaryUnitsOf("铁矿石"));
-        Assert.Equal(420, artisan.Stones);    // 工费＝成品价 1020 − 原料平价 600 ＝ 420 石，市→器师点对点
+        Assert.Equal(1020, made.AskPrice);    // 挂价＝成品价 1020（原料平价 600＋工费 420）
+        Assert.Equal(0, artisan.Stones);      // 纯交易场所不垫工费——成交时结算
         Assert.Equal(0, market.StoneStock);
         Assert.Single(market.PillShelf);
+
+        // 买家付 1020：工费 420 点对点归器师，捐入原料的无主料款 600 归天
+        var buyer = world.BirthMortal("买剑人");
+        world.MintStonesForTest(buyer, 1020);
+        var walletBeforeBuy = world.WalletBalance.Strands;
+        Assert.NotNull(market.BuyPill(buyer, "青锋剑"));
+        Assert.Equal(420, artisan.Stones);    // 工费＝成品价 1020 − 原料平价 600 ＝ 420 石
+        Assert.Equal(walletBeforeBuy + 600, world.WalletBalance.Strands);
+        Assert.Equal(0, market.StoneStock);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 
@@ -464,7 +475,6 @@ public class StageAlchemyTests
         // 绘符（火球符净方——方上不记料）：自己引灵 850 自绘符人自身随身灵气引出（不抽天地钱包）
         // （先给器师备 2000 缕随身灵气——850 入符、余 1150 验锁灵战力口径）
         world.EndowForTest(artisan, 2000);
-        world.EndowMarketForTest(market, 1445); // 市备 1445 石现钱付对价
         artisan.MasterCraftForTest("火球符");   // 造局掌握（十拍绘符手艺律——已过 2 败学习期）
         var walletBefore = world.WalletBalance.Strands;
         var talisman = world.CraftTalisman(market, artisan, "火球符");
@@ -472,7 +482,9 @@ public class StageAlchemyTests
         Assert.Equal(850, talisman!.Qi.Strands);
         Assert.Equal(1, talisman.Grade);
         Assert.Equal(walletBefore, world.WalletBalance.Strands); // 自己引灵——天地钱包一缕未动
-        Assert.Equal(2139, artisan.Stones);    // 1000 − 笔价 306 ＋ 对价 1445（符价 1445 − 符身料平价 0）
+        Assert.Equal(820, artisan.Stones);     // 1000 − 笔价 306 ＋ 笔工费 126 回流（自售自买）＝820；符价 1445 挂架待成交
+        Assert.Equal(1445, talisman.AskPrice);
+        Assert.Equal(0, market.StoneStock);    // 纯交易场所——成交才结算
         Assert.Single(market.PillShelf);
         // 自己引灵：自身随身灵气 2000 − 850 ＝ 1150；锁灵：不再绘、战力伤员口径（只剩修为＋血气）
         Assert.True(artisan.QiLockedUntil > world.Tick);
@@ -536,7 +548,6 @@ public class StageAlchemyTests
         Assert.NotNull(boughtBrush);
         Assert.True(world.EquipBrush(drawer, boughtBrush!));
         Assert.True(drawer.HasBrush);
-        world.EndowMarketForTest(market, 1445); // 成符对价现钱
 
         // 自己灵气不足：画不成、不记败、不锁灵（须先吸收足够灵气）
         Assert.Equal(0, drawer.Qi.Strands);
@@ -587,7 +598,8 @@ public class StageAlchemyTests
         Assert.Equal(450, drawer.Qi.Strands);                           // 1300 − 850
         Assert.Equal(walletBefore3, world.WalletBalance.Strands);       // 成符不动天地钱包
         Assert.Single(market.PillShelf);
-        Assert.Equal(2139, drawer.Stones); // 1000 − 笔价 306 ＋ 对价 1445
+        Assert.Equal(694, drawer.Stones); // 1000 − 笔价 306＝694；符价 1445 挂架待买家成交后归符师
+        Assert.Equal(0, market.StoneStock); // 纯交易场所——不垫对价
         Assert.Equal(1700, market.TalismanWasteStrands);                // 成功不添废符
         Assert.True(drawer.HasBrush);
         Assert.Equal(180, drawer.BrushQi.Strands);                      // 成符亦不磨笔
@@ -610,7 +622,6 @@ public class StageAlchemyTests
         donor.Spend(Qi.Of(850));
         market.DonateGoodsForTest(Qi.Of(700), "灵米");
         market.DonateGoodsForTest(Qi.Of(150), "垂柳芝");
-        world.EndowMarketForTest(market, 425); // 市备 425 石现钱付工费
 
         var recipe = AlchemyRules.Standard.IngredientsOf("补气丹");
         Assert.Equal(2, recipe.Count);
@@ -624,8 +635,8 @@ public class StageAlchemyTests
         Assert.NotNull(pill);
         Assert.Equal(850, pill!.Qi.Strands);
         Assert.Equal(2, pill.Grade);
-        Assert.Equal(425, alchemist.Stones);                       // 1275 − 850
-        Assert.Equal(1275, ChiefMarket.PriceOfPill(AlchemyRules.Standard, pill));
+        Assert.Equal(0, alchemist.Stones);                         // 纯交易场所不垫工费——成交时才结算
+        Assert.Equal(1275, ChiefMarket.PriceOfPill(AlchemyRules.Standard, pill)); // 挂价＝原料 850＋工费 425
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
         // 练气后期（tier 2）服补气丹：全额 850（不受层段折扣）——一丹正好补一符引灵 850

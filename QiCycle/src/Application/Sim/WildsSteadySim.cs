@@ -33,7 +33,7 @@ public static partial class WildsSteadySim
                                              // 低段对口生食积累提速 40%，炼丹师优势仍存〔丹全额 100%〕但不再是断崖；
                                              // 账恒平——半损差额本就当场散归天地钱包，比例只改人拿到多少）
 
-    public static int Run(ulong seed, long ticks, bool fromZero = false)
+    public static int Run(ulong seed, long ticks, bool fromZero = false, bool printRoster = false)
     {
         Console.WriteLine("════════ 荒野垦殖 · 稳态长局 ════════");
         Console.WriteLine($"天地灵气总量 {Qi.Of(Pool)} · {ticks} 息（{ticks / 12} 年）· 窗 {WindowTicks} 息（100 年）");
@@ -41,7 +41,7 @@ public static partial class WildsSteadySim
         ok &= RunGroup('A', "纯自然（无人）", seed, ticks, initialPop: 0, reproduce: false);
         ok &= RunGroup('B', "一世扰动（8 人 · 无补充）", seed ^ 0x9E37, ticks, initialPop: TargetPop, reproduce: false);
         ok &= RunGroup('C', "人口再生产（<8 每 12 息降生）", seed ^ 0x6F2A, ticks, initialPop: TargetPop, reproduce: true);
-        ok &= RunFarmGroup(seed ^ 0x4B5D, ticks, fromZero);
+        ok &= RunFarmGroup(seed ^ 0x4B5D, ticks, fromZero, printRoster);
         Console.WriteLine(ok ? "════════ 全组账平 · 实验通过 ════════" : "════════ FAIL：账漂或判据不达 ════════");
         return ok ? 0 : 1;
     }
@@ -58,7 +58,7 @@ public static partial class WildsSteadySim
     /// 每息试炼一层。
     /// 审计为扩展口径（含田种苗/矿工石/全部灵石封灵/地面袋——world.Audit 只核荒野侧）。
     /// </summary>
-    private static bool RunFarmGroup(ulong seed, long ticks, bool fromZero = false)
+    private static bool RunFarmGroup(ulong seed, long ticks, bool fromZero = false, bool printRoster = false)
     {
         // ============ D · 一地聚居（2026-12-24 世界局对齐 wiki：无九地、无固定地名） ============
         // 口径对齐 wiki 地理环境「一地聚居」：全部产业与人群同处一域（聚居地）——
@@ -90,7 +90,14 @@ public static partial class WildsSteadySim
             + "（买卖按各品种单位计价）");
         foreach (var site in sites) Console.WriteLine("  " + site.Describe());
 
-        var market = world.OpenMarket(home); // 市常开、空钱袋开张——灵石无初值：第一枚石从矿工劳动铸出，市无石时寄售代卖
+        // 坊市【强者立市·2026-12-27 用户拍板「坊市本质是强者才配开——目前是系统开的？」】：
+        // **市不是开局白给**——由首批「立市者」验资开张：每岁首（t%12），当年有钱的修士
+        // （≥10 石）合验资 30 石即立市（纯交易场所不收股金·石仍归本人；此后不再验资）。
+        // 凑不满则再等一年——荒年无市·自产自销（生食半损·矿路蓄石）。立市者名录即「东家」：
+        // 名分不是职位（田·四同型），人殁名录随灭——市照开（设施已在·聚落公共基础设施）。
+        // 立市前的市场调用一律短路（market==null）：修士各自野采自食·无交易无挂单。
+        ChiefMarket? market = null;
+        var founders = new List<Cultivator>();
         var plotList = new List<FarmPlot>();
         // 灵田配比（2026-12-24 二~四拍；2026-12-26 并包）：**全自 ecology.yaml·crops 读**——
         // 灵稻 10（口粮与辟谷丹底粮）＋碧穗参 11＋垂柳芝 4＋寒泉莲 1＋赤阳果 1＋紫髓芝 1＋玉髓莲 1＝29 田
@@ -234,6 +241,14 @@ public static partial class WildsSteadySim
             {
                 var m = slot.Holder;
                 if (m == null || !world.Cultivators.Contains(m)) continue;
+                if (market == null)
+                {
+                    // 无市时代（立市前）：无交易无挂单——各自野采自食、各安其业；
+                    // 矿工照常投工采石（第一枚石与立市股都从劳动里来），立市时账上才有石可凑。
+                    ActSubsistence(world, m, slot);
+                    world.Cultivate(m);
+                    continue;
+                }
 
                 switch (slot.Role)
                 {
@@ -265,13 +280,59 @@ public static partial class WildsSteadySim
             // 出生不再受固定 82 席约束，而是**随供养浮动的软承载**：每年新生儿数＝
             // min(自然增长欲望, 粮仓盈余支撑数)。粮仓盈余＝粮仓可食数 ÷ 82 人年耗——
             // 粮足多生、粮荒自动少生/迁出（水满则溢的容量半边，由资源账而非常数封顶）。
+            // 坊市【强者立市·2026-12-27 用户拍板「坊市本质是强者才配开——目前是系统开的？」】：
+            // **市不是开局白给**——由首批「立市者」验资开张：每岁首，当年有钱的修士（≥10 石）
+            // 凑满 30 石即立市（纯交易场所不收股金·石仍归本人；此后不再验资）。
+            // 凑不满则再等一年——荒年无市·自产自销（生食半损·矿路蓄石）。立市者名录即「东家」：
+            // 名分不是职位（田·四同型），人殁名录随灭——市照开（设施已在·聚落公共基础设施）。
+            // **市可被夺**（2026-12-27 追拍「坊市也可以被抢——都是涌现的」）：每年岁首，实力
+            // 高于东家全体实力和两成的修士可「夺市」——东家名录换人（差价归新东家·账平·
+            // 设施照开）——市的产权跟着实力走，同夺田。立市前市场调用一律短路（无市·无交易）。
+            if (market == null && t % 12 == 0)
+            {
+                var potFounders = world.Cultivators.Where(c => c.Stones >= 10)
+                    .OrderByDescending(c => c.Stones).ThenBy(c => c.Id.Serial).ToList();
+                // 先点人凑股：凑不满 30 石就一个子儿都不收（不白白没收散修积蓄）
+                var picked = new List<Cultivator>();
+                var pooled = 0;
+                foreach (var f in potFounders)
+                {
+                    picked.Add(f);
+                    pooled += Math.Min(10, f.Stones);
+                    if (pooled >= 30) break;
+                }
+                if (pooled >= 30)
+                {
+                    // 验资即可——坊市是纯交易场所（不持石、不持股金）：立市者的石仍在自己兜里，
+                    // 「凑股 30 石」只是开市门槛（强者立市的名分与实力凭据）。
+                    founders.Clear();
+                    founders.AddRange(picked);
+                    market = world.OpenMarket(home);
+                    Console.WriteLine($"  势力涌现：坊市（第 {t / 12} 年 · 立市者 {founders.Count} 人验资 {pooled} 石——强者立市）");
+                }
+            }
+            // 夺市：岁首检（2026-12-27 追拍「坊市也可以被抢——都是涌现的」）——挑战者实力
+            // > 东家全体实力和 ×1.2 → 东家名录换人（**市产易主·不夺命**——同夺田「夺产不夺命」；
+            // 差价归新东家·市照开·账平）——市的产权跟着实力走。
+            if (market != null && founders.Count > 0 && t % 12 == 0)
+            {
+                var founderPower = founders.Where(world.Cultivators.Contains).Sum(world.StrengthOf);
+                var usurper = world.Cultivators
+                    .Where(c => !founders.Contains(c) && world.StrengthOf(c) > founderPower * 6 / 5)
+                    .OrderByDescending(c => world.StrengthOf(c)).FirstOrDefault();
+                if (usurper != null)
+                {
+                    Console.WriteLine($"  夺市：{usurper.LedgerName}（实力 {world.StrengthOf(usurper)}）压过东家（实力和 {founderPower}）——东家易主（第 {t / 12} 年）");
+                    founders.Clear();
+                    founders.Add(usurper);
+                }
+            }
             if (t % 12 == 0)
             {
-                // 软承载（2026-12-27 拍板「不要机械的限制人数上限」——撤 82 席硬帽）：
                 // **水位律**——粮仓可食存量 ≥2000 缕（10 人·年缓冲）即允许增长；
                 // 人口增长吃缓冲、产出回填缓冲，均衡点由「产出＝消耗」自定，无人数常数。
                 // 缓冲见底（<2000）即停增——粮荒自动少生（水满则溢的容量半边）。
-                var granaryFood = GoodCatalog.Edible.Sum(u => market.GranaryOf(u.Crop).Strands);
+                var granaryFood = market?.GoodCatalogEdibleGranary() ?? 0;
                 var canGrow = granaryFood >= 2000 && world.Cultivators.Count < 130; // 130＝旷野承载极限（野草/兽网外沿）
 
                 for (var k = 0; k < 9; k++)
@@ -401,9 +462,12 @@ public static partial class WildsSteadySim
                 var stonesLive = StonesLive(world, market);
                 var realm1 = world.Cultivators.Count(m => m.RealmIndex >= 1);
                 var realm2 = world.Cultivators.Count(m => m.RealmIndex >= 2);
+                var mktStones = market?.StoneStock ?? 0;
+                var granaryStrands = market?.Granary.Strands ?? 0;
+                var pillsTotal = market?.PillsCraftedTotal ?? 0;
                 Console.WriteLine($"  窗{w}: 人口 {pop} · 钱包 {world.WalletBalance.Strands}"
-                    + $" · 市钱袋 {market.StoneStock} 石 · 粮仓含灵气 {market.Granary.Strands} · 石在册 {stonesLive} 枚 · 丹 {market.PillsCraftedTotal} 粒");
-                var shelfCounts = string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
+                    + $" · 市钱袋 {mktStones} 石 · 粮仓含灵气 {granaryStrands} · 石在册 {stonesLive} 枚 · 丹 {pillsTotal} 粒");
+                var shelfCounts = market == null ? "（无市）" : string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
                 Console.WriteLine($"        层进 {layerTotal} · 破门 {gateBroken} · 在境 筑基及以上{realm1}/金丹及以上{realm2}"
                     + $" · 享年均 {DeathAgeStat(deathAges)}（寿尽/横死者均龄·不含兽噬牺牲） · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
                 // 阶段死亡率（每境每层死亡人数——对照在境人数得各阶段闯过比例·卡点一眼可见）
@@ -423,7 +487,7 @@ public static partial class WildsSteadySim
                 + $" · 野草 {herbc.Count}株（含灵气 {herbc.Sum(h => h.Stored.Strands)}） · 兽 {beastc.Count}头（含灵气 {beastc.Sum(b => b.Stored.Strands)}）");
         }
         var breathingAlive = world.Cultivators.Any(m => m.HasStartedCultivation)   // 十拍：文明火种＝开脉者在世
-            || market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.IgnitionPillName);  // 或丹架有引气丹（火种未绝）
+            || (market?.PillShelf.Any(p => p.Name == AlchemyRules.Standard.IgnitionPillName) ?? false);  // 或丹架有引气丹（火种未绝）
         var finalRealm = world.Cultivators.Count == 0 ? "文明熄灭（无人）"
             : gateBroken > 0
                 ? $"文明跃迁完成（破门 {gateBroken} 人 · 层进 {layerTotal}）"
@@ -439,7 +503,7 @@ public static partial class WildsSteadySim
             .Select(g => $"{RoleLabel(g.Key)} {g.Sum(x => (long)x.Holder!.Stones)} 石/{g.Select(x => x.Holder).Distinct().Count()} 人"));
         var maxHolder = world.Cultivators.OrderByDescending(m => m.Stones).FirstOrDefault();
         var liveStones = StonesLive(world, market);
-        Console.WriteLine($"  灵石分布：{roleStones} ｜ 市钱袋 {market.StoneStock} 石 · 在册 {liveStones} 枚"
+        Console.WriteLine($"  灵石分布：{roleStones} ｜ 市钱袋 {(market?.StoneStock ?? 0)} 石 · 在册 {liveStones} 枚"
             + $" · 最多一人 {(maxHolder?.Stones ?? 0)} 石（{(liveStones > 0 ? (maxHolder?.Stones ?? 0) * 100.0 / liveStones : 0):0.0}%）");
         var roleRealms = string.Join(" ｜ ", slots
             .Where(x => x.Holder != null && world.Cultivators.Contains(x.Holder))
@@ -482,11 +546,14 @@ public static partial class WildsSteadySim
             .Where(u => u.Family is "药材" or "谷米" or "鱼鲜" or "兽肉" or "兽材" or "矿石" or "野草")
             .Select(u => $"{u.Crop}{(rawSold.TryGetValue(u.Crop, out var c) ? c : 0)}")));
         Console.WriteLine($"  野粟卖钱：野采野粟 {world.HerbGatheredTotal} 株（含灵气 {world.HerbGatheredStrandsTotal} 缕）"
-            + $" · 野粟入市 {qingWuSales.GrassSoldUnits} 份（只计长成整株采得卖市·现结 {qingWuSales.GrassPaidStones} 石）"
+            + $" · 野粟入市 {qingWuSales.GrassSoldUnits} 份（只计长成整株采得卖市·寄售 {qingWuSales.GrassPaidStones} 石）"
             + $" · 粮仓余 {FormatStack(market, ChiefMarket.YeSuCrop)}");
-        Console.WriteLine("  丹药产出：" + string.Join(" · ", GoodCatalog.Pills
-            .Select(u => $"{u.Crop}{(market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc : 0)}"))
-            + $" · 架上余[{string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"))}]"
+        var pillCounts = market == null
+            ? GoodCatalog.Pills.ToDictionary(u => u.Crop, _ => 0L)
+            : GoodCatalog.Pills.ToDictionary(u => u.Crop, u => market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc : 0);
+        var shelfRest = market == null ? "（无市）" : string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
+        Console.WriteLine("  丹药产出：" + string.Join(" · ", GoodCatalog.Pills.Select(u => $"{u.Crop}{pillCounts.GetValueOrDefault(u.Crop)}"))
+            + $" · 架上余[{shelfRest}]"
             + " · 药仓 " + string.Join("/", GoodCatalog.Herbs.Select(u => FormatStack(market, u.Crop))));
 
         // 品种覆盖总表（2026-12-27 用户拍板「所有节点的情况都展示一下·是否有产出是否使用」）：
@@ -495,11 +562,12 @@ public static partial class WildsSteadySim
         var coverage = new List<string>();
         foreach (var u in GoodCatalog.All)
         {
-            var produced = market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc
+            var produced = market == null ? 0
+                         : market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc
                          : market.GoodsCraftedByName.TryGetValue(u.Crop, out var gc) ? gc
                          : rawSold.TryGetValue(u.Crop, out var rc) ? rc : 0;
-            var onShelf = market.PillShelf.Count(p => p.Name == u.Crop);
-            var inGranary = market.GranaryUnitsOf(u.Crop);
+            var onShelf = market?.PillShelf.Count(p => p.Name == u.Crop) ?? 0;
+            var inGranary = market?.GranaryUnitsOf(u.Crop) ?? 0;
             var used = AlchemyRules.Standard.IngredientsOf(u.Crop).Count > 0
                      || ContentPack.Recipes.Crafts.Any(c => c.Ingredients.Any(i => i.Crop == u.Crop));
             var usedMark = produced > 0 && !used ? "（终品）" : used ? "" : "（无去化）";
@@ -515,9 +583,69 @@ public static partial class WildsSteadySim
         // 势差是修士迁徙的驱动力（势高自动有人走）；调参时看哪条路堵了（势远低于邻居＝门槛过高/产出过低）。
         var potentials = PathPotentials.Compute(AlchemyRules.Standard);
         Console.WriteLine("  路径势表：" + string.Join(" ｜ ", potentials.Select(p => $"{p.Name} {p.Potential:F2}（门槛{p.GateStones}·轮产{p.QiPerCycle}/{p.TicksPerCycle}息）")) + " 缕/息");
+        if (printRoster) PrintRoster(world, market, slots, plots, factions);
         var ok = errMax == 0;
         if (!ok) Console.WriteLine("  FAIL: 扩展账漂移");
         return ok;
+    }
+
+    /// <summary>终局人名册（--roster）：按修为等级分组列出每位存活修士的详情——
+    /// 职业席位、灵根、年岁/寿元、灵石、随身灵气、已炼修为、战力、田/矿/丹/符笔/魂幡。</summary>
+    private static void PrintRoster(WildsWorld world, ChiefMarket? market,
+        List<RoleSlot> slots, IReadOnlyList<FarmPlot> plots, List<Faction> factions)
+    {
+        var roleOf = new Dictionary<CultivatorId, List<RoleSlot>>();
+        foreach (var slot in slots)
+        {
+            if (slot.Holder == null || !world.Cultivators.Contains(slot.Holder)) continue;
+            if (!roleOf.TryGetValue(slot.Holder.Id, out var list)) roleOf[slot.Holder.Id] = list = new();
+            list.Add(slot);
+        }
+        string Describe(Cultivator m)
+        {
+            var roles = roleOf.TryGetValue(m.Id, out var rs) && rs.Count > 0
+                ? string.Join("/", rs.Select(r => RoleLabel(r.Role)).Distinct())
+                : "散修";
+            var site = world.LocationOf(m) ?? "荒野";
+            var realmName = m.RealmIndex < world.Ladder.Realms.Count ? world.Ladder.Realms[m.RealmIndex].Name : $"境{m.RealmIndex}";
+            var layerName = m.RealmIndex < world.Ladder.Realms.Count ? world.Ladder.Realms[m.RealmIndex].LayerNames[m.Layer] : $"层{m.Layer}";
+            var age = $"{m.AgeInTicks / 12}/{m.LifespanInTicks / 12} 岁";
+            var owned = plots.Where(p => p.Holder == m.Id).ToList();
+            var extra = new List<string>();
+            if (owned.Count > 0)
+                extra.Add("田 " + string.Join("、", owned.Select(p => $"{p.Crop}{p.Crops.Count}株/{(p.SoilGrade == 2 ? "上品" : p.SoilGrade == 1 ? "中品" : "凡土")}{(p.HasSpiritGatherArray ? "+聚灵阵" : "")}")));
+            var mineSlots = roleOf.TryGetValue(m.Id, out var ms) ? ms.Where(r => r.Mine != null).Select(r => r.Mine!).ToList() : new();
+            if (mineSlots.Count > 0)
+                extra.Add("矿工石 " + string.Join("/", mineSlots.Select(mi => mi.Shaft.Count)));
+            if (m.Pills.Count > 0)
+                extra.Add("丹 " + string.Join("、", m.Pills.GroupBy(p => p.Name).Select(g => $"{g.Key}×{g.Count()}")));
+            if (m.HasBrush) extra.Add($"符笔({m.BrushQi.Strands}缕)");
+            if (m.HasSoulBanner) extra.Add($"万魂幡({m.SoulBannerQi.Strands}缕/{m.Souls}魂)");
+            if (m.LianTiHalf > 0) extra.Add($"炼体 {m.BloodLianTiTier} 档");
+            if (m.QiLockedUntil > world.Tick) extra.Add($"锁灵至{m.QiLockedUntil - world.Tick}息");
+            return $"{m.LedgerName} ｜ {realmName}{layerName} ｜ {roles} ｜ 灵根 {m.Root} ｜ {age} ｜ 灵石 {m.Stones} 石 ｜ 随身 {m.Qi.Strands} 缕 ｜ 修为 {m.Invested.Strands} 缕 ｜ 战力 {world.StrengthOf(m)}"
+                + (extra.Count > 0 ? " ｜ " + string.Join(" ｜ ", extra) : "");
+        }
+
+        var all = world.Cultivators.ToList();
+        Console.WriteLine();
+        Console.WriteLine($"  终局人名册（{all.Count} 人 · 按修为等级分组）：");
+        var maxHolder = all.OrderByDescending(m => m.Stones).FirstOrDefault();
+        if (maxHolder != null)
+            Console.WriteLine($"  灵石最多者：{Describe(maxHolder)}");
+        var groups = all
+            .GroupBy(m => (m.RealmIndex, m.Layer))
+            .OrderBy(g => g.Key.RealmIndex).ThenBy(g => g.Key.Layer);
+        var idx = 0;
+        foreach (var g in groups)
+        {
+            var r = g.Key.RealmIndex;
+            var realmName = r < world.Ladder.Realms.Count ? world.Ladder.Realms[r].Name : $"境{r}";
+            var layerName = r < world.Ladder.Realms.Count ? world.Ladder.Realms[r].LayerNames[g.Key.Layer] : $"层{g.Key.Layer}";
+            Console.WriteLine($"  ── {realmName}{layerName}（{g.Count()} 人）──");
+            foreach (var m in g.OrderByDescending(x => x.Stones).ThenBy(x => x.Id.Serial))
+                Console.WriteLine($"  {++idx,2}. {Describe(m)}");
+        }
     }
 
     private enum Endeavor { Farmer, Miner, Hunter, Alchemist, Artisan, TalismanMaster, ArrayMaster, Robber, Forager }

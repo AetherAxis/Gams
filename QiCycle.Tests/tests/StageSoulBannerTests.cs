@@ -70,13 +70,17 @@ public class StageSoulBannerTests
         foreach (var ing in recipe.Ingredients)
             market.DonateGoodsForTest(Qi.Of(GoodCatalog.QiFor(ing.Crop, ing.Units)), ing.Crop);
         Assert.True(market.HasCraftIngredientsFor(SoulRules.BannerName));
-        world.EndowMarketForTest(market, 3840);
         artisan.MasterCraftForTest(SoulRules.BannerName);   // 造局掌握（九拍手艺律——已过学习期）
         var made = market.CraftGood(artisan, SoulRules.BannerName);
         Assert.NotNull(made);
         Assert.Equal(2400, made!.Qi.Strands);
         Assert.Equal(4, made.Grade);
-        Assert.Equal(3840, artisan.Stones);
+        Assert.Equal(6240, made.AskPrice);                  // 挂价＝原料平价 2400＋工费 3840
+        Assert.Equal(0, artisan.Stones);                    // 纯交易场所不垫工费——买家成交时全数结算
+        var buyer = world.BirthMortal("买幡人");
+        world.MintStonesForTest(buyer, 6240);
+        Assert.NotNull(market.BuyPill(buyer, SoulRules.BannerName));
+        Assert.Equal(3840, artisan.Stones);                 // 买家付的 6240：工费 3840 归器师（捐入原料 2400 归天）
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(0, recipe.Ingredients.Sum(i => market.GranaryUnitsOf(i.Crop)));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
