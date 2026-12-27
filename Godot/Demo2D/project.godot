@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Gams Demo2D · 修仙者行走"
-run/main_scene="res://Main.tscn"
+run/main_scene="res://LpcMain.tscn"
 config/features=PackedStringArray("4.4", "GDScript")
 
 [display]
