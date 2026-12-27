@@ -192,6 +192,12 @@ public sealed partial class WildsWorld
         }
     }
 
+    /// <summary>等势热度岁首半衰（全市场——同业拥挤按年遗忘一半：市场记忆不跨代）。</summary>
+    public void CoolAllCraftHeat()
+    {
+        foreach (var market in _markets.Values) market.CoolCraftHeat();
+    }
+
     /// <summary>
     /// 市·六【挂单坊市 · 喊价撮合】——挂卖单：**挂单是纯意向**（不锁货不锁金）。
     /// 挂出时先**对扫买单簿**（喊价交叉则成交——按先挂方（买单）价格结算，价降序吃对卖家最优），

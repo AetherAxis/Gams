@@ -119,6 +119,7 @@ public sealed partial class ChiefMarket
     private readonly Dictionary<string, List<ManualBuyOrder>> _manualBuyBook = new(); // 诀名 → 求购单（求购在先——没悟出来前就一直有人求购）
     private readonly Dictionary<string, List<ConsignmentLot>> _consignments = new(); // 品种 → 寄售批次（市无石可付时赊账代卖，售后结付）
     private readonly List<DueClaim> _dueClaims = new(); // 已耗用/已售出的寄售货对应付未付（等市有石再结）
+    private readonly Dictionary<long, long> _brushDebts = new(); // 符师垫笔欠账（serial → 石·绘符收入优先偿还——笔钱垫付律）
 
     /// <summary>寄售批次（市无现石收货的过渡形态：货入粮仓、卖家记一笔应收，货卖出后由货款结付）。</summary>
     private sealed class ConsignmentLot
@@ -432,6 +433,9 @@ public sealed partial class ChiefMarket
         var keys = _craftHeatByCategory.Keys.ToList();
         foreach (var k in keys)
             _craftHeatByCategory[k] = _craftHeatByCategory[k] / 2;
+        var names = _craftHeatByName.Keys.ToList();
+        foreach (var k in names)
+            _craftHeatByName[k] = _craftHeatByName[k] / 2;
     }
 
     /// <summary>

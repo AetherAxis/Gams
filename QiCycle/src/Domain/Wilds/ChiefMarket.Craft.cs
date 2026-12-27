@@ -72,6 +72,13 @@ public sealed partial class ChiefMarket
     private Pill? ConsumeMaterialsAndCraft(IReadOnlyList<PillIngredient> recipe, Cultivator? crafter,
         string name, int grade, bool fromShelf, bool isPill = false)
     {
+        // 【势满溢出·2026-12-27 用户拍板「每个节点都有门槛·会满·满了就溢出——像水流」】：
+        // 同一品种年内成品数达 <see cref="CraftOverflowHeat"/>（20 件）＝该节点蓄满——新炉整笔不成
+        // （市场消化不了·再炼只是压价），匠人势能自然转向次高路径；岁首热度半衰后重新流通。
+        // **口粮丹豁免**——饭是水流的主河道（83 人年耗 23 粒起），口粮永不满（满了＝断粮）。
+        // 这是路径网络的「容量」半边：热度折扣管「势随流量衰减」，溢出管「容量封顶」。
+        if (name != AlchemyRules.Standard.RationPillName &&
+            _craftHeatByName.GetValueOrDefault(name) >= CraftOverflowHeat) return null;
         // 先集料（不扣）：阵从成品架按件取、丹/器从粮仓按味取——两条取料口，账同一笔。
         var materials = new List<(string Crop, long Qi)>();
         List<Pill>? shelfPicks = null; // 阵材实体引用（先选后扣——避免集料与扣料之间架上变动）
@@ -168,11 +175,19 @@ public sealed partial class ChiefMarket
         return good;
     }
 
-    /// <summary>本行业年内已出的成品数（等势热度计——年报后清零）。</summary>
+    /// <summary>本行业年内已出的成品数（等势热度计——岁首半衰）。</summary>
     private readonly Dictionary<string, int> _craftHeatByCategory = new();
+
+    /// <summary>各品种年内已出的成品数（势满溢出计——按品种封顶·岁首半衰）。</summary>
+    private readonly Dictionary<string, int> _craftHeatByName = new();
 
     /// <summary>行业热度折算系数：每件同业成品把下一件工费打九折的深度（10＝十件五成）。</summary>
     private const int CraftHeatDivisor = 10;
+
+    /// <summary>势满溢出线（件/年·**按品种计**）：同一品种年内成品达此数＝该节点蓄满——新炉整笔不成
+    /// （市场消化不了·再炼只是压价），匠人势能自然转向次高路径；岁首半衰后重开。
+    /// 品种口径（非行业）——中间料（阵旗/阵盘）与成品各算各的节点，水在网络里分段蓄满。</summary>
+    private const int CraftOverflowHeat = 20;
 
     private int HeatOf(string name) => _craftHeatByCategory.GetValueOrDefault(CraftMasteryRules.CategoryOf(name));
 
@@ -180,6 +195,7 @@ public sealed partial class ChiefMarket
     {
         var category = CraftMasteryRules.CategoryOf(name);
         _craftHeatByCategory[category] = _craftHeatByCategory.GetValueOrDefault(category) + 1;
+        _craftHeatByName[name] = _craftHeatByName.GetValueOrDefault(name) + 1;
     }
 
     /// <summary>
@@ -293,5 +309,37 @@ public sealed partial class ChiefMarket
         buyer.ReceivePill(pill); // 丹易主——修士随身携带
         buyer.MarkTrade();
         return pill;
-}
+    }
+
+    /// <summary>
+    /// 垫笔【笔钱垫付律·2026-12-27 等势调平】：符师石不足时市赊账购笔——笔是产业基础设施
+    /// （如田之于农），符线不能因启动资金断供。笔自架上直接移交（市 −180 封灵、符师 +180），
+    /// 欠账记 <see cref="_brushDebts"/>（=笔价·后续绘符收入优先偿还——还时石真回市库存）；
+    /// **不出石不收石**（垫的是物不是钱——石动即破恒等式）。无笔可垫则不成。
+    /// </summary>
+    public Pill? AdvanceBrush(Cultivator drawer, int price)
+    {
+        var index = _pillShelf.FindIndex(p => p.Name == TalismanRules.BrushName);
+        if (index < 0) return null;
+        var brush = _pillShelf[index];
+        _pillShelf.RemoveAt(index);
+        _brushDebts[drawer.Id.Serial] = _brushDebts.GetValueOrDefault(drawer.Id.Serial) + price;
+        drawer.ReceivePill(brush);
+        drawer.MarkTrade();
+        return brush;
+    }
+
+    /// <summary>垫笔欠账回收：符师有石即优先还市（笔钱垫付律的偿还半边；无欠账不动）。</summary>
+    public void RepayBrushDebt(Cultivator drawer)
+    {
+        var debt = _brushDebts.GetValueOrDefault(drawer.Id.Serial);
+        if (debt <= 0) return;
+        var pay = (int)Math.Min(debt, (long)drawer.Stones);
+        if (pay <= 0) return;
+        drawer.SpendStones(pay);
+        StoneStock += pay;
+        _brushDebts[drawer.Id.Serial] = debt - pay;
+    }
+
+    public long BrushDebtOf(Cultivator drawer) => _brushDebts.GetValueOrDefault(drawer.Id.Serial);
 }

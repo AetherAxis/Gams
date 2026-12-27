@@ -129,11 +129,10 @@ public static partial class WildsSteadySim
         plot.HarvestAll(m);
         // 聚灵阵是成品：阵法师合阵上架，田主买下后自行布于自家灵田（另嵌阵眼石 2 枚）
         if (plot.Holder == m.Id) TryBuyAndPlaceArray(world, market, m, ArrayRules.SpiritGatherArrayName, plot: plot);
-        // 农夫留足下季种本＋**自修口粮**（金字塔供养律 2026-12-27 拍板「他产出的部分还得自己修炼啊」）：
-        // 农夫不该把产出的气全卖——留足本层修炼需求的自用份额（普通气攒修为不卖），
-        // 余粮才卖市；农夫也是修士，田是他修行的产业不是印钞机。
-        var selfNeed = Math.Max(1, (long)Math.Round(world.Ladder.NeedOf(m.RealmIndex, m.Layer) / m.Root.Mult));
-        var reserve = unitQi * 3 + ProtectedPillQi(world, m) + selfNeed;
+        // 农夫留足下季种本＋对口丹气（ProtectedPillQi）——余粮卖市。
+        // 【不放 selfNeed 进 reserve】：气是卖粮的原料，囤气＝囤货断粮（seed7 曾 327 束/千年断供
+        // 全镇）；农夫的修为走正路——卖粮得石→买对口丹吃（ConsumePills 对口路径·金字塔供养律）。
+        var reserve = unitQi * 3 + ProtectedPillQi(world, m);
         if (m.Qi.Strands > reserve)
         {
             var sellUnits = (m.Qi.Strands - reserve) / unitQi;
@@ -344,9 +343,13 @@ public static partial class WildsSteadySim
     private static void ActTalismanMaster(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> drawn, TalismanCraftStats stats, YeSuSaleStats qingWuSales)
     {
-        // 符师营生（引灵优先律）：无画符收入前先靠野采卖草攒笔钱（野粟 1 缕=1 石）——
-        // 符师无原料产出线，笔钱（306 石）全靠野采；有笔后优先吸灵画符，草钱让位引灵。
-        if (!m.HasBrush) HarvestGrassAndSell(world, market, m, slot.Site, new Dictionary<string, long>(), qingWuSales);
+        // 符师营生（引灵优先律）：无画符收入前先靠**采妖筋卖市**攒笔钱（兽材·180 缕/条=180 石，
+        // 与矿/猎散修同构的原料产出线）；石仍不足由**市垫笔**（笔钱垫付律·TryBuyBrush 内）。
+        // 有笔后优先吸灵画符并还垫款，采办让位引灵。
+        if (!m.HasBrush && tick % 12 == 0)
+            ProduceRawAnnual(world, market, m, GoodCatalog.BeastMaterials.Where(b => b.Crop == "妖筋").ToList(),
+                tick, new Dictionary<string, long>(), "符师采办");
+        market.RepayBrushDebt(m);
         var ownNeed = GoodCatalog.Talismans
             .Select(t => CraftCatalog.Of(t.Crop) is { } r ? CraftCatalog.DrawnStrandsOf(r) : 0)
             .DefaultIfEmpty(0).Max();
@@ -378,8 +381,14 @@ public static partial class WildsSteadySim
         var brush = market.PillShelf.FirstOrDefault(p => p.Name == TalismanRules.BrushName);
         if (brush == null) return;
         var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, brush);
-        if (price <= 0 || m.Stones < price + 100) return;
-        var bought = market.BuyPill(m, TalismanRules.BrushName);
+        if (price <= 0) return;
+        // 符师买笔【笔钱垫付律·2026-12-27 等势调平】：笔是**产业基础设施**（如田之于农·市之于商），
+        // 不是奢品——留底门槛曾让符师笔钱永攒不齐（符线断供）。石足自购；石不足**市垫付**
+        // （市钱袋出·记符师欠账 _brushDebts——后续绘符收入优先偿还；市垫笔＝寄售代卖同族的
+        // 「常设设施垫资」，账上石从市库存点对点过手、恒等式不动）。
+        var bought = m.Stones >= price
+            ? market.BuyPill(m, TalismanRules.BrushName)
+            : market.AdvanceBrush(m, price);
         if (bought != null) world.EquipBrush(m, bought);
     }
 

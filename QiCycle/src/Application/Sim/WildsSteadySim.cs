@@ -193,6 +193,7 @@ public static partial class WildsSteadySim
             {
                 vassalsSworn += TrySwearVassals(world, slots);
                 vassalTributeStones += world.CollectVassalTributes();
+                world.CoolAllCraftHeat(); // 等势热度岁首半衰（市场记忆不跨代）
             }
 
             // 灵牛棚·岁施改土（三章·兽栏·九拍两轨）：灵牛过手灵粪入肥池，年年施入头一块未至上品的
