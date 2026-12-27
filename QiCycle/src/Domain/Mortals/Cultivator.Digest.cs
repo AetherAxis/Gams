@@ -235,6 +235,16 @@ public sealed partial class Cultivator
     /// <summary>门内掷过一次（v16 一生限次计数）。</summary>
     internal void SpendGateAttempt() => GateAttempts++;
 
+    /// <summary>子门内掷过一次（2026-12-28 拍板·子门限次）。</summary>
+    internal void SpendSubGateAttempt() => SubGateAttempts++;
+
+    /// <summary>子门通过——清零子门状态（不再回头）。</summary>
+    internal void ClearSubGateState()
+    {
+        SubGateAttempts = 0;
+        SubGateCooldown = 0;
+    }
+
     /// <summary>钉在最后一层、封顶（本地天梯之巅）。</summary>
     internal void MarkCapped(int lastLayer)
     {
@@ -304,6 +314,8 @@ public sealed partial class Cultivator
         LifespanInTicks = lifespanInTicks;
         GateAttempts = 0;   // 转世重修：新的命，新的门
         GateCooldown = 0;
+        SubGateAttempts = 0;
+        SubGateCooldown = 0;
         LianTiHalf = 0; // 炼体归零——血气是这一世的凡体本钱，转世不带（新命从头淬）
         _digesting.Clear(); // 未化药力随前世归还（一缕不灭）
         _pillQi.Clear();

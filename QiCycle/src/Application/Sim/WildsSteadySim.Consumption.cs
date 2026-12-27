@@ -243,9 +243,12 @@ public static partial class WildsSteadySim
         if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         if (tick % 12 != 0) return;
         var year = tick / 12;
-        var order = ((year + (long)m.Id.Serial) & 1) == 0
-            ? new[] { ArrayRules.SpiritGatherArrayName, ArrayRules.GuardArrayName }
-            : new[] { ArrayRules.GuardArrayName, ArrayRules.SpiritGatherArrayName };
+        var order = ((year + (long)m.Id.Serial) % 3) switch
+        {
+            0 => new[] { ArrayRules.SpiritGatherArrayName, ArrayRules.GuardArrayName, ArrayRules.MistArrayName },
+            1 => new[] { ArrayRules.GuardArrayName, ArrayRules.MistArrayName, ArrayRules.SpiritGatherArrayName },
+            _ => new[] { ArrayRules.MistArrayName, ArrayRules.SpiritGatherArrayName, ArrayRules.GuardArrayName },
+        };
         foreach (var arrayName in order)
         {
             if (market.PillShelf.Count(p => p.Name == arrayName) >= 1) continue; // 架上有阵待售不重复开炉
@@ -271,7 +274,15 @@ public static partial class WildsSteadySim
     private static bool TryBuyAndPlaceArray(WildsWorld world, ChiefMarket market, Cultivator m,
         string arrayName, FarmPlot? plot = null, string? site = null)
     {
-        if (plot != null ? plot.HasSpiritGatherArray : world.HasGuardArrayAt(site)) return false;
+        if (plot != null)
+        {
+            if (plot.HasSpiritGatherArray) return false;
+        }
+        else
+        {
+            if (arrayName == ArrayRules.GuardArrayName && world.HasGuardArrayAt(site)) return false;
+            if (arrayName == ArrayRules.MistArrayName && world.HasMistArrayAt(site)) return false;
+        }
         var sample = market.PillShelf.FirstOrDefault(p => p.Name == arrayName);
         if (sample == null) return false;
         var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, sample);
@@ -309,6 +320,26 @@ public static partial class WildsSteadySim
         if (result == BreakthroughResult.NoPill)
         {
             // 门丹丹气未满：临门购一粒即服（一年蕴藏后成丹气；闭关中由 Retreating 守住）
+            var bought = market.BuyPill(m, pillName);
+            if (bought != null) world.EatPill(m, bought);
+        }
+    }
+
+    /// <summary>子门尝试（2026-12-28 拍板·练气三段套娃·中后期之间加门丹）：
+    /// 当 Cultivate 返回 AtSubGate（当前层是带 subGate 的 stage 末层）时，尝试破子门。
+    /// 与 TryGate 同构——临门购丹、服丹闭关、掷骰破门。</summary>
+    private static void TrySubGate(WildsWorld world, ChiefMarket market, Cultivator m)
+    {
+        if (m.IsCapped) return;
+        var pillName = world.Cultivation.SubGatePillFor(m.RealmIndex, m.Layer);
+        if (pillName == null) return; // 无子门
+        var subGate = world.Cultivation.SubGateOf(m.RealmIndex, m.Layer);
+        if (subGate == null) return;
+        // 未到窗口不掷（同 TryGate 逻辑——早掷白费丹与限次）
+        if (m.AgeInTicks < subGate.WindowMinTicks) return;
+        var result = world.SubGateBreakthrough(m);
+        if (result == BreakthroughResult.NoPill)
+        {
             var bought = market.BuyPill(m, pillName);
             if (bought != null) world.EatPill(m, bought);
         }

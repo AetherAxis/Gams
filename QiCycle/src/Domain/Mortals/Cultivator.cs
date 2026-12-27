@@ -113,6 +113,12 @@ public sealed partial class Cultivator
     /// <summary>门后冷却（息——败者疗伤；只在尝试节律到点时检查并递减）。</summary>
     internal double GateCooldown { get; set; }
 
+    /// <summary>子门已掷次数（2026-12-28 拍板·练气三段套娃·子门限次）。</summary>
+    public int SubGateAttempts { get; private set; }
+
+    /// <summary>子门后冷却（息——败者疗伤）。</summary>
+    internal double SubGateCooldown { get; set; }
+
     /// <summary>束装盘桓倒计时（息；负 = 未起念）——封顶者徙出前的犹豫，
     /// 唯 World 的迁徙步可用。</summary>
     internal double LeaveTimer { get; set; } = -1.0;

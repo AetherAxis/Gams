@@ -145,6 +145,9 @@ public sealed class PackStage
     public int FromEnter { get; set; }
     public int ToEnter { get; set; }
     public List<string> Sources { get; set; } = new();
+    /// <summary>子门丹（2026-12-28 拍板「练气三段套娃·中后期之间加门丹」）：
+    /// 此阶段末层→下一阶段首层之间的门——一粒开门、掷骰破门；null＝无子门（直接层进）。</summary>
+    public PackGate? SubGate { get; set; }
 }
 
 /// <summary>本境末层冲下一境之门（门丹/黄金窗口/限次/冷却/败散/衰减 τ）。</summary>

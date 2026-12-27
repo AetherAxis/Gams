@@ -29,6 +29,20 @@ public sealed partial class WildsWorld
         return _guardArraySites.Add(location);
     }
 
+    /// <summary>某地是否已布迷雾阵（守地：兽袭 50% 概率迷失不袭——2026-12-28 拍板）。</summary>
+    public bool HasMistArrayAt(string? location)
+        => location != null && _mistArraySites.Contains(location);
+
+    /// <summary>已布迷雾阵的地点。</summary>
+    public IReadOnlyCollection<string> MistArraySites => _mistArraySites;
+
+    /// <summary>在某地布下迷雾阵（组装成品落成；阵眼灵石耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
+    public bool PlaceMistArray(string location)
+    {
+        if (string.IsNullOrWhiteSpace(location)) return false;
+        return _mistArraySites.Add(location);
+    }
+
     /// <summary>嵌阵眼灵石：灵石离手、封灵归还天地钱包（运阵做功归天——逐息耗散，一缕不灭）。</summary>
     public Qi BurnArrayEyeStones(Cultivator mortal, int count, string arrayName)
     {
@@ -48,7 +62,8 @@ public sealed partial class WildsWorld
     /// 自带阵者可自行布置——
     ///   • 聚灵阵布于自家灵田（田主本人在田）——阵材蕴灵封入阵中（计入持有侧）；
     ///   • 护山阵守于所在据点（当地住户）——同守地兽威 ×75%；
-    ///   • 另嵌阵眼灵石做功归天（聚灵阵 2 枚、护山阵 3 枚；石不足不成）。
+    ///   • 迷雾阵守于所在据点——兽袭 50% 概率迷失不袭（2026-12-28 拍板）；
+    ///   • 另嵌阵眼灵石做功归天（聚灵阵 2 枚、护山阵 3 枚、迷雾阵 2 枚；石不足不成）。
     /// 无阵在身/条件不符整笔不动（阵留袋中、不耗阵眼）。
     /// </summary>
     public bool PlaceArrayFromBag(Cultivator buyer, string arrayName, FarmPlot? plot = null, string? site = null)
@@ -62,16 +77,22 @@ public sealed partial class WildsWorld
         }
         else
         {
-            if (string.IsNullOrWhiteSpace(site) || HasGuardArrayAt(site)) return false;
+            if (string.IsNullOrWhiteSpace(site)) return false;
+            // 护山阵与迷雾阵可共存（一防威一防窥——不同阵型不互斥）
+            if (arrayName == ArrayRules.GuardArrayName && HasGuardArrayAt(site)) return false;
+            if (arrayName == ArrayRules.MistArrayName && HasMistArrayAt(site)) return false;
             if (LocationOf(buyer) != site) return false; // 只能布所在据点
         }
         var array = buyer.Pills.FirstOrDefault(p => p.Name == arrayName);
         if (array == null) return false; // 无阵在身不成
         var eyes = ArrayRules.EyeStonesOf(arrayName);
         if (buyer.Stones < eyes) return false; // 嵌阵眼灵石不足——不成
-        var placed = arrayName == ArrayRules.SpiritGatherArrayName
-            ? plot!.PlaceSpiritGatherArray()
-            : PlaceGuardArray(site!);
+        var placed = arrayName switch
+        {
+            ArrayRules.SpiritGatherArrayName => plot!.PlaceSpiritGatherArray(),
+            ArrayRules.MistArrayName => PlaceMistArray(site!),
+            _ => PlaceGuardArray(site!),
+        };
         if (!placed) return false;
         buyer.TakePill(array);
         _arrayHold += array.Qi.Strands; // 阵材蕴灵封入阵中

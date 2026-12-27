@@ -243,6 +243,8 @@ public static partial class WildsSteadySim
         }
         // 护山阵是成品：阵法师合阵上架，矿工买下后自行布于所在矿地（另嵌阵眼石 3 枚）
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.GuardArrayName, site: slot.Site);
+        // 迷雾阵（2026-12-28 拍板·练气中后期防御阵）：矿地也可布——兽袭 50% 迷失不袭
+        if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.MistArrayName, site: slot.Site);
         // 矿脉副产：矿石（矿工劳动自钱包抽灵，按品种单位入市——供器师铸剑炼器；五矿轮出，钱包不足则取出得起的）
         // 九拍冷启动：矿不自凝——当年本洞有投工/采出才有副产（无人挖掘，矿一缕不出）；
         // 首笔工本走野采攒百缕（旧版第 1 年白给 1140 缕的旁路已堵）
@@ -266,6 +268,8 @@ public static partial class WildsSteadySim
         if (!world.Cultivators.Contains(m)) return;
         // 护山阵是成品：阵法师合阵上架，猎户买下后自行布于所在猎林（另嵌阵眼石 3 枚）
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.GuardArrayName, site: slot.Site);
+        // 迷雾阵（2026-12-28 拍板）：猎林也可布——兽袭 50% 迷失不袭
+        if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.MistArrayName, site: slot.Site);
         // 猎获兽材（2026-12-26 并轨）：毙兽已按物种掉落表分解（血/肉/皮/筋/妖丹TN 入随身）——
         // 杀兽即卖市（SellLootToMarket）——旧式「只在年 tick 卖」把 11/12 的猎获（血/皮/妖丹）
         // 滞留在猎户体内永不入市（妖兽血 98 瓶/千年 vs 毙兽 1408）→ 炼体丹T2~T4/高阶符皮料断供；
@@ -319,6 +323,7 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, alchemy.FoundationLayerPill, 4)) return; // 培元丹
         if (TryCraftPill(market, m, alchemy.CoreLayerPill, 3)) return;       // 玄元丹
         if (TryCraftPill(market, m, alchemy.Tier2Pill, 3)) return;           // 固元丹
+        if (TryCraftPill(market, m, "破障丹", 2)) return;                    // 子门丹（练气中期→后期·2026-12-28 拍板·备 2 粒）
         if (TryCraftPill(market, m, alchemy.Tier1Pill, 4)) return;           // 凝元丹
         if (TryCraftPill(market, m, AlchemyRules.Standard.IgnitionPillName, 6)) return;   // 引气丹
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹

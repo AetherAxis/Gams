@@ -1,10 +1,11 @@
-[gd_scene load_steps=18 format=3 uid="uid://demo3dmain"]
+[gd_scene load_steps=19 format=3 uid="uid://demo3dmain"]
 
 [ext_resource type="Script" path="res://Player.gd" id="1_playerscript"]
 [ext_resource type="Script" path="res://CameraRig.gd" id="2_rigscript"]
 [ext_resource type="Texture2D" path="res://Assets/LPC/body_walk.png" id="3_body"]
 [ext_resource type="Texture2D" path="res://Assets/LPC/torso_walk.png" id="4_torso"]
 [ext_resource type="Texture2D" path="res://Assets/LPC/legs_walk.png" id="5_legs"]
+[ext_resource type="Texture2D" path="res://Assets/LPC/head_walk.png" id="7_head"]
 [ext_resource type="Script" path="res://LpcVisual.gd" id="6_lpcscript"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
@@ -181,6 +182,14 @@ texture = ExtResource("4_torso")
 pixel_size = 0.025
 billboard = 2
 render_priority = 2
+hframes = 9
+vframes = 4
+
+[node name="HeadLayer" type="Sprite3D" parent="Player/Model"]
+texture = ExtResource("7_head")
+pixel_size = 0.025
+billboard = 2
+render_priority = 3
 hframes = 9
 vframes = 4
 

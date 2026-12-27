@@ -80,6 +80,7 @@ public static class GoodCatalog
     public static readonly GoodUnit RationPill = Pack("ration_pill");
     public static readonly GoodUnit NingYuanPill = Pack("ning_yuan_pill");
     public static readonly GoodUnit GuYuanPill = Pack("gu_yuan_pill");
+    public static readonly GoodUnit PoZhangPill = Pack("po_zhang_pill");
     public static readonly GoodUnit ZhuJiPill = Pack("zhu_ji_pill");
     public static readonly GoodUnit PeiYuanPill = Pack("pei_yuan_pill");
     public static readonly GoodUnit JieJinPill = Pack("jie_jin_pill");
@@ -98,6 +99,7 @@ public static class GoodCatalog
     public static readonly GoodUnit FormationPlate = Pack("formation_plate");
     public static readonly GoodUnit MountainGuardArray = Pack("mountain_guard_array");
     public static readonly GoodUnit SpiritGatherArray = Pack("spirit_gather_array");
+    public static readonly GoodUnit MistArray = Pack("mist_array");
 
     // ── 成品·法器（万魂幡——捕魂载体：劫修持幡摄魂炼魂）──
     public static readonly GoodUnit SoulBanner = Pack("soul_banner");

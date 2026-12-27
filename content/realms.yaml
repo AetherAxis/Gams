@@ -26,7 +26,7 @@ realms:
     lifespanYears: 80    # 寿元上限（年）
     stages:
       - { fromEnter: 2, toEnter: 3, sources: [灵米, 灵鱼肉, 妖兽肉, 辟谷丹] }  # 入二/三层：口粮四味（生食半损·辟谷丹全额）
-      - { fromEnter: 4, toEnter: 6, sources: [凝元丹] }                         # 入四~六层：凝元丹（对口丹气顶满整层）
+      - { fromEnter: 4, toEnter: 6, sources: [凝元丹], subGate: { pill: 破障丹, windowYears: [15, 80], chance: 0.80, attempts: 6, cooldownYears: 1, failDissipate: 0.60, tauYears: 20 } }  # 入四~六层：凝元丹（对口丹气顶满整层）；六层末→七层须破障丹子门（2026-12-28 拍板「练气三段套娃·中后期之间加门丹」）
       - { fromEnter: 7, toEnter: 9, sources: [固元丹] }                         # 入七~九层：固元丹
     gate:                # 炼气九层末 → 筑基门
       pill: 筑基丹        # 门丹（硬前置——门需每缕皆须）

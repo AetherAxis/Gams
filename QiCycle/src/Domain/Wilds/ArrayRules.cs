@@ -12,17 +12,19 @@ public static class ArrayRules
 {
     public const string SpiritGatherArrayName = "聚灵阵";
     public const string GuardArrayName = "护山阵";
+    public const string MistArrayName = "迷雾阵";
     public const string FlagName = "阵旗";
     public const string PlateName = "阵盘";
 
     public static bool IsArray(string arrayName)
-        => arrayName is SpiritGatherArrayName or GuardArrayName;
+        => arrayName is SpiritGatherArrayName or GuardArrayName or MistArrayName;
 
-    /// <summary>阵眼灵石（枚）——聚灵阵 2、护山阵 3（布阵时嵌眼，运阵做功归天）。</summary>
+    /// <summary>阵眼灵石（枚）——聚灵阵 2、护山阵 3、迷雾阵 2（布阵时嵌眼，运阵做功归天）。</summary>
     public static int EyeStonesOf(string arrayName) => arrayName switch
     {
         SpiritGatherArrayName => 2,
         GuardArrayName => 3,
+        MistArrayName => 2,
         _ => 0,
     };
 

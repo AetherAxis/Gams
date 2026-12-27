@@ -57,6 +57,12 @@ public sealed record RealmGateBroken(long Tick, CultivatorId Id, string FromReal
 /// <summary>修·二：大境界破败（本层攒份六成溃散归还天地、对口门丹气同额销记、门后冷却开始、限次记一次）。</summary>
 public sealed record RealmGateFailed(long Tick, CultivatorId Id, string Realm, Qi Dissipated, int AttemptNo) : IDomainEvent;
 
+/// <summary>修·一·子：子门破成（同境段与段之间的门——如练气六层末破障丹门入七层）。</summary>
+public sealed record SubGateBroken(long Tick, CultivatorId Id, string RealmName, int NewLayer, Qi Refined) : IDomainEvent;
+
+/// <summary>修·一·子：子门破败（子门丹白吃、修为回吐六成留层、限次记一、冷却）。</summary>
+public sealed record SubGateFailed(long Tick, CultivatorId Id, string RealmName, Qi Dissipated, int AttemptNo) : IDomainEvent;
+
 /// <summary>
 /// 药力炼化到账（丹/生药通用——蕴藏期满转可用灵气；「闭关一年，破关而出」的时点）。
 /// </summary>

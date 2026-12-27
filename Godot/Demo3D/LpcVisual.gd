@@ -1,14 +1,14 @@
 extends Node3D
 ## 3D 版 LPC 分层行走（2.5D 面向相机的公告板）：
-## 模型＝Legs/Body/Torso 三层 Sprite3D，共用同一张 LPC walk 帧表
-## （64×64 一帧·9 列×4 行·每向 9 帧·行序＝下(0)/左(1)/上(2)/右(3)）。
+## 模型＝Legs/Body/Torso/Head 四层 Sprite3D，共用同一张 LPC walk 帧表
+## （64×64 一帧·9 列×4 行·每向 9 帧·行序＝上(0)/左(1)/下(2)/右(3)）。
 ## 行由「摄像机在角色本地坐标系的方位」决定（角色 forward = -Z），
-## 帧由角色水平速度驱动；三层同帧同步换帧。换装＝换同名 PNG 叠层。
+## 帧由角色水平速度驱动；四层同帧同步换帧。换装＝换同名 PNG 叠层。
 
 const FRAMES := 9
-const ROW_DOWN := 0
+const ROW_UP := 0
 const ROW_LEFT := 1
-const ROW_UP := 2
+const ROW_DOWN := 2
 const ROW_RIGHT := 3
 
 @export var frame_rate := 10.0
@@ -16,7 +16,7 @@ const ROW_RIGHT := 3
 var _row := ROW_DOWN
 var _frame := 0
 var _accum := 0.0
-@onready var layers: Array[Sprite3D] = [$LegsLayer, $BodyLayer, $TorsoLayer]
+@onready var layers: Array[Sprite3D] = [$LegsLayer, $BodyLayer, $TorsoLayer, $HeadLayer]
 @onready var _player: CharacterBody3D = get_parent()
 var _cam: Camera3D
 

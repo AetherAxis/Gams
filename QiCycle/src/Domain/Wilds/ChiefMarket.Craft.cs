@@ -86,6 +86,7 @@ public sealed partial class ChiefMarket
         // 先集料（不扣）：阵从成品架按件取、丹/器从粮仓按味取——两条取料口，账同一笔。
         long totalQi = 0;
         List<ShelfListing>? shelfPicks = null; // 阵材实体引用（先选后扣——避免集料与扣料之间架上变动）
+        var granaryPicks = new List<(string Crop, int Units, long Qi)>(); // 阵方生料（妖筋等）自粮仓取
         if (fromShelf)
         {
             shelfPicks = new List<ShelfListing>();
@@ -93,10 +94,17 @@ public sealed partial class ChiefMarket
             {
                 var need = (int)group.Sum(i => i.Units);
                 var available = _pillShelf.Where(l => l.Good.Name == group.Key).ToList();
-                if (available.Count < need) return null; // 缺阵材——不成阵
                 var picks = available.Take(need).ToList();
                 shelfPicks.AddRange(picks);
                 totalQi += picks.Sum(p => p.Good.Qi.Strands);
+                var remain = need - picks.Count;
+                if (remain > 0)
+                {
+                    if (GranaryUnitsIn(group.Key) < remain) return null; // 缺阵材/生料——不成阵
+                    var qi = GoodCatalog.QiFor(group.Key, remain);
+                    granaryPicks.Add((group.Key, remain, qi));
+                    totalQi += qi;
+                }
             }
         }
         else
@@ -119,6 +127,12 @@ public sealed partial class ChiefMarket
                     failClaims.AddRange(material.CopyClaims());
                     _pillShelf.Remove(material);
                     wasted += material.Good.Qi.Strands;
+                }
+                foreach (var (crop, _, qi) in granaryPicks)
+                {
+                    failClaims.AddRange(TakeConsignmentClaims(crop, qi));
+                    _granary[crop] -= qi;
+                    wasted += qi;
                 }
             }
             else
@@ -144,6 +158,14 @@ public sealed partial class ChiefMarket
             {
                 claims.AddRange(material.CopyClaims());
                 _pillShelf.Remove(material);
+            }
+            foreach (var (crop, _, qi) in granaryPicks)
+            {
+                var matClaims = TakeConsignmentClaims(crop, qi);
+                claims.AddRange(matClaims);
+                var unownedMat = Math.Max(0, (int)qi - matClaims.Sum(c => c.Stones));
+                if (unownedMat > 0) claims.Add(new DueClaim { Seller = null, Stones = unownedMat });
+                _granary[crop] -= qi;
             }
         }
         else
@@ -219,13 +241,19 @@ public sealed partial class ChiefMarket
         return ConsumeMaterialsAndCraft(recipe.Ingredients, crafter, productName, recipe.Grade, fromShelf: false);
     }
 
-    /// <summary>阵法师合阵的材料是否齐备（阵旗/阵盘为器坊成品，挂在成品架上按件取用；不扣料）。</summary>
+    /// <summary>阵法师合阵的材料是否齐备（阵旗/阵盘为器坊成品，挂在成品架上按件取用；
+    /// 妖筋等生料在粮仓按品种单位取用——2026-12-28 迷雾阵「阵旗×1＋妖筋×1」；不扣料）。</summary>
     public bool HasArrayMaterialsFor(string arrayName)
     {
         var recipe = CraftCatalog.Of(arrayName);
         if (recipe == null || !ArrayRules.IsArray(arrayName) || recipe.Ingredients.Count == 0) return false;
         return recipe.Ingredients.GroupBy(i => i.Crop)
-            .All(g => _pillShelf.Count(p => p.Good.Name == g.Key) >= g.Sum(i => i.Units));
+            .All(g =>
+            {
+                var need = g.Sum(i => i.Units);
+                var onShelf = _pillShelf.Count(p => p.Good.Name == g.Key);
+                return onShelf >= need || onShelf + GranaryUnitsIn(g.Key) >= need;
+            });
     }
 
     /// <summary>

@@ -170,6 +170,19 @@ public sealed partial class WildsWorld
     /// </summary>
     private void AttackTarget(WildsCarrier beast, Cultivator target)
     {
+        // 迷雾阵实效（2026-12-28 拍板）：布阵据点的游兽 50% 概率迷失不袭——迷雾遮蔽
+        if (HasMistArrayAt(beast.Location) && _rng.NextDouble() < 0.5)
+        {
+            var fled = beast.TakeAll();
+            if (fled.IsPositive)
+            {
+                _wallet.Receive(fled);
+                _ledger.RecordDeposit(Tick, $"妖兽{beast.Grade}阶（迷雾阵迷失）", fled);
+            }
+            _beasts.Remove(beast);
+            beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
+            return;
+        }
         // 灵符挡兽（自动触发——消耗品做功归天）：被袭者身上有符则符化轰退，兽遁走（蕴灵归天）、人无伤无战利品
         if (BurnWardTalisman(target, "挡兽") != null)
         {

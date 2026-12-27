@@ -1,6 +1,7 @@
 namespace QiCycle.Domain.Wilds;
 
 using QiCycle.Content;
+using QiCycle.Domain.Rules;
 
 /// <summary>
 /// 修【修炼与破境】规则参数——**境界绑定自内容包读（content/realms.yaml，2026-12-25 二批并入）**：
@@ -28,6 +29,48 @@ public sealed record CultivationRules(
 
     /// <summary>本境末层门丹（炼气→筑基丹、筑基→九转金丹；金丹封顶无门返回 null）。</summary>
     public string? GatePillFor(int realmIndex) => RealmAt(realmIndex).Gate?.Pill;
+
+    /// <summary>
+    /// 子门丹（2026-12-28 拍板「练气三段套娃·中后期之间加门丹」）：
+    /// 当前层是某个带 subGate 的 stage 的末层时，返回子门丹名；否则 null。
+    /// 子门是同境之内段与段之间的门——如练气六层末→七层须破障丹。
+    /// </summary>
+    public string? SubGatePillFor(int realmIndex, int layer)
+    {
+        var currentLayerNumber = layer + 1; // 1-based
+        var stage = RealmAt(realmIndex).Stages.FirstOrDefault(s => currentLayerNumber >= s.FromEnter && currentLayerNumber <= s.ToEnter);
+        if (stage?.SubGate == null) return null;
+        // 只在 stage 的末层（currentLayerNumber == toEnter）才要掷子门
+        return currentLayerNumber == stage.ToEnter ? stage.SubGate.Pill : null;
+    }
+
+    /// <summary>子门是否在此层（用于 Cultivate 返回 AtSubGate）。</summary>
+    public bool IsAtSubGate(int realmIndex, int layer)
+        => SubGatePillFor(realmIndex, layer) != null;
+
+    /// <summary>子门的门参数（窗口/成数/限次/冷却/τ·已转换为息）—— null＝无子门。</summary>
+    public RealmGate? SubGateOf(int realmIndex, int layer)
+    {
+        var currentLayerNumber = layer + 1;
+        var stage = RealmAt(realmIndex).Stages.FirstOrDefault(s => currentLayerNumber >= s.FromEnter && currentLayerNumber <= s.ToEnter);
+        if (stage?.SubGate is not { } sg) return null;
+        if (currentLayerNumber != stage.ToEnter) return null;
+        return new RealmGate(
+            sg.WindowYears is { Count: >= 2 } ? sg.WindowYears[0] * TicksPerYear : 0,
+            sg.WindowYears is { Count: >= 2 } ? sg.WindowYears[1] * TicksPerYear : 0,
+            sg.Chance, sg.Attempts,
+            sg.CooldownYears * TicksPerYear,
+            sg.FailDissipate);
+    }
+
+    /// <summary>子门后衰减 τ（息）。</summary>
+    public double SubGateTauTicksFor(int realmIndex, int layer)
+    {
+        var currentLayerNumber = layer + 1;
+        var stage = RealmAt(realmIndex).Stages.FirstOrDefault(s => currentLayerNumber >= s.FromEnter && currentLayerNumber <= s.ToEnter);
+        return stage?.SubGate is { } sg && currentLayerNumber == stage.ToEnter
+            ? sg.TauYears * TicksPerYear : 0;
+    }
 
     /// <summary>本境寿元上限（息＝包 lifespanYears × TicksPerYear）。</summary>
     public long LifespanTicksFor(int realmIndex) => RealmAt(realmIndex).LifespanYears * TicksPerYear;
@@ -105,6 +148,8 @@ public enum CultivateResult
     NoIgnition, // 修行未启（十拍：未服引气丹——开脉靠药不靠诀，攒满也压不动层）
     /// <summary>末层已破满——再往上是门，走 Breakthrough。</summary>
     AtLastLayer,
+    /// <summary>子门挡路（段末层满·须破障丹子门——同境之内段与段之间的门·走 SubGateBreakthrough）。</summary>
+    AtSubGate,
     /// <summary>天梯之巅（金丹圆满即人间至境——再无层可破）。</summary>
     Capped,
     /// <summary>小层成数没掷中（92/85/75）——灵气分毫不动，原地再试。</summary>

@@ -56,6 +56,7 @@ public sealed partial class WildsWorld
     private readonly List<WildsSiteRules> _sites = new(); // 地点禀赋（空＝旧版单一旷野）
     private readonly Dictionary<string, WildsSiteRules> _siteByName = new();
     private readonly HashSet<string> _guardArraySites = new(); // 已布护山阵的地点（布阵落成——守地兽威 ×75%）
+    private readonly HashSet<string> _mistArraySites = new(); // 已布迷雾阵的地点（布阵落成——兽袭 50% 迷失不袭）
     private long _arrayHold; // 布阵后封入阵中的阵材蕴灵（阵旗/阵盘→阵→田/守地——计入持有侧，恒等式不破）
     private readonly Dictionary<long, long> _liegeOf = new(); // 社·附庸：附庸 Serial → 主 Serial（一人一主，链各连各）
     private long _nextId = 1;

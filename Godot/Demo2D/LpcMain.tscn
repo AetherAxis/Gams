@@ -1,13 +1,11 @@
-[gd_scene load_steps=12 format=3 uid="uid://demo2dlpc"]
+[gd_scene load_steps=8 format=3 uid="uid://demo2dlpc"]
 
 [ext_resource type="Texture2D" path="res://Assets/LPC/body_walk.png" id="1_body"]
 [ext_resource type="Texture2D" path="res://Assets/LPC/torso_walk.png" id="2_torso"]
 [ext_resource type="Texture2D" path="res://Assets/LPC/legs_walk.png" id="3_legs"]
-[ext_resource type="Texture2D" path="res://Assets/Terrain/Grass.png" id="4_grass"]
-[ext_resource type="Texture2D" path="res://Assets/Environment/Tree.png" id="5_tree"]
-[ext_resource type="Texture2D" path="res://Assets/Environment/Rock.png" id="6_rock"]
 [ext_resource type="Script" path="res://LpcPlayer.gd" id="7_script"]
 [ext_resource type="Script" path="res://World.gd" id="8_worldscript"]
+[ext_resource type="Texture2D" path="res://Assets/LPC/head_walk.png" id="9_head"]
 
 [sub_resource type="RectangleShape2D" id="ObsShape"]
 size = Vector2(24, 16)
@@ -20,100 +18,33 @@ script = ExtResource("8_worldscript")
 
 [node name="World" type="Node2D" parent="."]
 
-[node name="Ground" type="Node2D" parent="World"]
+[node name="GroundLayer" type="TileMapLayer" parent="World"]
 
-[node name="G1" type="Sprite2D" parent="World/Ground"]
-texture = ExtResource("4_grass")
-centered = false
+[node name="BlockLayer" type="TileMapLayer" parent="World"]
 
-[node name="G2" type="Sprite2D" parent="World/Ground"]
-position = Vector2(256, 0)
-texture = ExtResource("4_grass")
-centered = false
+[node name="Entities" type="Node2D" parent="World"]
 
-[node name="G3" type="Sprite2D" parent="World/Ground"]
-position = Vector2(512, 0)
-texture = ExtResource("4_grass")
-centered = false
+[node name="UI" type="CanvasLayer" parent="."]
 
-[node name="G4" type="Sprite2D" parent="World/Ground"]
-position = Vector2(0, 256)
-texture = ExtResource("4_grass")
-centered = false
+[node name="MapLabel" type="Label" parent="UI"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 560.0
+offset_bottom = 44.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "荒野  ·  走到光门切换地图"
 
-[node name="G5" type="Sprite2D" parent="World/Ground"]
-position = Vector2(256, 256)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="G6" type="Sprite2D" parent="World/Ground"]
-position = Vector2(512, 256)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="G7" type="Sprite2D" parent="World/Ground"]
-position = Vector2(768, 0)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="G8" type="Sprite2D" parent="World/Ground"]
-position = Vector2(768, 256)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="G9" type="Sprite2D" parent="World/Ground"]
-position = Vector2(0, 512)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="G10" type="Sprite2D" parent="World/Ground"]
-position = Vector2(256, 512)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="G11" type="Sprite2D" parent="World/Ground"]
-position = Vector2(512, 512)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="G12" type="Sprite2D" parent="World/Ground"]
-position = Vector2(768, 512)
-texture = ExtResource("4_grass")
-centered = false
-
-[node name="Decor" type="Node2D" parent="World"]
-
-[node name="Tree1" type="Sprite2D" parent="World/Decor"]
-position = Vector2(320, 200)
-texture = ExtResource("5_tree")
-
-[node name="Tree2" type="Sprite2D" parent="World/Decor"]
-position = Vector2(850, 430)
-texture = ExtResource("5_tree")
-
-[node name="Rock1" type="Sprite2D" parent="World/Decor"]
-position = Vector2(620, 700)
-texture = ExtResource("6_rock")
-
-[node name="Obstacles" type="Node2D" parent="World"]
-
-[node name="Ob1" type="StaticBody2D" parent="World/Obstacles"]
-position = Vector2(320, 230)
-
-[node name="S" type="CollisionShape2D" parent="World/Obstacles/Ob1"]
-shape = SubResource("ObsShape")
-
-[node name="Ob2" type="StaticBody2D" parent="World/Obstacles"]
-position = Vector2(850, 460)
-
-[node name="S" type="CollisionShape2D" parent="World/Obstacles/Ob2"]
-shape = SubResource("ObsShape")
-
-[node name="Ob3" type="StaticBody2D" parent="World/Obstacles"]
-position = Vector2(620, 710)
-
-[node name="S" type="CollisionShape2D" parent="World/Obstacles/Ob3"]
-shape = SubResource("ObsShape")
+[node name="HintLabel" type="Label" parent="UI"]
+offset_left = 16.0
+offset_top = 598.0
+offset_right = 900.0
+offset_bottom = 636.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "WASD 移动 · Shift 加速 · J 攻击 · K 施法 · L 受伤 · R 换装"
 
 [node name="Player" type="CharacterBody2D" parent="."]
 position = Vector2(576, 324)
@@ -131,6 +62,15 @@ vframes = 4
 
 [node name="TorsoLayer" type="Sprite2D" parent="Player"]
 texture = ExtResource("2_torso")
+hframes = 9
+vframes = 4
+
+[node name="HeadLayer" type="Sprite2D" parent="Player"]
+texture = ExtResource("9_head")
+hframes = 9
+vframes = 4
+
+[node name="HairLayer" type="Sprite2D" parent="Player"]
 hframes = 9
 vframes = 4
 

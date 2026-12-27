@@ -81,7 +81,8 @@ public sealed partial class WildsWorld
         var sources = _cultRules.LayerSourcesFor(eater.RealmIndex, eater.Layer);
         var isCounterpart = (sources is not null && sources.Contains(pill.Name)
                 && CultivationRules.IsSourceTierValid(eater.Tier, pill.Name))
-            || _cultRules.GatePillFor(eater.RealmIndex) == pill.Name;
+            || _cultRules.GatePillFor(eater.RealmIndex) == pill.Name
+            || _cultRules.SubGatePillFor(eater.RealmIndex, eater.Layer) == pill.Name;
         // 补气丹（绘符再拍）：全额补自身随身灵气 850——不受层段折扣、不顶层进/破门口径。
         var isReplenish = pill.Name == AlchemyRules.Standard.QiReplenishPillName;
         // 吃食侧段位校验（2026-12-26 拍板）三闸同尺：
@@ -163,6 +164,10 @@ public sealed partial class WildsWorld
             return CultivateResult.Capped; // 金丹圆满——人间至境，无层可破
         if (_ladder.IsLastLayer(mortal.RealmIndex, mortal.Layer))
             return CultivateResult.AtLastLayer; // 末层满不满，都去闯门
+        // 子门检查（2026-12-28 拍板「练气三段套娃·中后期之间加门丹」）：
+        // 当前层是带 subGate 的 stage 的末层时，不直接层进——走 SubGateBreakthrough
+        if (_cultRules.IsAtSubGate(mortal.RealmIndex, mortal.Layer))
+            return CultivateResult.AtSubGate;
         var need = RootNeedOf(mortal);
         if (mortal.Qi.Strands < need) return CultivateResult.NotFull;
         if (!mortal.HasStartedCultivation)
@@ -273,6 +278,80 @@ public sealed partial class WildsWorld
         mortal.GateCooldown = gate.CooldownTicks;
         _events.Add(new RealmGateFailed(Tick, mortal.Id, _ladder.Realms[mortal.RealmIndex].Name,
             wasted, mortal.GateAttempts));
+        return BreakthroughResult.Fail;
+    }
+
+    /// <summary>
+    /// 子门成数（2026-12-28 拍板·练气三段套娃·中后期之间加门丹）：
+    /// 与 <see cref="GateChanceOf"/> 同构——窗口/τ/成数自子门 subGate 读。
+    /// </summary>
+    public double SubGateChanceOf(Cultivator mortal)
+    {
+        var subGate = _cultRules.SubGateOf(mortal.RealmIndex, mortal.Layer);
+        if (subGate == null) return 0.0;
+        double tau = _cultRules.SubGateTauTicksFor(mortal.RealmIndex, mortal.Layer);
+        var age = mortal.AgeInTicks;
+        double factor;
+        if (age < subGate.WindowMinTicks) factor = 0.1;
+        else if (age <= subGate.WindowMaxTicks) factor = 1.0;
+        else factor = Math.Exp(-(age - subGate.WindowMaxTicks) / tau);
+        return subGate.Chance * factor;
+    }
+
+    /// <summary>
+    /// 修·一·子：闯子门（2026-12-28 拍板「练气三段套娃·中后期之间加门丹」）：
+    /// 同境之内段与段之间的门——如练气六层末→七层须破障丹。
+    ///   • 门槛：本层气满（灵根折算需求）＋一粒化毕子门丹丹气在手＋子门窗口/限次/冷却；
+    ///   • 门成：一粒子门丹丹气＋本层需求整笔炼入修为（气陡升）＋**层进一**（进入下一段首层）；
+    ///   • 门败：一粒子门丹白吃（全额散归天）＋修为回吐六成（留层·不跌层）＋限次记一＋冷却。
+    /// **不换境**——子门是同境之内的事（无寿元/倍率/需求量级跳变）。
+    /// </summary>
+    public BreakthroughResult SubGateBreakthrough(Cultivator mortal)
+    {
+        var subGate = _cultRules.SubGateOf(mortal.RealmIndex, mortal.Layer);
+        if (subGate == null) return BreakthroughResult.NotAtLastLayer; // 无子门
+        if (mortal.SubGateAttempts >= subGate.MaxAttempts) return BreakthroughResult.OutOfAttempts;
+        if (mortal.SubGateCooldown > 0) return BreakthroughResult.Cooldown;
+        if (mortal.QiLockedUntil > Tick) return BreakthroughResult.Cooldown;
+        if (mortal.Digesting.IsPositive) return BreakthroughResult.Retreating;
+        var need = RootNeedOf(mortal);
+        var pillName = _cultRules.SubGatePillFor(mortal.RealmIndex, mortal.Layer)!;
+        var pillQi = GoodCatalog.Of(pillName).QiPerUnit;
+        if (mortal.PillQiStrandsOf(pillName) < pillQi) return BreakthroughResult.NoPill;
+        if (mortal.Qi.Strands < need + pillQi) return BreakthroughResult.NotFull;
+
+        // 掷子门
+        if (_rng.NextDouble() < SubGateChanceOf(mortal))
+        {
+            // 破子门：一粒子门丹＋本层需求整笔炼入修为、层进一（进入下一段首层）、子门状态清零
+            mortal.RefinePillQi(Qi.Of(pillQi), pillName);
+            mortal.Refine(Qi.Of(need));
+            mortal.AdvanceLayer();
+            mortal.ClearSubGateState();
+            _events.Add(new SubGateBroken(Tick, mortal.Id,
+                _ladder.Realms[mortal.RealmIndex].Name, mortal.Layer, Qi.Of(need + pillQi)));
+            return BreakthroughResult.Success;
+        }
+        // 子门败：一粒子门丹白吃（全额散归天）＋修为回吐六成（留层）、限次记一、冷却
+        var wasted = Qi.Of(pillQi);
+        mortal.DissipatePillQi(wasted, pillName);
+        if (wasted.IsPositive)
+        {
+            _wallet.Receive(wasted);
+            _ledger.RecordDeposit(Tick, mortal.LedgerName, wasted);
+        }
+        var lostStrands = RootNeedOfLayer(mortal, mortal.Layer) * 6 / 10;
+        var actualLoss = mortal.GateFailInvestedLoss(lostStrands);
+        if (actualLoss > 0)
+        {
+            var dropped = Qi.Of(actualLoss);
+            _wallet.Receive(dropped);
+            _ledger.RecordDeposit(Tick, mortal.LedgerName, dropped);
+        }
+        mortal.SpendSubGateAttempt();
+        mortal.SubGateCooldown = subGate.CooldownTicks;
+        _events.Add(new SubGateFailed(Tick, mortal.Id,
+            _ladder.Realms[mortal.RealmIndex].Name, wasted, mortal.SubGateAttempts));
         return BreakthroughResult.Fail;
     }
 

@@ -80,6 +80,21 @@ public class StageCultivationTests
         mortal.StartCultivationForTest(); // 造局开脉（十拍：吃了引气丹才修行——测试直接开脉）
         for (var l = 0; l < layers; l++)
         {
+            if (world.Cultivation.IsAtSubGate(mortal.RealmIndex, mortal.Layer))
+            {
+                // 子门（2026-12-28 拍板）：段末层须服子门丹破门入下段——造局按「破子门成」口径
+                // 炼入本层需求＋一粒子门丹丹气、层进一（子门成败本身由专项测试覆盖）
+                var subPill = world.Cultivation.SubGatePillFor(mortal.RealmIndex, mortal.Layer)!;
+                var pillQi = GoodCatalog.Of(subPill).QiPerUnit;
+                var subNeed = world.RootNeedOf(mortal);
+                world.EndowForTest(mortal, subNeed);
+                FeedPillQi(world, mortal, subPill, pillQi);
+                mortal.RefinePillQi(Qi.Of(pillQi), subPill);
+                mortal.Refine(Qi.Of(subNeed));
+                mortal.AdvanceLayer();
+                mortal.ClearSubGateState();
+                continue;
+            }
             var need = world.RootNeedOf(mortal);
             // 层进需对口气（2026-12-24 拍板＋2026-12-25 六拍增妖兽肉）：练气 1~3 层＝灵米/灵鱼肉/妖兽肉/辟谷丹；4-6 层凝元丹、7-9 层固元丹——
             // 每一缕层进灵气都须来自对口来源（吃别的不能顶用）
