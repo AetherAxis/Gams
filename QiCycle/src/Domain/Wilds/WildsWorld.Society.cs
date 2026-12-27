@@ -316,7 +316,8 @@ public sealed partial class WildsWorld
             plot.ClearTenantIf(mortal.Id);
         }
         PassedAwayTotal++;
-        _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft));
+        _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft,
+            (int)(mortal.AgeInTicks / 12), deathBy));
         // 死则袋律：袋落原地（坐化/劫杀——灵石/丹药打包，倒计时 12 息；兽杀走兽舔袋）
         if ((deathBy == "坐化" || deathBy == "劫杀") && (stonesLeft > 0 || pillsLeft.Count > 0))
         {

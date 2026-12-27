@@ -163,6 +163,10 @@ public static partial class WildsSteadySim
         long robberyTotal = 0, robberyWon = 0, robbersSlain = 0, robberyStones = 0, robberyPills = 0, robberyWarded = 0;
         long soulsCaptured = 0, soulsRefined = 0, soulQiRefined = 0;
         long hunterKillsCredited = 0;
+        // 死亡年龄统计（2026-12-27 用户拍板「只统计最终存活的年纪·初始被妖兽搞挂的不算」）：
+        // 只收「坐化」（寿尽之数）与「劫杀/决斗」（成年修士的横死）——噬人（初代被兽搞挂）不入均寿。
+        var deathAges = new List<long>();      // 亡者享年（息）
+        long devouredYoung = 0;                // 被兽噬人数（不入均寿——残酷修仙界的牺牲）
         long landSeized = 0;
         long vassalsSworn = 0, vassalTributeStones = 0;
         long oxPenned = 0;
@@ -303,6 +307,13 @@ public static partial class WildsSteadySim
                 else if (e is SoulCaptured) soulsCaptured++;
                 else if (e is SoulRefined sr) { soulsRefined++; soulQiRefined += sr.ReleasedQi.Strands; }
                 else if (e is BeastCapturedToPen) oxPenned++;
+                else if (e is WildsMortalPassedAway pa)
+                {
+                    // 死亡年龄入账（只统计「最终存活到的年纪」）：坐化＝寿尽正数；劫杀/决斗＝成年横死
+                    // 也算（搏命者的享年）；被兽噬（WildsCultivatorDevoured·初始牺牲）不入均寿。
+                    if (pa.DeathBy == "坐化" || pa.DeathBy == "劫杀" || pa.DeathBy == "决斗")
+                        deathAges.Add(pa.AgeAtDeath);
+                }
                 else if (e is WildsBeastSlain bs)
                 {
                     // 除妖记功（猎妖队副业·散修收入线）：猎户席位＋散修席位（Forager）斩杀皆记本年猎获——
@@ -335,7 +346,7 @@ public static partial class WildsSteadySim
                     + $" · 市钱袋 {market.StoneStock} 石 · 粮仓含灵气 {market.Granary.Strands} · 石在册 {stonesLive} 枚 · 丹 {market.PillsCraftedTotal} 粒");
                 var shelfCounts = string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
                 Console.WriteLine($"        层进 {layerTotal} · 破门 {gateBroken} · 在境 筑基及以上{realm1}/金丹及以上{realm2}"
-                    + $" · 人均寿 {PopStat(world)} · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
+                    + $" · 享年均 {DeathAgeStat(deathAges)}（寿尽/横死者均龄·不含兽噬牺牲） · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
                 Console.WriteLine($"        成品架[{shelfCounts}] · 粮仓 "
                     + string.Join("/", GoodCatalog.Edible.Select(u => FormatStack(market, u.Crop))));
             }

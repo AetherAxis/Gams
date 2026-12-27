@@ -141,7 +141,7 @@ public sealed record ManualTraded(long Tick, CultivatorId Buyer, string ManualNa
 /// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵石实物遗落原地——枚数账体外，
 /// 谁到谁拿是后续拾遗规则的事）。
 /// </summary>
-public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft) : IDomainEvent;
+public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft, int AgeAtDeath = 0, string DeathBy = "") : IDomainEvent;
 
 /// <summary>
 /// 田·一：下种即占（无主田上播种者成为持有者——占有即产权，先占先得）。
