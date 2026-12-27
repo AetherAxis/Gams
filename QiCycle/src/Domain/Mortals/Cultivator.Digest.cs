@@ -212,12 +212,13 @@ public sealed partial class Cultivator
 
     /// <summary>闯门败留层回吐（2026-12-27 拍板「人均寿拉上去」——门败不再跌层：位置留末层，
     /// 已炼修为回吐 <paramref name="lostStrands"/>（六成·聚合根送回钱包），攒回重掷——
-    /// 同寿内多次叩门，筑基延寿才真生效）。</summary>
-    internal void GateFailInvestedLoss(long lostStrands)
+    /// 同寿内多次叩门，筑基延寿才真生效）。
+    /// 返回实际回吐量（防御不穿底：Invested 不足时只扣到零，差额不入钱包——恒等式不破）。</summary>
+    internal long GateFailInvestedLoss(long lostStrands)
     {
-        Invested = Invested.Strands >= lostStrands
-            ? Invested - Qi.Of(lostStrands)
-            : Qi.Zero; // 修为回吐（防御不穿底）
+        var actual = Math.Min(Invested.Strands, Math.Max(0, lostStrands));
+        Invested = Qi.Of(Invested.Strands - actual);
+        return actual;
     }
 
     /// <summary>大境界晋升：层归零，寿元抬至新境界上限（取 max）；

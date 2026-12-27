@@ -260,12 +260,14 @@ public sealed partial class WildsWorld
             _ledger.RecordDeposit(Tick, mortal.LedgerName, wasted);
         }
         // 修为回吐（守恒：修为凭空消失即破账——回吐份量归钱包；量＝六成溃散同源）
-        var dropped = Qi.Of(RootNeedOfLayer(mortal, mortal.Layer) * 6 / 10);
-        if (dropped.IsPositive)
+        // 恒等律：Invested 不足时只回吐实有量——差额不入钱包，否则凭空造气破账。
+        var lostStrands = RootNeedOfLayer(mortal, mortal.Layer) * 6 / 10;
+        var actualLoss = mortal.GateFailInvestedLoss(lostStrands);
+        if (actualLoss > 0)
         {
+            var dropped = Qi.Of(actualLoss);
             _wallet.Receive(dropped);
             _ledger.RecordDeposit(Tick, mortal.LedgerName, dropped);
-            mortal.GateFailInvestedLoss(RootNeedOfLayer(mortal, mortal.Layer) * 6 / 10); // 修为同额回吐
         }
         mortal.SpendGateAttempt();
         mortal.GateCooldown = gate.CooldownTicks;

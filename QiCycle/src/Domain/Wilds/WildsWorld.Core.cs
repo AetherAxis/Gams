@@ -395,6 +395,12 @@ public sealed partial class WildsWorld
     public FieldAudit Audit()
     {
         DrainMarketsCraftWaste(); // 审计前：结算挂账废料归天（任何时点核账都平——九拍手艺学费）
+        return AuditRaw();
+    }
+
+    /// <summary>无副作用的审计快照（不结算废料）——用于调试时在 tick 内部做前后对比。</summary>
+    public FieldAudit AuditRaw()
+    {
         long herbHold = 0;
         foreach (var h in _herbs) herbHold += h.Stored.Strands;
         long beastHold = 0;
