@@ -103,18 +103,19 @@ public static partial class WildsSteadySim
             }
             if (tick % 12 != 0 || members.Count == 0) continue;
 
-            // 会费：农社/百工只向殷实者（≥3000 石）征收 100＋(身家−3000)/5，封顶 1000，留 3000 石底子——
-            // 既不让人囤石成山，也不夺寒门活命本钱与高阶修士攒门丹的指望。
-            // 猎妖队是赏金行会：成员薄有积蓄（≥200 石）即纳 20＋(身家−200)/5，封顶 200，留 200 石底——
-            // 会费先兑除妖悬赏、余者周济（取之于猎户、用之于猎户）
+            // 会费【流通律·2026-12-27 用户拍板「不想让任何一个节点聚集东西·让它流通起来」】：
+            // 富余者纳「流水基线＋身家一成」——**不设封顶**（旧 1000 石帽曾让巨富年入数万只纳千·
+            // 财富单向聚集）；但留底子（农/百工 3000·猎队 200）不夺活命本钱。灵石必须流起来：
+            // 会费 pot 全额当年回流（悬赏→周济→补缺），义仓不留隔年陈账。
+            // 猎妖队是赏金行会：成员薄有积蓄（≥200 石）即纳 20＋(身家−200)/10，留 200 石底。
             long pot = 0;
             var dueFloor = f.Key == "猎队" ? 200 : 3000;
             var dueBase = f.Key == "猎队" ? 20 : 100;
-            var dueCap = f.Key == "猎队" ? 200 : 1000;
+            var dueRate = f.Key == "猎队" ? 10 : 10;   // 流水基线＋身家一成（比例抽成·无帽）
             foreach (var m in members)
             {
                 if (m.Stones < dueFloor) continue;
-                var due = (int)Math.Min(dueCap, dueBase + (m.Stones - dueFloor) / 5);
+                var due = dueBase + (m.Stones - dueFloor) * dueRate / 100;
                 due = Math.Min(due, m.Stones - dueFloor);
                 if (due <= 0) continue;
                 m.SpendStones(due);
