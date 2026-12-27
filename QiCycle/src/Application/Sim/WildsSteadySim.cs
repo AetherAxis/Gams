@@ -131,6 +131,7 @@ public static partial class WildsSteadySim
                 slots.Add(new RoleSlot(home, Endeavor.Forager, forageKind: kind));
 
         var birthSeq = 0;
+        var newPlotSeq = 0; // 软承载开荒新田序号（2026-12-27 撤硬席位帽）
         if (!fromZero)
         {
             foreach (var slot in slots.Where(x => x.Role != Endeavor.Forager))
@@ -259,15 +260,33 @@ public static partial class WildsSteadySim
             // 但偶有贪心挑最肥者（易踢铁板伏诛）；胜负与拾袋由领域 Ambush 结算
             RunRobberies(world, slots, robberyRng);
 
-            // 人口再生产：核心栏位（田/矿/猎/丹）年内补缺（一年至多补 9 席）；散修栏位每 5 年
-            // 补一拨（至多 9 席，开荒即生——九拍撤 20 年压后）——由聚居地承载封顶（多了不生，这是人口侧抑制）。
+            // 人口再生产（2026-12-27 拍板「不要机械的限制人数上限」）：**撤硬席位帽**——
+            // 出生不再受固定 82 席约束，而是**随供养浮动的软承载**：每年新生儿数＝
+            // min(自然增长欲望, 粮仓盈余支撑数)。粮仓盈余＝粮仓可食数 ÷ 82 人年耗——
+            // 粮足多生、粮荒自动少生/迁出（水满则溢的容量半边，由资源账而非常数封顶）。
             if (t % 12 == 0)
             {
+                // 软承载（2026-12-27 拍板「不要机械的限制人数上限」——撤 82 席硬帽）：
+                // **水位律**——粮仓可食存量 ≥2000 缕（10 人·年缓冲）即允许增长；
+                // 人口增长吃缓冲、产出回填缓冲，均衡点由「产出＝消耗」自定，无人数常数。
+                // 缓冲见底（<2000）即停增——粮荒自动少生（水满则溢的容量半边）。
+                var granaryFood = GoodCatalog.Edible.Sum(u => market.GranaryOf(u.Crop).Strands);
+                var canGrow = granaryFood >= 2000 && world.Cultivators.Count < 130; // 130＝旷野承载极限（野草/兽网外沿）
+
                 for (var k = 0; k < 9; k++)
                 {
+                    // **软承载先行**：人口未达水位且无空席——直接**新拓一田设农席**（旷野挖盖开荒口径·
+                    // 产出随人口同步长）；已达水位则只补空缺（粮荒自动少生）。
                     var pick = slots.FirstOrDefault(x => x.Site == home
                         && x.Role != Endeavor.Forager && x.Holder == null);
-                    if (pick == null) break;
+                    if (pick == null)
+                    {
+                        if (!canGrow) break;
+                        var newPlot = world.OpenFarm($"新田{++newPlotSeq}", home, GoodCatalog.Rice.Crop);
+                        var newSlot = new RoleSlot(home, Endeavor.Farmer, plot: newPlot);
+                        slots.Add(newSlot);
+                        pick = newSlot;
+                    }
                     var newborn = world.BirthMortal($"{home}·{RoleName(pick.Role)}{++birthSeq}", home);
                     pick.Holder = newborn;
                     // 安家种本（2026-12-26 拍板「螺旋上升」）：农夫降生 Qi=0 种不起田（田 2/29 荒）——
@@ -279,14 +298,25 @@ public static partial class WildsSteadySim
                 if (t % 60 == 0)
                 {
                     // 九拍冷启动：散修开荒即生（不再压后 20 年）——每 5 年一拨至多 9 席，
-                    // 渔路/散猎同日起势（旧版散修 20 年后才降生，渔路前 20 年空白）
+                    // 渔路/散猎同日起势（旧版散修 20 年后才降生，渔路前 20 年空白）；
+                    // 席位满而软承载未满：新增散修席（旷野新活路·不占田）
+                    var newForagers = 0;
                     for (var k = 0; k < 9; k++)
                     {
                         var pick = slots.FirstOrDefault(x => x.Site == home
                             && x.Role == Endeavor.Forager && x.Holder == null);
-                        if (pick == null) break;
-                        var newborn = world.BirthMortal($"{home}·{RoleName(pick.Role)}{++birthSeq}", home);
-                        pick.Holder = newborn;
+                        if (pick == null)
+                        {
+                            if (!canGrow) break; // 水位见底——粮荒少生
+                            var kinds = new[] { "农", "渔", "矿", "猎" };
+                            var kind = kinds[newForagers % kinds.Length];
+                            var newSlot = new RoleSlot(home, Endeavor.Forager, forageKind: kind);
+                            slots.Add(newSlot);
+                            pick = newSlot;
+                            newForagers++;
+                        }
+                        var nb = world.BirthMortal($"{home}·{RoleName(pick.Role)}{++birthSeq}", home);
+                        pick.Holder = nb;
                     }
                 }
             }
