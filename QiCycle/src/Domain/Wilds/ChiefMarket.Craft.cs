@@ -151,7 +151,14 @@ public sealed partial class ChiefMarket
             var recipeRecord = CraftCatalog.Of(name);
             var price = recipeRecord is { } rec ? CraftCatalog.PriceOf(rec, totalQi) : PillPrice(AlchemyRules.Standard, good);
             var rawCost = (int)(totalQi / AlchemyRules.Standard.StoneSealedQi);
-            var fee = Math.Max(0, price - rawCost);
+            // 工费【路径等势调平·2026-12-27 用户拍板「每个时间阶段 Qi 在每条路径上等势」】：
+            // 基础工费＝成品价−原料平价；**行业热度调节**——本行业年内已出的成品越多，
+            // 本件工费越低（供给拥挤·价贱）：fee × 100/(100＋拥挤度×10)——十件同业成品把工费打到五成。
+            // 机制实义：势高的路自动降温、势低的路相对回暖——等势的市场机制，不是计划配额。
+            // （先读热度再 bump——本件计入下一件的拥挤度。）
+            var heat = HeatOf(name);
+            BumpHeat(name); // 等势热度＋1（同业下一件工费降温）
+            var fee = Math.Max(0, price - rawCost) * 100 / (100 + heat * CraftHeatDivisor);
             if (fee > 0 && StoneStock >= fee)
             {
                 StoneStock -= fee;
@@ -159,6 +166,20 @@ public sealed partial class ChiefMarket
             }
         }
         return good;
+    }
+
+    /// <summary>本行业年内已出的成品数（等势热度计——年报后清零）。</summary>
+    private readonly Dictionary<string, int> _craftHeatByCategory = new();
+
+    /// <summary>行业热度折算系数：每件同业成品把下一件工费打九折的深度（10＝十件五成）。</summary>
+    private const int CraftHeatDivisor = 10;
+
+    private int HeatOf(string name) => _craftHeatByCategory.GetValueOrDefault(CraftMasteryRules.CategoryOf(name));
+
+    private void BumpHeat(string name)
+    {
+        var category = CraftMasteryRules.CategoryOf(name);
+        _craftHeatByCategory[category] = _craftHeatByCategory.GetValueOrDefault(category) + 1;
     }
 
     /// <summary>

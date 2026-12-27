@@ -426,6 +426,14 @@ public sealed partial class ChiefMarket
         }
     }
 
+    /// <summary>等势热度年衰减（岁首调——同业拥挤按年遗忘一半：市场记忆不跨代）。</summary>
+    public void CoolCraftHeat()
+    {
+        var keys = _craftHeatByCategory.Keys.ToList();
+        foreach (var k in keys)
+            _craftHeatByCategory[k] = _craftHeatByCategory[k] / 2;
+    }
+
     /// <summary>
     /// 市**卖货**（市 → 人——灵石换货）：收货是「人 → 市」（供养回流），卖货是回程——
     /// **矿工铸石买粮修炼、粮石对流，聚落经济才成环**。钳三方：粮仓（有货才卖）、

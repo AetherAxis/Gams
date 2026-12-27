@@ -156,7 +156,7 @@ public class StageAlchemyTests
         Assert.Equal(650, peiyuan!.Qi.Strands);              // 寒泉莲 200＋赤阳果 300＋垂柳芝 150
         Assert.Equal(3, peiyuan.Grade);
         Assert.Equal(975, ChiefMarket.PillPrice(AlchemyRules.Standard, peiyuan)); // 650×1.5
-        Assert.Equal(600, publicSmith.Stones);              // 三粒工费累计：固元 125＋筑基 475（1425−950）＋培元 325−425？以实际为准——固元125＋筑基475＝600
+        Assert.Equal(701, publicSmith.Stones);              // 三粒工费累计（等势热度折减·丹门热度 2/3/4）：固元 104（125×100/120）＋筑基 365（475×100/130）＋培元 232（325×100/140）＝701
 
         var ration = market.CraftPill(publicSmith, "辟谷丹");
         Assert.NotNull(ration);
