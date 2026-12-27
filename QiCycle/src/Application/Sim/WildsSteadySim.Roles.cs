@@ -267,8 +267,10 @@ public static partial class WildsSteadySim
         // 护山阵是成品：阵法师合阵上架，猎户买下后自行布于所在猎林（另嵌阵眼石 3 枚）
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.GuardArrayName, site: slot.Site);
         // 猎获兽材（2026-12-26 并轨）：毙兽已按物种掉落表分解（血/肉/皮/筋/妖丹TN 入随身）——
-        // 杀了兽就把进项卖市（SellLootToMarket），丹房炼体丹线（血+妖丹TN）由此有料
-        if (killed && tick % 12 == 0)
+        // 杀兽即卖市（SellLootToMarket）——旧式「只在年 tick 卖」把 11/12 的猎获（血/皮/妖丹）
+        // 滞留在猎户体内永不入市（妖兽血 98 瓶/千年 vs 毙兽 1408）→ 炼体丹T2~T4/高阶符皮料断供；
+        // 猎获当场入市，练气三段（中T2火狐·后T3铁背猪·筑基门T4蛟龙）的兽材线才真正流动。
+        if (killed)
             SellLootToMarket(market, m, rawSold);
     }
 
@@ -321,11 +323,14 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, AlchemyRules.Standard.IgnitionPillName, 6)) return;   // 引气丹
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
         if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 辟谷丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
-        if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
-        if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
-        if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
-        if (TryCraftPill(market, m, "炼体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
+        // 妖丹线（2026-12-28 炼气三段丰富·高阶先试）：T2+ 妖丹稀缺（兽段骰 12/6/2% 且 20% 概率位）——
+        // 旧序 血气丹→T1 先吃光妖兽血，T2~T4 的妖丹压在仓里炼不成丹（炼体丹T2~T4 产 0＝中期/后期
+        // 猎手缺底气）。高阶先试：料齐即用，料不齐秒跳过；低阶血丹垫后。
         if (TryCraftPill(market, m, "炼体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
+        if (TryCraftPill(market, m, "炼体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
+        if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
+        if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
+        if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
     }
 
     private static bool TryCraftPill(ChiefMarket market, Cultivator m, string pillName, int stockCap)

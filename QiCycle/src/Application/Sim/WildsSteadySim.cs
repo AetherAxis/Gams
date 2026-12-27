@@ -596,6 +596,7 @@ public static partial class WildsSteadySim
             var produced = market == null ? 0
                          : market.PillsCraftedByName.TryGetValue(u.Crop, out var pc) ? pc
                          : market.GoodsCraftedByName.TryGetValue(u.Crop, out var gc) ? gc
+                         : talismansDrawn.TryGetValue(u.Crop, out var tc) ? tc
                          : rawSold.TryGetValue(u.Crop, out var rc) ? rc : 0;
             var onShelf = market?.PillShelf.Count(p => p.Name == u.Crop) ?? 0;
             var inGranary = market?.GranaryUnitsOf(u.Crop) ?? 0;
