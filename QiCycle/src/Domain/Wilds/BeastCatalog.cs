@@ -28,7 +28,7 @@ public static class BeastCatalog
         return digits.Length > 0 && int.TryParse(digits, out var t) && t > 0 ? t : 1;
     }
 
-    /// <summary>具名妖兽（荒狼·火狐·黄皮子·铁背猪·蛮牛王·三纹穿山甲·蛟龙·黑羚雷牛——自动分解掉落表；顺序＝ecology.yaml fauna 列序）。</summary>
+    /// <summary>具名妖兽（荒狼·火狐·黄皮子·五彩灵鹿·铁背猪·蛮牛王·三纹穿山甲·蛟龙·黑羚雷牛·独角青狼——自动分解掉落表；顺序＝ecology.yaml fauna 列序）。</summary>
     public static readonly IReadOnlyList<BeastSpecies> Named =
         ContentPack.Ecology.Fauna
             .Where(f => f.Id is not null && f.Drops is { Count: > 0 })
@@ -47,8 +47,8 @@ public static class BeastCatalog
         => new(f.Name ?? f.Id!, f.Grade ?? "T1", ParseTier(f.Grade),
             (f.Drops ?? new List<PackDrop>()).Select(d => new BeastDrop(d.Crop, d.Units, d.Chance)).ToArray());
 
-    /// <summary>非概率掉落合计含灵气（＝兽躯蕴灵，缕）——荒狼 200 / 火狐 800 / 黄皮子 800 / 铁背猪 1100 /
-    /// 蛮牛王 1010（1100 锚破例）/ 三纹穿山甲 1100 / 蛟龙 1400 / 黑羚雷牛 1400。</summary>
+    /// <summary>非概率掉落合计含灵气（＝兽躯蕴灵，缕）——荒狼 200 / 火狐 800 / 黄皮子 800 / 五彩灵鹿 800 /
+    /// 铁背猪 1100 / 蛮牛王 1010（1100 锚破例）/ 三纹穿山甲 1100 / 蛟龙 1400 / 黑羚雷牛 1400 / 独角青狼 1400。</summary>
     public static long QiOf(BeastSpecies species)
     {
         long sum = 0;

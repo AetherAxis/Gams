@@ -76,10 +76,13 @@ public sealed partial class WildsWorld
     {
         var basePower = (m.QiLockedUntil > Tick ? 0 : m.Qi.Strands) + m.Invested.Strands + m.BloodPower;
         // 武装加成（2026-12-26 拍板「根据修士自身武装的情况——促攻符/攻装产业·螺旋上升」）：
-        // 持青锋剑 +30%（剑是攻击之器·力从器出）；持灵符每张 +5%（符是消耗性爆发的底牌·至多五张）。
+        // 持仙剑按品阶加成 30%＋5%×(grade−1)——青锋T1 30%／玄铁T2 35%／灵纹T3 40%／五霞T4 45%
+        // （2026-12-28 拍板「五霞剑需要」扩谱·剑是攻击之器·力从器出）；
+        // 持灵符每张 +5%（符是消耗性爆发的底牌·至多五张）。
         // 未武装者＝裸实力——武装差距就是战力差距，促买卖（买剑买符＝买战力）。
-        var sword = m.Pills.FirstOrDefault(p => p.Name == CraftCatalog.SwordName);
-        if (sword != null) basePower += basePower * 30 / 100;
+        var sword = m.Pills.Where(p => GoodCatalog.Of(p.Name).Family == "仙剑")
+            .OrderByDescending(p => p.Grade).FirstOrDefault();
+        if (sword != null) basePower += basePower * (25 + sword.Grade * 5) / 100;
         var talismans = m.Pills.Count(p => CraftCatalog.IsTalisman(p.Name));
         basePower += talismans * m.Qi.Strands * 5 / 100;
         return basePower;
@@ -179,14 +182,29 @@ public sealed partial class WildsWorld
         {
             var armor = victim.Pills.FirstOrDefault(p =>
                 p.Name is CraftCatalog.ArmorName or CraftCatalog.ShieldName);
-            if (armor != null)
+            var escape = armor == null
+                ? victim.Pills.FirstOrDefault(p => p.Name == CraftCatalog.EscapeTalismanName) : null;
+            if (armor != null || escape != null)
             {
                 var locSaved = LocationOf(victim) ?? "";
+                if (escape != null)
+                {
+                    // 土遁符遁走（2026-12-28 拍板「打不赢的局，不会死」）：劫遇也保命——符自焚做功归天
+                    // （遭遇战可遁·决斗是约战不适用）；袋照失（劫修夺袋如常），人重伤遁走不走 PassAway
+                    victim.TakePill(escape);
+                    var escapeBurned = escape.Qi;
+                    if (escapeBurned.IsPositive)
+                    {
+                        _wallet.Receive(escapeBurned);
+                        _ledger.RecordDeposit(Tick, $"{CraftCatalog.EscapeTalismanName}（遁走做功归天）", escapeBurned);
+                    }
+                    _events.Add(new TalismanUsed(Tick, victim.Id, CraftCatalog.EscapeTalismanName, escapeBurned, "遁走"));
+                }
                 // 袋照失：随身实物打包袋落（同死则袋律——不走 PassAway，人带灵气修为遁走）；
                 // 甲盾护身随人（不入袋——防具是穿在身上的）
                 var stonesLeft = victim.TakeStones();
                 var pillsLeft = victim.Pills
-                    .Where(p => p.Name is not (CraftCatalog.ArmorName or CraftCatalog.ShieldName)).ToList();
+                    .Where(p => p.Name is not (CraftCatalog.ArmorName or CraftCatalog.ShieldName or CraftCatalog.EscapeTalismanName)).ToList();
                 foreach (var p in pillsLeft) victim.TakePill(p);
                 var lootStonesSaved = stonesLeft;
                 var lootPillsSaved = pillsLeft.Count;
@@ -199,7 +217,7 @@ public sealed partial class WildsWorld
                     _events.Add(new DeathBagDropped(Tick, victim.Id, locSaved, stonesLeft, pillsLeft.Count));
                     TakeBag(savedBag, robber); // 劫修当场拾走
                 }
-                _events.Add(new WildsArmorSaved(Tick, victim.Id, armor.Name, "劫"));
+                _events.Add(new WildsArmorSaved(Tick, victim.Id, (armor ?? escape)!.Name, "劫"));
                 _events.Add(new RobberyResolved(Tick, robber.Id, victim.Id, locSaved, true, lootStonesSaved, lootPillsSaved));
                 return new RobberyResult(true, true, lootStonesSaved, lootPillsSaved) { SavedByArmor = true };
             }

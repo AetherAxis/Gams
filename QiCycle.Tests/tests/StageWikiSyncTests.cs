@@ -22,16 +22,16 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：72 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
-        Assert.Equal(72, pack.Count);
-        Assert.Equal(72, GoodCatalog.All.Count);
+        // 包加载完整：77 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
+        Assert.Equal(77, pack.Count);
+        Assert.Equal(77, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
         // 目录 53 味（原料 26＝24＋九叶凝神芝＋龙纹血参·野生主药；成品 27——妖丹跟兽走四味＋铁背猪皮＋血气丹＋炼体T1~T4＋护身符T3＋破煞符T4＋烈焰符＋玄铁剑＋灵纹剑）
-        Assert.Equal(33, GoodCatalog.Raw.Count);
-        Assert.Equal(39, GoodCatalog.Processed.Count);
+        Assert.Equal(35, GoodCatalog.Raw.Count);
+        Assert.Equal(42, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
@@ -88,8 +88,8 @@ public class StageWikiSyncTests
         foreach (var p in pack.Pills)
             Assert.Equal(p.Grade, GoodCatalog.Of(p.Product).Grade);
 
-        // 百工二十二方：包 crafts ↔ CraftCatalog.All 逐方一致（含 kind 口径——灵符＝talisman）
-        Assert.Equal(22, pack.Crafts.Count);
+        // 百工二十五方：包 crafts ↔ CraftCatalog.All 逐方一致（含 kind 口径——灵符＝talisman）
+        Assert.Equal(25, pack.Crafts.Count);
         Assert.Equal(
             pack.Crafts.OrderBy(c => c.Product).Select(c => (c.Product, c.Grade, c.Kind)).ToList(),
             CraftCatalog.All.OrderBy(r => r.Product)
@@ -107,17 +107,17 @@ public class StageWikiSyncTests
         // 涌·一七诀名：content/manuals.yaml ↔ EmergenceCatalog（机制键 id 绑定诀名——2026-12-25 二批并入）
         Assert.Equal(0, ContentPack.Manuals.Manuals.Count); // 十一/十二拍：诀谱清空——世上无「可传授的知识」，一切技能靠失败积累
 
-        // 具名妖兽：BeastCatalog.Named ↔ 包 fauna 带 drops 者（荒狼/火狐/黄皮子/铁背猪/蛮牛王/三纹穿山甲/蛟龙/黑羚雷牛——2026-12-28 拍板符器活源四兽入册）
+        // 具名妖兽：BeastCatalog.Named ↔ 包 fauna 带 drops 者（荒狼/火狐/黄皮子/五彩灵鹿/铁背猪/蛮牛王/三纹穿山甲/蛟龙/黑羚雷牛/独角青狼——2026-12-28 拍板符器活源四兽＋独角青狼/五彩灵鹿二兽入册）
         var packBeasts = ContentPack.Ecology.Fauna
             .Where(f => f.Id is not null && f.Drops is { Count: > 0 })
             .OrderBy(f => f.Name).ToList();
-        Assert.Equal(8, packBeasts.Count);
+        Assert.Equal(10, packBeasts.Count);
         Assert.Equal(
             packBeasts.Select(b => b.Name).ToList(),
             BeastCatalog.Named.OrderBy(b => b.Name).Select(b => b.Name).ToList());
-        // 蕴灵守恒：非概率掉落合计＝兽躯蕴灵——荒狼 200 / 火狐 800 / 黄皮子 800 / 铁背猪 1100 /
-        // 蛮牛王 1010（1100 锚破例）/ 三纹穿山甲 1100 / 蛟龙 1400 / 黑羚雷牛 1400
-        Assert.Equal(new long[] { 200, 800, 800, 1100, 1010, 1100, 1400, 1400 },
+        // 蕴灵守恒：非概率掉落合计＝兽躯蕴灵——荒狼 200 / 火狐 800 / 黄皮子 800 / 五彩灵鹿 800 /
+        // 铁背猪 1100 / 蛮牛王 1010（1100 锚破例）/ 三纹穿山甲 1100 / 蛟龙 1400 / 黑羚雷牛 1400 / 独角青狼 1400
+        Assert.Equal(new long[] { 200, 800, 800, 800, 1100, 1010, 1100, 1400, 1400, 1400 },
             BeastCatalog.Named.Select(BeastCatalog.QiOf).ToArray());
     }
 

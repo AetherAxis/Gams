@@ -129,7 +129,10 @@ public sealed partial class WildsWorld
     /// </summary>
     private Pill? BurnWardTalisman(Cultivator user, string warded)
     {
-        var talisman = user.Pills.FirstOrDefault(p => CraftCatalog.IsTalisman(p.Name));
+        // 土遁符不在挡符之列（2026-12-28 拍板「打不赢的局，不会死」）：它是败路的遁走保命符——
+        // 打输了才自焚弃袋遁地（败路分支），不是遇险即烧的挡符——打得赢的仗不烧它、留着防败。
+        var talisman = user.Pills.FirstOrDefault(p =>
+            CraftCatalog.IsTalisman(p.Name) && p.Name != CraftCatalog.EscapeTalismanName);
         if (talisman == null) return null;
         user.TakePill(talisman);
         _wallet.Receive(talisman.Qi);

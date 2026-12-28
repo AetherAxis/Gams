@@ -203,7 +203,9 @@ public sealed partial class WildsWorld
         }
         var targetPower = PowerOf(target);
         var beastPower = beast.Stored.Strands;
-        if (HasGuardArrayAt(beast.Location))
+        if (HasSanCaiArrayAt(beast.Location))
+            beastPower = beastPower * 50 / 100; // 三才防御阵实效：守地兽威 ×50%（2026-12-28 拍板·高阶守阵——天/地/人三才旗位合围；同地三才优先计效）
+        else if (HasGuardArrayAt(beast.Location))
             beastPower = beastPower * 75 / 100; // 护山阵实效：守地兽威 ×75%（布阵落成——任何地方可布）
         if (beast.Location != null && SiteOf(beast.Location) is { SettlementAidPercent: > 0 } site)
         {
@@ -298,6 +300,34 @@ public sealed partial class WildsWorld
                     (old?.PillQi ?? 0) + armorPills.Sum(p => p.Qi.Strands), int.MaxValue);
                 _events.Add(new DeathBagLicked(Tick, target.Id, armorStones, armorPills.Count));
                 _events.Add(new WildsArmorSaved(Tick, target.Id, CraftCatalog.ArmorName, "兽袭"));
+                beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
+                return;
+            }
+            var escape = target.Pills.FirstOrDefault(p => p.Name == CraftCatalog.EscapeTalismanName);
+            if (escape != null)
+            {
+                // 土遁符遁走（2026-12-28 拍板「土遁符需要——这样打不赢的局，不会死」）：打不赢的最后活路——
+                // 符自焚做功归天、人弃袋遁地脱身（袋挂兽身同死律·并袋不灭），人不死、随身灵气修为带走；
+                // 兽得袋饱食（冷却重置）——遁走不是胜，是不死（兽袭/主动猎兽败皆此律·决斗是约战不适用）。
+                target.TakePill(escape);
+                var escapeBurned = escape.Qi;
+                if (escapeBurned.IsPositive)
+                {
+                    _wallet.Receive(escapeBurned);
+                    _ledger.RecordDeposit(Tick, $"{CraftCatalog.EscapeTalismanName}（遁走做功归天）", escapeBurned);
+                }
+                var escapeStones = target.TakeStones();
+                var escapePills = target.Pills.ToList();
+                foreach (var p in escapePills) target.TakePill(p);
+                var escapeOld = beast.CarriedBag;
+                var escapeMergedStones = (escapeOld?.Stones ?? 0) + escapeStones;
+                var escapeMergedPills = new List<Pill>(escapeOld?.Pills ?? Array.Empty<Pill>());
+                escapeMergedPills.AddRange(escapePills);
+                beast.CarriedBag = new DeathBag(escapeOld?.Owner ?? target.Id, "", escapeMergedStones, escapeMergedPills,
+                    (escapeOld?.PillQi ?? 0) + escapePills.Sum(p => p.Qi.Strands), int.MaxValue);
+                _events.Add(new DeathBagLicked(Tick, target.Id, escapeStones, escapePills.Count));
+                _events.Add(new TalismanUsed(Tick, target.Id, CraftCatalog.EscapeTalismanName, escapeBurned, "遁走"));
+                _events.Add(new WildsArmorSaved(Tick, target.Id, CraftCatalog.EscapeTalismanName, "兽袭"));
                 beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
                 return;
             }

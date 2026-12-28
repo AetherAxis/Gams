@@ -56,6 +56,20 @@ fauna:
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖筋, units: 2 }
       - { crop: 妖丹T2, units: 1, chance: true }
+  - id: deer
+    name: 五彩灵鹿
+    alias: '游荡灵兽（T2 档·食草五彩鹿）'
+    grade: T2
+    qi: '蕴灵 ≈800 缕（＝掉落合计）'
+    habitat: '灵泽草甸（旷野）——毛呈五彩、性情温驯（小说《符道之祖》五彩灵鹿·2026-12-28 拍板「独角青狼，五彩灵鹿 似乎也需要，先加上，未来怎么弄再说」入册）'
+    role: '猎之得**五彩鹿皮**（240 缕）；**妖兽肉**（份·100）可生食；**妖丹T2**（概率位）——活体可捕入兽栏（CaptureBeast）·其血浇灌血樱花之地（活体血浇花——未来机制）'
+    status: 已入册
+    drops:
+      - { crop: 五彩鹿皮, units: 1 }
+      - { crop: 妖兽血, units: 1 }
+      - { crop: 妖兽肉, units: 1 }
+      - { crop: 妖筋, units: 2 }
+      - { crop: 妖丹T2, units: 1, chance: true }
   - id: iron_boar
     name: 铁背猪
     alias: "游荡妖兽（T3 档）"
@@ -123,6 +137,20 @@ fauna:
     status: 已入册
     drops:
       - { crop: 黑羚雷牛皮, units: 1 }
+      - { crop: 妖兽血, units: 1 }
+      - { crop: 妖兽肉, units: 1 }
+      - { crop: 妖筋, units: 4 }
+      - { crop: 妖丹T4, units: 1, chance: true }
+  - id: horn_wolf
+    name: 独角青狼
+    alias: '游荡强兽（T4 档·青鬃独角狼）'
+    grade: T4
+    qi: '蕴灵 ≈1400 缕（＝掉落合计）'
+    habitat: '深山老林（旷野）——青鬃独角、风驰电掣（小说《符道之祖》独角青狼·2026-12-28 拍板「先加上，未来怎么弄再说」入册）'
+    role: '猎之得**独角青狼皮**（480 缕）——风系功能符符身（未来风行类符的载体）；**妖兽肉**（份·100）可生食；**妖丹T4**（概率位）'
+    status: 已入册
+    drops:
+      - { crop: 独角青狼皮, units: 1 }
       - { crop: 妖兽血, units: 1 }
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖筋, units: 4 }

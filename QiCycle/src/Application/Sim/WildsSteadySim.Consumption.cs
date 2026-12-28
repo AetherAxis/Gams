@@ -260,11 +260,11 @@ public static partial class WildsSteadySim
         var year = tick / 12;
         // 按门选阵（2026-12-28 拍板·阵④扩谱——同符师「按势选符」两层口径）：
         // 学习层（未掌握·谱序）逐门学精——学费递减（同门已掌握阵数抵败数），门门学扎实不再摊薄；
-        // 量产层（已掌握）按年轮作四阵（聚灵(农)→护山(守)→迷雾(避)→困兽(猎)）。
+        // 量产层（已掌握）按年轮作五阵（聚灵(农)→护山(守)→迷雾(避)→困兽(猎)→三才(高防)）。
         var roster = new[]
         {
             ArrayRules.SpiritGatherArrayName, ArrayRules.GuardArrayName,
-            ArrayRules.MistArrayName, ArrayRules.TrapArrayName,
+            ArrayRules.MistArrayName, ArrayRules.TrapArrayName, ArrayRules.SanCaiArrayName,
         };
         var slot0 = (int)((year + (long)m.Id.Serial) % roster.Length);
         var order = roster
@@ -306,6 +306,7 @@ public static partial class WildsSteadySim
             if (arrayName == ArrayRules.GuardArrayName && world.HasGuardArrayAt(site)) return false;
             if (arrayName == ArrayRules.MistArrayName && world.HasMistArrayAt(site)) return false;
             if (arrayName == ArrayRules.TrapArrayName && world.HasTrapArrayAt(site)) return false;
+            if (arrayName == ArrayRules.SanCaiArrayName && world.HasSanCaiArrayAt(site)) return false;
         }
         var sample = market.PillShelf.FirstOrDefault(p => p.Name == arrayName);
         if (sample == null) return false;

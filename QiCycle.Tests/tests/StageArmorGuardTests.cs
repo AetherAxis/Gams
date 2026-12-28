@@ -74,13 +74,13 @@ public class StageArmorGuardTests
         Assert.Equal(780, shield.Ingredients.Sum(i => GoodCatalog.QiFor(i.Crop, i.Units)));
         Assert.Equal(480, GoodCatalog.QiFor("岩精石", 1));
 
-        // 净势阶梯有序：风行 350 < 火球 595 < 烈焰 666 < 摄魂 810 < 护身T3 1440 < 土罡 1500 <
-        // 锐金 1548 < 破煞T4 2880 < 雷暴 3168（按势选符取顶）
+        // 净势阶梯有序：风行 350 < 火球 595 < 土遁 630 < 烈焰 666 < 摄魂 810 < 护身T3 1440 < 土罡 1512 <
+        // 锐金 1548 < 破煞T4 2880 < 雷暴 3168（灵符十张·按势选符取顶）
         var nets = GoodCatalog.Talismans.ToDictionary(t => t.Crop,
             t => CraftCatalog.PriceOf(CraftCatalog.Of(t.Crop)!, t.QiPerUnit) - t.QiPerUnit);
-        Assert.Equal(new[] { "风行符", "火球符", "烈焰符", "摄魂符", "护身符T3", "土罡符", "锐金符", "破煞符T4", "雷暴符" },
+        Assert.Equal(new[] { "风行符", "火球符", "土遁符", "烈焰符", "摄魂符", "护身符T3", "土罡符", "锐金符", "破煞符T4", "雷暴符" },
             nets.OrderBy(x => x.Value).Select(x => x.Key).ToArray());
-        Assert.Equal(new long[] { 350, 595, 666, 810, 1440, 1512, 1548, 2880, 3168 },
+        Assert.Equal(new long[] { 350, 595, 630, 666, 810, 1440, 1512, 1548, 2880, 3168 },
             nets.OrderBy(x => x.Value).Select(x => x.Value).ToArray());
     }
 
@@ -232,16 +232,18 @@ public class StageArmorGuardTests
     public void 兽表_同段多兽按掷数轮出_同种子确定性复现()
     {
         // 2026-12-28 拍板入册后 T2/T3/T4 各有 2~3 兽——物种择一改由调用方掷数（旧 UtcNow 口径不可复现）：
-        Assert.Equal(2, BeastCatalog.Named.Count(b => b.Tier == 2));   // 火狐/黄皮子
+        Assert.Equal(3, BeastCatalog.Named.Count(b => b.Tier == 2));   // 火狐/黄皮子/五彩灵鹿
         Assert.Equal(3, BeastCatalog.Named.Count(b => b.Tier == 3));   // 铁背猪/蛮牛王/三纹穿山甲
-        Assert.Equal(2, BeastCatalog.Named.Count(b => b.Tier == 4));   // 蛟龙/黑羚雷牛
+        Assert.Equal(3, BeastCatalog.Named.Count(b => b.Tier == 4));   // 蛟龙/黑羚雷牛/独角青狼
         Assert.Equal("火狐", BeastCatalog.SpeciesOfTier(2, 0)!.Name);
         Assert.Equal("黄皮子", BeastCatalog.SpeciesOfTier(2, 1)!.Name);
+        Assert.Equal("五彩灵鹿", BeastCatalog.SpeciesOfTier(2, 2)!.Name);
         Assert.Equal("铁背猪", BeastCatalog.SpeciesOfTier(3, 0)!.Name);
         Assert.Equal("蛮牛王", BeastCatalog.SpeciesOfTier(3, 1)!.Name);
         Assert.Equal("三纹穿山甲", BeastCatalog.SpeciesOfTier(3, 2)!.Name);
         Assert.Equal("蛟龙", BeastCatalog.SpeciesOfTier(4, 0)!.Name);
         Assert.Equal("黑羚雷牛", BeastCatalog.SpeciesOfTier(4, 1)!.Name);
+        Assert.Equal("独角青狼", BeastCatalog.SpeciesOfTier(4, 2)!.Name);
         Assert.Null(BeastCatalog.SpeciesOfTier(9, 0));                 // 无该段兽——回落抽象游兽
     }
 }
