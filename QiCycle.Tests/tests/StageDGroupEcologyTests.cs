@@ -552,8 +552,8 @@ public class StageDGroupEcologyTests
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
         Assert.Equal(35, GoodCatalog.Raw.Count);           // 药材10〔6＋九叶凝神芝＋龙纹血参＋四仙草＋血樱花〕＋谷米1＋鱼鲜1＋兽肉1＋兽材15〔＋蛮牛王皮/三纹穿山甲皮/黑羚雷牛皮＋黄皮子皮＋独角青狼皮/五彩鹿皮〕＋矿石5〔＋岩精石〕＋野草1
-        Assert.Equal(42, GoodCatalog.Processed.Count);     // 丹药17〔＋回灵丹＋聚气丹〕＋符笔1＋仙剑4〔青锋＋玄铁＋灵纹＋五霞剑〕＋灵符10〔火球＋烈焰＋护身T3＋破煞T4＋锐金＋土罡＋雷暴T4＋风行＋摄魂＋土遁〕＋阵法7〔＋迷雾阵＋困兽阵＋三才防御阵〕＋法器3〔万魂幡＋银罡甲＋黑精盾〕
-        Assert.Equal(77, GoodCatalog.All.Count);           // 目录 77 味（凡可卖者皆在册）
+        Assert.Equal(43, GoodCatalog.Processed.Count);     // 丹药17〔＋回灵丹＋聚气丹〕＋符笔1＋仙剑5〔铁剑（凡剑第 0 阶·2026-12-28）＋青锋＋玄铁＋灵纹＋五霞剑〕＋灵符10〔火球＋烈焰＋护身T3＋破煞T4＋锐金＋土罡＋雷暴T4＋风行＋摄魂＋土遁〕＋阵法7〔＋迷雾阵＋困兽阵＋三才防御阵〕＋法器3〔万魂幡＋银罡甲＋黑精盾〕
+        Assert.Equal(78, GoodCatalog.All.Count);           // 目录 78 味（凡可卖者皆在册·2026-12-28 铁剑入册）
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 

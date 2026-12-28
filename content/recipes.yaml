@@ -234,6 +234,13 @@ crafts:
     ingredients:
       - { crop: 妖筋, units: 1 }
     note: '绘符之器：一个符师只需一支，终身可用、不磨废；笔认主，主亡笔灭——炼器线产出、制符线消耗'
+  - product: 铁剑
+    grade: 0
+    mastery: 2
+    kind: craft
+    ingredients:
+      - { crop: 铁矿石, units: 1 }
+    note: '凡剑（仙剑谱第 0 阶·2026-12-28 拍板「加一个铁剑，增加凡人打妖兽的能力」）——门前器坊产品：猎人第一柄剑；一料一剑合炼守恒 60 缕，价 102 灵晶（凡铁 60×1.7·grade 0 与青锋同档 70% 溢价）；mastery 2（入门手艺·学费 2 败×60 缕）'
   - product: 青锋剑
     grade: 1
     mastery: 3

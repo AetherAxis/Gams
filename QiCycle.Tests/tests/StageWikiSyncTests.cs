@@ -22,16 +22,16 @@ public class StageWikiSyncTests
     {
         var pack = ContentPack.Goods.Goods;
 
-        // 包加载完整：77 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表
-        Assert.Equal(77, pack.Count);
-        Assert.Equal(77, GoodCatalog.All.Count);
+        // 包加载完整：78 味全量在册（凡可卖者皆入货品目录）＝ GoodCatalog 全表（2026-12-28 铁剑入册）
+        Assert.Equal(78, pack.Count);
+        Assert.Equal(78, GoodCatalog.All.Count);
         Assert.All(pack.GroupBy(g => g.Id), g => Assert.Single(g));   // 稳定 ID 唯一
         Assert.All(pack.GroupBy(g => g.Name), g => Assert.Single(g)); // 味名唯一
         Assert.All(pack, g => Assert.Contains(g.Kind, new[] { "raw", "processed" }));
 
-        // 目录 53 味（原料 26＝24＋九叶凝神芝＋龙纹血参·野生主药；成品 27——妖丹跟兽走四味＋铁背猪皮＋血气丹＋炼体T1~T4＋护身符T3＋破煞符T4＋烈焰符＋玄铁剑＋灵纹剑）
+        // 目录 78 味（原料 35＝26＋九叶凝神芝＋龙纹血参·野生主药＋兽材/矿石扩谱；成品 43——妖丹跟兽走四味＋铁背猪皮＋血气丹＋炼体T1~T4＋护身符T3＋破煞符T4＋烈焰符＋玄铁剑＋灵纹剑……2026-12-28 铁剑入册）
         Assert.Equal(35, GoodCatalog.Raw.Count);
-        Assert.Equal(42, GoodCatalog.Processed.Count);
+        Assert.Equal(43, GoodCatalog.Processed.Count);
         Assert.DoesNotContain(pack, g => g.Id == "misc");
 
         // 规则组：生食/市仓扫描（edible）与鱼泽所出（fish_pond）在包 groups 段
@@ -89,7 +89,7 @@ public class StageWikiSyncTests
             Assert.Equal(p.Grade, GoodCatalog.Of(p.Product).Grade);
 
         // 百工二十五方：包 crafts ↔ CraftCatalog.All 逐方一致（含 kind 口径——灵符＝talisman）
-        Assert.Equal(25, pack.Crafts.Count);
+        Assert.Equal(26, pack.Crafts.Count); // 2026-12-28 铁剑入册（凡剑第 0 阶·百工谱二十六方）
         Assert.Equal(
             pack.Crafts.OrderBy(c => c.Product).Select(c => (c.Product, c.Grade, c.Kind)).ToList(),
             CraftCatalog.All.OrderBy(r => r.Product)

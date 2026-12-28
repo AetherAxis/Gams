@@ -266,6 +266,11 @@ public static partial class WildsSteadySim
         long tick, Dictionary<string, long> rawSold)
     {
         if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
+        // 猎人置办武器（2026-12-28 拍板「器，似乎可以加一个铁剑，增加凡人打妖兽的能力」）：
+        // 无剑猎人岁首看架——仙剑族买得起的最贵一柄即购（铁剑 90 灵晶＝猎人一猎的兽肉款·
+        // C 路安全投资：持剑 +25% 战力——凡体血气 10＋随身 20 缕＝30 → 37，T1 40 缕段不再送命）；
+        // 已有剑不重购（一柄终身）；富修剑线照旧走消费分支（TryBuySword 留 800 底买青锋+）。
+        if (tick % 12 == 0) TryBuySword(market, m, minReserve: 20);
         // 九拍两轨：游兽（荒狼/火狐/蛟龙/杂兽）是猎杀型——取材，逢兽皆杀、**不入兽栏**；
         // 兽栏只收捕捉型（灵牛/灵鱼）。上山寻牛：灵牛棚空则猎户年节上山寻一牛入栏
         //（栏容一头——满则不再上山；坐骑之用游戏侧待接线）

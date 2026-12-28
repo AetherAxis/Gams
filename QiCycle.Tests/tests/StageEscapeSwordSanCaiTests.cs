@@ -242,6 +242,35 @@ public class StageEscapeSwordSanCaiTests
     }
 
     [Fact]
+    public void 铁剑_凡剑第0阶_守恒价序_凡人持剑25加成_T1段不送命_账平()
+    {
+        // 内容包（2026-12-28 拍板「器，似乎可以加一个铁剑，增加凡人打妖兽的能力」）：
+        // 铁矿石×1＝60 缕守恒·价 102 灵晶（60×1.7·grade 0 与青锋同档 70% 溢价）·mastery 2·family 仙剑
+        var spec = GoodCatalog.Of("铁剑");
+        Assert.Equal((60, 0, "仙剑", "柄"), (spec.QiPerUnit, spec.Grade, spec.Family, spec.Unit));
+        var recipe = CraftCatalog.Of("铁剑")!;
+        var ing = Assert.Single(recipe.Ingredients);
+        Assert.Equal(("铁矿石", 1), (ing.Crop, ing.Units));
+        Assert.Equal(60, recipe.Ingredients.Sum(i => GoodCatalog.QiFor(i.Crop, i.Units))); // 合炼守恒
+        Assert.Equal(102, CraftCatalog.PriceOf(recipe, 60));            // 凡铁 60×1.7＝102（grade 0 与青锋同档 70%）
+        Assert.Equal(2, ContentPack.MasteryOf("铁剑"));
+
+        // 战力：凡剑第 0 阶 +25%（25＋5×grade 公式的 grade 0 档——代码零改动天然成立）
+        var world = NewWorld();
+        var bare = world.BirthMortal("赤手凡人");
+        var armed = world.BirthMortal("持剑凡人");
+        world.EndowForTest(bare, 25);
+        world.EndowForTest(armed, 25);
+        FundPill(world, armed, "铁剑");
+        Assert.Equal(30, world.StrengthOf(bare));                       // 气 25＋血气 5
+        Assert.Equal(30 + 30 * 25 / 100, world.StrengthOf(armed));      // 铁剑 +25% → 37
+        // 门前 C 路安全投资：血气丹（血气 10）＋铁剑＋随身 25 缕＝35 → 43——T1 游兽 40 缕顶段不再送命
+        armed.LianTiHalfUp(1);
+        Assert.True(world.StrengthOf(armed) >= 40);
+        Assert.True(world.Audit().Passed, world.Audit().ToString());
+    }
+
+    [Fact]
     public void 三才防御阵_守地兽威五折_打不赢变打得赢_账平()
     {
         // 对照组（无阵）：3005 < 5000——兽威压顶，人亡

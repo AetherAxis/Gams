@@ -76,6 +76,7 @@ goods:
   # ── 成品 · 符笔（炼器线产出、制符线消耗——妖筋一条成笔）──
   - { id: spirit_brush,   name: 符笔,   unit: 支, qi: 180,  grade: 1, tier: 1, kind: processed, family: 符笔, source: manmade, craft: artifact, origin: '工坊（妖筋×1 合炼）', note: '绘符之器：一个符师只需一支，终身可用、不磨废；笔认主，主亡笔灭（朱砂/兽血不用）' }
   # ── 成品 · 仙剑（攻击之器）──
+  - { id: tie_sword,       name: 铁剑,   unit: 柄, qi: 60,  grade: 0, tier: 0, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（铁矿石×1 合炼＝60 缕）', note: '凡剑·仙剑谱第 0 阶（2026-12-28 拍板「器，似乎可以加一个铁剑，增加凡人打妖兽的能力」）：门前器坊产品——猎人第一柄剑，引气前器坊唯一有凡人客户的商品；持剑加成按品阶 25%＋5%×grade（铁剑 T0 ＋25%→青锋 T1 30%→玄铁 35%→灵纹 40%→五霞 45%）；合炼守恒 60 缕，价 102 灵晶（凡铁与青锋同档 70% 溢价·≈1 份妖兽肉 100——猎人一猎换一剑的自洽）' }
   - { id: qing_feng_sword, name: 青锋剑, unit: 柄, qi: 600,  grade: 1, tier: 1, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（铁矿石×10 合炼）', note: '攻击之器——仙剑主攻、法器主守（决斗用剑不用符·公平斗）' }
   - { id: xuan_tie_sword,  name: 玄铁剑, unit: 柄, qi: 720,  grade: 2, tier: 2, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（灵铁矿×3＋赤铜矿×2 合炼）', note: '二阶仙剑——练气中期猎手/散修的攻击之器（灵铁矿锻体·赤铜淬锋）' }
   - { id: ling_wen_sword,  name: 灵纹剑, unit: 柄, qi: 960,  grade: 3, tier: 3, kind: processed, family: 仙剑, source: manmade, craft: artifact, origin: '工坊（玄银矿×2＋赤铜矿×2 合炼）', note: '三阶仙剑——练气后期/筑基初期的攻击之器（玄银刻纹·灵气导引）' }
