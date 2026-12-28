@@ -19,15 +19,21 @@ namespace QiCycle.Application.Sim;
 /// </summary>
 public static partial class WildsSteadySim
 {
-    private const long Pool = 600_000;      // 立账之盘（缕）：82 口扩镇 + 在册 12 万灵晶（封灵 12 万缕）后仍留足活气周转——
-                                            // 严律后三味灵药成主料、层进需 3~6 粒对口丹，活气池 30 万缕会被在册灵晶与修为锁死致钱包归零、田增益枯竭；
-                                            // 60 万缕留出农业/药田周转（零初值·全组账平不变）
+    private const long Pool = 2_000_000;    // 立账之盘（缕）：2026-12-28 调「活人不是金字塔」终版——钱包触底即杀经济引信
+                                            // （野草吸不到灵→枯绝→新生儿挣不到第一缕灵气→底层永久锁死炼气一层→中层断供→塔尖灭）。
+                                            // 钱包是全经济唯一泉眼，活气盘必须深到岁入岁出周期（田增益～万缕/年·死亡归天回血滞后）
+                                            // 触不到底——200 万缕对百口级世界留足周转深水（全组账平不变）
     private const int TargetPop = 8;        // C 组目标人口（实验参数）
     private const int FarmPop = 4;          // D 组目标人口（草 3 株位的承载力——小村）
     private const long HerbMatureStrands = 300; // D 组养草线：蓄到 300 缕才采（幼草留着长——浅采留青）
+    private const long GrassLeaveGreenStrands = 100; // 野粟留青线（2026-12-28 拍「草 3000 年全枯」）：野粟蓄到一束灵米当量
+                                                     // （100 缕）才可采——幼草留着长。旧口径 1 缕即采（goods 1 缕＝1 份）＝
+                                                     // 全镇逐息围猎，42 株草破土 2 息内被薅、存灵永零→兽线饿瘦→凡人野采第一缕灵气断供。
+                                                     // 采率不变（草 50 息长成·采一份 100 缕＝旧速率 2 缕/息），只是不掐苗
     private const int WindowTicks = 1_200;  // 一窗 = 1200 息 = 100 年
     private const double ParityPerStrand = 1.0;  // 平价：1 灵晶=1 缕灵气（2026-12-24 改币值——整枚结算更细）
-    private const long MoneySupplyTarget = 120_000; // 世界局货币供给目标（枚）：1 灵晶=1 灵气，82 人口人均约 1460 灵晶
+    private const long MoneySupplyTarget = 40_000; // 世界局货币供给目标（枚）：1 灵晶=1 灵气·人均约 400 枚 × 百口级人口
+                                                   // ——铸币是天地钱包最大的一笔不可逆锁定（原 12 万枚曾把 60 万盘的 1/5 钉进钱袋·钱包归零的推手之一）
     private const double RobberyChancePerTick = 0.005; // 每名在册劫修每息对买卖人下手的概率（仅当本息有成交可劫）
     private const int RawIngestPercent = 70; // 生食转化率（2026-12-27 调参「对口生食半损拖慢低段」——50→70：
                                              // 低段对口生食积累提速 40%，炼丹师优势仍存〔丹全额 100%〕但不再是断崖；
@@ -74,10 +80,10 @@ public static partial class WildsSteadySim
             new WildsSiteRules(home, "一地聚居·沃土/矿岭/猎林/水泽",
                 MaxWildHerbs: 42, HerbSproutEveryTicks: 2, WildHerbIntakePerTick: 2,
                 MaxWildBeasts: 13, BeastArriveEveryTicks: 20, WanderingBeastQiMin: 15, WanderingBeastQiMax: 40,
-                BeastAttackCooldownTicks: 90, OpeningBeastQi: 3, FarmYieldPercent: 110,
+                BeastAttackCooldownTicks: 90, OpeningBeastQi: 3,
                 MineYieldPercent: 150, MineDepletionPerHarvestPercent: 1,
                 MortalCapacity: 84, SettlementAidPercent: 60,
-                BeastTidePerPop: 10, BeastTideWaveSize: 3),
+                BeastTidePerPop: 10, BeastTideWaveSize: 3, FarmYieldPercent: 80),
         };
         foreach (var site in sites) world.RegisterSite(site);
         Console.WriteLine(fromZero
@@ -193,10 +199,21 @@ public static partial class WildsSteadySim
         // 每境每层（含凡人前）死亡人数按「亡时境界/层」分桶——对照在境人数即得各阶段存活率，
         // 卡点一眼可见（伪根修士卡在低层打工一辈子＝低层死亡率常年高位·供养上层的人口池）。
         var deathByStage = new Dictionary<string, long>(); // "炼气三层" → 死亡人数
-        void CountDeath(int realm, int layer)
+        var deathByStageKeyed = new Dictionary<(int Realm, int Layer), long>(); // 同上·键为序偶便于排序
+        // **层况总账**（2026-12-28 用户拍板「每一层多少个·每一层历史多少个·死亡率·活着的最终资产」）：
+        // everByStage＝历史曾到达该层的人数（每息扫描在世修士·一人一层只记一次）——
+        // 途中死亡率＝死于此层 ÷ 曾到此层；现存率＝现存此层 ÷ 曾到此层。
+        var everByStage = new Dictionary<(int Realm, int Layer), long>();
+        var everSeen = new HashSet<(int Serial, int Realm, int Layer)>();
+        string StageLabel(int realm, int layer)
         {
             var realmName = realm < ContentPack.Realms.Realms.Count ? ContentPack.Realms.Realms[realm].Name : $"境{realm}";
-            var key = $"{realmName}{layer + 1}层";
+            return $"{realmName}{layer + 1}层";
+        }
+        void CountDeath(int realm, int layer)
+        {
+            deathByStageKeyed[(realm, layer)] = deathByStageKeyed.GetValueOrDefault((realm, layer)) + 1;
+            var key = StageLabel(realm, layer);
             deathByStage[key] = deathByStage.GetValueOrDefault(key) + 1;
         }
         long landSeized = 0;
@@ -208,6 +225,11 @@ public static partial class WildsSteadySim
         for (var t = 1L; t <= ticks; t++)
         {
             world.EvolveOneTick();
+
+            // 层况总账：每息记录在世修士曾达之层（一人一层只计一次——历史到达数）
+            foreach (var m in world.Cultivators)
+                if (everSeen.Add(((int)m.Id.Serial, m.RealmIndex, m.Layer)))
+                    everByStage[(m.RealmIndex, m.Layer)] = everByStage.GetValueOrDefault((m.RealmIndex, m.Layer)) + 1;
 
             // 死则袋律：袋落原地，同地到达者先到先得整袋拾取（wiki·生死——不设最穷优先）
             foreach (var bag in world.GroundBags.ToList())
@@ -360,13 +382,17 @@ public static partial class WildsSteadySim
                 // **水位律**——粮仓可食存量 ≥2000 缕（10 人·年缓冲）即允许增长；
                 // 人口增长吃缓冲、产出回填缓冲，均衡点由「产出＝消耗」自定，无人数常数。
                 // 缓冲见底（<2000）即停增——粮荒自动少生（水满则溢的容量半边）。
+                // **放开闸**（2026-12-28 拍板「放开席位闸和水位闸——跑到跑不下去或稳态」）：
+                // 硬帽撤除（int.MaxValue），人数只由粮仓水位与钱包深浅自约束——真闸只剩生态本身。
                 var granaryFood = market?.GoodCatalogEdibleGranary() ?? 0;
-                var canGrow = granaryFood >= 2000 && world.Cultivators.Count < 130; // 130＝旷野承载极限（野草/兽网外沿）
+                var canGrow = granaryFood >= 2000;
 
                 for (var k = 0; k < 9; k++)
                 {
                     // **软承载先行**：人口未达水位且无空席——直接**新拓一田设农席**（旷野挖盖开荒口径·
                     // 产出随人口同步长）；已达水位则只补空缺（粮荒自动少生）。
+                    // 空席补员（替换生育）不受水位限——席空人不补＝田撂荒丹断供（2026-12-28 教训：
+                    // 补员一并堵死后 25/30 块田无人种、药仓空、中层饿死——塌的不是金字塔是产业底盘）。
                     var pick = slots.FirstOrDefault(x => x.Site == home
                         && x.Role != Endeavor.Forager && x.Holder == null);
                     if (pick == null)
@@ -498,7 +524,8 @@ public static partial class WildsSteadySim
                 var granaryStrands = market?.Granary.Strands ?? 0;
                 var pillsTotal = market?.PillsCraftedTotal ?? 0;
                 Console.WriteLine($"  窗{w}: 人口 {pop} · 钱包 {world.WalletBalance.Strands}"
-                    + $" · 市钱袋 {mktStones} 灵晶 · 粮仓含灵气 {granaryStrands} · 灵晶在册 {stonesLive} 枚 · 丹 {pillsTotal} 粒");
+                    + $" · 市钱袋 {mktStones} 灵晶 · 粮仓含灵气 {granaryStrands} · 灵晶在册 {stonesLive} 枚 · 丹 {pillsTotal} 粒"
+                    + $" · 野草 {world.HerbsAt(home).Count}株（{world.HerbsAt(home).Sum(h => h.Stored.Strands)}缕） · 兽 {world.BeastsAt(home).Count}头（{world.BeastsAt(home).Sum(b => b.Stored.Strands)}缕）");
                 var shelfCounts = market == null ? "（无市）" : string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
                 Console.WriteLine($"        层进 {layerTotal} · 破门 {gateBroken} · 子门 {subGateBroken}破/{subGateFailed}败 · 在境 筑基及以上{realm1}/金丹及以上{realm2}"
                     + $" · 享年均 {DeathAgeStat(deathAges)}（寿尽/横死者均龄·不含兽噬牺牲） · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
@@ -582,6 +609,34 @@ public static partial class WildsSteadySim
         Console.WriteLine("  原料产出：" + string.Join(" · ", GoodCatalog.Raw
             .Where(u => u.Family is "药材" or "谷米" or "鱼鲜" or "兽肉" or "兽材" or "矿石" or "野草")
             .Select(u => $"{u.Crop}{(rawSold.TryGetValue(u.Crop, out var c) ? c : 0)}")));
+
+        // 层况总表（2026-12-28 用户拍板「每一层多少个·每一层历史多少个·死亡率·活着的最终资产——能输出的都输出」）：
+        // 每境每层一行——历史到达 / 死于此层 / 死亡率 / 现存 / 现存者的灵晶与随身灵气合计。
+        // 历史到达＝曾踏上此层的修士总数（含已亡）——途中死亡率＝死于该层 ÷ 曾到该层。
+        {
+            var aliveByStage = world.Cultivators
+                .GroupBy(m => (m.RealmIndex, m.Layer))
+                .ToDictionary(g => g.Key, g => g.ToList());
+            Console.WriteLine("  层况总表（历史到达 → 死亡率 → 现存 → 现存灵晶/随身灵气）：");
+            var stageKeys = everByStage.Keys.Union(deathByStageKeyed.Keys)
+                .OrderBy(k => k.Realm).ThenBy(k => k.Layer);
+            long everSum = 0, deathSum = 0;
+            foreach (var key in stageKeys)
+            {
+                var ever = everByStage.GetValueOrDefault(key);
+                var dead = deathByStageKeyed.GetValueOrDefault(key);
+                var aliveList = aliveByStage.GetValueOrDefault(key) ?? new List<Cultivator>();
+                var aliveStones = aliveList.Sum(m => (long)m.LiquidStones);
+                var aliveQi = aliveList.Sum(m => (long)m.Qi.Strands);
+                var rate = ever > 0 ? dead * 100.0 / ever : 0;
+                everSum += ever; deathSum += dead;
+                var label = StageLabel(key.Realm, key.Layer);
+                Console.WriteLine($"    {label,-8} 到达{ever,6} · 亡{dead,5}（{rate,5:F1}%） · 现存{aliveList.Count,4}"
+                    + $" · 资产 {aliveStones,7} 灵晶/{aliveQi,8} 缕");
+            }
+            var overall = everSum > 0 ? deathSum * 100.0 / everSum : 0;
+            Console.WriteLine($"    ── 合计：历史到达（人次·同人多行）{everSum} · 死亡 {deathSum}（{overall:F1}%）· 现存 {world.Cultivators.Count} 人");
+        }
         Console.WriteLine($"  野粟卖钱：野采野粟 {world.HerbGatheredTotal} 株（含灵气 {world.HerbGatheredStrandsTotal} 缕）"
             + $" · 野粟入市 {qingWuSales.GrassSoldUnits} 份（只计长成整株采得卖市·寄售 {qingWuSales.GrassPaidStones} 灵晶）"
             + $" · 粮仓余 {FormatStack(market, ChiefMarket.YeSuCrop)}");

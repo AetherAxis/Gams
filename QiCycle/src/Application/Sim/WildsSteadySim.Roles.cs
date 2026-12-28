@@ -142,7 +142,9 @@ public static partial class WildsSteadySim
     private static void HarvestGrassAndSell(WildsWorld world, ChiefMarket market, Cultivator m, string site,
         Dictionary<string, long> rawSold, YeSuSaleStats stats)
     {
-        var herb = world.HerbsAt(site).FirstOrDefault(h => h.Stored.Strands >= GoodCatalog.YeSu.QiPerUnit);
+        // 浅采留青（2026-12-28 拍「草 3000 年全枯」）：蓄到留青线才采——幼草留着长，
+        // 逐息围猎曾让 42 株草全数掐苗（破土即薅·存灵永零·野粟线名存实亡）。
+        var herb = world.HerbsAt(site).FirstOrDefault(h => h.Stored.Strands >= GrassLeaveGreenStrands);
         if (herb == null) return;
         var (_, units, paid) = world.GatherHerbAndSell(market, herb, m);
         if (units <= 0) return;
@@ -183,7 +185,7 @@ public static partial class WildsSteadySim
     {
         var plot = slot.Plot!;
         var unitQi = GoodCatalog.Of(plot.Crop).QiPerUnit; // 一株种苗＝一品种单位（灵米 100/碧穗参 100/垂柳芝 150/寒泉莲 200/赤阳果 300/紫髓芝 450/玉髓莲 600）
-        if (SpendableQi(world, m) < unitQi) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit); // 高阶药种本贵——攒够本钱再下种
+        if (SpendableQi(world, m) < unitQi) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands); // 高阶药种本贵——攒够本钱再下种
         if ((plot.Holder == null || plot.Holder == m.Id) && SpendableQi(world, m) >= unitQi)
         {
             for (var i = 0; i < 3 && plot.Crops.Count < 3 && SpendableQi(world, m) >= unitQi; i++)
@@ -220,7 +222,7 @@ public static partial class WildsSteadySim
     private static void ActMiner(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> rawSold)
     {
-        if (m.Qi.Strands < 180) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
+        if (m.Qi.Strands < 180) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands);
         var mine = slot.Mine!;
         // 年满采晶：谁采归谁（本洞矿工）；在册晶超上限仍收熟晶（已熟的不能烂在洞），只是不再投新工。
         // 挖矿分层（2026-12-28 拍板「引气之前，挖的只能是灵晶……引气后才能挖矿，挖灵石」）：
@@ -265,7 +267,7 @@ public static partial class WildsSteadySim
     private static void ActHunter(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> rawSold)
     {
-        if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
+        if (m.Qi.Strands < 300) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands);
         // 猎人置办武器（2026-12-28 拍板「器，似乎可以加一个铁剑，增加凡人打妖兽的能力」）：
         // 无剑猎人岁首看架——仙剑族买得起的最贵一柄即购（铁剑 90 灵晶＝猎人一猎的兽肉款·
         // C 路安全投资：持剑 +25% 战力——凡体血气 10＋随身 20 缕＝30 → 37，T1 40 缕段不再送命）；
@@ -300,7 +302,7 @@ public static partial class WildsSteadySim
     private static void ActAlchemist(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot)
     {
         var alchemy = AlchemyRules.Standard;
-        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
+        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands);
         // 合炼按丹谱次序（2026-12-24 二拍入册；三拍九转金丹入册；四拍筑基期培元丹入册；
         // 2026-12-25 七拍玄元丹入册——金丹期层丹）：
         //   九转金丹（四阶门丹·需九转金丹方·备 1 粒）→ 筑基丹（三阶门丹·公开方·备 1 粒）
@@ -386,7 +388,7 @@ public static partial class WildsSteadySim
     private static void ActArtisan(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> crafted, bool isLeadArtisan)
     {
-        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
+        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands);
         // 万魂幡：劫修持幡的唯一来路——器坊五料合炼上架（不预置、不凭空出现；劫修攒灵晶买下装幡）。
         // 造幡免败（mastery 0，料齐即成一炉；炼成即掌握器门一种、同门后续器方少败一次）。
         // 四阶法器由器坊首席一人专攻（避免三名器师各烧各的妖丹——同一人炼成方能计作器门熟练）；
@@ -457,7 +459,7 @@ public static partial class WildsSteadySim
                 tick, new Dictionary<string, long>(), "符师采办");
         market.RepayBrushDebt(m);
         var ownNeed = TalismanDrawNeed(market);
-        if (m.Qi.Strands < ownNeed) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit); // 自己引灵先吸足灵气
+        if (m.Qi.Strands < ownNeed) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands); // 自己引灵先吸足灵气
         if (tick % 12 != 0) return;
         if (!m.HasBrush) TryBuyBrush(world, market, m);
         if (!m.HasBrush || m.QiLockedUntil > world.Tick) return;
@@ -546,7 +548,7 @@ public static partial class WildsSteadySim
     private static void ActRobber(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> rawSold)
     {
-        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
+        if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands);
         if (m.HasSoulBanner && m.Souls > 0) world.RefineSoul(m);
         if (!m.HasSoulBanner) TryBuySoulBanner(world, market, m);
         if (tick % 12 == 0)

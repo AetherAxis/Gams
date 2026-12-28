@@ -50,8 +50,8 @@ realms:
     gate:                # 筑基三层末 → 金丹门
       pill: 结金丹
       windowYears: [45, 200]
-      chance: 0.55
-      attempts: 5
+      chance: 0.15       # 2026-12-28 收尖拍「金丹后期 7 人太挤」：0.55×5 掷≈必过（73% 筑基终成金丹·后期是封顶吸收态 500 年只进不出→堆塔尖）——改 0.15×3 掷（累计 ~39%）让骰子真筛
+      attempts: 3
       cooldownYears: 3
       failDissipate: 0.60
       tauYears: 40
