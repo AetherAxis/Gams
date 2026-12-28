@@ -372,18 +372,18 @@ public class StageDGroupEcologyTests
         alchemist.MasterCraftForTest("引气丹");
         var pill = market.CraftPill(alchemist, "引气丹");
         Assert.NotNull(pill);
-        Assert.Equal(1, pill!.Qi.Strands);                   // 野粟 1 份（1 缕）＝引气丹 1 粒（1 缕·冷启动白菜价）
-        Assert.Equal(99, market.GranaryUnitsOf("野粟"));      // 开炉耗 1 份
+        Assert.Equal(4, pill!.Qi.Strands);                   // 野粟 4 份（4 缕）＝引气丹 1 粒（4 缕·2026-12-28 拍板加难）
+        Assert.Equal(96, market.GranaryUnitsOf("野粟"));      // 开炉耗 4 份
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 买主以劳动所得（造局铸石）买丹：丹款 2 石按货款分配表全数结清——1 石料款归采草人、1 石工费归丹师，坊市不留一枚
+        // 买主以劳动所得（造局铸石）买丹：丹款 6 石按货款分配表全数结清——4 石料款归采草人、2 石工费归丹师，坊市不留一枚
         var buyer = world.BirthMortal("买丹人", "旷野");
         world.MintStonesForTest(buyer, 150);
         var bought = market.BuyPill(buyer, "引气丹");
         Assert.NotNull(bought);
-        Assert.Equal(148, buyer.Stones);                     // 150 − 丹价 2（平价 1×1.5 溢价）
-        Assert.Equal(1, gatherer.Stones);                    // 野粟料款结清（1 份＝1 石·冷启动白菜价）
-        Assert.Equal(1, alchemist.Stones);                   // 工费＝丹价 2 − 料款 1＝1 石归丹师
+        Assert.Equal(144, buyer.Stones);                     // 150 − 丹价 6（平价 4×1.5 溢价）
+        Assert.Equal(4, gatherer.Stones);                    // 野粟料款结清（4 份＝4 石）
+        Assert.Equal(2, alchemist.Stones);                   // 工费＝丹价 6 − 料款 4＝2 石归丹师
         Assert.Equal(0, market.StoneStock);                  // 纯交易场所——不持石
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }

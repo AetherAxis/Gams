@@ -13,7 +13,7 @@ using QiCycle.Domain.Wilds;
 public static partial class WildsSteadySim
 {
 
-    private static void ConsumePills(WildsWorld world, ChiefMarket market, Cultivator m,
+    internal static void ConsumePills(WildsWorld world, ChiefMarket market, Cultivator m,
         ref long talismanBought, Endeavor role, TalismanCraftStats? talismanStats = null)
     {
         // 修行之门（十拍「吃了引气丹踏上修行路」）：未开脉者见丹架有引气丹即买吃——一服开脉
@@ -22,6 +22,23 @@ public static partial class WildsSteadySim
         {
             var ignition = market.BuyPill(m, AlchemyRules.Standard.IgnitionPillName);
             if (ignition != null) { world.EatPill(m, ignition); return; }
+        }
+        // 凡人过渡丹（2026-12-28 拍板「引气丹前，可以加一个气血丹过渡……让血气丹过渡一下……引气丹更难……多积累点人数」）：
+        // 门丹不在架（或门丹价攒不够）时，未开脉者买服血气丹淬第一分血气——等待引气丹的中间站
+        //（血气 5→10·先活过兽袭·攒出下一笔本钱）；已有半档不白吃（炼体不叠）；血气丹方 2026-12-28
+        // 自妖兽血 2 瓶（300 石）改野粟 3 份（4 石）——过渡便宜于门（4＜6），旧方经济倒挂退役。
+        if (!m.HasStartedCultivation)
+        {
+            var bloodQi = AlchemyRules.LianTiFamily.Single(q => q.Name == AlchemyRules.BloodQiPillName);
+            if (m.LianTiHalf < bloodQi.HalfTiers && market.PillShelf.Any(p => p.Name == bloodQi.Name))
+            {
+                var shelf = market.PillShelf.First(p => p.Name == bloodQi.Name);
+                if (m.Stones >= ChiefMarket.PriceOfPill(AlchemyRules.Standard, shelf))
+                {
+                    var bought = market.BuyPill(m, bloodQi.Name);
+                    if (bought != null) { world.EatPill(m, bought); return; }
+                }
+            }
         }
         // 符师配丹（2026-12-25 绘符再拍「画符配一个补气丹，就正好了」；2026-12-28 扩为补气丹族）：
         // 自身灵气不足下一张待画之符的引灵时，手头有补气丹族（补气丹 850 / 回灵丹 1500）即服；

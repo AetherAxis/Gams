@@ -99,6 +99,18 @@ public sealed record AlchemyRules(
             })
             .OrderByDescending(x => x.HalfTiers).ToArray();
 
+    /// <summary>血气丹（凡人过渡丹·2026-12-28 拍板重定位「让血气丹过渡一下」——引气丹前站）：
+    /// quench 族半档引子（半档 1·名不带尾号）——自族谱取半档 1 者，不靠文件序不写死名。</summary>
+    public static string BloodQiPillName
+    {
+        get
+        {
+            var hit = LianTiFamily.FirstOrDefault(q => q.HalfTiers == 1);
+            return hit.Name
+                ?? throw new InvalidOperationException("goods.yaml 缺 pillRole=quench 半档引子丹（血气丹·凡人过渡）");
+        }
+    }
+
     /// <summary>境位 → 包境 id（CultivationRules.RealmAt 的公开版——按序号查包境）。</summary>
     private static string RealmIdOf(int realmIndex)
         => ContentPack.Realms.Realms[realmIndex].Id;

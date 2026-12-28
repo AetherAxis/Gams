@@ -62,8 +62,8 @@ public class StageCraftMasteryTests
         Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(artisan, ArrayRules.FlagName));
         Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(artisan, ArrayRules.PlateName));
 
-        // 跨门不串：丹/符/阵门槛照旧
-        Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(artisan, "引气丹"));
+        // 跨门不串：丹/符/阵门槛照旧（引气丹 2026-12-28 拍板加难——试错 2 败→3 败）
+        Assert.Equal(3, CraftMasteryRules.RequiredFailsFor(artisan, "引气丹"));
         Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(artisan, "火球符"));
         Assert.Equal(4, CraftMasteryRules.RequiredFailsFor(artisan, ArrayRules.GuardArrayName));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
@@ -107,8 +107,8 @@ public class StageCraftMasteryTests
         Assert.Equal(0, artisan.CraftFailsOf(ArrayRules.FlagName));
         Assert.Equal(4, CraftMasteryRules.MasteredKindCount(artisan, CraftMasteryRules.ArtifactCategory));
 
-        // 跨门不串：仍无需炼丹/绘符/合阵的折扣
-        Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(artisan, "引气丹"));
+        // 跨门不串：仍无需炼丹/绘符/合阵的折扣（引气丹加难 3 败）
+        Assert.Equal(3, CraftMasteryRules.RequiredFailsFor(artisan, "引气丹"));
         Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(artisan, "火球符"));
         Assert.Equal(4, CraftMasteryRules.RequiredFailsFor(artisan, ArrayRules.GuardArrayName));
 
@@ -117,17 +117,18 @@ public class StageCraftMasteryTests
     }
 
     [Fact]
-    public void 丹门_引气丹二败掌握后凝元丹只须一败_炼成再减下一方_跨门不串_账平()
+    public void 丹门_引气丹三败掌握后凝元丹只须一败_炼成再减下一方_跨门不串_账平()
     {
         var world = NewWorld(93);
         var market = world.OpenMarket("聚居地");
         var alchemist = world.BirthMortal("丹师");
         var donor = world.BirthMortal("捐客");
 
-        Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(alchemist, "引气丹"));
-        Donate(world, market, donor, "野粟", 2 * GoodCatalog.QiFor("野粟", 1));
+        Assert.Equal(3, CraftMasteryRules.RequiredFailsFor(alchemist, "引气丹")); // 2026-12-28 拍板加难 2→3
+        Donate(world, market, donor, "野粟", 12 * GoodCatalog.QiFor("野粟", 1));  // 3 败×方 4 缕＝12 份（料废归天）
         Assert.Null(market.CraftPill(alchemist, "引气丹")); // 第 1 败
-        Assert.Null(market.CraftPill(alchemist, "引气丹")); // 第 2 败——满数即掌握丹门一种
+        Assert.Null(market.CraftPill(alchemist, "引气丹")); // 第 2 败
+        Assert.Null(market.CraftPill(alchemist, "引气丹")); // 第 3 败——满数即掌握丹门一种
         Assert.Equal(1, CraftMasteryRules.MasteredKindCount(alchemist, CraftMasteryRules.PillCategory));
         world.DrainMarketsCraftWaste();
 

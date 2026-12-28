@@ -664,7 +664,7 @@ public static partial class WildsSteadySim
                 extra.Add("丹 " + string.Join("、", m.Pills.GroupBy(p => p.Name).Select(g => $"{g.Key}×{g.Count()}")));
             if (m.HasBrush) extra.Add($"符笔({m.BrushQi.Strands}缕)");
             if (m.HasSoulBanner) extra.Add($"万魂幡({m.SoulBannerQi.Strands}缕/{m.Souls}魂)");
-            if (m.LianTiHalf > 0) extra.Add($"炼体 {m.BloodLianTiTier} 档");
+            if (m.LianTiHalf > 0) extra.Add(m.LianTiHalf == 1 ? "炼体 半档（血气丹）" : $"炼体 {m.BloodLianTiTier} 档"); // 血气丹＝半档 0.5——别显示成「0 档」
             if (m.QiLockedUntil > world.Tick) extra.Add($"锁灵至{m.QiLockedUntil - world.Tick}息");
             return $"{m.LedgerName} ｜ {realmName}{layerName} ｜ {roles} ｜ 灵根 {m.Root} ｜ {age} ｜ 灵石 {m.Stones} 石 ｜ 随身 {m.Qi.Strands} 缕 ｜ 修为 {m.Invested.Strands} 缕 ｜ 战力 {world.StrengthOf(m)}"
                 + (extra.Count > 0 ? " ｜ " + string.Join(" ｜ ", extra) : "");
@@ -691,7 +691,7 @@ public static partial class WildsSteadySim
         }
     }
 
-    private enum Endeavor { Farmer, Miner, Hunter, Alchemist, Artisan, TalismanMaster, ArrayMaster, Robber, Forager }
+    internal enum Endeavor { Farmer, Miner, Hunter, Alchemist, Artisan, TalismanMaster, ArrayMaster, Robber, Forager }
 
     private sealed class ArrayCraftStats
     {
@@ -702,7 +702,7 @@ public static partial class WildsSteadySim
         public Dictionary<string, long> FailedByName { get; } = new();
     }
 
-    private sealed class TalismanCraftStats
+    internal sealed class TalismanCraftStats
     {
         public long Failed { get; set; }
         public long WastedQi { get; set; }

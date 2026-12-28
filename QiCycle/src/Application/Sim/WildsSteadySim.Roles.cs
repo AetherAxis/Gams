@@ -338,14 +338,16 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
         if (TryCraftPill(market, m, "聚气丹", 4)) return;  // 一阶补气丹（补气族入门档·300 缕·2026-12-28 拍板·小说聚气丹）
         if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 辟谷丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
+        // 凡人过渡丹（2026-12-28 拍板「引气丹前，可以加一个气血丹过渡……让血气丹过渡一下」重定位——引气丹前站·野粟 3 份＝4 石）：
+        // 引气丹无货/凡人攒不够门丹时的等待期淬体（Consumption 未开脉分支兜底买服）。
+        // 旧妖丹线引子位退役：方改野粟，不再与炼体丹抢妖兽血——血料竞争链只剩炼体丹 T1~T4。
+        if (TryCraftPill(market, m, "血气丹", 6)) return; // 凡人过渡丹（备 6 粒·价 4 石——价序 4＜引气丹 6·过渡便宜于门）
         // 妖丹线（2026-12-28 炼气三段丰富·高阶先试）：T2+ 妖丹稀缺（兽段骰 12/6/2% 且 20% 概率位）——
-        // 旧序 血气丹→T1 先吃光妖兽血，T2~T4 的妖丹压在仓里炼不成丹（炼体丹T2~T4 产 0＝中期/后期
-        // 猎手缺底气）。高阶先试：料齐即用，料不齐秒跳过；低阶血丹垫后。
+        // 高阶先试：料齐即用，料不齐秒跳过；低阶垫后（血气丹已于同日改野粟方上调为凡人过渡丹）。
         if (TryCraftPill(market, m, "炼体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
         if (TryCraftPill(market, m, "炼体丹T3", 2)) return; // 血 3+妖丹T3 → 血气 35（铁背猪段）
         if (TryCraftPill(market, m, "炼体丹T2", 2)) return; // 血 2+妖丹T2 → 血气 25（火狐段）
         if (TryCraftPill(market, m, "炼体丹T1", 3)) return; // 血+妖丹T1 → 血气 15（荒狼段猎手底气）
-        if (TryCraftPill(market, m, "血气丹", 4)) return; // 妖丹线引子（2026-12-26 拍板）：纯血 2 瓶 → 血气 5→10（凡人入径·半档）
     }
 
     private static bool TryCraftPill(ChiefMarket market, Cultivator m, string pillName, int stockCap)
