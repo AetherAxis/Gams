@@ -1,9 +1,9 @@
 extends Node2D
 ## 地图系统 + 摄像机/边界胶水（移动逻辑只在 LpcPlayer.gd）：
-## · TileSet 运行时构建：terrain-v7.png 的 LPC 草地瓦片（第 12 行 6 张 32px 变体）
-##   + 不可见的瓦片碰撞源（BlockLayer 只负责物理碰撞，视觉交给森林树精灵）
-## · GroundLayer 铺草地、BlockLayer 铺整格碰撞；树/树桩/花/光门动态进 Entities（Y 排序）
-## · '#' 密林 = 成片 LPC 大树/松树（board 外再补一圈树冠，边界自然不露白）
+## · TileSet 运行时构建：terrain-v7.png 的 LPC 草地/泥土瓦片 + 不可见的瓦片碰撞源
+## · GroundLayer 铺地面（'.'草地 / 'D'泥土）、BlockLayer 铺整格碰撞；实体动态进 Entities（Y 排序）
+## · '#' 障碍 = wall_style：forest 成片大树/松树（board 外补树冠）· stone 石壁（矿山）
+## · 起始地图 =「主角的家」：帐篷(家)+栅栏+产业位地标（丹/阵/器）+ 药园/矿山/十万大山三出口
 ## · 踩近出口光门切地图：重建瓦片与实体、换出生点、重设摄像机 limit
 
 const Maps = preload("res://Maps.gd")
@@ -13,6 +13,7 @@ const TILE := Maps.TILE
 const GRASS_SRC := 0
 const WALL_SRC := 1
 const GRASS_ROW := 12
+const DIRT_ROW := 5  # terrain-v7.png 第 5 行＝整行不透明的泥土/沙土瓦片
 const WALL_ATLAS := Vector2i(0, 12)
 const EXIT_RADIUS := 28.0
 const SWITCH_LOCK := 0.4
@@ -43,6 +44,31 @@ const FLOWER_CELLS := [  # plants.png 顶部花草格（32×32 格坐标）
 	Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1), Vector2i(5, 1),
 ]
 
+# 家园/矿山新素材（已从 outside.png 按连通块裁出为独立 PNG· spr_*.png）
+const TEX_TENT := preload("res://Assets/LPC/Terrain/spr_tent.png")        # 帐篷（家）
+const TEX_FENCE := preload("res://Assets/LPC/Terrain/spr_fence.png")     # 木栅栏段
+const TEX_BARREL := preload("res://Assets/LPC/Terrain/spr_barrel.png")   # 木桶
+const TEX_SACKS := preload("res://Assets/LPC/Terrain/spr_sacks.png")     # 麻袋组
+const TEX_GRAIN := preload("res://Assets/LPC/Terrain/spr_grain.png")     # 谷袋组
+const TEX_LOGS := preload("res://Assets/LPC/Terrain/spr_logs.png")       # 木柴堆
+const TEX_CART := preload("res://Assets/LPC/Terrain/spr_cart.png")       # 手推车
+const TEX_ORE := preload("res://Assets/LPC/Terrain/spr_ore.png")         # 矿石堆（程序生成·金脉石块）
+
+# 矿山石壁：terrain-v7 第 5 行泥土不适用；石壁用 2×2 拼格的大块深色石墙
+# （outside.png 512,352 起的石墙素材·64×64 一块＝2×2 格）
+const SPR_STONE_WALL := Rect2(512, 352, 64, 64)
+
+# 地标 kind → 贴图（可再叠加 label）
+const LANDMARK_TEX := {
+	"tent": TEX_TENT,
+	"fence": TEX_FENCE,
+	"barrel": TEX_BARREL,
+	"sacks": TEX_SACKS,
+	"grain": TEX_GRAIN,
+	"logs": TEX_LOGS,
+	"cart": TEX_CART,
+}
+
 @onready var player: CharacterBody2D = $Player
 @onready var cam: Camera2D = $Camera2D
 @onready var ground_layer: TileMapLayer = $World/GroundLayer
@@ -66,7 +92,7 @@ func _ready() -> void:
 	entities.y_sort_enabled = true
 	player.outfit_changed.connect(_on_outfit_changed)
 	_on_outfit_changed(player.current_outfit_name())
-	_go_to("wilds", Maps.DATA["wilds"]["spawn"])
+	_go_to("home", Maps.DATA["home"]["spawn"])
 
 func _on_outfit_changed(outfit_name: String) -> void:
 	hint_label.text = "WASD 移动 · Shift 加速 · J 攻击 · K 施法 · L 受伤 · R 换装    ｜ 当前服装：%s" % outfit_name
@@ -77,12 +103,15 @@ func _build_tileset() -> TileSet:
 	ts.add_physics_layer()
 
 	# 草地源：terrain-v7.png 第 12 行 0..5 列（0-2 翠绿·3-5 嫩绿·每格取 3 选 1 变体）
+	# 泥土源：同图第 5 行 0..7 列（整行不透明的泥土/沙土·药园田垄/矿山地表）
 	var ground := TileSetAtlasSource.new()
 	ground.texture = TEX_TERRAIN
 	ground.texture_region_size = Vector2i(32, 32)
 	ts.add_source(ground, GRASS_SRC)
 	for x in 6:
 		ground.create_tile(Vector2i(x, GRASS_ROW))
+	for x in 8:
+		ground.create_tile(Vector2i(x, DIRT_ROW))
 
 	# 碰撞源：只取一张瓦片加整格物理多边形（层整体透明·不参与视觉）
 	var walls := TileSetAtlasSource.new()
@@ -114,6 +143,7 @@ func _go_to(map_id: String, spawn_cell: Vector2i) -> void:
 	_rows = rows.size()
 	_world_rect = Rect2(0, 0, _cols * TILE, _rows * TILE)
 	var palette: int = map.get("grass_palette", 0)
+	var wall_style: String = map.get("wall_style", "forest")
 
 	ground_layer.clear()
 	block_layer.clear()
@@ -128,28 +158,40 @@ func _go_to(map_id: String, spawn_cell: Vector2i) -> void:
 			var ch := row[x]
 			var cell := Vector2i(x, y)
 			var h := _hash2(x, y)
-			ground_layer.set_cell(cell, GRASS_SRC, Vector2i(palette + h % 3, GRASS_ROW))
 			match ch:
 				"#":
 					block_layer.set_cell(cell, WALL_SRC, WALL_ATLAS)
-					_spawn_forest_tree(cell, h)
-				"T":
-					_spawn_tree(cell, h)
-				"R":
-					_spawn_stump(cell, h)
+					if wall_style == "stone":
+						_spawn_stone_wall(cell, h)
+					else:
+						_spawn_forest_tree(cell, h)
 				".":
+					ground_layer.set_cell(cell, GRASS_SRC, Vector2i(palette + h % 3, GRASS_ROW))
 					if h % 100 < 4:
 						_spawn_flower(cell, h)
+				"D":
+					ground_layer.set_cell(cell, GRASS_SRC, Vector2i(h % 8, DIRT_ROW))
+				"T":
+					ground_layer.set_cell(cell, GRASS_SRC, Vector2i(palette + h % 3, GRASS_ROW))
+					_spawn_tree(cell, h)
+				"R":
+					ground_layer.set_cell(cell, GRASS_SRC, Vector2i(palette + h % 3, GRASS_ROW))
+					_spawn_stump(cell, h)
+				"O":
+					ground_layer.set_cell(cell, GRASS_SRC, Vector2i(palette + h % 3, GRASS_ROW))
+					_spawn_ore(cell, h)
 				"E":
+					ground_layer.set_cell(cell, GRASS_SRC, Vector2i(palette + h % 3, GRASS_ROW))
 					pass  # 光门按 map["exits"] 统一生成（格子与出口数据一致）
 
-	# board 外补一圈森林树冠（纯视觉·无碰撞）——边界不露出光秃秃的切边
-	for y in range(-1, _rows + 1):
-		for x in range(-1, _cols + 1):
-			if x >= 0 and x < _cols and y >= 0 and y < _rows:
-				continue
-			var h := _hash2(x + 911, y + 577)
-			_spawn_forest_tree(Vector2i(x, y), h)
+	# forest 边界补一圈森林树冠（纯视觉·无碰撞）——不露出光秃秃的切边
+	if wall_style != "stone":
+		for y in range(-1, _rows + 1):
+			for x in range(-1, _cols + 1):
+				if x >= 0 and x < _cols and y >= 0 and y < _rows:
+					continue
+				var h := _hash2(x + 911, y + 577)
+				_spawn_forest_tree(Vector2i(x, y), h)
 
 	for ex in map["exits"]:
 		_spawn_exit(ex)
@@ -183,6 +225,26 @@ func _make_sprite(tex: Texture2D, region: Rect2, anchor: Vector2) -> Sprite2D:
 	spr.position = anchor - Vector2(region.size.x * 0.5, region.size.y)
 	entities.add_child(spr)
 	return spr
+
+func _make_whole_sprite(tex: Texture2D, anchor: Vector2) -> Sprite2D:
+	## 整张贴图（已裁好的 spr_*.png）· anchor = 底边中点
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.centered = false
+	spr.position = anchor - Vector2(tex.get_width() * 0.5, tex.get_height())
+	entities.add_child(spr)
+	return spr
+
+func _add_label(parent: Node2D, text: String) -> void:
+	if text == "":
+		return
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.position = Vector2(-text.length() * 8.0, -58)
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 4)
+	parent.add_child(lbl)
 
 func _make_decal(tex: Texture2D, region: Rect2, center: Vector2) -> Sprite2D:
 	## center = 精灵中心（地面花草贴花）
@@ -218,6 +280,17 @@ func _spawn_forest_tree(cell: Vector2i, h: int) -> void:
 	else:
 		_make_sprite(TEX_OUTSIDE, SPR_BIG_TREES[1], anchor)
 
+func _spawn_stone_wall(cell: Vector2i, _h: int) -> void:
+	## 矿山石壁：64×64 石墙贴图缩到 32×32 每格一块（逐格铺满·不依赖 2×2 对齐）
+	var spr := Sprite2D.new()
+	spr.texture = TEX_OUTSIDE
+	spr.region_enabled = true
+	spr.region_rect = SPR_STONE_WALL
+	spr.centered = false
+	spr.scale = Vector2(0.5, 0.5)
+	spr.position = _cell_top_left(cell)
+	entities.add_child(spr)
+
 func _spawn_tree(cell: Vector2i, h: int) -> void:
 	var anchor := _cell_center(cell) + Vector2((h % 9) - 4, 12)
 	var region: Rect2 = SPR_TREES[h % SPR_TREES.size()]
@@ -229,6 +302,12 @@ func _spawn_stump(cell: Vector2i, h: int) -> void:
 	_make_sprite(TEX_PLANTS, SPR_STUMP, anchor)
 	_add_collision(anchor + Vector2(0, -10), Vector2(36, 18))
 
+func _spawn_ore(cell: Vector2i, h: int) -> void:
+	## 矿石堆：可采点占位（2×2 大石+金脉·脚下碰撞）
+	var anchor := _cell_center(cell) + Vector2((h % 7) - 3, 20)
+	_make_whole_sprite(TEX_ORE, anchor)
+	_add_collision(anchor + Vector2(0, -14), Vector2(44, 24))
+
 func _spawn_flower(cell: Vector2i, h: int) -> void:
 	var cfg: Vector2i = FLOWER_CELLS[h % FLOWER_CELLS.size()]
 	var region := Rect2(cfg.x * 32, cfg.y * 32, 32, 32)
@@ -236,11 +315,33 @@ func _spawn_flower(cell: Vector2i, h: int) -> void:
 	_make_decal(TEX_PLANTS, region, center)
 
 func _spawn_landmark(lm: Dictionary) -> void:
-	if lm.get("kind", "") == "cherry":
-		var cell: Vector2i = lm["cell"]
+	var kind: String = lm.get("kind", "")
+	var cell: Vector2i = lm["cell"]
+	if kind == "cherry":
 		var anchor := _cell_center(cell) + Vector2(0, 16)
 		_make_sprite(TEX_OUTSIDE, SPR_CHERRY, anchor)
 		_add_collision(anchor + Vector2(0, -8), Vector2(16, 12))
+		_add_label_at(anchor, lm.get("label", ""), 108.0)
+		return
+	var tex: Texture2D = LANDMARK_TEX.get(kind)
+	if tex == null:
+		return
+	var anchor2 := _cell_center(cell) + Vector2(0, 18)
+	_make_whole_sprite(tex, anchor2)
+	# 碰撞盒贴物体底部
+	_add_collision(anchor2 + Vector2(0, -10), Vector2(tex.get_width() * 0.6, 16))
+	_add_label_at(anchor2, lm.get("label", ""), maxf(tex.get_width(), 60.0) * 0.5)
+
+func _add_label_at(anchor: Vector2, text: String, width: float) -> void:
+	if text == "":
+		return
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.position = anchor + Vector2(-width, -76.0)
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 4)
+	entities.add_child(lbl)
 
 func _spawn_exit(ex: Dictionary) -> void:
 	var pos := _cell_center(ex["cell"])

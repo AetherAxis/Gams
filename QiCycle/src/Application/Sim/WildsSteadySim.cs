@@ -528,6 +528,7 @@ public static partial class WildsSteadySim
         if (orderMatches > 0) Console.WriteLine($"  坊市挂单：粮单撮合 {orderMatches} 笔（最早 {firstOrderYear} 年，矿工买粮/农户卖粮点对点）");
         Console.WriteLine($"  终态：{finalRealm} · 人口 {popMin}~{popMax} · 毙兽 {world.BeastsSlainTotal} · 兽潮来兽 {world.BeastTideTotal} · 误差峰值 {errMax}");
         Console.WriteLine($"  终局修士：{world.Cultivators.Count} 人 · 修为分布：{RealmBreakdown(world)}");
+
         var roleStones = string.Join(" ｜ ", slots
             .Where(x => x.Holder != null && world.Cultivators.Contains(x.Holder))
             .GroupBy(x => x.Role)

@@ -47,16 +47,23 @@ C:\Users\iamch\AppData\Local\Microsoft\WinGet\Packages\GodotEngine.GodotEngine.M
   **换装系统**：`Outfits.gd` 正本——每套服装按 `legs/body/torso/head/hair` 五层配置 PNG 前缀+染色，
   贴图命名 `Assets/LPC/<prefix>_<sheet>.png`；`HairLayer` 用 `hair_bun_*`（LPC bangs_bun 发髻），
   素衣层 prefix 为空即隐藏；R 键循环换装，所有动作/方向同步换贴图，底部 `UI/HintLabel` 显示操作与当前服装。
-  **地图系统（2D）**：`Maps.gd` 是地图数据正本（40×30 格 × 32px ＝ 1280×960，ASCII 布局：
-  `#` 密林 / `.` 草地 / `T` 小树 / `R` 树桩 / `E` 出口光门；另有 `grass_palette` 草地色系与 `landmarks` 樱花树地标），
-  现有「荒野」与「灵田」两张图（荒野翠绿草地·灵田嫩绿草地）。
+  **地图系统（2D·2026-12-28 重构）**：`Maps.gd` 是地图数据正本（每图 40 列×行数不等×32px，ASCII 布局：
+  `#` 障碍边界 / `.` 草地 / `D` 泥土 / `T` 小树 / `R` 树桩 / `O` 矿石堆 / `E` 出口光门；
+  另有 `grass_palette` 草地色系、`wall_style`（forest 密林 / stone 石壁）与 `landmarks` 地标），
+  四张图：**主角的家**（默认起始页·产业枢纽）⇄ **药园**（嫩绿草地+泥土田垄）/ **矿山**（石壁+矿石堆）/ **十万大山**（密林·危险采集区）。
+  家页地图布局：帐篷（"家"）+ 围栏 + 三个产业位地标（丹台=木桶 / 阵台=谷袋 / 器台=木柴堆，带悬浮标签）；
+  三个出口光门：西→药园、东→矿山、南→十万大山。冷启动不需要进十万大山。
+  各子图唯一出口回「家」。
   **地图美术（LPC 开源素材·`Assets/LPC/Terrain/`·许可见 `NOTICE.md`/`CREDITS-*.txt`）**：
-  - 背景：`terrain-v7.png` 第 12 行的 LPC 草地瓦片（0-2 翠绿 / 3-5 嫩绿·每格哈希选 1 变体），铺在 `GroundLayer`（`TileMapLayer`）；
-    空地按哈希 4% 撒 `plants.png` 的小花贴花。
-  - 边界：`BlockLayer`（`TileMapLayer`）只保留隐形整格碰撞（层 `modulate` alpha=0）；视觉由 `outside.png` 的阔叶大树/松树
-    铺满 `#` 密林格（按 Y 排序混种、微抖），棋盘外再补一圈树冠——边界是成片森林而不是色块切边。
+  - 背景：`terrain-v7.png` 第 12 行 LPC 草地瓦片（0-2 翠绿 / 3-5 嫩绿）+ 第 5 行泥土瓦片（8 种变体·`D` 格/药园田垄），
+    铺在 `GroundLayer`（`TileMapLayer`）；草地格按哈希 4% 撒 `plants.png` 的小花贴花。
+  - 边界：`BlockLayer`（`TileMapLayer`）只保留隐形整格碰撞（层 `modulate` alpha=0）；forest 风格由 `outside.png` 的阔叶大树/松树
+    铺满 `#` 密林格（按 Y 排序混种、微抖），棋盘外再补一圈树冠；stone 风格（矿山）用 `outside.png` 石墙（64×64 缩至每格一块）。
   - 物件：`T` = `plants.png` 小树（3 种变体+树干碰撞）、`R` = `plants.png` 大树桩（底部碰撞）、
-    地标 = `outside.png` 樱花树（树干碰撞）、光门 = 脉动圆环+方向标签。
+    `O` = `spr_ore.png` 矿石堆（灰石+金脉·程序生成·底部碰撞）、
+    地标 = `outside.png` 樱花树 / `spr_tent.png` 帐篷（家）/ `spr_fence.png` 栅栏 / `spr_barrel.png` 木桶 /
+    `spr_sacks.png` 麻袋 / `spr_grain.png` 谷袋 / `spr_logs.png` 木柴堆 / `spr_cart.png` 手推车（均可带 label 悬浮标注）、
+    光门 = 脉动圆环+方向标签。
   - 踩近出口光门 → 切换地图（重建瓦片与实体、换出生点、重设 `Camera2D` limit、左上角地图名更新）。
 - **3D**：环境仍是 Godot 原生几何体占位（Plane 地面/圆柱树干+球树冠/Box 石头）+ ProceduralSky；
   人物已接入同一套 **LPC 分层行走素材**（`Assets/LPC/`，与 2D 同一份 PNG·LICENSE/CREDITS 随素材复制）——
