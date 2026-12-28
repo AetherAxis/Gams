@@ -49,6 +49,10 @@ public sealed class PackPill
     public List<PackIngredient> Ingredients { get; set; } = new();
     /// <summary>掌握所需失败次数（九拍·烧废 N 炉方成手艺——单人不可传；0＝免检）。</summary>
     public int Mastery { get; set; }
+    /// <summary>一炉满成颗数（炉制·2026-12-28 拍板「一份材料可以不止一颗丹药啊，正常不是10颗吗」——默认 1＝一料一丹）。</summary>
+    public int Batch { get; set; } = 1;
+    /// <summary>成丹率（%·炉制掷骰——每颗独立掷，出几颗算几颗；损耗份额归天。默认 100＝必成）。</summary>
+    public int Yield { get; set; } = 100;
     public string? Target { get; set; }
     public string? Note { get; set; }
 }

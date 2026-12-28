@@ -111,6 +111,14 @@ public sealed record AlchemyRules(
         }
     }
 
+    /// <summary>炉制参数（2026-12-28 拍板「一份材料可以不止一颗丹药啊，正常不是10颗吗。加一个成丹率」）：
+    /// batch＝一炉满成颗数（默认 1＝一料一丹）、yield＝成丹率 %（默认 100＝必成）——自包派生改包即跟随。</summary>
+    public static (int Batch, int Yield) BatchOf(string pillName)
+    {
+        var pill = ContentPack.Recipes.Pills.FirstOrDefault(p => p.Product == pillName);
+        return (pill?.Batch ?? 1, pill?.Yield ?? 100);
+    }
+
     /// <summary>境位 → 包境 id（CultivationRules.RealmAt 的公开版——按序号查包境）。</summary>
     private static string RealmIdOf(int realmIndex)
         => ContentPack.Realms.Realms[realmIndex].Id;

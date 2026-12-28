@@ -150,7 +150,7 @@ public sealed partial class WildsWorld
     {
         if (!_markets.TryGetValue(location, out var m))
         {
-            m = new ChiefMarket(location);
+            m = new ChiefMarket(location, _rng);
             m.RecycleStones = RecycleMarketStones; // 无主对价归天：石→天地钱包（封灵回钱包，账平）
             _markets[location] = m;
         }

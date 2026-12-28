@@ -117,6 +117,7 @@ public sealed partial class ChiefMarket
     public static long ConsignCapStrands => GoodCatalog.Raw.Count * GranaryCapPerCrop;
 
     private readonly List<ChiefManual> _shelf;
+    private readonly IRng? _rng; // 炉制成丹率掷骰源（null＝无炉制掷骰——yield 视作满成）
     private readonly Dictionary<string, long> _granary = new(); // 品种 → 含灵气（分仓托售）
     private readonly List<ShelfListing> _pillShelf = new();     // 成品架（丹/器/符/阵——寄售在架，成交才结算）
     private readonly Dictionary<string, List<SellOrder>> _sellBook = new(); // 品种 → 卖单（喊价意向）
@@ -299,9 +300,10 @@ public sealed partial class ChiefMarket
     /// <summary>丹架/成品架（寄售成品——蕴灵计入托管持有，成交时货款全归卖家/料主）。</summary>
     public IReadOnlyList<Pill> PillShelf => _pillShelf.Select(l => l.Good).ToList();
 
-    public ChiefMarket(string location)
+    public ChiefMarket(string location, IRng? rng = null)
     {
         Location = location;
+        _rng = rng;                        // 炉制掷骰源（成丹率——2026-12-28 拍板·OpenMarket 注入世界共享 RNG）
         _shelf = new List<ChiefManual>(); // 空架开张——功法不白给（涌现者上架售诀）
     }
 
@@ -411,18 +413,30 @@ public sealed partial class ChiefMarket
 
     /// <summary>寄售货离开粮仓（被买走或被丹师炼制耗用）时，按批次 FIFO 归集应付清单（不立即付款）。</summary>
     private List<DueClaim> TakeConsignmentClaims(string crop, long strands)
+        => TakeConsignmentSplit(crop, strands, strands); // 全额照结（无炉损）
+
+    /// <summary>寄售货两分离仓（炉制·2026-12-28）：整炉 strands 缕离仓，keptStrands 缕的应收照常
+    /// 归集（入丹份额——料款照结），其余 (strands−keptStrands) 缕为**炉内损耗**——批次 FIFO 同步
+    /// 出账但不建应付（料主自担炉损·天灾非手艺；先寄先烧）。</summary>
+    private List<DueClaim> TakeConsignmentSplit(string crop, long strands, long keptStrands)
     {
         var claims = new List<DueClaim>();
         if (!_consignments.TryGetValue(crop, out var lots)) return claims;
         var remaining = strands;
+        var keptRemaining = Math.Min(Math.Max(0, keptStrands), strands);
         while (remaining > 0 && lots.Count > 0)
         {
             var lot = lots[0];
             var take = Math.Min(remaining, lot.Strands);
-            var due = (int)Math.Round(take * lot.PricePerStrand);
             lot.Strands -= take;
             remaining -= take;
-            if (due > 0) claims.Add(new DueClaim { Seller = lot.Seller, Stones = due });
+            var keptTake = Math.Min(take, keptRemaining);
+            keptRemaining -= keptTake;
+            if (keptTake > 0)
+            {
+                var due = (int)Math.Round(keptTake * lot.PricePerStrand);
+                if (due > 0) claims.Add(new DueClaim { Seller = lot.Seller, Stones = due });
+            }
             if (lot.Strands <= 0) lots.RemoveAt(0);
         }
         return claims;

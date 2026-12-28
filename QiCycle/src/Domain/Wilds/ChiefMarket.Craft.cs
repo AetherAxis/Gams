@@ -150,6 +150,12 @@ public sealed partial class ChiefMarket
             crafter.RegisterCraftFail(name);
             return null; // 废品——手艺未成（学习过程的第 N 败）
         }
+        // 炉制分流（2026-12-28 拍板「一份材料可以不止一颗丹药啊，正常不是10颗吗。加一个成丹率……
+        // 丹会便宜一些，当然，药力也会低一些」）：一炉料出多颗——先落凡人档（血气丹样板），
+        // 机制通用（配方 batch/yield 字段·默认 1/100＝一料一丹——不改包行为分毫不变）。
+        var (batch, yieldRate) = isPill ? AlchemyRules.BatchOf(name) : (1, 100);
+        if (isPill && !fromShelf && batch > 1)
+            return ConsumeMaterialsBatch(recipe, crafter, name, grade, totalQi, batch, yieldRate);
         // 扣料并归集货款分配表：原料寄售人的应收（阵材则继承整件挂价分配表）
         var claims = new List<DueClaim>();
         if (fromShelf)
@@ -207,6 +213,88 @@ public sealed partial class ChiefMarket
         return good;
     }
 
+    /// <summary>
+    /// 炉制合炼（2026-12-28 拍板「一份材料可以不止一颗丹药啊，正常不是10颗吗。加一个成丹率，
+    /// 也有几颗……丹会便宜一些，当然，药力也会低一些」）：
+    ///   • 一炉料（整炉 totalQi 缕）出多颗——**每颗蕴灵＝floor(整炉 × 成丹率 ÷ 满成颗数)**（药力摊薄·单颗便宜）；
+    ///   • **成丹率掷骰**：每颗独立掷 yield%——出几颗算几颗（无掷骰源〔直造市〕视作满成）；
+    ///   • 守恒走账：入丹 made×每颗蕴灵、**炉内损耗（未成颗＋摊薄余）归天**（挂废料池同学习失败）；
+    ///   • 料款两分：入丹份额的料主应收照常结清，**炉损份额料主按寄售批次 FIFO 自担**
+    ///     （天灾非手艺——与学习失败「匠人记欠」不同律；野粟自生零成本由无限供给吸收）；
+    ///   • 挂价仍＝料款＋工费（与一料一丹同构）；热度按件计（一炉 n 颗＝n 件）；n=0 全灭整炉归天（不记败）。
+    /// </summary>
+    private Pill? ConsumeMaterialsBatch(IReadOnlyList<PillIngredient> recipe, Cultivator? crafter,
+        string name, int grade, long totalQi, int batch, int yieldRate)
+    {
+        var perPillQi = (int)(totalQi * yieldRate / 100 / batch);
+        if (perPillQi < 1) return null; // 料薄不足以分颗（配置错误——目录测试锁定每颗 ≥1 缕）
+        var made = _rng is null
+            ? batch
+            : Enumerable.Range(0, batch).Count(_ => _rng.NextLong(0, 100) < yieldRate);
+        var keptQi = (long)made * perPillQi;
+        var claims = new List<DueClaim>();
+        foreach (var ing in recipe)
+        {
+            var qi = GoodCatalog.QiFor(ing.Crop, ing.Units);
+            var keptShare = keptQi * qi / totalQi; // 入丹份额按各味占比摊——只结这部分料主应收
+            claims.AddRange(TakeConsignmentSplit(ing.Crop, qi, keptShare));
+            _granary[ing.Crop] -= qi;
+        }
+        var waste = totalQi - keptQi;
+        if (waste > 0) _craftWaste += waste; // 炉损＋摊薄余归天（同学习失败散佚口径）
+        if (made == 0) return null;          // 全灭——无成品（已掌握者不记败·炉火天灾）
+        // 每颗挂价＝颗料款＋工费（与一料一丹同构）：料款按颗平价（石/缕＝1）计——捐入/无主料
+        // 的对价差额补 null claim（成交归天）；寄售溢价的取整碎账压最后一颗（溢价归料主）。
+        var perPillMat = perPillQi;
+        var keptStones = claims.Sum(c => c.Stones);
+        var shortfall = (long)perPillMat * made - keptStones;
+        if (shortfall > 0) claims.Add(new DueClaim { Seller = null, Stones = (int)shortfall });
+        var perPillPrice = PillPrice(AlchemyRules.Standard, new Pill(name, Qi.Of(perPillQi), grade));
+        var perPillFee = Math.Max(0, perPillPrice - perPillQi); // 工费＝颗价−颗料平价
+        var pillClaims = SplitClaimsAcrossPills(claims, made, perPillMat);
+        Pill? first = null;
+        for (var i = 0; i < made; i++)
+        {
+            var list = pillClaims[i];
+            if (perPillFee > 0) list.Add(new DueClaim { Seller = crafter, Stones = perPillFee });
+            var good = new Pill(name, Qi.Of(perPillQi), grade) { AskPrice = list.Sum(c => c.Stones) };
+            _pillShelf.Add(new ShelfListing { Good = good, Seller = crafter, Claims = list });
+            first ??= good;
+        }
+        PillsCraftedTotal += made;
+        _pillsCraftedByName[name] = _pillsCraftedByName.GetValueOrDefault(name) + made;
+        if (crafter != null)
+        {
+            crafter.RegisterCraftSuccess(name); // 炼成即掌握本种（一炉记一次）
+            BumpHeat(name, made);               // 等势热度按件计——一炉 n 颗＝n 件
+        }
+        return first;
+    }
+
+    /// <summary>把整炉入丹应付清单按颗切分（每颗 perPillStones 石·贪心逐颗填——seller 跨颗拆分；
+    /// 取整碎账余数压最后一颗，仍归原 seller——料主的钱一分不少）。</summary>
+    private static List<List<DueClaim>> SplitClaimsAcrossPills(List<DueClaim> claims, int made, int perPillStones)
+    {
+        var pills = Enumerable.Range(0, made).Select(_ => new List<DueClaim>()).ToList();
+        var queue = claims.Select(c => (Seller: c.Seller, Left: c.Stones)).ToList();
+        var idx = 0;
+        for (var p = 0; p < made && idx < queue.Count; p++)
+        {
+            var need = perPillStones;
+            while (need > 0 && idx < queue.Count)
+            {
+                var take = Math.Min(need, queue[idx].Left);
+                if (take > 0) pills[p].Add(new DueClaim { Seller = queue[idx].Seller, Stones = take });
+                need -= take;
+                queue[idx] = (queue[idx].Seller, queue[idx].Left - take);
+                if (queue[idx].Left <= 0) idx++;
+            }
+        }
+        for (var j = idx; j < queue.Count; j++) // 碎账余数（总额≠made×perPillStones 时）压最后一颗
+            if (queue[j].Left > 0) pills[^1].Add(new DueClaim { Seller = queue[j].Seller, Stones = queue[j].Left });
+        return pills;
+    }
+
     /// <summary>本行业年内已出的成品数（等势热度计——岁首半衰）。</summary>
     private readonly Dictionary<string, int> _craftHeatByCategory = new();
 
@@ -220,11 +308,11 @@ public sealed partial class ChiefMarket
 
     private int HeatOf(string name) => _craftHeatByCategory.GetValueOrDefault(CraftMasteryRules.CategoryOf(name));
 
-    private void BumpHeat(string name)
+    private void BumpHeat(string name, int count = 1)
     {
         var category = CraftMasteryRules.CategoryOf(name);
-        _craftHeatByCategory[category] = _craftHeatByCategory.GetValueOrDefault(category) + 1;
-        _craftHeatByName[name] = _craftHeatByName.GetValueOrDefault(name) + 1;
+        _craftHeatByCategory[category] = _craftHeatByCategory.GetValueOrDefault(category) + count;
+        _craftHeatByName[name] = _craftHeatByName.GetValueOrDefault(name) + count;
     }
 
     /// <summary>

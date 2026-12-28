@@ -300,11 +300,12 @@ public static partial class WildsSteadySim
         //     符师等补气丹出来才能真正出现·2026-12-26 拍板补一句「丹师囤料」：炼前首席先囤齐 7 束米）
         //   → 辟谷丹（口粮丹·公开方·备 2 粒）。
         // 配方全公开（九拍）——丹师按市况试烧；未掌握的方反复烧料学习（学费归天），满数必成
-        // 囤料律（2026-12-26 拍板· generalized「口粮丹与补气丹全味囤料」）：辟谷丹/补气丹要
-        // 各味料同仓才能开炉——料被低段修士零买光了就永远开不了炉；首席丹师每年按配方
-        // 全味挂买单（P2P 点对点扫农户卖单·货款直接归卖家）买到手，再寄售入仓（料到仓·
-        // 寄售挂价即买入所付——由后续卖丹款结清）。倒手一圈，料位在仓，饭碗与符线不断供。
-        foreach (var pillName in new[] { AlchemyRules.Standard.RationPillName, alchemy.QiReplenishPillName })
+        // 囤料律（2026-12-26 拍板· generalized「口粮丹与补气丹全味囤料」；2026-12-28 炉制批扩入
+        // 血气丹——一炉 30 份野粟的料门槛起）辟谷丹/补气丹/血气丹要各味料同仓才能开炉——料被
+        // 低段修士零买光了就永远开不了炉；首席丹师每年按配方全味挂买单（P2P 点对点扫农户卖单·
+        // 货款直接归卖家）买到手，再寄售入仓（料到仓·寄售挂价即买入所付——由后续卖丹款结清）。
+        // 倒手一圈，料位在仓，饭碗与符线与凡人过渡线不断供。
+        foreach (var pillName in new[] { AlchemyRules.Standard.RationPillName, alchemy.QiReplenishPillName, "血气丹" })
         {
             var recipe = alchemy.IngredientsOf(pillName);
             if (recipe.Count == 0) continue;
@@ -313,7 +314,12 @@ public static partial class WildsSteadySim
             {
                 var have = market.GranaryUnitsOf(ing.Crop);
                 if (have >= ing.Units) continue;
-                if (m.Stones < (ing.Units - have) * 100) break;  // 囤不起就先算（明年来）
+                // 囤不起就先算（明年来）——实付口径（单位 parity×缺口）。旧 ×100 是隐含灵米 parity
+                //（100 缕/束）；对多单位低价料方失真——血气丹一炉 30 份野粟门槛 3000 石·丹师永不开炉
+                //（2026-12-28 炉制批修正）。
+                var need = ing.Units - have;
+                var parity = (long)Math.Ceiling(GoodCatalog.ParityStonesPerUnit(ing.Crop));
+                if (m.Stones < need * parity) break;
                 // 先买仓货（BuyGoodsInUnits——寄售货按挂价分配表结算给料主）；仓空再挂买单扫农户
                 var (boughtUnits, _) = market.BuyGoodsInUnits(m, ing.Units - have, ing.Crop);
                 if (boughtUnits < ing.Units - have)
@@ -323,6 +329,16 @@ public static partial class WildsSteadySim
                 }
                 if (boughtUnits > 0) market.SellGoodsOrConsignInUnits(m, boughtUnits, ing.Crop);
             }
+        }
+        // 凡人过渡丹专炉线（2026-12-28 炉制批）：血气丹不占年轮作位——门丹/层丹/口粮丹常年在架
+        // 缺货，每年一炉的轮作名额到不了队尾（引气丹年产约 1.3 炉·辟谷丹是 150 人量级主粮——
+        // seed3/7 血气丹产 0 的根因：轮作轮不到，不是料不到）。架存低于备线且料齐即开炉
+        // （一炉 10 颗·成丹率 70%·每颗 2 缕 3 石）；学习失败照旧烧料归天（学费 2 败×30 缕）。
+        if (market.PillShelf.Count(p => p.Name == "血气丹") < 12
+            && market.HasIngredientsFor("血气丹"))
+        {
+            var transition = market.CraftPill(m, "血气丹");
+            if (transition != null) return; // 过渡丹开炉即收工——其余照旧轮作
         }
         // 2026-12-27 瓶颈调优·保留原始自上而下优先级（高阶丹快速跳过后·凝元丹先于引气丹尝试·
         // 丹师能在灵米被饭口吃光前抢到料）。原始顺序不变——结金丹先试（快速失败/成功不消耗碧穗参）→筑基丹。
@@ -338,10 +354,9 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
         if (TryCraftPill(market, m, "聚气丹", 4)) return;  // 一阶补气丹（补气族入门档·300 缕·2026-12-28 拍板·小说聚气丹）
         if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 辟谷丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
-        // 凡人过渡丹（2026-12-28 拍板「引气丹前，可以加一个气血丹过渡……让血气丹过渡一下」重定位——引气丹前站·野粟 3 份＝4 石）：
-        // 引气丹无货/凡人攒不够门丹时的等待期淬体（Consumption 未开脉分支兜底买服）。
-        // 旧妖丹线引子位退役：方改野粟，不再与炼体丹抢妖兽血——血料竞争链只剩炼体丹 T1~T4。
-        if (TryCraftPill(market, m, "血气丹", 6)) return; // 凡人过渡丹（备 6 粒·价 4 石——价序 4＜引气丹 6·过渡便宜于门）
+        // 凡人过渡丹血气丹已改专炉线（见轮作前——2026-12-28 拍板「引气丹前，可以加一个气血丹过渡……
+        // 让血气丹过渡一下」重定位：引气丹无货/凡人攒不够门丹时的等待期淬体，Consumption 未开脉分支
+        // 兜底买服；旧妖丹线引子位退役——不再与炼体丹抢妖兽血，血料竞争链只剩炼体丹 T1~T4）。
         // 妖丹线（2026-12-28 炼气三段丰富·高阶先试）：T2+ 妖丹稀缺（兽段骰 12/6/2% 且 20% 概率位）——
         // 高阶先试：料齐即用，料不齐秒跳过；低阶垫后（血气丹已于同日改野粟方上调为凡人过渡丹）。
         if (TryCraftPill(market, m, "炼体丹T4", 1)) return; // 血 4+妖丹T4 → 血气 45（蛟龙段·同构律收官）
