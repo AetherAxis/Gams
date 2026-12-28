@@ -11,7 +11,7 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 2026-12-24 拍板：
 ///   一、**1 块灵晶含灵气 1**（1 灵晶＝1 灵气）——品种平价即含灵气数，整枚结算下价差拉开
-///      （辟谷丹 300 灵晶；百工器符 306~2346）；
+///      （纳气丹 300 灵晶；百工器符 306~2346）；
 ///   二、**劫修**——买卖成交者被劫修盯上（买卖标记同息有效），实力高者胜（无骰）；
 ///      败者身死、只夺储物袋（灵晶/丹药），不夺功法/田/修为；劫修失手则苦主反夺其袋；账恒平。
 ///   三、**万魂幡（2026-12-24 五拍「炼器里面加一个 万魂幡，然后劫修使用」）**——
@@ -53,9 +53,9 @@ public class StageRobberyTests
         Assert.Equal(600, GoodCatalog.ParityStonesPerUnit("妖丹T4"));
         Assert.Equal(360, GoodCatalog.ParityStonesPerUnit("铁背猪皮"));
 
-        // 丹价：蕴灵×1.5（1 灵晶＝1 灵气，四舍六入五成双）——辟谷丹 200×1.5＝300 灵晶
+        // 丹价：蕴灵×1.5（1 灵晶＝1 灵气，四舍六入五成双）——纳气丹 200×1.5＝300 灵晶
         var r = AlchemyRules.Standard;
-        Assert.Equal(300, ChiefMarket.PillPrice(r, new Pill("辟谷丹", Qi.Of(200), 0)));
+        Assert.Equal(300, ChiefMarket.PillPrice(r, new Pill("纳气丹", Qi.Of(200), 0)));
         // 百工成品按阶溢价（70/90/120/160%）：符笔 180×1.7＝306 · 青锋剑 600×1.7＝1020 · 护山阵 1380×1.7＝2346
         Assert.Equal(306, CraftCatalog.PriceOf(CraftCatalog.Of("符笔")!, 180));
         Assert.Equal(1020, CraftCatalog.PriceOf(CraftCatalog.Of("青锋剑")!, 600));
@@ -132,9 +132,9 @@ public class StageRobberyTests
         Assert.Equal(-1, seller.LastTradeAge);
         Assert.Equal(-1, buyer.LastTradeAge);
 
-        world.PlaceSellOrderInUnits(market, seller, 1, "辟谷丹"); // 挂卖单（纯意向）
+        world.PlaceSellOrderInUnits(market, seller, 1, "纳气丹"); // 挂卖单（纯意向）
         Assert.Equal(-1, seller.LastTradeAge);                   // 只挂单未成交——不算买卖
-        var (bought, spent) = world.PlaceBuyOrderInUnits(market, buyer, 1, "辟谷丹");
+        var (bought, spent) = world.PlaceBuyOrderInUnits(market, buyer, 1, "纳气丹");
         Assert.Equal(1, bought);
         Assert.Equal(200, spent);
         Assert.Equal(seller.AgeInTicks, seller.LastTradeAge);    // 成交双方同息标记
@@ -144,17 +144,17 @@ public class StageRobberyTests
         Assert.NotEqual(seller.AgeInTicks, seller.LastTradeAge);
         Assert.NotEqual(buyer.AgeInTicks, buyer.LastTradeAge);
 
-        // 买丹同样标记买家（辟谷丹是公开方——无需诀；原料来路自钱包）
+        // 买丹同样标记买家（纳气丹是公开方——无需诀；原料来路自钱包）
         var donor = NewMan(world, "捐客");
         world.EndowForTest(donor, 200);
         donor.Spend(Qi.Of(200));
         market.DonateGoodsForTest(Qi.Of(100), "灵米");
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉");
-        seller.MasterCraftForTest("辟谷丹");           // 造局掌握（九拍手艺律）
-        Assert.NotNull(market.CraftPill(seller, "辟谷丹"));
+        seller.MasterCraftForTest("纳气丹");           // 造局掌握（九拍手艺律）
+        Assert.NotNull(market.CraftPill(seller, "纳气丹"));
         var pillBuyer = NewMan(world, "丹客");
         world.MintStonesForTest(pillBuyer, 300);
-        Assert.NotNull(market.BuyPill(pillBuyer, "辟谷丹"));
+        Assert.NotNull(market.BuyPill(pillBuyer, "纳气丹"));
         Assert.Equal(pillBuyer.AgeInTicks, pillBuyer.LastTradeAge);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }

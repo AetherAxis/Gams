@@ -309,10 +309,10 @@ public static partial class WildsSteadySim
         //   → 固元丹（二阶·公开方·备 3 粒）→ 凝元丹（一阶·需凝元丹方在身·备 4 粒）
         //   → 引气丹（开脉·备 6 粒）→ 补气丹（绘符配丹·一丹 850 补一画 850·备 4 粒——符线的命脉：
         //     符师等补气丹出来才能真正出现·2026-12-26 拍板补一句「丹师囤料」：炼前首席先囤齐 7 束米）
-        //   → 辟谷丹（口粮丹·公开方·备 2 粒）。
+        //   → 纳气丹（口粮丹·公开方·备 2 粒）。
         // 配方全公开（九拍）——丹师按市况试烧；未掌握的方反复烧料学习（学费归天），满数必成
         // 囤料律（2026-12-26 拍板· generalized「口粮丹与补气丹全味囤料」；2026-12-28 炉制批扩入
-        // 血气丹——一炉 30 份野粟的料门槛起）辟谷丹/补气丹/血气丹要各味料同仓才能开炉——料被
+        // 血气丹——一炉 30 份野粟的料门槛起）纳气丹/补气丹/血气丹要各味料同仓才能开炉——料被
         // 低段修士零买光了就永远开不了炉；首席丹师每年按配方全味挂买单（P2P 点对点扫农户卖单·
         // 货款直接归卖家）买到手，再寄售入仓（料到仓·寄售挂价即买入所付——由后续卖丹款结清）。
         // 倒手一圈，料位在仓，饭碗与符线与凡人过渡线不断供。
@@ -342,7 +342,7 @@ public static partial class WildsSteadySim
             }
         }
         // 凡人过渡丹专炉线（2026-12-28 炉制批）：血气丹不占年轮作位——门丹/层丹/口粮丹常年在架
-        // 缺货，每年一炉的轮作名额到不了队尾（引气丹年产约 1.3 炉·辟谷丹是 150 人量级主粮——
+        // 缺货，每年一炉的轮作名额到不了队尾（引气丹年产约 1.3 炉·纳气丹是 150 人量级主粮——
         // seed3/7 血气丹产 0 的根因：轮作轮不到，不是料不到）。架存低于备线且料齐即开炉
         // （一炉 10 颗·成丹率 70%·每颗 2 缕 3 灵晶）；学习失败照旧烧料归天（学费 2 败×30 缕）。
         if (market.PillShelf.Count(p => p.Name == "血气丹") < 12
@@ -364,7 +364,7 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, "回灵丹", 2)) return; // 四阶补气丹（顶符配丹·1500 缕·2026-12-28 拍板·备 2 粒）
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
         if (TryCraftPill(market, m, "聚气丹", 4)) return;  // 一阶补气丹（补气族入门档·300 缕·2026-12-28 拍板·小说聚气丹）
-        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 辟谷丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
+        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 纳气丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
         // 凡人过渡丹血气丹已改专炉线（见轮作前——2026-12-28 拍板「引气丹前，可以加一个气血丹过渡……
         // 让血气丹过渡一下」重定位：引气丹无货/凡人攒不够门丹时的等待期淬体，Consumption 未开脉分支
         // 兜底买服；旧妖丹线引子位退役——不再与炼体丹抢妖兽血，血料竞争链只剩炼体丹 T1~T4）。
@@ -675,7 +675,7 @@ public static partial class WildsSteadySim
             // ≥900缕（龙纹血参）需筑基+——练气打不过蛟龙级守护兽·金丹材料必须由筑基修士采；
             // ≥500缕（九叶凝神芝）需练气7层+或筑基+——冷启动：练气后期修士实力足以战守护兽
             if (unit.QiPerUnit >= 900 && m.RealmIndex < 1) continue;
-            if (unit.QiPerUnit >= 500 && m.RealmIndex < 1 && m.Layer < 6) continue;
+            if (unit.QiPerUnit >= 500 && m.RealmIndex < 1 && m.Layer < 5) continue; // 练气6层+（五拍放宽）
             var drawn = world.DrawForWork(m, unit.QiPerUnit, source);
             if (drawn.Strands < unit.QiPerUnit) return; // 钱包不够（按实折也凑不出一单位）——留在体内
             // 原料寄售上架（纯交易场所只代卖不持灵晶——矿石/兽材生产靠买家成交变现，器坊与阵法师无料可用则断链）
@@ -685,13 +685,14 @@ public static partial class WildsSteadySim
         }
     }
 
-    /// <summary>金字塔供养律·定向采药（2026-12-27 用户拍板「金丹材料需筑基的人来采集·形成金字塔」）：
-    /// 筑基+修士每年深入旷野采一味高阶野药（≥500缕：九叶凝神芝/龙纹血参）——练气修士打不过
-    /// 守护兽·这些材料是筑基丹/结金丹的主药·筑基修士的副业是金丹材料的唯一稳供来路。
+    /// <summary>金字塔供养律·定向采药（2026-12-27 用户拍板「金丹材料需筑基的人来采集·形成金字塔」；
+    /// 2026-12-28 五拍「九叶凝神芝和龙纹血参的产出调一下，塔尖太冷清了」——供料加量＋门槛放宽）：
+    /// 筑基+修士每年深入旷野采**两味**高阶野药（龙纹血参＋九叶凝神芝各一株·钱包两道闸独立过）
+    /// ——练气修士打不过守护兽·这些材料是筑基丹/结金丹的主药·筑基修士的副业是塔尖材料的稳供来路。
     /// 冷启动：练气6层+修士实力足以战九叶凝神芝守护兽（500缕档）——可定向采九叶凝神芝
-    /// （龙纹血参 900缕档仍需筑基+——蛟龙级守护兽练气打不过）。
-    /// 筑基+优先采龙纹血参（金丹材料·只有筑基能采·不轮转浪费）→ 失败再采九叶凝神芝。
-    /// 练气6层+只采九叶凝神芝（冷启动）。一年一味·卖市供丹师。</summary>
+    /// （原练气7层+收紧到6层：扩采药人池·破障子门已把六层作常规段）；龙纹血参 900缕档仍需筑基+
+    /// （蛟龙级守护兽练气打不过）。筑基+先采龙纹血参（金丹材料·只有筑基能采·不轮转浪费）→
+    /// 再采九叶凝神芝（各自独立试采·钱包闸各过各的）。练气6层+只采九叶凝神芝（冷启动）。卖市供丹师。</summary>
     private static long GatherHighTierHerbs(WildsWorld world, ChiefMarket market,
         Dictionary<string, long> rawSold)
     {
@@ -704,11 +705,12 @@ public static partial class WildsSteadySim
         foreach (var m in world.Cultivators.ToList())
         {
             var isJiZhu = m.RealmIndex >= 1;
-            var isHighLianQi = m.RealmIndex == 0 && m.Layer >= 6; // 练气7层+（Layer 0-based: 6=七层）
+            var isHighLianQi = m.RealmIndex == 0 && m.Layer >= 5; // 练气6层+（Layer 0-based: 5=六层·五拍放宽）
             if (!isJiZhu && !isHighLianQi) continue;
             var pool = isJiZhu ? highTierAll : highTierMid;
             if (pool.Count == 0) continue;
-            // 按优先级试采（不再轮转——筑基+先试龙纹血参·失败再试九叶凝神芝）
+            // 按优先级试采（不再轮转——筑基+先试龙纹血参·再试九叶凝神芝：五拍「岁采两味」
+            // 两味各自独立试、钱包闸各过各的——塔尖供料翻倍且成对增长；练气6层+只采九叶一味）
             foreach (var unit in pool)
             {
                 if (world.WalletBalance.Strands < unit.QiPerUnit + 500)
@@ -719,7 +721,6 @@ public static partial class WildsSteadySim
                     continue;
                 var (sold, _) = market.SellGoodsOrConsignInUnits(m, 1, unit.Crop);
                 if (sold > 0) { Increment(rawSold, unit.Crop, sold); gathered++; }
-                break; // 一年一味（无论成否都结束本修士本轮）
             }
         }
         return gathered;

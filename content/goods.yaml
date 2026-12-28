@@ -23,9 +23,9 @@ goods:
   # ── 原料 · 谷米（灵田第一作物灵稻之实）──
   - { id: rice,           name: 灵米,   unit: 束, qi: 100, grade: 0, tier: 1, kind: raw, family: 谷米, source: manmade, origin: '灵田（灵稻秋收入仓）', note: '灵稻之实——练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气，每缕层进灵气须来自四味之一；凡品：三层起层段折扣显形、养不动中期）' }
   # ── 原料 · 鱼鲜（灵兽养殖·灵鱼之肉——鱼骨＝兽骨不另立味）──
-  - { id: fish_meat,      name: 灵鱼肉, unit: 份, qi: 100, grade: 0, tier: 1, kind: raw, family: 鱼鲜, source: manmade, origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气）——与灵米合炼成辟谷丹则全额入体；野鱼不分解（家养之宰）' }
+  - { id: fish_meat,      name: 灵鱼肉, unit: 份, qi: 100, grade: 0, tier: 1, kind: raw, family: 鱼鲜, source: manmade, origin: '灵田（兽栏侧鱼泽·家养灵鱼分解）', note: '练气 1~3 层对口「丹」四味之一（生食半损·入体半数记对口气）——与灵米合炼成纳气丹则全额入体；野鱼不分解（家养之宰）' }
   # ── 原料 · 兽肉（妖兽自动分解之肉——野生必出）──
-  - { id: beast_meat,     name: 妖兽肉, unit: 份, qi: 100, grade: 0, tier: 1, kind: raw, family: 兽肉, source: wild, origin: '旷野（妖兽自动分解 · 每兽 1 份）', note: '妖兽之肉——练气 1~3 层对口「丹」四味之一（与灵米/灵鱼肉/辟谷丹并列；生食半损·入体半数记对口气）；四层起退出对口（中期归凝元丹）' }
+  - { id: beast_meat,     name: 妖兽肉, unit: 份, qi: 100, grade: 0, tier: 1, kind: raw, family: 兽肉, source: wild, origin: '旷野（妖兽自动分解 · 每兽 1 份）', note: '妖兽之肉——练气 1~3 层对口「丹」四味之一（与灵米/灵鱼肉/纳气丹并列；生食半损·入体半数记对口气）；四层起退出对口（中期归凝元丹）' }
   # ── 原料 · 兽材（妖兽自动分解——血/筋/狐皮/蛟皮/妖丹为野生五味）──
   - { id: beast_blood,    name: 妖兽血, unit: 瓶, qi: 100, grade: 1, tier: 1, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 每兽 1 瓶）', note: '兽血——分解必出；符笔不用它，备方剂之用' }
   - { id: beast_sinew,    name: 妖筋,   unit: 条, qi: 180, grade: 2, tier: 1, kind: raw, family: 兽材, source: wild, origin: '旷野（妖兽自动分解 · 通用材）', note: '跨物种大宗兽材（火狐出 2、蛟龙出 4）——符笔之身' }
@@ -56,7 +56,7 @@ goods:
   # 引气前（凡人）唯一的进项与饭；引气后退出经济（旷野限株封顶·量撑不起修行）。
   - { id: ye_su,        name: 野粟,   unit: 份, qi: 1, grade: 0, tier: 0, kind: raw, family: 野草, source: wild, origin: '旷野（野粟整株易主·1 缕＝1 份）', note: '冷启动双资源之一（与引气丹并列·引气前专用）：野粟 1 缕＝1 份＝1 灵晶——凡人野采第一笔进项（整株易主·有几缕算几份，不必攒满百），也可留气自用作引气丹之料；引气入体后此路即废（旷野限株·量撑不起修行——冷启动资源引气后无用，须转规模工种：挖矿/种田/打猎）' }
   # ── 成品 · 丹药（按粒——口粮丹＋层丹＋门丹＋开脉丹＋补气丹）──
-  - { id: ration_pill,    name: 辟谷丹,   unit: 粒, qi: 200,  grade: 0, tier: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ration, origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮·练气 1~3 层对口「丹」四味之一：凡品同阶不折、丹食全额 200 缕记对口气（生食散半·丹食找回）；三层起与灵米同折且不再对口（「中期无饭」仍须凝元丹）' }
+  - { id: ration_pill,    name: 纳气丹,   unit: 粒, qi: 200,  grade: 0, tier: 1, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: ration, origin: '丹房（灵米 1 束＋灵鱼肉 1 份合炼）', note: '丹形口粮·练气 1~3 层对口「丹」四味之一：凡品同阶不折、丹食全额 200 缕记对口气（生食散半·丹食找回）；三层起与灵米同折且不再对口（「中期无饭」仍须凝元丹）；旧名辟谷丹（2026-12-28 六拍改名纳气丹——无吃饭设定·名实归一，只改名字其他不变·与补气族聚气丹不撞名）' }
   - { id: ning_yuan_pill, name: 凝元丹,   unit: 粒, qi: 300,  grade: 1, tier: 2, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（碧穗参×1＋灵米×2 合炼·公开方）', note: '一阶层丹——练气中期（4-6 层）层进每一缕灵气都须来自凝元丹（对口丹气顶满整层）；公开方，炼丹者烧料试错满数即掌握' }
   - { id: gu_yuan_pill,   name: 固元丹,   unit: 粒, qi: 250,  grade: 2, tier: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: stage, origin: '丹房（垂柳芝×1＋碧穗参×1 合炼·公开方）', note: '二阶层丹——练气后期（7-9 层）层进每一缕灵气都须来自固元丹（对口丹气顶满整层）；丹食药力亦全额入体（对口不折）' }
   - { id: po_zhang_pill, name: 破障丹,   unit: 粒, qi: 550,  grade: 2, tier: 3, kind: processed, family: 丹药, source: manmade, craft: alchemy, pillRole: gate, origin: '丹房（垂柳芝×1＋碧穗参×1＋妖丹T2×1 合炼·公开方）', note: '二阶子门丹——练气中期→后期之门（2026-12-28 拍板「练气三段套娃·中后期之间加一个门丹」）：一粒开门——一粒化毕丹气在手即可掷；门成入后期·门败一粒白吃归天＋修为回吐六成（留层·不跌层）；临门购买、服丹闭关一年化毕掷门；合炼守恒——垂柳芝 150＋碧穗参 100＋妖丹T2 300＝550 缕' }

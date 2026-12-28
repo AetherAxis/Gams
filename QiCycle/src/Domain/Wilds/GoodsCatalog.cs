@@ -175,7 +175,7 @@ public static class GoodCatalog
         ContentPack.Group("edible").Select(id => ToUnit(ContentPack.Good(id))).ToArray();
 
     /// <summary>
-    /// 主粮作物（灵稻之实——灵田缺省作物/辟谷丹底粮·2026-12-26 拍板「丹名/作物统一配置」）：
+    /// 主粮作物（灵稻之实——灵田缺省作物/纳气丹底粮·2026-12-26 拍板「丹名/作物统一配置」）：
     /// 自包派生＝goods.yaml 里 id=rice 的货品名（稳定英文 ID 定锚·改 name 一处全生效）。
     /// </summary>
     public static string StapleCrop => Rice.Crop;

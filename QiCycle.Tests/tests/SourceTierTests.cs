@@ -29,7 +29,7 @@ public class SourceTierTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(7));
         var m = Man(world, realm: 0, layer: 0); // 练气一层（Tier 0）
         Assert.True(CultivationRules.IsSourceTierValid(m.Tier, "灵米"));   // T1 ≤ 0+2
-        Assert.True(CultivationRules.IsSourceTierValid(m.Tier, "辟谷丹")); // T1
+        Assert.True(CultivationRules.IsSourceTierValid(m.Tier, "纳气丹")); // T1
         // 生食记来源：入体半额按「灵米」记对口气——炼化期满（生药两年）化毕记名
         world.EndowForTest(m, 200);
         var (ingested, _) = world.EatRawHerb(m, Qi.Of(200), 50, "灵米");

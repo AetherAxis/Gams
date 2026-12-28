@@ -11,7 +11,7 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 世界局 D 组（一地聚居·稳态长局）验收：
 ///   地点禀赋（田肥/矿丰/矿衰底线）、荒年碎灵晶底牌（灵晶销缕存）、
-///   辟谷丹公开方合炼与丹师工费、护山阵/炼器诀/聚落互保的兽斗实效。
+///   纳气丹公开方合炼与丹师工费、护山阵/炼器诀/聚落互保的兽斗实效。
 ///   2026-12-24 拍板「QiCycle 只含 wiki（1~3 章）之物品」：目录在册 37 味（原料 20＋成品 17；二拍四方＋三拍结金丹＋四拍培元丹＋五拍万魂幡＋2026-12-25 六拍妖兽肉＋七拍玄元丹＋十拍引气丹＋绘符再拍补气丹＋野粟入册）。
 /// </summary>
 public class StageDGroupEcologyTests
@@ -99,7 +99,7 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
-    public void 辟谷丹_公开方无诀门_两味各1单位合炼_成交后丹师得工费()
+    public void 纳气丹_公开方无诀门_两味各1单位合炼_成交后丹师得工费()
     {
         var world = NewWorld();
         var market = world.OpenMarket("聚居地");
@@ -119,9 +119,9 @@ public class StageDGroupEcologyTests
         Assert.Null(market.CraftPill(alchemist, "结金丹")); // 缺高阶三味料——缺一味不成丹
         Assert.Equal(200, market.Granary.Strands);
 
-        // 辟谷丹是公开方（九拍：手艺过了学习期即成——丹房不设诀门）
-        alchemist.MasterCraftForTest("辟谷丹");
-        var pill = market.CraftPill(alchemist, "辟谷丹");
+        // 纳气丹是公开方（九拍：手艺过了学习期即成——丹房不设诀门）
+        alchemist.MasterCraftForTest("纳气丹");
+        var pill = market.CraftPill(alchemist, "纳气丹");
         Assert.NotNull(pill);
         Assert.Equal(200, pill!.Qi.Strands);  // 100＋100——加工守恒
         Assert.Equal(0, pill.Grade);          // 凡品口粮丹
@@ -135,7 +135,7 @@ public class StageDGroupEcologyTests
         var buyer = world.BirthMortal("买丹人");
         world.MintStonesForTest(buyer, 300);
         var walletBeforeBuy = world.WalletBalance.Strands;
-        Assert.NotNull(market.BuyPill(buyer, "辟谷丹"));
+        Assert.NotNull(market.BuyPill(buyer, "纳气丹"));
         Assert.Equal(0, buyer.Stones);
         Assert.Equal(100, alchemist.Stones);
         Assert.Equal(walletBeforeBuy + 200, world.WalletBalance.Strands); // 捐入料无主——原料平价归天地钱包
@@ -490,7 +490,7 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
-    public void 辟谷丹_按品种单位取料_两味各1单位_缺一味不成丹()
+    public void 纳气丹_按品种单位取料_两味各1单位_缺一味不成丹()
     {
         var world = NewWorld();
         var market = world.OpenMarket("坊市");
@@ -500,12 +500,12 @@ public class StageDGroupEcologyTests
         donor.Spend(Qi.Of(200));
         market.DonateGoodsForTest(Qi.Of(100), "灵米"); // 1 束
 
-        Assert.Null(market.CraftPill(alchemist, "辟谷丹")); // 灵鱼肉缺——不成丹
+        Assert.Null(market.CraftPill(alchemist, "纳气丹")); // 灵鱼肉缺——不成丹
         Assert.Equal(100, market.Granary.Strands);
 
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉"); // 补 1 份 = 两味齐
-        alchemist.MasterCraftForTest("辟谷丹");           // 造局掌握（九拍手艺律）
-        var pill = market.CraftPill(alchemist, "辟谷丹");
+        alchemist.MasterCraftForTest("纳气丹");           // 造局掌握（九拍手艺律）
+        var pill = market.CraftPill(alchemist, "纳气丹");
         Assert.NotNull(pill);
         Assert.Equal(200, pill!.Qi.Strands);            // 100＋100 = 200
         Assert.Equal(0, market.Granary.Strands);
@@ -518,7 +518,7 @@ public class StageDGroupEcologyTests
     public void 成品品种_丹药符笔仙剑灵符阵法_各有单位含灵气_可按单位挂单交易()
     {
         // 2026-12-24 二拍四方＋三拍结金丹＋四拍培元丹：成品十三味——丹药按粒（辟谷/凝元/固元/筑基/培元/结金丹）、符笔按支、仙剑按柄、灵符按张、阵法按杆/面/座。
-        Assert.Equal(("辟谷丹", "粒", 200, 0, GoodKind.Processed, "丹药"),
+        Assert.Equal(("纳气丹", "粒", 200, 0, GoodKind.Processed, "丹药"),
             (GoodCatalog.RationPill.Crop, GoodCatalog.RationPill.Unit, GoodCatalog.RationPill.QiPerUnit, GoodCatalog.RationPill.Grade, GoodCatalog.RationPill.Kind, GoodCatalog.RationPill.Family));
         Assert.Equal(("凝元丹", "粒", 300, 1, GoodKind.Processed, "丹药"),
             (GoodCatalog.NingYuanPill.Crop, GoodCatalog.NingYuanPill.Unit, GoodCatalog.NingYuanPill.QiPerUnit, GoodCatalog.NingYuanPill.Grade, GoodCatalog.NingYuanPill.Kind, GoodCatalog.NingYuanPill.Family));
@@ -557,27 +557,27 @@ public class StageDGroupEcologyTests
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 
-        // 成品按各自单位挂单/对扫：一粒辟谷丹（含灵气 200）按 200 灵晶/粒挂卖，买家 200 灵晶买下
+        // 成品按各自单位挂单/对扫：一粒纳气丹（含灵气 200）按 200 灵晶/粒挂卖，买家 200 灵晶买下
         var world = NewWorld();
         var market = world.OpenMarket("坊市");
         var alchemist = world.BirthMortal("丹师");
         var buyer = world.BirthMortal("修士");
         world.EndowForTest(alchemist, 200);
         world.MintStonesForTest(buyer, 200);
-        var (sold0, earned0) = world.PlaceSellOrderInUnits(market, alchemist, 1, "辟谷丹");
+        var (sold0, earned0) = world.PlaceSellOrderInUnits(market, alchemist, 1, "纳气丹");
         Assert.Equal(0, sold0);
         Assert.Equal(0, earned0);
-        var order = Assert.Single(market.SellOrdersOf("辟谷丹"));
+        var order = Assert.Single(market.SellOrdersOf("纳气丹"));
         Assert.Equal(1, order.Units);                      // 喊卖 1 粒
         Assert.Equal(200.0, order.PricePerUnit, 3);        // 1 粒含灵气 200 = 200 灵晶平价
-        var (bought, spent) = world.PlaceBuyOrderInUnits(market, buyer, 1, "辟谷丹");
+        var (bought, spent) = world.PlaceBuyOrderInUnits(market, buyer, 1, "纳气丹");
         Assert.Equal(1, bought);
         Assert.Equal(200, spent);
         Assert.Equal(200, buyer.Qi.Strands);               // 成品含灵气入买家
         Assert.Equal(0, alchemist.Qi.Strands);
         Assert.Equal(200, alchemist.Stones);               // 点对点归卖家
         Assert.Equal(0, buyer.Stones);
-        Assert.Empty(market.SellOrdersOf("辟谷丹"));
+        Assert.Empty(market.SellOrdersOf("纳气丹"));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 

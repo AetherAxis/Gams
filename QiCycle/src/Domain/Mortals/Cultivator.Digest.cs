@@ -13,7 +13,7 @@ public sealed partial class Cultivator
     private readonly List<(Qi Amount, long DueAge, string? PillName)> _digesting = new();
 
     /// <summary>丹气（可用、按来源记）：练气层进与破门须「每一缕灵气」来自对口来源——
-    /// 1~3 层对口＝灵米/灵鱼肉/妖兽肉/辟谷丹（灵米、灵鱼肉、妖兽肉以名记生食所得；辟谷丹按丹名记），
+    /// 1~3 层对口＝灵米/灵鱼肉/妖兽肉/纳气丹（灵米、灵鱼肉、妖兽肉以名记生食所得；纳气丹按丹名记），
     /// 4~6 层凝元丹、7~9 层固元丹、门丹筑基丹/九转金丹。吃别的东西不入此项，不可顶用。
     /// 随灵气花用/溃散按比例削记，死时清零。</summary>
     private readonly Dictionary<string, long> _pillQi = new();
@@ -25,7 +25,7 @@ public sealed partial class Cultivator
     /// <summary>可用丹气（指定丹名，已炼化入随身灵气并可作该层进/门之用）。</summary>
     public long PillQiStrandsOf(string pillName) => _pillQi.GetValueOrDefault(pillName);
 
-    /// <summary>可用对口气（多个来源合计：1~3 层灵米/灵鱼肉/妖兽肉/辟谷丹、或单一层丹/门丹）。</summary>
+    /// <summary>可用对口气（多个来源合计：1~3 层灵米/灵鱼肉/妖兽肉/纳气丹、或单一层丹/门丹）。</summary>
     public long PillQiStrandsOfAny(IEnumerable<string> sourceNames)
     {
         long sum = 0;
@@ -138,7 +138,7 @@ public sealed partial class Cultivator
         TrimPillQiToQi();
     }
 
-    /// <summary>层进成功（多来源对口气：1~3 层灵米/灵鱼肉/妖兽肉/辟谷丹）——按来源次序销记，合计足额即炼入修为。</summary>
+    /// <summary>层进成功（多来源对口气：1~3 层灵米/灵鱼肉/妖兽肉/纳气丹）——按来源次序销记，合计足额即炼入修为。</summary>
     internal void RefinePillQi(Qi need, IReadOnlyList<string> sourceNames)
     {
         Qi -= need;

@@ -64,7 +64,7 @@ public static partial class WildsSteadySim
         // 口径对齐 wiki 地理环境「一地聚居」：全部产业与人群同处一域（聚居地）——
         // 沃土灵田、矿岭矿洞、灵牛棚与鱼泽、野草猎林同在一片聚居地；不设地点与禀赋。
         // 灵稻按域一作（域肥 110%）；矿脉矿丰 150%、每采衰 1%；人口承载即总承载 82。
-        // 促进环：丹道（辟谷丹＋丹师工费）、炼器、护山阵、聚灵阵、聚落互保；
+        // 促进环：丹道（纳气丹＋丹师工费）、炼器、护山阵、聚灵阵、聚落互保；
         // 抑制环：野草限株、游兽上限、人口承载（不增人）、矿脉越采越薄。
         const string home = "聚居地";
         var world = new WildsWorld(WildsRules.Mild with { JitterCadence = true, BeastTierQiScaling = true }, Qi.Of(Pool), new SeededRng(seed));
@@ -100,7 +100,7 @@ public static partial class WildsSteadySim
         var founders = new List<Cultivator>();
         var plotList = new List<FarmPlot>();
         // 灵田配比（2026-12-24 二~四拍；2026-12-26 并包）：**全自 ecology.yaml·crops 读**——
-        // 灵稻 10（口粮与辟谷丹底粮）＋碧穗参 11＋垂柳芝 4＋寒泉莲 1＋赤阳果 1＋紫髓芝 1＋玉髓莲 1＝29 田
+        // 灵稻 10（口粮与纳气丹底粮）＋碧穗参 11＋垂柳芝 4＋寒泉莲 1＋赤阳果 1＋紫髓芝 1＋玉髓莲 1＝29 田
         // （九转金丹须三味各一，三田各一足供门丹；低阶药田仍为主力；培元丹复用既有三味药田）。
         // 加一味作物＝goods.yaml 货品条＋ecology.yaml crops 条〔带 plots〕——实验室自动开田，不用改这里。
         // 开田条数＝包 crops.Plots 合计（现 29）——与野草限株 29 同源，改包两处一起走。
@@ -237,10 +237,11 @@ public static partial class WildsSteadySim
                 strongholdPeak = Math.Max(strongholdPeak, masters);
             }
 
-            // 金字塔供养律·定向采药（2026-12-27 用户拍板「金丹材料需筑基的人来采集」）：
-            // 筑基+修士每年深入旷野采一味高阶野药（九叶凝神芝/龙纹血参）——练气打不过守护兽·
-            // 筑基修士的副业·金丹材料的唯一稳供来路。这是金字塔中间层的经济角色。
-            // 冷启动：练气7层+修士可采九叶凝神芝（500缕档）——为首批筑基丹提供材料来源。
+            // 金字塔供养律·定向采药（2026-12-27 用户拍板「金丹材料需筑基的人来采集」；
+            // 2026-12-28 五拍「九叶凝神芝和龙纹血参的产出调一下，塔尖太冷清了」——岁采两味+门槛放宽）：
+            // 筑基+修士每年深入旷野采两味高阶野药（龙纹血参＋九叶凝神芝各一株）——练气打不过守护兽·
+            // 筑基修士的副业·塔尖材料的稳供来路。这是金字塔中间层的经济角色。
+            // 冷启动：练气6层+修士可采九叶凝神芝（500缕档·原7层收紧）——为首批筑基丹提供材料来源。
             if (t % 12 == 0 && market != null)
                 highTierGathered += GatherHighTierHerbs(world, market, rawSold);
 
@@ -553,7 +554,7 @@ public static partial class WildsSteadySim
         var currentMasters = world.Cultivators.Count(m => m.RealmIndex == 0 && m.Layer >= 2);
         var protectedLow = world.Cultivators.Count(m => (!m.HasStartedCultivation || (m.RealmIndex == 0 && m.Layer == 0)) && world.LiegeOf(m) != null);
         Console.WriteLine($"  据点保护：据点主峰值 {strongholdPeak} 人（炼气3层+建据点·聚落互保 60%·人祸互保 30%）· 现有据点主 {currentMasters} 人 · 庇护炼气1层 {protectedLow} 人（底层上贡岁贡一成·强者护弱者·弱者供强者）");
-        Console.WriteLine($"  定向采药：筑基+及练气7层+修士采集高阶野药 {highTierGathered} 株（金字塔中间层经济角色·九叶凝神芝/龙纹血参的唯一稳供来路·练气7层+可采九叶凝神芝冷启动·龙纹血参需筑基+）");
+        Console.WriteLine($"  定向采药：筑基+及练气6层+修士采集高阶野药 {highTierGathered} 株（金字塔中间层经济角色·九叶凝神芝/龙纹血参的唯一稳供来路·练气6层+可采九叶凝神芝冷启动·龙纹血参需筑基+·筑基岁采两味——2026-12-28 五拍「塔尖太冷清」供料加量）");
         Console.WriteLine($"  阵法师：合阵上架 {arrayService.Crafted} 座（聚灵阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.SpiritGatherArrayName)} · 护山阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.GuardArrayName)} · 迷雾阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.MistArrayName)} · 困兽阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.TrapArrayName)} · 三才阵 {arrayService.CraftedByName.GetValueOrDefault(ArrayRules.SanCaiArrayName)}）"
             + $" · 合阵失败 {arrayService.Failed} 次（聚灵阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.SpiritGatherArrayName)} 败 · 护山阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.GuardArrayName)} 败 · 迷雾阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.MistArrayName)} 败 · 困兽阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.TrapArrayName)} 败 · 三才阵 {arrayService.FailedByName.GetValueOrDefault(ArrayRules.SanCaiArrayName)} 败）"
             + $" · 成阵工费累计 {arrayService.FeesEarned} 灵晶 · 失败料废归天 {arrayService.FailedByName.Sum(kv => kv.Value * GoodCatalog.QiFor(kv.Key, 1))} 缕");
@@ -614,7 +615,7 @@ public static partial class WildsSteadySim
 
         Console.WriteLine("  生态自检：封闭账平（零输入/零泄漏）· 生产者（灵田/野草/矿脉/鱼泽/灵牛棚/兽材）→ 消费者（修士/丹师/猎户/器师/阵法师）→ 分解者（坐化/溃散/袋消散归钱包）"
             + $" · 抑制：限株/兽上限/人口承载/矿衰/灵晶在册目标{MoneySupplyTarget}"
-            + " · 促进：辟谷丹/凝元丹/破障丹/固元丹/筑基丹/培元丹/九转金丹/聚灵阵/护山阵/迷雾阵/困兽阵/三才防御阵/聚落互保/三社义仓/灵牛灵粪改土/鱼泽繁殖 · 劫修劫袋/万魂幡摄魂炼魂");
+            + " · 促进：纳气丹/凝元丹/破障丹/固元丹/筑基丹/培元丹/九转金丹/聚灵阵/护山阵/迷雾阵/困兽阵/三才防御阵/聚落互保/三社义仓/灵牛灵粪改土/鱼泽繁殖 · 劫修劫袋/万魂幡摄魂炼魂");
 
         // 路径势表（等势观测·2026-12-27 用户提出）：每条谋生/修行路的「势」＝产出 Qi÷路径长度——
         // 势差是修士迁徙的驱动力（势高自动有人走）；调参时看哪条路堵了（势远低于邻居＝门槛过高/产出过低）。

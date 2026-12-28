@@ -15,7 +15,7 @@
 # pills：丹房十七方；crafts：百工器谱二十五方；kind: talisman＝绘符引灵口径，craft＝合炼守恒。
 
 pills:
-  - product: 辟谷丹
+  - product: 纳气丹
     grade: 0
     mastery: 2
     ingredients:

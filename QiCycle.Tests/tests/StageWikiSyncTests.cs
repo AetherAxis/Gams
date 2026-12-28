@@ -166,8 +166,8 @@ public class StageWikiSyncTests
         }
 
         // 层段对口：包 stages ↔ CultivationRules 查询（练气口粮/凝元/固元、筑基培元、金丹不设段）
-        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 0));
-        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 1));
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "纳气丹" }, rules.LayerSourcesFor(0, 0));
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "纳气丹" }, rules.LayerSourcesFor(0, 1));
         Assert.Equal(new[] { "凝元丹" }, rules.LayerSourcesFor(0, 2));
         Assert.Equal(new[] { "固元丹" }, rules.LayerSourcesFor(0, 5));
         Assert.Null(rules.LayerSourcesFor(0, 8));            // 九层末走门

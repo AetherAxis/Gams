@@ -72,7 +72,7 @@ public class StageCultivationTests
         return eaten;
     }
 
-    /// <summary>逐层爬（练气 1~3 层对口＝灵米/灵鱼肉/妖兽肉/辟谷丹——造化用辟谷丹；4-6 层凝元丹、7-9 层固元丹；
+    /// <summary>逐层爬（练气 1~3 层对口＝灵米/灵鱼肉/妖兽肉/纳气丹——造化用纳气丹；4-6 层凝元丹、7-9 层固元丹；
     /// 筑基期小层培元丹；金丹小层玄元丹（2026-12-25 七拍）；掷到中为止——小层败不损对口气，原地再试是规则）。
     /// 爬层先受业吐纳诀（修·一无诀不炼——诀不在手攒满也不掷）。</summary>
     private static void ClimbLayers(WildsWorld world, Cultivator mortal, int layers)
@@ -96,11 +96,11 @@ public class StageCultivationTests
                 continue;
             }
             var need = world.RootNeedOf(mortal);
-            // 层进需对口气（2026-12-24 拍板＋2026-12-25 六拍增妖兽肉）：练气 1~3 层＝灵米/灵鱼肉/妖兽肉/辟谷丹；4-6 层凝元丹、7-9 层固元丹——
+            // 层进需对口气（2026-12-24 拍板＋2026-12-25 六拍增妖兽肉）：练气 1~3 层＝灵米/灵鱼肉/妖兽肉/纳气丹；4-6 层凝元丹、7-9 层固元丹——
             // 每一缕层进灵气都须来自对口来源（吃别的不能顶用）
             var sources = world.Cultivation.LayerSourcesFor(mortal.RealmIndex, mortal.Layer);
             if (sources is { Count: 1 }) FeedPillQi(world, mortal, sources[0], need);
-            else if (sources is { Count: > 1 }) FeedPillQi(world, mortal, "辟谷丹", need);
+            else if (sources is { Count: > 1 }) FeedPillQi(world, mortal, "纳气丹", need);
             else world.EndowForTest(mortal, need);
             while (world.Cultivate(mortal) != CultivateResult.Advanced) { }
         }
@@ -470,17 +470,17 @@ public class StageCultivationTests
     }
 
     [Fact]
-    public void 修一_层进需对口气_练气1至3层灵米灵鱼肉妖兽肉辟谷丹_4至6凝元_7至9固元()
+    public void 修一_层进需对口气_练气1至3层灵米灵鱼肉妖兽肉纳气丹_4至6凝元_7至9固元()
     {
         // 2026-12-24 二拍修正＋三拍补低段＋2026-12-25 六拍增妖兽肉：前三层提升不吃丹可以，
-        // 但对口"丹"＝灵米/灵鱼肉/妖兽肉/辟谷丹（每一缕层进灵气须来自此四味之一）；
+        // 但对口"丹"＝灵米/灵鱼肉/妖兽肉/纳气丹（每一缕层进灵气须来自此四味之一）；
         // 三层以后每一缕层进灵气必须吃对应的丹（4-6 层凝元丹、7-9 层固元丹；筑基门筑基丹）
         // ——吃别的不行，对口气不足不掷。
         var rules = CultivationRules.Standard;
-        Assert.Null(rules.LayerPillFor(0, 0));             // 一层→二层：不吃丹（对口＝灵米/灵鱼肉/妖兽肉/辟谷丹）
+        Assert.Null(rules.LayerPillFor(0, 0));             // 一层→二层：不吃丹（对口＝灵米/灵鱼肉/妖兽肉/纳气丹）
         Assert.Null(rules.LayerPillFor(0, 1));             // 二层→三层：不吃丹
-        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 0)); // 一层→二层：四味皆对口
-        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 1)); // 二层→三层：四味皆对口
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "纳气丹" }, rules.LayerSourcesFor(0, 0)); // 一层→二层：四味皆对口
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "纳气丹" }, rules.LayerSourcesFor(0, 1)); // 二层→三层：四味皆对口
         Assert.Equal("凝元丹", rules.LayerPillFor(0, 2));  // 三层→四层：凝元丹
         Assert.Equal(new[] { "凝元丹" }, rules.LayerSourcesFor(0, 2));
         Assert.Equal("凝元丹", rules.LayerPillFor(0, 3));  // 四层→五层：凝元丹
@@ -503,7 +503,7 @@ public class StageCultivationTests
         var mortal = world.BirthMortal("层丹子", null, Root(1.0));
         mortal.StartCultivationForTest(); // 造局开脉（十拍：引气丹）
 
-        // 一层→二层：普通灵气不够——每一缕须来自对口"丹"（灵米/灵鱼肉/妖兽肉/辟谷丹）
+        // 一层→二层：普通灵气不够——每一缕须来自对口"丹"（灵米/灵鱼肉/妖兽肉/纳气丹）
         world.EndowForTest(mortal, world.RootNeedOf(mortal));
         Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal)); // 普通灵气不顶层进
         Assert.Equal(0, mortal.Layer);
@@ -530,9 +530,9 @@ public class StageCultivationTests
         world.DequeueEvents();
         // 九拍：丹方诀撤出涌·一——卡层不再悟「方」（配方公开，疼的是没丹）
 
-        // 吃别的不行：固元丹（错层丹）＋辟谷丹（口粮丹）＋一堆普通灵气都不顶层进
+        // 吃别的不行：固元丹（错层丹）＋纳气丹（口粮丹）＋一堆普通灵气都不顶层进
         FeedPillQi(world, mortal, "固元丹", 250);
-        FeedPillQi(world, mortal, "辟谷丹", 200);
+        FeedPillQi(world, mortal, "纳气丹", 200);
         var withWrongPills = mortal.Qi.Strands;
         Assert.True(withWrongPills > world.RootNeedOf(mortal));
         Assert.Equal(CultivateResult.NeedPill, world.Cultivate(mortal));
@@ -565,7 +565,7 @@ public class StageCultivationTests
         Assert.Equal(3, mortal.Layer);                      // 入四层
         Assert.Equal(300 - need, mortal.PillQiStrandsOf("凝元丹")); // 余 8 缕凝元丹气留体
         Assert.Equal(250, mortal.PillQiStrandsOf("固元丹"));        // 错丹气仍在（但不能顶层进）
-        Assert.Equal(200, mortal.PillQiStrandsOf("辟谷丹"));
+        Assert.Equal(200, mortal.PillQiStrandsOf("纳气丹"));
         Assert.Equal(investedBefore + need, mortal.Invested.Strands);
         Assert.True(world.Audit().Passed);
     }
@@ -583,8 +583,8 @@ public class StageCultivationTests
         Assert.Contains(GoodCatalog.BeastMeat, GoodCatalog.BeastMaterials); // 妖兽自动分解必出
         Assert.Contains(GoodCatalog.BeastMeat, GoodCatalog.Edible);         // 可生食
         var rules = CultivationRules.Standard;
-        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 0));
-        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "辟谷丹" }, rules.LayerSourcesFor(0, 1));
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "纳气丹" }, rules.LayerSourcesFor(0, 0));
+        Assert.Equal(new[] { "灵米", "灵鱼肉", "妖兽肉", "纳气丹" }, rules.LayerSourcesFor(0, 1));
         Assert.Equal(new[] { "凝元丹" }, rules.LayerSourcesFor(0, 2)); // 三层→四层：妖兽肉不再对口
 
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new ScriptedRng(0.1));

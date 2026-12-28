@@ -95,7 +95,7 @@ public static class PathPotentials
         list.Add(new("渔", 0, 220, 12, Rate(220, 12)));
 
         // ── 手艺四路（门槛＝ mastery 学费〔败 N 次烧料〕；产出＝成手工费/轮）──
-        // 丹房：辟谷丹工费＝丹价−料本
+        // 丹房：纳气丹工费＝丹价−料本
         var rationQi = GoodCatalog.QiFor(alchemy.RationPillName, 1);
         var rationPrice = (int)Math.Round((double)rationQi * (100 + alchemy.PillMarkupPercent) / 100.0, MidpointRounding.ToEven);
         var rationFee = rationPrice - rationQi;
