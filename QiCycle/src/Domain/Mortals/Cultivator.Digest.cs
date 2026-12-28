@@ -6,7 +6,7 @@ using QiCycle.Domain.Rules;
 /// <summary>
 /// 修士 · 丹道卷（partial）——药力蕴藏与对口丹气账（吃丹吃生药按来源记）、
 /// 炼化销记（Refine/Dissipate）、层进降层（AdvanceLayer/DropLayer/AdvanceRealm）、
-/// 门次数、灵石枚数账（收/支/碎）、坐化 TakeAll 与转世 Rebirth。
+/// 门次数、灵晶枚数账（收/支/碎）、坐化 TakeAll 与转世 Rebirth。
 /// </summary>
 public sealed partial class Cultivator
 {
@@ -257,7 +257,7 @@ public sealed partial class Cultivator
     internal void UnmarkCapped() => IsCapped = false;
 
     /// <summary>坐化结算：随身灵气＋已炼修为＋**蕴藏药力**＋笔之灵气全额归还（聚合根送回钱包并销名；
-    /// 持石不在此列——实物随身传承。药力未化不灭，只是人没了。笔认主，主亡笔灭——灵气并入随身结算）。</summary>
+    /// 持灵晶不在此列——实物随身传承。药力未化不灭，只是人没了。笔认主，主亡笔灭——灵气并入随身结算）。</summary>
     internal Qi TakeAll()
     {
         var total = Qi + Invested + Digesting + BannerQi + SoulBannerQi + BrushQi;
@@ -276,10 +276,10 @@ public sealed partial class Cultivator
         // 只在 Rebirth（转世重修=新命）归零。
     }
 
-    /// <summary>挥镐入账：持石增加（枚——聚合根已从矿藏易主）。</summary>
+    /// <summary>挥镐入账：持灵晶增加（枚——聚合根已从矿藏易主）。</summary>
     internal void ReceiveStones(int count) => Stones += count;
 
-    /// <summary>随身灵石尽数取出（死亡结算「物品可以拿走」——决斗归胜者，兽噬则遗落原地）。</summary>
+    /// <summary>随身灵晶尽数取出（死亡结算「物品可以拿走」——决斗归胜者，兽噬则遗落原地）。</summary>
     internal int TakeStones()
     {
         var stones = Stones;
@@ -287,10 +287,10 @@ public sealed partial class Cultivator
         return stones;
     }
 
-    /// <summary>付石入账：持石减少（枚——知识交易等，灵石易主给卖方/坊市，不走灵气账）。</summary>
+    /// <summary>付灵晶入账：持灵晶减少（枚——知识交易等，灵晶易主给卖方/坊市，不走灵气账）。</summary>
     internal void SpendStones(int count) => Stones -= count;
 
-    /// <summary>碎石入账：持石减少、封灵转入随身灵气（聚合根已按枚计账）。</summary>
+    /// <summary>碎灵晶入账：持灵晶减少、封灵转入随身灵气（聚合根已按枚计账）。</summary>
     internal void CrushStones(int count, Qi sealedQi)
     {
         Stones -= count;
@@ -299,7 +299,7 @@ public sealed partial class Cultivator
 
     /// <summary>
     /// 转世重修：修为与灵气归还后，境界归零、灵根重掷（资质是命，转世重掷——DESIGN.md 3.3）；
-    /// 灵石随身传承（遗产存续）。寿元回凡人身板。
+    /// 灵晶随身传承（遗产存续）。寿元回凡人身板。
     /// </summary>
     internal void Rebirth(SpiritRoot newRoot, long lifespanInTicks)
     {

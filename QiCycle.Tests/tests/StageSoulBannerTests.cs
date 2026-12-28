@@ -10,7 +10,7 @@ namespace QiCycle.Tests;
 
 /// <summary>
 /// 万魂幡 · 劫修持幡验收（2026-12-24 五拍「炼器里面加一个 万魂幡，然后劫修使用」）：
-///   • 万魂幡为四阶法器品种（杆·2400 含灵气·法器）——百工谱八方之一（五料守恒 2400 缕·价 6240 石·工费 3840 石）；
+///   • 万魂幡为四阶法器品种（杆·2400 含灵气·法器）——百工谱八方之一（五料守恒 2400 缕·价 6240 灵晶·工费 3840 灵晶）；
 ///   • 劫修买幡装幡：幡身灵气并入幡格（SoulBannerQi），占盘计入恒等式；
 ///   • 幡主杀生（劫杀/决斗/猎兽）摄魂——自亡者残灵截取一魂入幡（残灵 50，不增一缕）；
 ///   • 鬼修炼魂：化去一魂，残灵全额入体；无幡不摄、非鬼修不炼；首例摄魂自悟鬼修诀；
@@ -22,7 +22,7 @@ public class StageSoulBannerTests
         => new(WildsRules.Standard with { FirstBeastAtTick = long.MaxValue, BeastArriveEveryTicks = int.MaxValue },
             Qi.Of(100_000), new SeededRng(seed));
 
-    /// <summary>正路造幡：本人出 2400 缕捐料 → 器坊合造 → 6240 石买下 → 装幡（不额外生人）。</summary>
+    /// <summary>正路造幡：本人出 2400 缕捐料 → 器坊合造 → 6240 灵晶买下 → 装幡（不额外生人）。</summary>
     private static void ArmWithBanner(WildsWorld world, ChiefMarket market, Cultivator owner)
     {
         var recipe = CraftCatalog.Of(SoulRules.BannerName);
@@ -60,7 +60,7 @@ public class StageSoulBannerTests
         Assert.Equal(2400, inputQi);             // 妖丹600＋火狐皮480＋兽骨480＋妖筋720＋铁矿石120
         Assert.Equal(6240, CraftCatalog.PriceOf(recipe, 2400)); // 四阶 160% 溢价
 
-        // 器坊合造：五料齐备 → 万魂幡 1 杆 2400 缕；工费 6240−2400＝3840 石点对点付器师
+        // 器坊合造：五料齐备 → 万魂幡 1 杆 2400 缕；工费 6240−2400＝3840 灵晶点对点付器师
         var world = NewWorld(73);
         var market = world.OpenMarket("聚居地");
         var artisan = world.BirthMortal("器师");

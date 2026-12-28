@@ -236,7 +236,7 @@ public class StageLandTests
         Assert.Equal(a.Id, settled.LoserId);
         Assert.Single(world.Cultivators);              // 败者身亡除名
         Assert.Equal(2_600, b.Qi.Strands);             // 随身灵气尽归胜者：乙本有 2_000＋甲随身 600（600−100 种苗留在田株？——种苗在田，随身 600 全归乙）
-        Assert.Equal(7, b.Stones);                     // 灵石实物直拿（不经袋）
+        Assert.Equal(7, b.Stones);                     // 灵晶实物直拿（不经袋）
         Assert.Contains("吐纳诀", b.Manuals);           // 功法随胜者
         Assert.Equal(b.Id, farm.Holder);               // 名下田随胜者走（田·三的例外——不归无主池）
         Assert.Equal(1, world.DuelsTotal);
@@ -252,9 +252,9 @@ public class StageLandTests
         world.EndowForTest(seller, 300);
 
         var (got, paid) = market.SellGoods(seller, Qi.Of(100), 0.01);
-        Assert.Equal(100, got.Strands);                 // 市照常收寄售上架（1 石=100 缕）
-        Assert.Equal(0, paid);                          // 坊市不垫石
-        Assert.Equal(0, market.StoneStock);             // 坊市不持石
+        Assert.Equal(100, got.Strands);                 // 市照常收寄售上架（1 灵晶=100 缕）
+        Assert.Equal(0, paid);                          // 坊市不垫灵晶
+        Assert.Equal(0, market.StoneStock);             // 坊市不持灵晶
 
         seller.AgeOneTick();
         while (seller.AgeInTicks < seller.LifespanInTicks - 1) seller.AgeOneTick();

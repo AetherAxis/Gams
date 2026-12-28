@@ -19,7 +19,7 @@ public sealed record WildsBeastArrived(long Tick, int Grade, Qi Qi, bool IsOpeni
 public sealed record WildsBeastSlain(long Tick, CultivatorId VictorId, int Grade, Qi Loot) : IDomainEvent;
 
 /// <summary>荒·二：兽噬人（随身灵气＋修为转入兽腹——兽愈凶；装不下的溢出尸解归天。
-/// 灵石实物遗落原地——死亡结算总则「物品可以拿走」，兽不吃实物）。</summary>
+/// 灵晶实物遗落原地——死亡结算总则「物品可以拿走」，兽不吃实物）。</summary>
 public sealed record WildsCultivatorDevoured(long Tick, CultivatorId VictimId, int BeastGrade, Qi Absorbed, Qi Overflow, int StonesLeft, int VictimAgeAtDeath = 0, int VictimRealm = 0, int VictimLayer = 0) : IDomainEvent;
 
 /// <summary>垦·一：一株种苗下田（人 → 田整株易主——播种是付出，不是收获；Crop＝品种——三村三味由此见账）。</summary>
@@ -31,13 +31,13 @@ public sealed record FarmCropHarvested(long Tick, CultivatorId FarmerId, string 
 /// <summary>垦·一：拒种（田已有主——下种即占、先占先得；要田去夺）。</summary>
 public sealed record FarmPlantRejected(long Tick, CultivatorId FarmerId, string Reason) : IDomainEvent;
 
-/// <summary>垦·二：一枚灵石投工下井（人持石 → 矿易主——投工是付出，不是收获）。</summary>
+/// <summary>垦·二：一枚灵晶投工下井（人持灵晶 → 矿易主——投工是付出，不是收获）。</summary>
 public sealed record MineStoneInvested(long Tick, CultivatorId MinerId, Qi SealedQi) : IDomainEvent;
 
-/// <summary>垦·二：徒手起挖（百缕灵气为工本下井——人灵气 → 矿易主；灵石无初值的劳动来路）。</summary>
+/// <summary>垦·二：徒手起挖（百缕灵气为工本下井——人灵气 → 矿易主；灵晶无初值的劳动来路）。</summary>
 public sealed record MineLabourInvested(long Tick, CultivatorId MinerId, Qi LabourQi) : IDomainEvent;
 
-/// <summary>垦·二：年产出（矿 → 人整批易主：工石封灵＋年增益折枚——增益自钱包，翻倍产出）。</summary>
+/// <summary>垦·二：年产出（矿 → 人整批易主：工灵晶封灵＋年增益折枚——增益自钱包，翻倍产出）。</summary>
 public sealed record MineStonesHarvested(long Tick, CultivatorId MinerId, int Stones) : IDomainEvent;
 
 /// <summary>田·四：兽波冲事实首领（额外一头直冲该地田最多者——枪打出头鸟，冲的是田账不是实力）。</summary>
@@ -70,14 +70,14 @@ public sealed record WildsDigestSettled(long Tick, CultivatorId Id, Qi Settled) 
 
 /// <summary>
 /// 决斗（赌身家）：任何两人同地可斗——实力高者胜、败者身亡，随身尽归胜者
-/// （灵气＋修为＋灵石＋功法＋田——实物不经储物袋直拿；决斗是夺田的致死升级版）。
+/// （灵气＋修为＋灵晶＋功法＋田——实物不经储物袋直拿；决斗是夺田的致死升级版）。
 /// </summary>
 public sealed record DuelSettled(long Tick, string Location, CultivatorId ChallengerId, CultivatorId DefenderId,
     CultivatorId WinnerId, CultivatorId LoserId, Qi Spoils, int Stones, int LoserAgeAtDeath = 0, int LoserRealm = 0, int LoserLayer = 0) : IDomainEvent;
 
 /// <summary>
 /// 劫修拦路：买卖成交后触发劫修事件——实力高者胜，败者身亡，胜者当场拾走败者储物袋
-/// （灵石/丹药；不夺功法不夺田）；败者灵气修为归还天地。RobberWon＝劫修得手；
+/// （灵晶/丹药；不夺功法不夺田）；败者灵气修为归还天地。RobberWon＝劫修得手；
 /// Warded＝苦主灵符挡下（符化做功归天——空手而退，人袋两全）。
 /// </summary>
 public sealed record RobberyResolved(long Tick, CultivatorId RobberId, CultivatorId VictimId, string Location,
@@ -107,7 +107,7 @@ public sealed record TalismanDrawn(long Tick, CultivatorId DrawerId, string Prod
 public sealed record TalismanUsed(long Tick, CultivatorId UserId, string Product, Qi ReleasedQi, string Warded) : IDomainEvent;
 
 /// <summary>
-/// 死则袋律：坐化袋落（储物袋掉落原地——灵石/丹药打包，12 息倒计时；归零消散全额归还钱包）。
+/// 死则袋律：坐化袋落（储物袋掉落原地——灵晶/丹药打包，12 息倒计时；归零消散全额归还钱包）。
 /// </summary>
 public sealed record DeathBagDropped(long Tick, CultivatorId OwnerId, string Location, int Stones, int Pills) : IDomainEvent;
 
@@ -134,7 +134,7 @@ public sealed record DeathBagLicked(long Tick, CultivatorId OwnerId, int Stones,
 public sealed record WildsArmorSaved(long Tick, CultivatorId OwnerId, string Armor, string Versus) : IDomainEvent;
 
 /// <summary>
-/// 市·六：挂单撮合成一笔（喊价坊市——来人对扫，按先挂方价格结算；货与石点对点易主，
+/// 市·六：挂单撮合成一笔（喊价坊市——来人对扫，按先挂方价格结算；货与灵晶点对点易主，
 /// 市只是喊价簿与场地）。挂单是纯意向：不锁货不锁金、人殁单消零残留。
 /// </summary>
 public sealed record OrderMatched(long Tick, CultivatorId BuyerId, CultivatorId SellerId, string Crop,
@@ -144,13 +144,13 @@ public sealed record OrderMatched(long Tick, CultivatorId BuyerId, CultivatorId 
 /// 市·六：功法孤本成交一笔（求购在先、悟者上架即对扫——按先挂方价格结算）：
 /// 卖出即当场过户——对价点对点归在世上架者（Seller 非空）；上架者已殁则书留架
 /// 成交、对价归死亡那条线＝回收（Seller 空——入坊市库存，不归任何活人）。
-/// 习得记入买家名册——知识不入灵气账，只有灵石枚数账在动。
+/// 习得记入买家名册——知识不入灵气账，只有灵晶枚数账在动。
 /// </summary>
 public sealed record ManualTraded(long Tick, CultivatorId Buyer, string ManualName, int Stones,
     CultivatorId? Seller) : IDomainEvent;
 
 /// <summary>
-/// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵石实物遗落原地——枚数账体外，
+/// 修·四：寿尽坐化（灵气＋已炼修为全额归还天地；位子悬空；灵晶实物遗落原地——枚数账体外，
 /// 谁到谁拿是后续拾遗规则的事）。
 /// </summary>
 public sealed record WildsMortalPassedAway(long Tick, CultivatorId Id, string Name, string Location, Qi Returned, int StonesLeft, int AgeAtDeath = 0, string DeathBy = "", int DeathRealm = 0, int DeathLayer = 0) : IDomainEvent;
@@ -176,7 +176,7 @@ public sealed record PlotReverted(long Tick, CultivatorId DeceasedId, string Plo
 public sealed record PlotTenanted(long Tick, CultivatorId HolderId, CultivatorId TenantId, string PlotName, string Location) : IDomainEvent;
 
 /// <summary>
-/// 涌·一：痛点生技艺——知识涌现（矿死人石遗落→护山阵 · 人被妖兽杀→炼器诀 ·
+/// 涌·一：痛点生技艺——知识涌现（矿死人灵晶遗落→护山阵 · 人被妖兽杀→炼器诀 ·
 /// 灵田之慢→聚灵阵 · 练气三层卡→凝元丹方）。悟出记**一人**名册（知识不白给，
 /// 扩散靠上架售诀/传授）；一技一悟（技艺已在世，第二次痛点不再生）。
 /// </summary>
@@ -189,8 +189,8 @@ public sealed record KnowledgeEmerged(long Tick, CultivatorId Id, string ManualN
 public sealed record VassalSworn(long Tick, CultivatorId VassalId, CultivatorId LiegeId) : IDomainEvent;
 
 /// <summary>
-/// 社·附庸：岁贡一成（每年岁首——身家一成取整点对点移石，枚数账；
-/// 身家不足 10 石免贡：穷附庸不掏）。
+/// 社·附庸：岁贡一成（每年岁首——身家一成取整点对点移灵晶，枚数账；
+/// 身家不足 10 灵晶免贡：穷附庸不掏）。
 /// </summary>
 public sealed record VassalTributePaid(long Tick, CultivatorId VassalId, CultivatorId LiegeId, int Stones) : IDomainEvent;
 
@@ -213,5 +213,5 @@ public sealed record BeastCapturedToPen(long Tick, CultivatorId HunterId, int Gr
 /// </summary>
 public sealed record PlotSoilImproved(long Tick, string PlotName, string Location, int NewGrade, Qi Applied) : IDomainEvent;
 
-/// <summary>碎石取灵：修士捏碎灵石引出封灵（枚数账的「炼」——灵石消亡，灵气入体）。</summary>
+/// <summary>碎灵晶取灵：修士捏碎灵晶引出封灵（枚数账的「炼」——灵晶消亡，灵气入体）。</summary>
 public sealed record StonesCrushed(long Tick, string Crusher, int Count, Qi Qi) : IDomainEvent;

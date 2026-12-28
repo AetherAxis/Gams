@@ -169,7 +169,7 @@ public class StagePenWorldTests
         }, Qi.Of(100_000), new SeededRng(23));
         var pen = world.OpenBeastPen("旷野兽栏", "旷野");
         var weak = world.BirthMortal("苦主", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
-        world.MintStonesForTest(weak, 7);                   // 随身 7 石——被噬入袋
+        world.MintStonesForTest(weak, 7);                   // 随身 7 灵晶——被噬入袋
         var hunter = world.BirthMortal("猎户", "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
         world.EndowForTest(hunter, 1_000);                  // 实力 1005 ≥ 兽 500——驯得服
 

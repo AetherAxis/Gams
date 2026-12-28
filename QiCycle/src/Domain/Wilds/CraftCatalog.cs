@@ -80,7 +80,7 @@ public static class CraftCatalog
         => GoodCatalog.QiFor(recipe.Product, 1)
            - recipe.Ingredients.Sum(i => GoodCatalog.QiFor(i.Crop, i.Units));
 
-    /// <summary>品阶加工溢价（%）：一阶 70、二阶 90、三阶 120、四阶 160——高阶器符价差拉开，且每石得气低于同阶丹（器是护身奢品不是口粮）。</summary>
+    /// <summary>品阶加工溢价（%）：一阶 70、二阶 90、三阶 120、四阶 160——高阶器符价差拉开，且每灵晶得气低于同阶丹（器是护身奢品不是口粮）。</summary>
     public static int MarkupPercent(int grade) => grade switch
     {
         <= 1 => 70,
@@ -89,7 +89,7 @@ public static class CraftCatalog
         _ => 160,
     };
 
-    /// <summary>成品价（石）：单位含灵气（1 石＝1 灵气） × (1＋品阶溢价) ÷ 100，四舍六入五成双。</summary>
+    /// <summary>成品价（灵晶）：单位含灵气（1 灵晶＝1 灵气） × (1＋品阶溢价) ÷ 100，四舍六入五成双。</summary>
     public static int PriceOf(CraftRecipe recipe, long qiStrands)
         => (int)Math.Round(qiStrands * (100 + MarkupPercent(recipe.Grade)) / 100.0, MidpointRounding.ToEven);
 }

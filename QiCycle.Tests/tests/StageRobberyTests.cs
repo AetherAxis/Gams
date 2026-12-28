@@ -10,12 +10,12 @@ namespace QiCycle.Tests;
 
 /// <summary>
 /// 2026-12-24 拍板：
-///   一、**1 块灵石含灵气 1**（1 石＝1 灵气）——品种平价即含灵气数，整枚结算下价差拉开
-///      （辟谷丹 300 石；百工器符 306~2346）；
+///   一、**1 块灵晶含灵气 1**（1 灵晶＝1 灵气）——品种平价即含灵气数，整枚结算下价差拉开
+///      （辟谷丹 300 灵晶；百工器符 306~2346）；
 ///   二、**劫修**——买卖成交者被劫修盯上（买卖标记同息有效），实力高者胜（无骰）；
-///      败者身死、只夺储物袋（灵石/丹药），不夺功法/田/修为；劫修失手则苦主反夺其袋；账恒平。
+///      败者身死、只夺储物袋（灵晶/丹药），不夺功法/田/修为；劫修失手则苦主反夺其袋；账恒平。
 ///   三、**万魂幡（2026-12-24 五拍「炼器里面加一个 万魂幡，然后劫修使用」）**——
-///      入百工谱八方（四阶法器·2400 缕守恒·6240 石）；劫修持幡杀生摄魂一（残灵 50 入幡），
+///      入百工谱八方（四阶法器·2400 缕守恒·6240 灵晶）；劫修持幡杀生摄魂一（残灵 50 入幡），
 ///      首例摄魂自悟鬼修诀，炼魂全额入体；幡身与魂魄占盘计入恒等式。
 /// </summary>
 public class StageRobberyTests
@@ -28,13 +28,13 @@ public class StageRobberyTests
         => world.BirthMortal(name, "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
 
     [Fact]
-    public void 灵石含灵气一_各品种平价即含灵气数_价差拉开()
+    public void 灵晶含灵气一_各品种平价即含灵气数_价差拉开()
     {
         Assert.Equal(1, WildsWorld.StoneSealedQi);
         Assert.Equal(1, MineRules.Standard.StoneSealedQi);
         Assert.Equal(1, AlchemyRules.Standard.StoneSealedQi);
 
-        // 所有品种：一单位平价灵石数 == 单位含灵气数（1 石＝1 灵气，无折算缩尺）
+        // 所有品种：一单位平价灵晶数 == 单位含灵气数（1 灵晶＝1 灵气，无折算缩尺）
         foreach (var u in GoodCatalog.All)
             Assert.Equal(u.QiPerUnit, GoodCatalog.ParityStonesPerUnit(u.Crop));
 
@@ -53,7 +53,7 @@ public class StageRobberyTests
         Assert.Equal(600, GoodCatalog.ParityStonesPerUnit("妖丹T4"));
         Assert.Equal(360, GoodCatalog.ParityStonesPerUnit("铁背猪皮"));
 
-        // 丹价：蕴灵×1.5（1 石＝1 灵气，四舍六入五成双）——辟谷丹 200×1.5＝300 石
+        // 丹价：蕴灵×1.5（1 灵晶＝1 灵气，四舍六入五成双）——辟谷丹 200×1.5＝300 灵晶
         var r = AlchemyRules.Standard;
         Assert.Equal(300, ChiefMarket.PillPrice(r, new Pill("辟谷丹", Qi.Of(200), 0)));
         // 百工成品按阶溢价（70/90/120/160%）：符笔 180×1.7＝306 · 青锋剑 600×1.7＝1020 · 护山阵 1380×1.7＝2346
@@ -72,7 +72,7 @@ public class StageRobberyTests
         var victim = NewMan(world, "苦主");
         world.EndowForTest(robber, 800);
         world.EndowForTest(victim, 300);
-        world.MintStonesForTest(victim, 37);       // 苦主随身 37 石（封灵自钱包）
+        world.MintStonesForTest(victim, 37);       // 苦主随身 37 灵晶（封灵自钱包）
         Assert.Equal(100, plot.Plant(victim, Qi.Of(100)).Strands); // 苦主占一块田；余气 200
         var walletBefore = world.WalletBalance.Strands;
 
@@ -81,7 +81,7 @@ public class StageRobberyTests
         Assert.True(result.Resolved);
         Assert.True(result.RobberWon);
         Assert.Equal(37, result.StonesLooted);
-        Assert.Equal(37, robber.Stones);                         // 劫修夺袋得石
+        Assert.Equal(37, robber.Stones);                         // 劫修夺袋得灵晶
         Assert.False(world.Cultivators.Contains(victim));        // 败者身死
         Assert.Null(plot.Holder);                                // 不夺田——人死田归无主池
         Assert.Empty(plot.DequeueEvents().OfType<PlotSeized>());
@@ -102,8 +102,8 @@ public class StageRobberyTests
         var victim = NewMan(world, "强苦主");
         world.EndowForTest(robber, 100);
         world.EndowForTest(victim, 900);
-        world.MintStonesForTest(robber, 23);       // 劫修袋中 23 石
-        world.MintStonesForTest(victim, 11);       // 苦主随身 11 石
+        world.MintStonesForTest(robber, 23);       // 劫修袋中 23 灵晶
+        world.MintStonesForTest(victim, 11);       // 苦主随身 11 灵晶
 
         var result = world.Ambush(robber, victim);
 

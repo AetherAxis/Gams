@@ -14,9 +14,9 @@ namespace QiCycle.Tests;
 /// 这样第一门可以多积累点人数」＋当场更正「我说错名字了，不需要新丹……让血气丹过渡一下」；
 /// 同日炉制拍板「一份材料可以不止一颗丹药啊，正常不是10颗吗。加一个成丹率，也有几颗……
 /// 丹会便宜一些，当然，药力也会低一些」）：
-///   • 血气丹＝凡人过渡丹：妖兽血 2 瓶方（300 石）退役 → 野粟 30 份一炉·满成 10 颗·成丹率 70%——
-///     每颗 2 缕 3 石（药力摊薄·价廉）·凡人可服·炉损归天料主按批次自担；价序 3＜引气丹 6——过渡便宜于门；
-///   • 引气丹加难：野粟 1 份（1 缕 2 石）→ 4 份（4 缕 6 石）·试错 2 败→3 败——等待期真实出现；
+///   • 血气丹＝凡人过渡丹：妖兽血 2 瓶方（300 灵晶）退役 → 野粟 30 份一炉·满成 10 颗·成丹率 70%——
+///     每颗 2 缕 3 灵晶（药力摊薄·价廉）·凡人可服·炉损归天料主按批次自担；价序 3＜引气丹 6——过渡便宜于门；
+///   • 引气丹加难：野粟 1 份（1 缕 2 灵晶）→ 4 份（4 缕 6 灵晶）·试错 2 败→3 败——等待期真实出现；
 ///   • 未开脉者消费兜底：门丹无货/买不起 → 买服血气丹淬体（等待引气丹的中间站·正典规则）。
 /// </summary>
 public class StageBloodQiTransitionTests
@@ -33,7 +33,7 @@ public class StageBloodQiTransitionTests
     }
 
     [Fact]
-    public void 内容包_血气丹炉制方守恒价三石_引气丹四缕六石三败()
+    public void 内容包_血气丹炉制方守恒价三灵晶_引气丹四缕六灵晶三败()
     {
         // 血气丹：野粟 30 份一炉＝30 缕守恒——凡人过渡丹（quench 半档引子·炉制首发）
         Assert.Equal(("血气丹", "粒", 2, 0, GoodKind.Processed, "丹药"),
@@ -49,7 +49,7 @@ public class StageBloodQiTransitionTests
         Assert.Equal("血气丹", AlchemyRules.BloodQiPillName);      // quench 族半档引子查名（不靠文件序）
         Assert.Equal(3, ChiefMarket.PriceOfPill(AlchemyRules.Standard, new Pill("血气丹", Qi.Of(2), 0))); // 2×1.5
 
-        // 引气丹：野粟 4 份＝4 缕（一料一丹·非炉制）——门加难（1 缕 2 石→4 缕 6 石·试错 3 败方成）
+        // 引气丹：野粟 4 份＝4 缕（一料一丹·非炉制）——门加难（1 缕 2 灵晶→4 缕 6 灵晶·试错 3 败方成）
         Assert.Equal(4, GoodCatalog.Of("引气丹").QiPerUnit);
         Assert.Equal((1, 100), AlchemyRules.BatchOf("引气丹")); // 默认炉制参数＝一料一丹
         var ignition = AlchemyRules.Standard.IngredientsOf("引气丹");
@@ -78,7 +78,7 @@ public class StageBloodQiTransitionTests
         Assert.Equal(2, CraftMasteryRules.RequiredFailsFor(alchemist, "血气丹"));
         world.DrainMarketsCraftWaste();
 
-        // 掌握后再开一炉：掷骰出几颗算几颗——每颗 2 缕 3 石（料 2＋工 1·与一料一丹同构）
+        // 掌握后再开一炉：掷骰出几颗算几颗——每颗 2 缕 3 灵晶（料 2＋工 1·与一料一丹同构）
         Donate(world, market, donor, "野粟", 30 * GoodCatalog.QiFor("野粟", 1));
         var first = market.CraftPill(alchemist, "血气丹");
         Assert.NotNull(first);
@@ -86,7 +86,7 @@ public class StageBloodQiTransitionTests
         var shelfPills = market.PillShelf.Where(p => p.Name == "血气丹").ToList();
         var made = shelfPills.Count;
         Assert.True(made >= 1 && made <= 10);               // 成丹率掷骰界内（此种子 ≥1）
-        Assert.All(shelfPills, p => Assert.Equal(3, p.AskPrice)); // 每颗 3 石＝料 2＋工 1
+        Assert.All(shelfPills, p => Assert.Equal(3, p.AskPrice)); // 每颗 3 灵晶＝料 2＋工 1
         Assert.Equal(made, market.PillsCraftedByName.GetValueOrDefault("血气丹")); // 按颗计数
         Assert.Equal(0, market.GranaryUnitsOf("野粟"));     // 整炉料离仓
         Assert.True(world.Audit().Passed, world.Audit().ToString()); // 入丹＋炉损归天——账平
@@ -150,10 +150,10 @@ public class StageBloodQiTransitionTests
 
         // 不白吃（炼体不叠）：架上仍有货，消费分支不再买服
         WildsSteadySim.ConsumePills(world, market, mortal, ref talismanBought, WildsSteadySim.Endeavor.Forager);
-        Assert.Equal(3, mortal.Stones);                      // 石纹丝不动——已有半档不白吃
+        Assert.Equal(3, mortal.Stones);                      // 晶纹丝不动——已有半档不白吃
         Assert.Equal(shelfBefore - 1, market.PillShelf.Count(p => p.Name == "血气丹"));
 
-        // 场 B：门丹在架——门丹优先（引气丹 6 石买服开脉，血气丹不碰）
+        // 场 B：门丹在架——门丹优先（引气丹 6 灵晶买服开脉，血气丹不碰）
         Donate(world, market, donor, "野粟", 4 * GoodCatalog.QiFor("野粟", 1)); // 引气丹一炉料 4 份
         var mortalB = world.BirthMortal("凡人乙");
         world.MintStonesForTest(mortalB, 10);

@@ -11,7 +11,7 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 死则袋律验收（DESIGN.md 修士章「死则袋律」——2026-12-23 拍板「修士死亡，储物袋掉落，
 /// 过一段时间没人捡，就消失回归。不是立马回归」——悬空的「谁到谁拿」拾遗位就此关掉）：
-///   气当场平账，物落地走钟——灵气/修为/蕴藏照旧立即归处；随身实物（灵石/丹药）打包储物袋掉落；
+///   气当场平账，物落地走钟——灵气/修为/蕴藏照旧立即归处；随身实物（灵晶/丹药）打包储物袋掉落；
 ///   坐化：袋落原地 12 息倒计时，计时内任何到达者整袋拾取（先到先得）；归零无人捡——袋消散，
 ///   袋内封灵全额归还钱包（消失即回归，不是立马回归）；兽杀：兽把袋舔走（挂兽身不计时，
 ///   毙兽者连袋尽得）；决斗：无袋——胜者直接全拿（实物不经袋）。
@@ -26,7 +26,7 @@ public class StageBagTests
     private static Cultivator NewMan(WildsWorld world, string name)
         => world.BirthMortal(name, "旷野", new SpiritRoot("凡品灵根", 1.0, 34));
 
-    /// <summary>给修士注入灵石（枚数账体外——但封灵占盘要走钱包：账才核得平）。</summary>
+    /// <summary>给修士注入灵晶（枚数账体外——但封灵占盘要走钱包：账才核得平）。</summary>
     private static void GiveStones(WildsWorld world, Cultivator mortal, int stones)
         => world.MintStonesForTest(mortal, stones);
 
@@ -54,7 +54,7 @@ public class StageBagTests
         Assert.True(world.Audit().Passed);                             // 袋是躺着的载体——封灵占盘
 
         Assert.True(world.TakeBag(bag, picker)); // 任何到达者整袋拾取——先到先得
-        Assert.Equal(7, picker.Stones);          // 灵石随人走（枚数账）
+        Assert.Equal(7, picker.Stones);          // 灵晶随人走（枚数账）
         Assert.Single(picker.Pills);             // 丹易主
         Assert.Equal(0, picker.Qi.Strands);      // 灵气账分毫不动（袋内气未动——只是换了主人）
         Assert.Single(world.DequeueEvents().OfType<DeathBagTaken>());
@@ -70,7 +70,7 @@ public class StageBagTests
         world.EndowForTest(owner, 600);
         owner.Spend(Qi.Of(100));                                  // 丹的来路（丹不凭空生——账才平）
         owner.ReceivePill(new Pill("凝元丹", Qi.Of(100), 1));      // 丹蕴灵 100
-        GiveStones(world, owner, 7);                              // 7 枚封灵 7 缕（1 石＝1 灵气）
+        GiveStones(world, owner, 7);                              // 7 枚封灵 7 缕（1 灵晶＝1 灵气）
         var walletAfterDeath = 0L;
 
         owner.AgeOneTick();
@@ -87,7 +87,7 @@ public class StageBagTests
         world.EvolveOneTick(); // 倒计时走完——袋消散
 
         Assert.Empty(world.GroundBags);
-        Assert.Equal(walletAfterDeath + 107, world.WalletBalance.Strands); // 封灵 107 缕全额归还（7 石＋100 丹；消失即回归——不是立马回归）
+        Assert.Equal(walletAfterDeath + 107, world.WalletBalance.Strands); // 封灵 107 缕全额归还（7 灵晶＋100 丹；消失即回归——不是立马回归）
         var dissolved = world.DequeueEvents().OfType<DeathBagDissolved>().Single();
         Assert.Equal(107, dissolved.Returned.Strands);
         Assert.True(world.Audit().Passed);
@@ -99,7 +99,7 @@ public class StageBagTests
         var rules = WildsRules.Standard with { WanderingBeastQiMin = 200, WanderingBeastQiMax = 200 };
         var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(31));
         world.DequeueEvents();
-        var victim = NewMan(world, "带石人");
+        var victim = NewMan(world, "带灵晶人");
         world.EndowForTest(victim, 100);
         victim.Spend(Qi.Of(100));                                 // 丹的来路（丹不凭空生——账才平）
         victim.ReceivePill(new Pill("凝元丹", Qi.Of(100), 1));
@@ -142,7 +142,7 @@ public class StageBagTests
         world.Duel(winner, loser); // 胜者直接全拿
 
         Assert.Empty(world.GroundBags);                     // 决斗无袋——实物不经袋
-        Assert.Equal(7, winner.Stones);                     // 灵石直拿
+        Assert.Equal(7, winner.Stones);                     // 灵晶直拿
         Assert.Single(winner.Pills);                        // 丹直拿（丹蕴灵 100 在胜者身上）
         Assert.True(world.Audit().Passed);
     }

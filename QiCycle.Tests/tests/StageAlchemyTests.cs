@@ -17,7 +17,7 @@ namespace QiCycle.Tests;
 ///   培元丹＝寒泉莲＋赤阳果＋垂柳芝（650·公开方·三阶·筑基期层进丹）；
 ///   结金丹＝赤阳果×1＋紫髓芝×1＋玉髓莲×1（1350·需结金丹方·四阶门丹）；合炼守恒——
 ///   丹蕴灵＝各味之和（加工不增一缕：丹是包装，附加值在形态不在灵气）；
-///   丹价＝蕴灵平价折石×(1＋溢价)。
+///   丹价＝蕴灵平价折灵晶×(1＋溢价)。
 ///   修士·丹药【生药与丹】：直接服用生药**慢而半损**（余缕吃时当场散佚归天，转化份额
 ///   蕴藏两年才化）；吃丹**一年炼化、全额到账**（药力蕴藏占盘不计战力）。
 ///   品种分仓：两味各自成仓。
@@ -44,7 +44,7 @@ public class StageAlchemyTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(41));
         var townMarket = world.OpenMarket("炼制地");
 
-        // 两味各一单位寄售上架（纯交易场所：市不垫石；分仓托售——1 石＝1 灵气：灵米 100 石/束、灵鱼肉 100）
+        // 两味各一单位寄售上架（纯交易场所：市不垫灵晶；分仓托售——1 灵晶＝1 灵气：灵米 100 灵晶/束、灵鱼肉 100）
         var farmerA = world.BirthMortal("孟小楼");
         world.EndowForTest(farmerA, 100);
         Assert.Equal(1, townMarket.SellGoodsInUnits(farmerA, 1, "灵米").Units);
@@ -175,30 +175,30 @@ public class StageAlchemyTests
     }
 
     [Fact]
-    public void 炼二_买丹_灵石对价_丹易主修士()
+    public void 炼二_买丹_灵晶对价_丹易主修士()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(43));
         var townMarket = world.OpenMarket("炼制地");
         CraftOne(world, townMarket); // 架上一粒辟谷丹（蕴灵 200）
 
         var buyer = world.BirthMortal("孟小楼");
-        world.MintStonesForTest(buyer, 300); // 1 石＝1 灵气：平价 200 × 1.5 溢价 ＝ 300 石（封灵占盘走钱包）
+        world.MintStonesForTest(buyer, 300); // 1 灵晶＝1 灵气：平价 200 × 1.5 溢价 ＝ 300 灵晶（封灵占盘走钱包）
         var bought = townMarket.BuyPill(buyer, "辟谷丹");
 
         Assert.NotNull(bought);
-        Assert.Equal(0, buyer.Stones);                     // 300 石整付
+        Assert.Equal(0, buyer.Stones);                     // 300 灵晶整付
         Assert.Single(buyer.Pills);                        // 丹易主——修士随身携带
         Assert.Equal("辟谷丹", buyer.Pills[0].Name);
         Assert.Empty(townMarket.PillShelf);                // 架上出清
-        Assert.Equal(0, townMarket.StoneStock);            // 纯交易场所——买家付的 300 石全归卖家（工费 100）/无主料款归天，市不留一枚
+        Assert.Equal(0, townMarket.StoneStock);            // 纯交易场所——买家付的 300 灵晶全归卖家（工费 100）/无主料款归天，市不留一枚
         Assert.True(world.Audit().Passed);                 // 丹从市架到人袋——持有合计不变
 
-        // 无此丹或石不足：整笔不成（丹留架上）
+        // 无此丹或灵晶不足：整笔不成（丹留架上）
         CraftOne(world, townMarket);
         var poor = world.BirthMortal("穷小子");
-        world.MintStonesForTest(poor, 299); // 差一石
+        world.MintStonesForTest(poor, 299); // 差一灵晶
         Assert.Null(townMarket.BuyPill(poor, "结金丹")); // 架上无此丹
-        Assert.Null(townMarket.BuyPill(poor, "辟谷丹"));   // 299 < 300 石不足
+        Assert.Null(townMarket.BuyPill(poor, "辟谷丹"));   // 299 < 300 灵晶不足
         Assert.Equal(299, poor.Stones);                    // 分文未动
         Assert.Single(townMarket.PillShelf);               // 丹还在架上
         Assert.True(world.Audit().Passed);
@@ -403,7 +403,7 @@ public class StageAlchemyTests
         Assert.Equal(1122, CraftCatalog.PriceOf(CraftCatalog.Of("阵盘")!, 660));
         Assert.Equal(1734, CraftCatalog.PriceOf(CraftCatalog.Of("聚灵阵")!, 1020));
         Assert.Equal(2346, CraftCatalog.PriceOf(CraftCatalog.Of("护山阵")!, 1380));
-        // 万魂幡（四阶·160%）：2400×2.6＝6240 石；工费＝6240−2400＝3840 石
+        // 万魂幡（四阶·160%）：2400×2.6＝6240 灵晶；工费＝6240−2400＝3840 灵晶
         Assert.Equal(6240, CraftCatalog.PriceOf(CraftCatalog.Of("万魂幡")!, 2400));
 
         // 器方合造（以青锋剑为例——合炼守恒照旧）：铁矿石 10 块（10×60＝600 缕）→ 青锋剑 1 柄 600 缕
@@ -433,7 +433,7 @@ public class StageAlchemyTests
         world.MintStonesForTest(buyer, 1020);
         var walletBeforeBuy = world.WalletBalance.Strands;
         Assert.NotNull(market.BuyPill(buyer, "青锋剑"));
-        Assert.Equal(420, artisan.Stones);    // 工费＝成品价 1020 − 原料平价 600 ＝ 420 石
+        Assert.Equal(420, artisan.Stones);    // 工费＝成品价 1020 − 原料平价 600 ＝ 420 灵晶
         Assert.Equal(walletBeforeBuy + 600, world.WalletBalance.Strands);
         Assert.Equal(0, market.StoneStock);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
@@ -446,7 +446,7 @@ public class StageAlchemyTests
         // 「改成从自己引灵才能画符，这样失败了材料+自己灵气就都没有了，当有足够吸收灵气的东西」：
         //   • 符含灵气＝引灵（自绘符人自身随身灵气 850 缕引出封存，不抽天地钱包）——封存守恒，一缕不多；
         //   • 绘符人锁灵 12 息（自身 850 缕已入符，可用性暂锁）；符笔一支终身可用、不磨废；
-        //   • 对价＝符价 1445 − 符身料平价 0（净方）＝ 1445 石，自市钱袋点对点付绘符人——
+        //   • 对价＝符价 1445 − 符身料平价 0（净方）＝ 1445 灵晶，自市钱袋点对点付绘符人——
         //     自身引灵 850 按平价偿还＋附加值 595（符价−总蕴灵）；补气丹 850 补一画正好；
         //   • 买符者持符护身：遇劫符化做功归天（RobberyWarded），人袋两全——**不是被吸收的**。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(73));
@@ -531,7 +531,7 @@ public class StageAlchemyTests
         //   • 失败账直接扣材料＋自己灵气：自身引灵 850 照出后作废、与废符封存于市废符残气格
         //     （耗损·**不回天地钱包**——不是归天），符身料按方扣仓；火球符净方无符身 →
         //     一败废自身灵气 850 缕；照常锁灵 12 息、记一败；
-        //   • 满 2 败方掌握（每符方各自计），第三画成符上架（自身灵气 850 封入符）、对价 1445 石照付。
+        //   • 满 2 败方掌握（每符方各自计），第三画成符上架（自身灵气 850 封入符）、对价 1445 灵晶照付。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(74));
         var market = world.OpenMarket("炼制地");
         var drawer = world.BirthMortal("符师");
@@ -589,7 +589,7 @@ public class StageAlchemyTests
         Assert.True(drawer.HasBrush);
         Assert.Equal(180, drawer.BrushQi.Strands);
 
-        // 满二败掌握：第三画成符上架（自身引灵 850 封存进符）、对价 1445 石付符师
+        // 满二败掌握：第三画成符上架（自身引灵 850 封存进符）、对价 1445 灵晶付符师
         world.AdvanceTicksForTest(TalismanRules.LockTicks);
         var walletBefore3 = world.WalletBalance.Strands;
         var made = world.CraftTalisman(market, drawer, "火球符");
@@ -611,7 +611,7 @@ public class StageAlchemyTests
     {
         // 2026-12-25 绘符再拍「失败不是归天啊……加一个丹药吧，补气丹，这样画符配一个补气丹，就正好了」：
         //   • 公开方·合炼守恒：灵米 7 束（700）＋垂柳芝 1 朵（150）＝850 缕·二阶·mastery 3；
-        //     价＝850×1.5＝1275 石；工费 425 石（＝丹价−原料平价）；
+        //     价＝850×1.5＝1275 灵晶；工费 425 灵晶（＝丹价−原料平价）；
         //   • 服后全额补自身随身灵气 850 缕：不受层段折扣（高阶修士亦全额），不顶层进/破门；
         //   • 一符引灵 850＝一丹补气 850——画符配一丹正好（一画耗 850，一丹补 850）。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(75));

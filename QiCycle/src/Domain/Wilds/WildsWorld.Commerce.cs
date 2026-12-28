@@ -26,7 +26,7 @@ public sealed partial class WildsWorld
     ///     「失败不是归天啊……加一个丹药吧，补气丹，这样画符配一个补气丹，就正好了」）：
     ///     未掌握必败——**材料＋自己灵气都没了**：符身料按方扣仓、已引出的自身灵气作废，
     ///     连同废符封存于市废符残气格（耗损——**不回天地钱包**，不是归天），照常锁灵、记一败；**不磨笔**；
-    ///   • 成品上成品架（挂价＝符身寄售料款＋无主料款＋工费，火球符净方 1445 石）：纯交易场所不垫付——
+    ///   • 成品上成品架（挂价＝符身寄售料款＋无主料款＋工费，火球符净方 1445 灵晶）：纯交易场所不垫付——
     ///     买家成交时全款按挂价分配表结算，工费归绘符人、料款归料主、无主料款归天地钱包。
     ///     一丹补气丹 850 正好补一画之耗。
     /// </summary>
@@ -143,22 +143,22 @@ public sealed partial class WildsWorld
 
     /// <summary>
     /// 常设坊市（市常开——不随人）：有此地则开市（测试/编排挂点；一级地点一级市）。
-    /// **空钱袋开张**——灵石无初值：不预铸底金、不给人初始石；市无石可付时由卖家寄售代卖
-    /// （<see cref="ChiefMarket.SellGoodsOrConsign"/>），待买主用劳动所得的石买走再结给卖家。
+    /// **空钱袋开张**——灵晶无初值：不预铸底金、不给人初始灵晶；市无灵晶可付时由卖家寄售代卖
+    /// （<see cref="ChiefMarket.SellGoodsOrConsign"/>），待买主用劳动所得的灵晶买走再结给卖家。
     /// </summary>
     public ChiefMarket OpenMarket(string location)
     {
         if (!_markets.TryGetValue(location, out var m))
         {
             m = new ChiefMarket(location, _rng);
-            m.RecycleStones = RecycleMarketStones; // 无主对价归天：石→天地钱包（封灵回钱包，账平）
+            m.RecycleStones = RecycleMarketStones; // 无主对价归天：灵晶→天地钱包（封灵回钱包，账平）
             _markets[location] = m;
         }
         return m;
     }
 
-    /// <summary>坊市纯交易场所：无主（人殁/捐入）货品的成交对价归天——石离市入天地钱包，
-    /// 每枚石释放 1 缕封灵进钱包（审计恒等式不动）。</summary>
+    /// <summary>坊市纯交易场所：无主（人殁/捐入）货品的成交对价归天——灵晶离市入天地钱包，
+    /// 每枚灵晶释放 1 缕封灵进钱包（审计恒等式不动）。</summary>
     private void RecycleMarketStones(int count)
     {
         if (count <= 0) return;
@@ -209,7 +209,7 @@ public sealed partial class WildsWorld
     /// <summary>
     /// 市·六【挂单坊市 · 喊价撮合】——挂卖单：**挂单是纯意向**（不锁货不锁金）。
     /// 挂出时先**对扫买单簿**（喊价交叉则成交——按先挂方（买单）价格结算，价降序吃对卖家最优），
-    /// 余量上卖单簿等客。成交：货与石**点对点易主**；挂单人殁或拿不出对价——单消零残留。
+    /// 余量上卖单簿等客。成交：货与灵晶**点对点易主**；挂单人殁或拿不出对价——单消零残留。
     /// </summary>
     public (Qi Sold, int StonesEarned) PlaceSellOrder(ChiefMarket market, Cultivator seller, Qi goods,
         double pricePerStrand, string crop = ChiefMarket.YeSuCrop)
@@ -255,7 +255,7 @@ public sealed partial class WildsWorld
             var goodsQi = Qi.Of(GoodCatalog.QiFor(crop, take));
             seller.Spend(goodsQi);        // 货：卖家 → 买家（点对点，按单位含灵气计）
             buyer.Receive(goodsQi);
-            buyer.SpendStones(stones);    // 石：买家 → 卖家（枚数账体外）
+            buyer.SpendStones(stones);    // 灵晶：买家 → 卖家（枚数账体外）
             seller.ReceiveStones(stones);
             _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, goodsQi);
             _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, take, stones,
@@ -288,7 +288,7 @@ public sealed partial class WildsWorld
 
     /// <summary>
     /// 按品种单位挂买单（求购）：挂出时先对扫卖单簿，余量上买单簿等客
-    /// （纯意向——喊买不核石，成交那一刻才付）。
+    /// （纯意向——喊买不核灵晶，成交那一刻才付）。
     /// </summary>
     public (long UnitsBought, int StonesSpent) PlaceBuyOrderInUnits(ChiefMarket market, Cultivator buyer,
         long units, string crop = ChiefMarket.YeSuCrop, double? stonesPerUnit = null)
@@ -321,7 +321,7 @@ public sealed partial class WildsWorld
             var goodsQi = Qi.Of(GoodCatalog.QiFor(crop, take));
             seller.Spend(goodsQi);        // 货：卖家 → 买家（点对点）
             buyer.Receive(goodsQi);
-            buyer.SpendStones(stones);    // 石：买家 → 卖家
+            buyer.SpendStones(stones);    // 灵晶：买家 → 卖家
             seller.ReceiveStones(stones);
             _ledger.RecordTransfer(Tick, seller.LedgerName, buyer.LedgerName, goodsQi);
             _events.Add(new OrderMatched(Tick, buyer.Id, seller.Id, crop, take, stones,
@@ -334,7 +334,7 @@ public sealed partial class WildsWorld
             order.Units -= take;
             if (order.Units <= 0) market.RemoveSellOrder(order, crop);
         }
-        if (remain > 0) // 余量上买单簿（喊价等客——纯意向，不锁石）
+        if (remain > 0) // 余量上买单簿（喊价等客——纯意向，不锁灵晶）
             market.PlaceBuyOrder(new BuyOrder { Buyer = buyer, Crop = crop, Units = remain, PricePerUnit = pricePerUnit }, crop);
         return (bought, spent);
     }

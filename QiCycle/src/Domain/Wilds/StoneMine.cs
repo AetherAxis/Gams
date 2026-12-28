@@ -10,26 +10,34 @@ using QiCycle.Domain.Wallet;
 namespace QiCycle.Domain.Wilds;
 
 /// <summary>
-/// 垦·二【矿洞挖掘 · 按年产出灵石】规则（2026-12-22 拍板「挖掘了按年获取灵石」，
-/// 与垦·一灵田同构——劳动才有产出，矿不自吐）：
-/// 一年（12 息）一采；投工下一份矿种（SeedQi 灵气，可折成等值灵石投石或徒手以灵气投工）；
-/// 一个矿洞同时 2 枚工石；年增益＝投工封灵×GainMultiple×矿脉丰度；
+/// 垦·二【矿洞挖掘 · 按年产出灵晶】规则（2026-12-22 拍板「挖掘了按年获取灵石」（时称灵石·今灵晶）——2026-12-28 货币改制：
+/// 原「石」改称**灵晶**（1 缕封灵），新增大单位 1 灵石＝100 灵晶；与垦·一灵田同构——劳动才有产出，矿不自吐）：
+/// 一年（12 息）一采；投工下一份矿种（SeedQi 灵气，可折成等值灵晶投晶或徒手以灵气投工）；
+/// 一个矿洞同时 2 枚工灵晶；年增益＝投工封灵×GainMultiple×矿脉丰度；
 /// 增益自钱包，余额不足按实折（矿脉贫瘠歉收）。
-/// 2026-12-24 改币值：**一枚灵石含灵气 1**（整枚结算更细，物价按灵气差异化定价）；
-/// 投工工本仍为 100 灵气（SeedQi），投石＝100 枚灵石、投工＝100 缕灵气，两者同构。
-/// 产出是灵石（实物·每枚封灵 1 缕），落袋按封灵折枚。
+/// 2026-12-24 改币值：**一枚灵晶含灵气 1**（整枚结算更细，物价按灵气差异化定价）；
+/// 投工工本仍为 100 灵气（SeedQi），投晶＝100 枚灵晶、投工＝100 缕灵气，两者同构。
+/// 产出是灵晶（实物·每枚封灵 1 缕），落袋按封灵折枚。
+/// **挖矿分层（2026-12-28 拍板「引气之前，挖的只能是灵晶，1灵石＝100灵晶。引气后才能挖矿，挖灵石」）**：
+/// 未开脉者无灵力深采——只做**浅挖灵晶**（MortalSeedQi＝10 缕工本·年产约 20 灵晶＝0.2 灵石的副业小钱）；
+/// 开脉后灵力投工深采**灵石**（SeedQi＝100 缕·年产约 200 灵晶＝2 灵石——灵石是大面额聚合：100 灵晶铸 1 灵石）。
 /// </summary>
 public sealed record MineRules(
     int SeasonTicks = 12,
     int ShaftCapacity = 2,
     int StoneSealedQi = 1,
     int GainMultiple = 2,
-    int SeedQi = 100)
+    int SeedQi = 100,
+    int MortalSeedQi = 10)
 {
     public static MineRules Standard => new();
+
+    /// <summary>按身份取投工工本（缕）：未开脉浅挖灵晶（MortalSeedQi）·开脉深采灵石（SeedQi）。</summary>
+    public int SeedQiOf(bool hasStartedCultivation)
+        => hasStartedCultivation ? SeedQi : MortalSeedQi;
 }
 
-/// <summary>洞内的一枚工石：投下的封灵缕＋投工时刻。采掘期不凝灵（矿只是容器，不是载体）。</summary>
+/// <summary>洞内的一枚工晶：投下的封灵缕＋投工时刻。采掘期不凝灵（矿只是容器，不是载体）。</summary>
 public sealed class ShaftStone
 {
     public long SeedStrands { get; }
@@ -44,12 +52,13 @@ public sealed class ShaftStone
 
 /// <summary>
 /// 矿洞（地点工种·挖掘）：**矿不自凝**——没人投工，矿一缕不出；采掘期**不凝灵**。
-/// 到年才采：熟石整批易主归人，年增益自钱包 Draw（余额不足按实折——矿脉贫瘠歉收）。
-/// 产出是**灵石实物**：每枚恒封灵 100 缕，落袋按封灵折枚、余缕抹零归矿（矿不欠账）。
+/// 到年才采：熟晶整批易主归人，年增益自钱包 Draw（余额不足按实折——矿脉贫瘠歉收）。
+/// 产出是**灵晶实物**：每枚恒封灵 1 缕（2026-12-28 改制：原「石」改称灵晶——大单位 1 灵石＝100 灵晶），
+/// 落袋按封灵折枚、余缕抹零归矿（矿不欠账）。挖矿分层：未开脉浅挖灵晶（工本 10 缕）·开脉深采灵晶（工本 100 缕）。
 ///
-/// 账：投工是「人持石 → 矿」的易主（枚数账换手＋缕账记封灵易主）；收成是
+/// 账：投工是「人持晶 → 矿」的易主（枚数账换手＋缕账记封灵易主）；收成是
 /// 「钱包 → 矿」的 Draw（增益）加「矿 → 人」的易主（整批）——三笔皆平，恒等式：
-/// 立账之盘 == 钱包 + 洞内工石封灵 + 人持有（灵气＋修为＋持石封灵）。
+/// 立账之盘 == 钱包 + 洞内工晶封灵 + 人持有（灵气＋修为＋持晶封灵）。
 /// </summary>
 public sealed class StoneMine
 {
@@ -72,7 +81,7 @@ public sealed class StoneMine
     public Ledger Ledger => _ledger;
     public IReadOnlyList<ShaftStone> Shaft => _stones;
 
-    /// <summary>洞内工石封灵合计（缕——采掘期不涨不落）。</summary>
+    /// <summary>洞内工晶封灵合计（缕——采掘期不涨不落）。</summary>
     public long ShaftHoldings
     {
         get
@@ -99,16 +108,18 @@ public sealed class StoneMine
     public int BaseYieldPercent { get; private set; }
 
     /// <summary>
-    /// 投工：付出一枚随身灵石下井为工石（人持石 → 矿易主——付出，不是收获）。
-    /// 洞满则不下井；随身无石也不下井。返回实投封灵缕（0＝未投）。
+    /// 投工：付出随身灵晶下井为工晶（人持晶 → 矿易主——付出，不是收获）。
+    /// 挖矿分层：未开脉浅挖（MortalSeedQi＝10 缕工本＝10 灵晶）·开脉深采（SeedQi＝100 缕＝100 灵晶）。
+    /// 洞满则不下井；随身无晶也不下井。返回实投封灵缕（0＝未投）。
     /// </summary>
     public long InvestStone(Cultivator miner)
     {
         if (_stones.Count >= _rules.ShaftCapacity) return 0;   // 一洞同时两枚
-        var seedStones = Math.Max(1, _rules.SeedQi / _rules.StoneSealedQi); // 一份矿种＝SeedQi 灵气折成整枚石
-        if (miner.Stones < seedStones) return 0;               // 手里石不够——空手下不了井
+        var seedQi = _rules.SeedQiOf(miner.HasStartedCultivation);
+        var seedStones = Math.Max(1, seedQi / _rules.StoneSealedQi); // 一份矿种＝工本灵气折成整枚灵晶
+        if (miner.Stones < seedStones) return 0;               // 手里晶不够——空手下不了井
         miner.SpendStones(seedStones);
-        var sealedQi = Qi.Of(_rules.SeedQi);
+        var sealedQi = Qi.Of(seedQi);
         _stones.Add(new ShaftStone(sealedQi.Strands, Tick));
         _ledger.RecordTransfer(Tick, miner.LedgerName, Name, sealedQi);
         _events.Add(new MineStoneInvested(Tick, miner.Id, sealedQi));
@@ -116,16 +127,16 @@ public sealed class StoneMine
     }
 
     /// <summary>
-    /// 徒手起挖（2026-12-23 拍板「灵石无初值——第一枚必从劳动挖出」）：
-    /// 工本＝**百缕灵气**（与一枚灵石同构——都是 100 缕下井）。矿工体内灵气攒足 100 缕
-    /// 即可投工，年满同样三倍折石（增益自钱包、余额不足按实折）——世界第一枚灵石
-    /// 从劳动诞生，无需任何初值；灵草蕴灵经矿成石（灵草→灵气→灵石）。
-    /// 账：人灵气 → 矿 的易主（缕账；枚数账不动——石尚未铸出）。
+    /// 徒手起挖（2026-12-23 拍板「灵石无初值——第一枚必从劳动挖出」（时称灵石·今灵晶）——第一枚必从劳动挖出，挖得的是灵晶）：
+    /// 工本按身份取（SeedQiOf——未开脉浅挖 10 缕·开脉深采百缕灵气，与一枚灵晶同构）。矿工体内灵气攒足工本
+    /// 即可投工，年满同样三倍折晶（增益自钱包、余额不足按实折）——世界第一枚灵晶
+    /// 从劳动诞生，无需任何初值；灵草蕴灵经矿成晶（灵草→灵气→灵晶）。
+    /// 账：人灵气 → 矿 的易主（缕账；枚数账不动——晶尚未铸出）。
     /// </summary>
     public long InvestLabour(Cultivator miner)
     {
         if (_stones.Count >= _rules.ShaftCapacity) return 0;   // 一洞同时两枚
-        var labour = Qi.Of(_rules.SeedQi);
+        var labour = Qi.Of(_rules.SeedQiOf(miner.HasStartedCultivation));
         if (miner.Qi.Strands < labour.Strands) return 0;       // 灵气不足——下不了井
         miner.Spend(labour);
         _stones.Add(new ShaftStone(labour.Strands, Tick));
@@ -138,9 +149,9 @@ public sealed class StoneMine
     public void EvolveOneTick() => Tick++;
 
     /// <summary>
-    /// 年产出：采走全部熟石（未熟不采——一年一采，急不来）。每枚产出＝投工封灵＋年增益
+    /// 年产出：采走全部熟晶（未熟不采——一年一采，急不来）。每枚产出＝投工封灵＋年增益
     /// （增益＝投工封灵×GainMultiple，自钱包 Draw，余额不足按实折——矿脉贫瘠歉收）。
-    /// 落袋按封灵折枚（每枚 100 缕——整枚成交，余缕是矿尘，随身归矿工灵气）；收后洞位腾出、可再投。
+    /// 落袋按封灵折枚（每枚 1 缕封 1 灵晶——整枚成交，余缕是矿尘，随身归矿工灵气）；收后洞位腾出、可再投。
     /// </summary>
     public int HarvestAll(Cultivator miner)
     {
@@ -156,9 +167,9 @@ public sealed class StoneMine
                 _wallet.Withdraw(Qi.Of(gain));
                 _ledger.RecordDraw(Tick, Name, Qi.Of(gain));
             }
-            var output = shaftStone.SeedStrands + gain;       // 本枚工石连增益的封灵缕
+            var output = shaftStone.SeedStrands + gain;       // 本枚工晶连增益的封灵缕
             _stones.RemoveAt(i);
-            stones += (int)(output / _rules.StoneSealedQi);   // 整枚折石
+            stones += (int)(output / _rules.StoneSealedQi);   // 整枚折灵晶
             dustStrands += output % _rules.StoneSealedQi;     // 余缕是矿尘——随身归矿工
         }
         if (stones > 0) miner.ReceiveStones(stones);
@@ -174,14 +185,14 @@ public sealed class StoneMine
         return stones;
     }
 
-    /// <summary>恒等式核验：立账之盘 == 钱包 + 洞内工石封灵 + 人持有（灵气＋修为＋持石封灵）。</summary>
+    /// <summary>恒等式核验：立账之盘 == 钱包 + 洞内工晶封灵 + 人持有（灵气＋修为＋持晶封灵）。</summary>
     public FieldAudit Audit(Qi initialPool, params Cultivator[] people)
     {
         long mortalHold = 0;
         foreach (var p in people)
         {
             mortalHold += p.Qi.Strands + p.Invested.Strands;
-            mortalHold += p.Stones * _rules.StoneSealedQi;    // 持石占盘（每枚封灵 1——灵石是载体）
+            mortalHold += p.Stones * _rules.StoneSealedQi;    // 持晶占盘（每枚封灵 1——灵晶是载体）
         }
         var error = initialPool.Strands
                     - _wallet.Balance.Strands

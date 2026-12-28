@@ -9,7 +9,7 @@ using QiCycle.Content;
 /// 涌现的修士就会自动往那条路上跑——势差就是迁徙的驱动力（像电脑鼠走迷宫的势场梯度）。
 ///
 /// 主路径（每条都是「门槛 → 积累 → 产出」的一段路径）：
-///   田/矿/猎/渔＝劳动路径（产出原料卖石→买丹吃→Qi）；
+///   田/矿/猎/渔＝劳动路径（产出原料卖灵晶→买丹吃→Qi）；
 ///   丹/器/符/阵＝手艺路径（先烧 mastery 学费→成手后工费买丹）；
 ///   猎妖＝装备门槛路径（买剑武装→毙兽→悬赏+兽材）。
 ///
@@ -24,23 +24,23 @@ public static class PathPotentials
     /// <summary>单条路径的势记录。</summary>
     public sealed record PathPotential(
         string Name,          // 路径名
-        long GateStones,      // 门槛（灵石投入：装备/学费/种本）
+        long GateStones,      // 门槛（灵晶投入：装备/学费/种本）
         long QiPerCycle,      // 一轮产出的 Qi（缕）
         int TicksPerCycle,    // 一轮的路径长度（息）
         double Potential)     // 势＝QiPerCycle ÷ TicksPerCycle（缕/息）
-    { public override string ToString() => $"{Name}：势 {Potential:F2} 缕/息（门槛 {GateStones} 石·一轮 {QiPerCycle} 缕/{TicksPerCycle} 息）"; }
+    { public override string ToString() => $"{Name}：势 {Potential:F2} 缕/息（门槛 {GateStones} 灵晶·一轮 {QiPerCycle} 缕/{TicksPerCycle} 息）"; }
 
     /// <summary>筑基线记录：符道阶梯一路走到顶，最终对标「筑基丹」这道门。</summary>
     public sealed record FoundationLine(
         string GatePill,            // 门丹名（筑基丹）
         long GatePillQi,            // 门丹蕴灵（950 缕）
-        int GatePrice,              // 门丹市价（1425 石）
+        int GatePrice,              // 门丹市价（1425 灵晶）
         string TopTalisman,         // 符道顶符（雷暴符）
         long TopTalismanNet,        // 顶符净得（价−引灵）
         double GatePillsPerTop)     // 一张顶符净得可易几颗门丹
     {
         public override string ToString()
-            => $"筑基线：{GatePill} 价 {GatePrice} 石（{GatePillQi} 缕）——符道顶符 {TopTalisman} 净得 {TopTalismanNet} 缕/张（一张可易 {GatePillsPerTop:F2} 颗{GatePill}）";
+            => $"筑基线：{GatePill} 价 {GatePrice} 灵晶（{GatePillQi} 缕）——符道顶符 {TopTalisman} 净得 {TopTalismanNet} 缕/张（一张可易 {GatePillsPerTop:F2} 颗{GatePill}）";
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ public static class PathPotentials
 
     /// <summary>
     /// 现算各路的势（数值从内容包与规则读，不硬编码）。
-    /// 折算口径：1 石＝1 缕（卖原料得石→买粮吃→Qi），所以「石产出」直接可比「缕产出」。
+    /// 折算口径：1 灵晶＝1 缕（卖原料得灵晶→买粮吃→Qi），所以「灵晶产出」直接可比「缕产出」。
     /// </summary>
     public static IReadOnlyList<PathPotential> Compute(AlchemyRules alchemy)
     {
@@ -86,7 +86,7 @@ public static class PathPotentials
         // 田路：种 3 株灵稻（种本 300 缕自付）→ 收成翻倍增益 → 卖粮买丹吃
         var riceQi = GoodCatalog.QiFor(GoodCatalog.Rice.Crop, 1);          // 100 缕/束
         list.Add(new("田", riceQi * 3, riceQi * 3, 12, Rate(riceQi * 3, 12)));
-        // 矿路：投工 100 缕→年满三倍 300 缕=300 枚石→买粮 300 缕 Qi
+        // 矿路：投工 100 缕→年满三倍 300 缕=300 枚灵晶→买粮 300 缕 Qi
         list.Add(new("矿", 100, 300, 12, Rate(300, 12)));
         // 猎路：荒狼蕴灵吞之（24 息化）——一轮=兽袭节律（温世档 120 息/头）
         var wolfQi = BeastCatalog.Named.FirstOrDefault(b => b.Tier == 1) is { } wolf ? BeastCatalog.QiOf(wolf) : 200;
@@ -101,7 +101,7 @@ public static class PathPotentials
         var rationFee = rationPrice - rationQi;
         list.Add(new("丹", TuitionOf(alchemy.RationPillName), rationFee, 12, Rate(rationFee, 12)));
 
-        // 器坊：符笔工费（净方 180→价 306→工费 126 石/支）
+        // 器坊：符笔工费（净方 180→价 306→工费 126 灵晶/支）
         var brush = GoodCatalog.SpiritBrush;
         if (CraftCatalog.Of(brush.Crop) is { } brushRecipe)
         {
@@ -129,7 +129,7 @@ public static class PathPotentials
             list.Add(new("阵", TuitionOf(gather), arrayFee, 12, Rate(arrayFee, 12)));
         }
 
-        // ── 猎妖副业（装备门槛路径）：青锋剑武装→毙兽悬赏 100 石/头（至多 3 头/年）＋荒狼蕴灵 ──
+        // ── 猎妖副业（装备门槛路径）：青锋剑武装→毙兽悬赏 100 灵晶/头（至多 3 头/年）＋荒狼蕴灵 ──
         if (CraftCatalog.Of(GoodCatalog.QingFengSword.Crop) is { } swordRecipe)
         {
             var swordPrice = CraftCatalog.PriceOf(swordRecipe, GoodCatalog.QiFor(GoodCatalog.QingFengSword.Crop, 1));
@@ -140,9 +140,9 @@ public static class PathPotentials
         // ── 劫修（偏门·风险路径）：门槛＝无（黑吃黑零本钱）；产出＝劫袋期望
         // （每息 0.5%×有成交者·得手夺袋——期望产出按成交密度折算，风险＝失手身死）。
         // 势高但死亡风险不入账——「偏门高势高危」照实呈现，决策器另配风险权重。
-        list.Add(new("劫", 0, 30, 12, Rate(30, 12)));                      // 期望：千息 5 案×60 石摊到年度
+        list.Add(new("劫", 0, 30, 12, Rate(30, 12)));                      // 期望：千息 5 案×60 灵晶摊到年度
 
-        // ── 野采（冷启动第零路）：零门槛零投入，采长成野粟 1 缕=1 石——势最低但人人可行。
+        // ── 野采（冷启动第零路）：零门槛零投入，采长成野粟 1 缕=1 灵晶——势最低但人人可行。
         list.Add(new("野采", 0, 24, 12, Rate(24, 12)));                    // 旷野限株·日采 2 缕口径
 
         return list;

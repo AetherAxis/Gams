@@ -20,7 +20,7 @@ public sealed record PillIngredient(string Crop, long Units);
 /// 查名律：<see cref="NameOf"/>——pillRole 唯一对应一味的（ignition/ration/gate/supplement）直接取；
 /// stage 多味（炼气中/后期、筑基期、金丹期各有各的层丹）按境取（<see cref="LayerPillFor"/> 已有）。
 /// 合炼守恒：丹蕴灵＝各味「单位数×单位含灵气」之和（加工不增不减——丹是包装，附加值在形态不在灵气）；
-/// 丹价：蕴灵平价折石 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
+/// 丹价：蕴灵平价折灵晶 × (1＋<see cref="PillMarkupPercent"/>)——高附加值（溢价默认 50%）。
 /// </summary>
 public sealed record AlchemyRules(
     int PillMarkupPercent = 50,

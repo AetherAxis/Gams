@@ -68,10 +68,10 @@ public sealed class Ledger
         Push(new JournalEntry(tick, "炼化", who + "灵气", who + "修为", amount));
     }
 
-    /// <summary>修士账户内转移（科目「碎石」——捏碎灵石引出封灵：持石 → 灵气，
+    /// <summary>修士账户内转移（科目「碎灵晶」——捏碎灵晶引出封灵：持灵晶 → 灵气，
     /// 不动钱包也不动持有总数——只有枚数账在动）。</summary>
     internal void RecordCrush(long tick, string who, Qi amount)
-        => Push(new JournalEntry(tick, "碎石", who + "灵石", who, amount));
+        => Push(new JournalEntry(tick, "碎灵晶", who + "灵晶", who, amount));
 
     /// <summary>内部转账（不动钱包，只记流水——万物/修士之间的易主）。</summary>
     internal void RecordTransfer(long tick, string from, string to, Qi amount)
@@ -86,11 +86,11 @@ public sealed class Ledger
     internal void RecordImmigrate(long tick, string fromRegion, string who, Qi amount)
         => Push(new JournalEntry(tick, "徙入", "←" + fromRegion, who, amount));
 
-    /// <summary>跨区走账（科目「商运」——v18 有对价：药上行、灵石货款下行，两笔皆平价对价）。</summary>
+    /// <summary>跨区走账（科目「商运」——v18 有对价：药上行、灵晶货款下行，两笔皆平价对价）。</summary>
     internal void RecordCaravan(long tick, string from, string to, Qi amount)
         => Push(new JournalEntry(tick, "商运", from, to, amount));
 
-    /// <summary>跨区走账（科目「保护费」——v18 实物化：药、兽、灵石以货之名逐级上行，
+    /// <summary>跨区走账（科目「保护费」——v18 实物化：药、兽、灵晶以货之名逐级上行，
     /// 入上级坊市粮仓与库存；纯转移，不添一缕灵气）。</summary>
     internal void RecordLevy(long tick, string from, string to, Qi amount)
         => Push(new JournalEntry(tick, "保护费", from, to, amount));

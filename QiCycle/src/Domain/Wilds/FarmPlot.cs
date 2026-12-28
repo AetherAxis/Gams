@@ -141,7 +141,7 @@ public sealed class FarmPlot
     /// <summary>灵田是否已布聚灵阵（增益在田不在人：布上即生效、谁种都提速，季长 12→8）。</summary>
     public bool HasSpiritGatherArray { get; private set; }
 
-    /// <summary>布上聚灵阵（组装成品落田——阵眼灵石耗散由聚合根结算；同田只一座）。</summary>
+    /// <summary>布上聚灵阵（组装成品落田——阵眼灵晶耗散由聚合根结算；同田只一座）。</summary>
     public bool PlaceSpiritGatherArray() => HasSpiritGatherArray ? false : (HasSpiritGatherArray = true);
 
     /// <summary>

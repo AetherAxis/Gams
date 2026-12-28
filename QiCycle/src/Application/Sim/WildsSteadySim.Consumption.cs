@@ -26,7 +26,7 @@ public static partial class WildsSteadySim
         // 凡人过渡丹（2026-12-28 拍板「引气丹前，可以加一个气血丹过渡……让血气丹过渡一下……引气丹更难……多积累点人数」）：
         // 门丹不在架（或门丹价攒不够）时，未开脉者买服血气丹淬第一分血气——等待引气丹的中间站
         //（血气 5→10·先活过兽袭·攒出下一笔本钱）；已有半档不白吃（炼体不叠）；血气丹方 2026-12-28
-        // 自妖兽血 2 瓶（300 石）改野粟 3 份（4 石）——过渡便宜于门（4＜6），旧方经济倒挂退役。
+        // 自妖兽血 2 瓶（300 灵晶）改野粟 3 份（4 灵晶）——过渡便宜于门（4＜6），旧方经济倒挂退役。
         if (!m.HasStartedCultivation)
         {
             var bloodQi = AlchemyRules.LianTiFamily.Single(q => q.Name == AlchemyRules.BloodQiPillName);
@@ -42,7 +42,7 @@ public static partial class WildsSteadySim
         }
         // 符师配丹（2026-12-25 绘符再拍「画符配一个补气丹，就正好了」；2026-12-28 扩为补气丹族）：
         // 自身灵气不足下一张待画之符的引灵时，手头有补气丹族（补气丹 850 / 回灵丹 1500）即服；
-        // 无则攒石买丹（够补缺口的最小丹优先）；余石留作买丹/买笔，不买别的。
+        // 无则攒灵晶买丹（够补缺口的最小丹优先）；余灵晶留作买丹/买笔，不买别的。
         if (role == Endeavor.TalismanMaster)
         {
             var ownNeed = TalismanDrawNeed(market);
@@ -90,7 +90,7 @@ public static partial class WildsSteadySim
         // 灵米、灵鱼肉、妖兽肉是口粮；辟谷丹同对口、丹食全额）；4-6 层凝元丹、7-9 层固元丹；
         // 筑基期小层（初→中→后）培元丹（2026-12-24 四拍「整个筑基期也需要，筑基期专门的丹药」）。
         // 先凑对口来源（一年蕴藏后成可用对口气）；对口气+蕴藏未满本层需求则继续求购/服食，
-        // 不把石花在护身物上（吃别的不能顶层进）。
+        // 不把灵晶花在护身物上（吃别的不能顶层进）。
         var layerSources = world.Cultivation.LayerSourcesFor(m.RealmIndex, m.Layer);
         if (layerSources != null && layerSources.Contains(AlchemyRules.Standard.RationPillName)) // 练气 1~3 层：灵米/灵鱼肉/妖兽肉/辟谷丹四味皆对口
         {
@@ -100,15 +100,15 @@ public static partial class WildsSteadySim
                 // 先服手头辟谷丹（丹食全额 200 缕/粒）
                 var heldRation = m.Pills.FirstOrDefault(p => p.Name == AlchemyRules.Standard.RationPillName);
                 if (heldRation != null) { world.EatPill(m, heldRation); return; }
-                // 有石买辟谷丹（300 石/粒·全效）；先留 0 底——不吃饭进不了境
+                // 有灵晶买辟谷丹（300 灵晶/粒·全效）；先留 0 底——不吃饭进不了境
                 if (m.Stones >= 300 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
                 {
                     var boughtRation = market.BuyPill(m, AlchemyRules.Standard.RationPillName);
                     if (boughtRation != null) { world.EatPill(m, boughtRation); return; }
                 }
-                // 灵石不够辟谷丹：买灵米/灵鱼肉/妖兽肉生食（半损活路——只认对口三味，不买野粟野草）
+                // 灵晶不够辟谷丹：买灵米/灵鱼肉/妖兽肉生食（半损活路——只认对口三味，不买野粟野草）
                 EatLowTierFood(world, market, m);
-                return; // 对口气未满：攒石/等粮，不买护身物
+                return; // 对口气未满：攒灵晶/等粮，不买护身物
             }
         }
         var layerPill = world.Cultivation.LayerPillFor(m.RealmIndex, m.Layer);
@@ -128,15 +128,15 @@ public static partial class WildsSteadySim
                     var bought = market.BuyPill(m, layerPill);
                     if (bought != null) world.EatPill(m, bought);
                 }
-                return; // 丹气未满：攒石/等丹，不买护身物
+                return; // 丹气未满：攒灵晶/等丹，不买护身物
             }
         }
         // 富而气满者：先买一张火球符持以挡劫（消耗品——遇险自动触发做功归天，不是被吸收的），
-        // 有余石再买一柄青锋剑护身（攻击之器，持有不吞——器不作丹食）。
-        // 留 800 石底子，按阶溢价买架上有货者（高阶器符价高——灵石回流器师与原料卖家）
+        // 有余灵晶再买一柄青锋剑护身（攻击之器，持有不吞——器不作丹食）。
+        // 留 800 灵晶底子，按阶溢价买架上有货者（高阶器符价高——灵晶回流器师与原料卖家）
         if (m.Qi.Strands + m.Digesting.Strands >= need)
         {
-            // 劫修未持幡而架上有幡：攒石买幡优先于护身奢品（幡是吃饭家伙——6440 石）
+            // 劫修未持幡而架上有幡：攒灵晶买幡优先于护身奢品（幡是吃饭家伙——6440 灵晶）
             if (role == Endeavor.Robber && !m.HasSoulBanner && market.PillShelf.Any(p => p.Name == SoulRules.BannerName))
                 return;
             // 妖丹线（2026-12-26 拍板）：气满而炼体档未满架上的最高炼体丹——买一粒服之升档
@@ -147,7 +147,7 @@ public static partial class WildsSteadySim
             TryBuySword(market, m, minReserve: 800);
             return;
         }
-        // 本层气未足：按手头灵石吃口粮丹（量入为出；辟谷丹 200 缕＝300 石，留 2 倍丹价余石才当饭：300→600）。
+        // 本层气未足：按手头灵晶吃口粮丹（量入为出；辟谷丹 200 缕＝300 灵晶，留 2 倍丹价余灵晶才当饭：300→600）。
         // 门丹（筑基丹/九转金丹）只由 TryGate 在末层气满时临门购买。
         if (m.Stones >= 600 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
         {
@@ -156,8 +156,8 @@ public static partial class WildsSteadySim
         }
         else if (m.Stones >= 100 && (m.Stones < 600 || (role == Endeavor.Farmer && m.Qi.Strands < 100)))
         {
-            // 寒门（攒不够 2 倍丹价）才生食半损活路；有石者攒着买丹——生药留给丹师炼成全效丹
-            // 先看挂单簿：有农户挂卖单就直接对扫（粮石点对点易主，市库无石也能成交）
+            // 寒门（攒不够 2 倍丹价）才生食半损活路；有灵晶者攒着买丹——生药留给丹师炼成全效丹
+            // 先看挂单簿：有农户挂卖单就直接对扫（粮灵晶点对点易主，市库无灵晶也能成交）
             var bookCrop = GoodCatalog.Edible.Select(u => u.Crop)
                 .FirstOrDefault(c => market.SellOrdersOf(c).Any(o => o.Units > 0
                     && o.PricePerUnit <= GoodCatalog.ParityStonesPerUnit(c) + 1e-9));
@@ -176,7 +176,7 @@ public static partial class WildsSteadySim
                 .OrderByDescending(c => market.GranaryUnitsOf(c)).First();
             if (market.GranaryUnitsOf(crop) <= 0)
             {
-                // 荒年断炊（市无粮无丹）：灵石留着（不自动捏碎——旧口径年年碎石上万枚，货币供给永远起不来）
+                // 荒年断炊（市无粮无丹）：灵晶留着（不自动捏碎——旧口径年年碎灵晶上万枚，货币供给永远起不来）
                 return;
             }
             var (boughtUnits, _) = market.BuyGoodsInUnits(m, 1, crop);
@@ -222,7 +222,7 @@ public static partial class WildsSteadySim
         }
     }
 
-    /// <summary>买一柄仙剑护身（攻击之器——架上有货、付得起且留足底石；持有不吞、不作丹食）。
+    /// <summary>买一柄仙剑护身（攻击之器——架上有货、付得起且留足底灵晶；持有不吞、不作丹食）。
     /// 2026-12-27 泛化：从青锋剑单品扩展为仙剑族——买得起的最贵一柄（T1青锋→T2玄铁→T3灵纹），
     /// 已有剑不重复购买（一柄终身护身）。</summary>
     private static bool TryBuySword(ChiefMarket market, Cultivator m, int minReserve)
@@ -253,7 +253,7 @@ public static partial class WildsSteadySim
             if (shelf == null) continue;                            // 架上无此味
             if (halfTiers <= m.LianTiHalf) continue;                // 已有同档/高档——不白吃
             var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, shelf);
-            if (price <= 0 || m.Stones < price + 300) continue;      // 留 300 石底
+            if (price <= 0 || m.Stones < price + 300) continue;      // 留 300 灵晶底
             var bought = market.BuyPill(m, name);
             if (bought != null)
             {
@@ -309,7 +309,7 @@ public static partial class WildsSteadySim
         }
     }
 
-    /// <summary>买成品阵并自布：架上现成阵（阵法师合阵上架）、石够阵价＋阵眼石；买下后由本人布于自家灵田/所在据点。
+    /// <summary>买成品阵并自布：架上现成阵（阵法师合阵上架）、灵晶够阵价＋阵眼灵晶；买下后由本人布于自家灵田/所在据点。
     /// 买下后布置失败则阵留袋中（不耗阵眼——下次再试）。</summary>
     private static bool TryBuyAndPlaceArray(WildsWorld world, ChiefMarket market, Cultivator m,
         string arrayName, FarmPlot? plot = null, string? site = null)

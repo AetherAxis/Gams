@@ -22,7 +22,7 @@ public sealed partial class WildsWorld
     /// <summary>已布护山阵的地点。</summary>
     public IReadOnlyCollection<string> GuardArraySites => _guardArraySites;
 
-    /// <summary>在某地布下护山阵（组装成品落成；阵眼灵石耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
+    /// <summary>在某地布下护山阵（组装成品落成；阵眼灵晶耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
     public bool PlaceGuardArray(string location)
     {
         if (string.IsNullOrWhiteSpace(location)) return false;
@@ -36,7 +36,7 @@ public sealed partial class WildsWorld
     /// <summary>已布迷雾阵的地点。</summary>
     public IReadOnlyCollection<string> MistArraySites => _mistArraySites;
 
-    /// <summary>在某地布下迷雾阵（组装成品落成；阵眼灵石耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
+    /// <summary>在某地布下迷雾阵（组装成品落成；阵眼灵晶耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
     public bool PlaceMistArray(string location)
     {
         if (string.IsNullOrWhiteSpace(location)) return false;
@@ -50,7 +50,7 @@ public sealed partial class WildsWorld
     /// <summary>已布困兽阵的地点。</summary>
     public IReadOnlyCollection<string> TrapArraySites => _trapArraySites;
 
-    /// <summary>在某地布下困兽阵（组装成品落成；阵眼灵石耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
+    /// <summary>在某地布下困兽阵（组装成品落成；阵眼灵晶耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
     public bool PlaceTrapArray(string location)
     {
         if (string.IsNullOrWhiteSpace(location)) return false;
@@ -64,14 +64,14 @@ public sealed partial class WildsWorld
     /// <summary>已布三才防御阵的地点。</summary>
     public IReadOnlyCollection<string> SanCaiArraySites => _sanCaiArraySites;
 
-    /// <summary>在某地布下三才防御阵（组装成品落成；阵眼灵石耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
+    /// <summary>在某地布下三才防御阵（组装成品落成；阵眼灵晶耗散另由 <see cref="BurnArrayEyeStones"/> 结算）。</summary>
     public bool PlaceSanCaiArray(string location)
     {
         if (string.IsNullOrWhiteSpace(location)) return false;
         return _sanCaiArraySites.Add(location);
     }
 
-    /// <summary>嵌阵眼灵石：灵石离手、封灵归还天地钱包（运阵做功归天——逐息耗散，一缕不灭）。</summary>
+    /// <summary>嵌阵眼灵晶：灵晶离手、封灵归还天地钱包（运阵做功归天——逐息耗散，一缕不灭）。</summary>
     public Qi BurnArrayEyeStones(Cultivator mortal, int count, string arrayName)
     {
         if (count <= 0 || !_mortals.Contains(mortal)) return Qi.Zero;
@@ -93,7 +93,7 @@ public sealed partial class WildsWorld
     ///   • 迷雾阵守于所在据点——兽袭 50% 概率迷失不袭（2026-12-28 拍板）；
     ///   • 困兽阵守于所在据点——游兽受困滞留不袭人待人猎之、困久自破遁走（2026-12-28 拍板·阵④）；
     ///   • 三才防御阵守于所在据点——守地兽威 ×50%（2026-12-28 拍板·高阶守阵）；
-    ///   • 另嵌阵眼灵石做功归天（聚灵阵 2 枚、护山阵 3 枚、迷雾阵 2 枚、困兽阵 2 枚、三才防御阵 4 枚；石不足不成）。
+    ///   • 另嵌阵眼灵晶做功归天（聚灵阵 2 枚、护山阵 3 枚、迷雾阵 2 枚、困兽阵 2 枚、三才防御阵 4 枚；灵晶不足不成）。
     /// 无阵在身/条件不符整笔不动（阵留袋中、不耗阵眼）。
     /// </summary>
     public bool PlaceArrayFromBag(Cultivator buyer, string arrayName, FarmPlot? plot = null, string? site = null)
@@ -118,7 +118,7 @@ public sealed partial class WildsWorld
         var array = buyer.Pills.FirstOrDefault(p => p.Name == arrayName);
         if (array == null) return false; // 无阵在身不成
         var eyes = ArrayRules.EyeStonesOf(arrayName);
-        if (buyer.Stones < eyes) return false; // 嵌阵眼灵石不足——不成
+        if (buyer.Stones < eyes) return false; // 嵌阵眼灵晶不足——不成
         var placed = arrayName switch
         {
             ArrayRules.SpiritGatherArrayName => plot!.PlaceSpiritGatherArray(),
@@ -170,7 +170,7 @@ public sealed partial class WildsWorld
     }
 
     /// <summary>
-    /// 村中开一座矿洞（产业·矿洞）：挂天地之盘——采掘增益自创世钱包；无石不下井。
+    /// 村中开一座矿洞（产业·矿洞）：挂天地之盘——采掘增益自创世钱包；无灵晶不下井。
     /// 地点禀赋可改矿丰与矿脉衰退（未登记地点＝旧口径 100%、不衰退）。
     /// </summary>
     public StoneMine OpenMine(string name, string location = "", int? yieldPercent = null,

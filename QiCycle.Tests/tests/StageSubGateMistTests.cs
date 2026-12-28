@@ -14,7 +14,7 @@ namespace QiCycle.Tests;
 ///   • 子门：练气六层末→七层须破障丹——同境之内段与段之间的门（不换境）；
 ///     门成＝一粒子门丹丹气＋本层需求整笔炼入修为、层进一；门败＝子门丹白吃归天＋修为回吐六成（留层）＋限次记一＋冷却；
 ///     破障丹在临门层为对口丹（全额 550 缕），他层非对口折半；
-///   • 迷雾阵：阵旗×1＋妖筋×1 合阵（妖筋为粮仓生料），mastery 3 败成阵、工费 378、阵眼灵石 2 枚；
+///   • 迷雾阵：阵旗×1＋妖筋×1 合阵（妖筋为粮仓生料），mastery 3 败成阵、工费 378、阵眼灵晶 2 枚；
 ///     布于据点后兽袭 50% 概率迷失不袭（兽躯蕴灵归天、人不死）。
 /// </summary>
 public class StageSubGateMistTests
@@ -205,7 +205,7 @@ public class StageSubGateMistTests
         Assert.Equal(1, market.PillShelf.Count(p => p.Name == ArrayRules.MistArrayName));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 住户买阵（1170＋阵眼石 2）后自布于所在据点；与护山阵可共存（一防威一防窥）
+        // 住户买阵（1170＋阵眼灵晶 2）后自布于所在据点；与护山阵可共存（一防威一防窥）
         Assert.True(world.PlaceGuardArray("聚居地"));
         var owner = world.BirthMortal("住户", "聚居地");
         world.MintStonesForTest(owner, 1170 + 2);
@@ -217,7 +217,7 @@ public class StageSubGateMistTests
         Assert.True(world.HasGuardArrayAt("聚居地"));
         Assert.Equal(0, owner.Stones);
         Assert.DoesNotContain(owner.Pills, p => p.Name == ArrayRules.MistArrayName);
-        Assert.Equal(walletBeforePlace + 2, world.WalletBalance.Strands); // 阵眼灵石做功归天
+        Assert.Equal(walletBeforePlace + 2, world.WalletBalance.Strands); // 阵眼灵晶做功归天
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 

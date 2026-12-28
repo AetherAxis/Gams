@@ -34,8 +34,8 @@ public sealed partial class Cultivator
     /// <summary>已炼修为（突破炼入、锁定至坐化，缕）。</summary>
     public Qi Invested { get; private set; }
 
-    /// <summary>持有灵石（枚）——封灵恒定的实物，占灵气盘（每枚 StoneQi 缕计持有）；
-    /// 坐化时随身传承（灵石是实物，人走了钱还在——DESIGN.md 2.7 遗产存续）。</summary>
+    /// <summary>持有灵晶（枚）——封灵恒定的实物，占灵气盘（每枚 StoneQi 缕计持有）；
+    /// 坐化时随身传承（灵晶是实物，人走了钱还在——DESIGN.md 2.7 遗产存续）。</summary>
     public int Stones { get; private set; }
 
     /// <summary>境界（天梯下标：0 炼气 · 1 筑基——空天梯局恒 0）。</summary>

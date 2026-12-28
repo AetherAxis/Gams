@@ -21,7 +21,7 @@ public sealed record GoodUnit(
     string Crop, string Unit, long QiPerUnit, int Grade = 0,
     GoodKind Kind = GoodKind.Raw, string Family = "兽材", int Tier = 0)
 {
-    /// <summary>按域内平价（一枚灵石含灵气 1）折：一单位值多少灵石（单位含灵气即灵石数）。</summary>
+    /// <summary>按域内平价（一枚灵晶含灵气 1）折：一单位值多少灵晶（单位含灵气即灵晶数）。</summary>
     public double ParityStonesPerUnit => QiPerUnit;
 
     public override string ToString() => $"{Crop}（{Family}·T{Tier}·1{Unit}含灵气{QiPerUnit}）";
@@ -67,7 +67,7 @@ public static class GoodCatalog
     public static readonly GoodUnit DemonCoreT4 = Pack("demon_core_t4");
     public static readonly GoodUnit BeastBone = Pack("beast_bone");
 
-    // ── 原料·矿石（挖矿所得，炼器/铸剑/制阵之料；灵石另作货币不入货品表）──
+    // ── 原料·矿石（挖矿所得，炼器/铸剑/制阵之料；灵晶另作货币不入货品表）──
     public static readonly GoodUnit IronOre = Pack("iron_ore");
     public static readonly GoodUnit SpiritIronOre = Pack("spirit_iron_ore");
     public static readonly GoodUnit RedCopperOre = Pack("red_copper_ore");
@@ -197,7 +197,7 @@ public static class GoodCatalog
     public static long UnitsIn(string crop, long qi)
         => qi / Of(crop).QiPerUnit;
 
-    /// <summary>单位含灵气折域内平价灵石（1 石＝1 灵气）。</summary>
+    /// <summary>单位含灵气折域内平价灵晶（1 灵晶＝1 灵气）。</summary>
     public static double ParityStonesPerUnit(string crop)
         => Of(crop).ParityStonesPerUnit;
 }

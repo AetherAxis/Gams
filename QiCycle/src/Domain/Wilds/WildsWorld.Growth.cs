@@ -11,13 +11,13 @@ using QiCycle.Domain.Rules;
 using QiCycle.Domain.Wallet;
 
 /// <summary>
-/// 荒野世界 · 修行卷（partial）——碎石取灵、吃食对口、层进破门、灵根需求。
+/// 荒野世界 · 修行卷（partial）——碎灵晶取灵、吃食对口、层进破门、灵根需求。
 /// </summary>
 public sealed partial class WildsWorld
 {
     /// <summary>
-    /// 碎石取灵（底牌）：捏碎随身灵石，封灵直入随身灵气——石销缕存，恒等式不动。
-    /// 只在荒年断炊（市无粮无丹）时作最后活路；平时丹的转化率才是正路（碎石是底牌，不是捷径）。
+    /// 碎灵晶取灵（底牌）：捏碎随身灵晶，封灵直入随身灵气——灵晶销缕存，恒等式不动。
+    /// 只在荒年断炊（市无粮无丹）时作最后活路；平时丹的转化率才是正路（碎灵晶是底牌，不是捷径）。
     /// </summary>
     public Qi CrushStones(Cultivator mortal, int count = 1)
     {

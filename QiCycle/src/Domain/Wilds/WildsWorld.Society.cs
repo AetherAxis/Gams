@@ -15,7 +15,7 @@ using QiCycle.Domain.Wallet;
 /// </summary>
 public sealed partial class WildsWorld
 {
-    /// <summary>护山阵的悟者：持石最多的幸存者（石最悬的人——矿上死人他最疼）。</summary>
+    /// <summary>护山阵的悟者：持灵晶最多的幸存者（灵晶最悬的人——矿上死人他最疼）。</summary>
     private Cultivator? RichestAlive()
         => _mortals.Count == 0 ? null : _mortals.OrderByDescending(m => m.Stones).First();
 
@@ -102,7 +102,7 @@ public sealed partial class WildsWorld
 
     /// <summary>
     /// 决斗（赌身家）：同地点任何两人可斗——**实力高者胜、败者身亡，随身尽归胜者**
-    /// （灵气＋修为＋灵石＋功法＋**名下田**——实物不经袋直拿；决斗是夺田的致死升级版：
+    /// （灵气＋修为＋灵晶＋功法＋**名下田**——实物不经袋直拿；决斗是夺田的致死升级版：
     /// 夺不走田，就把命押上全拿走）。无骰无冷却；败者名下田随胜者走（不归无主池——田·三的例外）。
     /// </summary>
     public DuelSettled Duel(Cultivator a, Cultivator b)
@@ -115,7 +115,7 @@ public sealed partial class WildsWorld
         var loser = winner == a ? b : a;
 
         var totalSpoils = loser.TakeAll();      // 随身灵气＋修为＋蕴藏＋幡中残灵——尽归胜者
-        var spoilsStones = loser.TakeStones(); // 灵石实物直拿（不经袋）
+        var spoilsStones = loser.TakeStones(); // 灵晶实物直拿（不经袋）
         var spoilsPills = loser.Pills.ToList(); // 丹药实物直拿（不经袋——随身尽归胜者）
         foreach (var p in spoilsPills) loser.TakePill(p);
         _mortals.Remove(loser);
@@ -159,7 +159,7 @@ public sealed partial class WildsWorld
     /// <summary>
     /// 劫修·拦路劫袋（2026-12-24 拍板「买卖东西时，有概率触发劫修事件；干掉了可以抢储物袋；
     /// 劫修继续提升修为继续干」）：同地点/任意地点的劫修与刚成交的买卖人火并——
-    /// **实力高者胜**（灵气＋修为＋凡体血气，无骰）；败者身死，**只抢储物袋**（随身灵石/丹药），
+    /// **实力高者胜**（灵气＋修为＋凡体血气，无骰）；败者身死，**只抢储物袋**（随身灵晶/丹药），
     /// 不夺功法、不夺田、不吸修为：败者灵气修为照常归还天地钱包；胜者当场拾走败者落地的储物袋。
     /// 劫修或苦主殁后由各自席位补人；劫修胜了继续修炼、继续劫，败了苦主拿走劫修袋。
     /// </summary>
@@ -274,8 +274,8 @@ public sealed partial class WildsWorld
         => _liegeOf.Remove(vassal.Id.Serial);
 
     /// <summary>
-    /// 附庸·岁贡（每年岁首行一次）：身家一成取整点对点移石（枚数账——只移不增）；
-    /// 身家不足 <see cref="VassalRules.PoorTributeExemptStones"/> 石免贡（穷附庸不掏）。
+    /// 附庸·岁贡（每年岁首行一次）：身家一成取整点对点移灵晶（枚数账——只移不增）；
+    /// 身家不足 <see cref="VassalRules.PoorTributeExemptStones"/> 灵晶免贡（穷附庸不掏）。
     /// 主殁的约已随主散，不会走到这里。
     /// </summary>
     public int CollectVassalTributes()
@@ -349,7 +349,7 @@ public sealed partial class WildsWorld
     /// <summary>
     /// 修·四：寿尽坐化（12 息＝1 年——凡人 80 年，破境延寿）：
     /// **气当场平账，物落地走钟**——灵气＋已炼修为＋蕴藏药力全额归还天地；
-    /// 随身实物（灵石/丹药）打包**储物袋**掉落（死则袋律：12 息倒计时，归零消散全额归还钱包）；
+    /// 随身实物（灵晶/丹药）打包**储物袋**掉落（死则袋律：12 息倒计时，归零消散全额归还钱包）；
     /// 名下田回归无主池（田·三）。
     /// </summary>
     private void PassAway(Cultivator mortal, string deathBy, Cultivator? killer = null)
@@ -383,7 +383,7 @@ public sealed partial class WildsWorld
         PassedAwayTotal++;
         _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft,
             (int)(mortal.AgeInTicks / 12), deathBy, mortal.RealmIndex, mortal.Layer));
-        // 死则袋律：袋落原地（坐化/劫杀——灵石/丹药打包，倒计时 12 息；兽杀走兽舔袋）
+        // 死则袋律：袋落原地（坐化/劫杀——灵晶/丹药打包，倒计时 12 息；兽杀走兽舔袋）
         if ((deathBy == "坐化" || deathBy == "劫杀") && (stonesLeft > 0 || pillsLeft.Count > 0))
         {
             long pillQi = 0;
@@ -410,7 +410,7 @@ public sealed partial class WildsWorld
     }
 
 }
-/// <summary>劫修拦路结果：是否成事、劫修是否得手、所夺灵石/丹药数；Warded＝被苦主灵符挡下（空手而退）。</summary>
+/// <summary>劫修拦路结果：是否成事、劫修是否得手、所夺灵晶/丹药数；Warded＝被苦主灵符挡下（空手而退）。</summary>
 public sealed record RobberyResult(bool Resolved, bool RobberWon, int StonesLooted, int PillsLooted, bool Warded = false,
     bool SavedByArmor = false)
 {

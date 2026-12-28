@@ -85,7 +85,7 @@ spiritRoots:
   - { name: 天品灵根, mult: 2.2, weight: 11 }
   - { name: 混沌灵根, mult: 3.5, weight: 3 }
 
-# 三品总表（品阶的账上实义＝载体吸灵上限；灵石不设品阶——钱要成色恒定。wiki 展示数据）
+# 三品总表（品阶的账上实义＝载体吸灵上限；灵晶不设品阶——钱要成色恒定。wiki 展示数据）
 gradeCaps:
   - { grade: 下品, mult: ×1, plant: 1000, rice: 800, fish: 400 }
   - { grade: 中品, mult: ×2, plant: 2000, rice: 1600, fish: 800 }

@@ -169,7 +169,7 @@ public class StageArmorGuardTests
         Assert.True(result.RobberWon);
         Assert.True(result.SavedByArmor);                 // 防具保命线
         Assert.Equal(37, result.StonesLooted);            // 袋照失——盾护扑击不护夺袋
-        Assert.Equal(37, robber.Stones);                  // 劫修夺袋得石
+        Assert.Equal(37, robber.Stones);                  // 劫修夺袋得灵晶
         Assert.Contains(victim, world.Cultivators);       // 命在（重伤遁走）
         Assert.Equal(300, victim.Qi.Strands);             // 灵气修为随身带走（不走 PassAway）
         Assert.Equal(0, victim.Stones);

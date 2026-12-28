@@ -62,7 +62,7 @@ public class StageEmergenceTests
         Assert.Equal(1, full.Layer);
 
         // 一技一悟：第二个气满者再无涌现（封死如旧——后来者只能靠交易得诀）
-        var latecomer = world.BirthMortal("石后来", null, Root(1.0));
+        var latecomer = world.BirthMortal("灵晶后来", null, Root(1.0));
         world.EndowForTest(latecomer, 160);
         Assert.Equal(CultivateResult.NoIgnition, world.Cultivate(latecomer));
         Assert.False(latecomer.HasStartedCultivation); // 后来者仍未开脉（吃引气丹才开）

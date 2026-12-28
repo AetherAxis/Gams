@@ -11,11 +11,11 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 社·附庸验收（2026-12-24 自主拍板「直接全部干完」——一条一测）：
 ///   投靠自愿——同地投一主：一人一主（主可多附庸）、链各连各（非传递）、不互投；
-///   岁贡一成——每年岁首点对点移石（枚数账只移不增），身家不足 10 石免贡；
+///   岁贡一成——每年岁首点对点移灵晶（枚数账只移不增），身家不足 10 灵晶免贡；
 ///   人祸互保——拦路劫结算时苦主一侧计入同地主/附庸三成实力（天灾走聚落互保，
 ///   决斗/夺田是私约——附庸不插手，弱者翻盘的路不堵）；
 ///   去留自由（请辞零残留）；主亡自散（附庸之约随主灭——名分随人灭）。
-/// 账：附庸之约是名分私契——投靠/岁贡/散约全程恒等式分毫不动（岁贡只移灵石枚数）。
+/// 账：附庸之约是名分私契——投靠/岁贡/散约全程恒等式分毫不动（岁贡只移灵晶枚数）。
 /// </summary>
 public class StageVassalTests
 {
@@ -62,25 +62,25 @@ public class StageVassalTests
     }
 
     [Fact]
-    public void 附庸_岁贡一成_点对点移石_身家不足免贡()
+    public void 附庸_岁贡一成_点对点移灵晶_身家不足免贡()
     {
         var world = NewWorld();
         world.DequeueEvents();
         var vassal = NewMan(world, "殷实附庸");
         var poor = NewMan(world, "穷附庸");
         var liege = NewMan(world, "产业主");
-        world.MintStonesForTest(vassal, 100); // 身家 100 石
-        world.MintStonesForTest(poor, 5);     // 身家 5 石——不足免贡线
+        world.MintStonesForTest(vassal, 100); // 身家 100 灵晶
+        world.MintStonesForTest(poor, 5);     // 身家 5 灵晶——不足免贡线
         world.SwearVassal(vassal, liege);
         world.SwearVassal(poor, liege);
         var stonesBefore = vassal.Stones + poor.Stones + liege.Stones;
 
         var collected = world.CollectVassalTributes();
 
-        Assert.Equal(10, collected);               // 100 × 10% ＝ 10 石
+        Assert.Equal(10, collected);               // 100 × 10% ＝ 10 灵晶
         Assert.Equal(90, vassal.Stones);           // 附庸贡一成
-        Assert.Equal(10, liege.Stones);            // 主收岁贡（点对点移石）
-        Assert.Equal(5, poor.Stones);              // 穷附庸免贡（不足 10 石不掏）
+        Assert.Equal(10, liege.Stones);            // 主收岁贡（点对点移灵晶）
+        Assert.Equal(5, poor.Stones);              // 穷附庸免贡（不足 10 灵晶不掏）
         Assert.Equal(stonesBefore, vassal.Stones + poor.Stones + liege.Stones); // 枚数只移不增
         var ev = Assert.Single(world.DequeueEvents().OfType<VassalTributePaid>());
         Assert.Equal(vassal.Id, ev.VassalId);

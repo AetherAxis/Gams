@@ -119,7 +119,7 @@ public class StageEscapeSwordSanCaiTests
         Assert.DoesNotContain(victim.Pills, p => p.Name == CraftCatalog.EscapeTalismanName); // 符已焚
         var beast = Assert.Single(world.Beasts);               // 兽未死——得袋饱食（冷却重置）
         Assert.Equal(30, beast.CarriedBag?.Stones);
-        Assert.Empty(beast.CarriedBag!.Pills);                 // 符自焚不入袋——只有灵石随袋弃
+        Assert.Empty(beast.CarriedBag!.Pills);                 // 符自焚不入袋——只有灵晶随袋弃
         Assert.Equal(walletBefore + 700, world.WalletBalance.Strands); // 符灵 700 做功归天
         var events = world.DequeueEvents();
         var used = Assert.Single(events.OfType<TalismanUsed>());
@@ -179,7 +179,7 @@ public class StageEscapeSwordSanCaiTests
         Assert.Equal(37, result.StonesLooted);     // 袋照失——劫修夺袋如常
         Assert.Contains(victim, world.Cultivators); // 命在（不走 PassAway）
         Assert.Equal(100, victim.Qi.Strands);      // 灵气修为随身带走
-        Assert.Equal(37, robber.Stones);           // 劫修夺袋得石
+        Assert.Equal(37, robber.Stones);           // 劫修夺袋得灵晶
         Assert.DoesNotContain(victim.Pills, p => p.Name == CraftCatalog.EscapeTalismanName);
         Assert.Equal(walletBefore + 700, world.WalletBalance.Strands); // 符灵归天
         var events = world.DequeueEvents();
@@ -283,7 +283,7 @@ public class StageEscapeSwordSanCaiTests
 
         Assert.Equal(4, burned.Strands);
         Assert.Equal(0, holder.Stones);
-        Assert.Equal(walletBefore + 4, world.WalletBalance.Strands); // 1 石＝1 缕封灵——做功归天
+        Assert.Equal(walletBefore + 4, world.WalletBalance.Strands); // 1 灵晶＝1 缕封灵——做功归天
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 }

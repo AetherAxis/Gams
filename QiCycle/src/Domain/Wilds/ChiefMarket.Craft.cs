@@ -8,7 +8,7 @@ using QiCycle.Domain.Rules;
 /// <summary>
 /// 坊市 · 工坊卷（partial）——丹坊/器坊/阵坊/绘符四路合炼（合炼一律 ConsumeMaterialsAndCraft：
 /// 集料→手艺门→成品上架（挂价含料款与工费）→买家成交时全款按分配表付清；阵从成品架取件、丹器从粮仓取料）
-/// 与成品定价/买丹。坊市只是交易场所：不垫付工费、不持有石。
+/// 与成品定价/买丹。坊市只是交易场所：不垫付工费、不持有灵晶。
 /// </summary>
 public sealed partial class ChiefMarket
 {
@@ -243,7 +243,7 @@ public sealed partial class ChiefMarket
         var waste = totalQi - keptQi;
         if (waste > 0) _craftWaste += waste; // 炉损＋摊薄余归天（同学习失败散佚口径）
         if (made == 0) return null;          // 全灭——无成品（已掌握者不记败·炉火天灾）
-        // 每颗挂价＝颗料款＋工费（与一料一丹同构）：料款按颗平价（石/缕＝1）计——捐入/无主料
+        // 每颗挂价＝颗料款＋工费（与一料一丹同构）：料款按颗平价（灵晶/缕＝1）计——捐入/无主料
         // 的对价差额补 null claim（成交归天）；寄售溢价的取整碎账压最后一颗（溢价归料主）。
         var perPillMat = perPillQi;
         var keptStones = claims.Sum(c => c.Stones);
@@ -271,7 +271,7 @@ public sealed partial class ChiefMarket
         return first;
     }
 
-    /// <summary>把整炉入丹应付清单按颗切分（每颗 perPillStones 石·贪心逐颗填——seller 跨颗拆分；
+    /// <summary>把整炉入丹应付清单按颗切分（每颗 perPillStones 灵晶·贪心逐颗填——seller 跨颗拆分；
     /// 取整碎账余数压最后一颗，仍归原 seller——料主的钱一分不少）。</summary>
     private static List<List<DueClaim>> SplitClaimsAcrossPills(List<DueClaim> claims, int made, int perPillStones)
     {
@@ -408,7 +408,7 @@ public sealed partial class ChiefMarket
                 ? CraftCatalog.PriceOf(recipe, pill.Qi.Strands)
                 : PillPrice(r, pill);
 
-    /// <summary>丹价：蕴灵平价折石 ×(1＋溢价)，四舍六入五成双（1 石＝1 灵气：100→150 石、250→375、450→675、1350→2025）。</summary>
+    /// <summary>丹价：蕴灵平价折灵晶 ×(1＋溢价)，四舍六入五成双（1 灵晶＝1 灵气：100→150 灵晶、250→375、450→675、1350→2025）。</summary>
     public static int PillPrice(AlchemyRules r, Pill pill)
         => (int)Math.Round((double)pill.Qi.Strands * (100 + r.PillMarkupPercent)
             / (100.0 * r.StoneSealedQi), MidpointRounding.ToEven);
@@ -416,7 +416,7 @@ public sealed partial class ChiefMarket
     /// <summary>
     /// 买丹：买家按挂价（蕴灵平价×(1＋溢价)·阵法含阵材挂价＋阵工费）付款——**付多少、全数按
     /// 货款分配表给料主与卖家/匠人，坊市不截留一枚**（无主项归天）。丹易主归修士随身
-    /// （成品架下架 → 修士丹格）。架上无此丹或石不足则整笔不成。
+    /// （成品架下架 → 修士丹格）。架上无此丹或灵晶不足则整笔不成。
     /// </summary>
     public Pill? BuyPill(Cultivator buyer, string pillName, AlchemyRules? rules = null)
     {
@@ -436,11 +436,11 @@ public sealed partial class ChiefMarket
     }
 
     /// <summary>
-    /// 垫笔【笔钱垫付律·2026-12-27 等势调平（纯交易场所改口径）】：符师石不足时**赊账领笔**——
+    /// 垫笔【笔钱垫付律·2026-12-27 等势调平（纯交易场所改口径）】：符师灵晶不足时**赊账领笔**——
     /// 笔是产业基础设施（如田之于农），符线不能因启动资金断供。笔自架上移交（器坊寄售的符笔），
     /// 符师欠下笔价（记 <see cref="_brushDebts"/>：货款分配表——料主 + 器坊工费），
-    /// 日后有石即优先偿还给笔的货主/料主（还时石点对点归他们，不经市库）。
-    /// **不出石不收石**（垫的是货不是钱——石动即破恒等式）。无笔可垫则不成。
+    /// 日后有灵晶即优先偿还给笔的货主/料主（还时灵晶点对点归他们，不经市库）。
+    /// **不出灵晶不收灵晶**（垫的是货不是钱——灵晶动即破恒等式）。无笔可垫则不成。
     /// </summary>
     public Pill? AdvanceBrush(Cultivator drawer, int price)
     {
@@ -457,7 +457,7 @@ public sealed partial class ChiefMarket
         return listing.Good;
     }
 
-    /// <summary>垫笔欠账回收：符师有石即优先还笔的货主/料主（笔钱垫付律的偿还半边；无欠账不动）。</summary>
+    /// <summary>垫笔欠账回收：符师有灵晶即优先还笔的货主/料主（笔钱垫付律的偿还半边；无欠账不动）。</summary>
     public void RepayBrushDebt(Cultivator drawer)
     {
         if (!_brushDebts.TryGetValue(drawer.Id.Serial, out var debts)) return;

@@ -10,7 +10,7 @@ namespace QiCycle.Domain.Common;
 /// </summary>
 public sealed record Pill(string Name, Qi Qi, int Grade = 0)
 {
-    /// <summary>坊市上架挂价（石）——成品价含原料平价与匠人工费；0＝未上架/按标准价目计算。
+    /// <summary>坊市上架挂价（灵晶）——成品价含原料平价与匠人工费；0＝未上架/按标准价目计算。
     /// 买家付的就是这个数（坊市只是交易场所，不截留一枚）。</summary>
     public int AskPrice { get; init; }
 }

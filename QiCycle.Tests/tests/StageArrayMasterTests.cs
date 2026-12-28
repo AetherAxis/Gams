@@ -13,7 +13,7 @@ namespace QiCycle.Tests;
 ///   • 阵法与炼器同型：阵法师按方合阵（阵旗/阵盘为器坊成品料），阵成上成品架；
 ///   • 每个阵各自失败账（mastery 4）：未掌握必败——料废归天、记一败、无工费；
 ///   • 成阵上架、挂价＝阵材挂价合计＋成阵工费；买家成交付款全数分给料主/器坊与阵法师（市不垫不持）；
-///   • 买家买下阵后自行布置（嵌阵眼石做功归天、阵材蕴灵封入阵中）——恒等式逐笔为零。
+///   • 买家买下阵后自行布置（嵌阵眼灵晶做功归天、阵材蕴灵封入阵中）——恒等式逐笔为零。
 /// </summary>
 public class StageArrayMasterTests
 {
@@ -103,7 +103,7 @@ public class StageArrayMasterTests
         Assert.DoesNotContain(market.PillShelf, p => p.Name is ArrayRules.FlagName or ArrayRules.PlateName);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 田主买阵（2448 石）：成品自架易主入袋；再自行布于自家灵田（另嵌阵眼石 2 枚做功归天）
+        // 田主买阵（2448 灵晶）：成品自架易主入袋；再自行布于自家灵田（另嵌阵眼灵晶 2 枚做功归天）
         world.MintStonesForTest(farmer, 2448 + 2);
         var walletAtBuy = world.WalletBalance.Strands;
         var bought = market.BuyPill(farmer, ArrayRules.SpiritGatherArrayName);
@@ -118,7 +118,7 @@ public class StageArrayMasterTests
         Assert.True(plot.HasSpiritGatherArray);
         Assert.Equal(0, farmer.Stones);
         Assert.DoesNotContain(farmer.Pills, p => p.Name == ArrayRules.SpiritGatherArrayName);
-        Assert.Equal(walletAtBuy + 1020 + 2, world.WalletBalance.Strands); // 捐入原料无主 1020 归天＋阵眼石 2 枚做功归天
+        Assert.Equal(walletAtBuy + 1020 + 2, world.WalletBalance.Strands); // 捐入原料无主 1020 归天＋阵眼灵晶 2 枚做功归天
         Assert.True(world.Audit().Passed, world.Audit().ToString());       // 阵材蕴灵封入阵中，持有侧不破
 
         // 已布之田不可再布（无阵在身/阵已成皆不成，不动账）
@@ -169,7 +169,7 @@ public class StageArrayMasterTests
         Assert.Equal(1, market.PillShelf.Count(p => p.Name == ArrayRules.GuardArrayName));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 聚居地住户买阵（3312＋阵眼石 3＝3315）后自布于所在据点
+        // 聚居地住户买阵（3312＋阵眼灵晶 3＝3315）后自布于所在据点
         var owner = world.BirthMortal("住户", "聚居地");
         world.MintStonesForTest(owner, 3312 + 3);
         Assert.NotNull(market.BuyPill(owner, ArrayRules.GuardArrayName));
@@ -217,7 +217,7 @@ public class StageArrayMasterTests
         Assert.False(plot.HasSpiritGatherArray);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 补一盘由成阵师合阵上架（造局已掌握）；田主只买得起阵（2448 石）而无阵眼石——买阵后布不成、阵留袋中
+        // 补一盘由成阵师合阵上架（造局已掌握）；田主只买得起阵（2448 灵晶）而无阵眼灵晶——买阵后布不成、阵留袋中
         StockMaterial(world, market, artisan, ArrayRules.PlateName, 1);
         var maker = world.BirthMortal("成阵师", "聚居地");
         maker.MasterCraftForTest(ArrayRules.SpiritGatherArrayName);
@@ -234,7 +234,7 @@ public class StageArrayMasterTests
         Assert.Equal(walletAtBuy, world.WalletBalance.Strands);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 补足阵眼石 2 枚后成布：阵眼做功归天、阵留田上
+        // 补足阵眼灵晶 2 枚后成布：阵眼做功归天、阵留田上
         world.MintStonesForTest(farmer, 2);
         var walletBeforePlace = world.WalletBalance.Strands;
         Assert.True(world.PlaceArrayFromBag(farmer, ArrayRules.SpiritGatherArrayName, plot: plot));

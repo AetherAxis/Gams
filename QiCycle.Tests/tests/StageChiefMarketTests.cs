@@ -12,15 +12,15 @@ namespace QiCycle.Tests;
 /// 阶梯七「荒野垦殖」坊市/功法/挂单验收（DESIGN.md 市与交易章——一条规则一组单元测试）：
 ///   【坊市 · 常设设施】市常开（不随任何人的存在或亡故——2026-12-23 拍板「没有村长」）；
 ///   书架空架——功法不白给，悟出者经 StockManual 上架售诀（涌现落点）；人卖收成给市，
-///   对价灵石回流——供养是自愿交易不立税；市的钱袋有限，装不下只收装得下的；
-///   市卖货（粮石对流——经济成环）。
+///   对价灵晶回流——供养是自愿交易不立税；市的钱袋有限，装不下只收装得下的；
+///   市卖货（粮灵晶对流——经济成环）。
 ///   【孤本制】一人一本卖了就没；挂上了就挂上了——人殁书留架、殁后成交对价归回收。
 ///   【挂单坊市】挂单是纯意向（不锁货不锁金）；来人对扫按先挂方价格点对点成交；
 ///   人殁单消零残留；求购在先/意向不灭/撤架改价。
 /// </summary>
 public class StageChiefMarketTests
 {
-    /// <summary>给修士注入灵石（封灵占盘走钱包——账才核得平；枚数账体外自行守恒）。</summary>
+    /// <summary>给修士注入灵晶（封灵占盘走钱包——账才核得平；枚数账体外自行守恒）。</summary>
     private static void GiveStones(WildsWorld world, Cultivator mortal, int stones)
         => world.MintStonesForTest(mortal, stones);
 
@@ -39,11 +39,11 @@ public class StageChiefMarketTests
     }
 
     [Fact]
-    public void 功法_买功法_灵石换手_知识不入灵气账()
+    public void 功法_买功法_灵晶换手_知识不入灵气账()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(11));
         var villager = world.BirthMortal("孟小楼");
-        var discoverer = world.BirthMortal("石悟者");
+        var discoverer = world.BirthMortal("灵晶悟者");
         var market = world.OpenMarket("旷野");
         market.StockManual(new ChiefManual("聚灵阵", 10, discoverer)); // 悟出者上架（涌现落点——价随书走）
         GiveStones(world, villager, 10);
@@ -51,7 +51,7 @@ public class StageChiefMarketTests
         var bought = market.BuyManual(villager, "聚灵阵");
 
         Assert.True(bought);
-        Assert.Equal(0, villager.Stones);                // 10 石整付出
+        Assert.Equal(0, villager.Stones);                // 10 灵晶整付出
         Assert.Equal(10, discoverer.Stones);             // 点对点归在世悟者——市不碰钱
         Assert.Equal(0, market.StoneStock);              // 市不经手——钱袋分毫不动
         Assert.Equal(0, villager.Qi.Strands);            // 知识不入灵气账：分毫不动
@@ -65,7 +65,7 @@ public class StageChiefMarketTests
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(23));
         var villager1 = world.BirthMortal("孟小楼");
         var villager2 = world.BirthMortal("柳采薇");
-        var discoverer = world.BirthMortal("石悟者");
+        var discoverer = world.BirthMortal("灵晶悟者");
         var market = world.OpenMarket("旷野");
         market.StockManual(new ChiefManual("聚灵阵", 10, discoverer)); // 悟出者上架孤本
         GiveStones(world, villager1, 10);
@@ -86,7 +86,7 @@ public class StageChiefMarketTests
     [Fact]
     public void 功法_挂上了就挂上了_人殁书留架_成交对价归回收()
     {
-        // 2026-12-23 拍板「书不随人灭吧，挂上了就挂上了。人死了的话，这本书的灵石收益
+        // 2026-12-23 拍板「书不随人灭吧，挂上了就挂上了。人死了的话，这本书的灵晶收益
         // 归死亡的那条线，就是回收。这样的话，知识永远不会灭」：
         // 人殁书留架（价定格）——后人攒够对价照买（知识永远不会灭）；殁后成交对价回收
         // （死亡那条线——入坊市库存，不归任何活人）
@@ -115,7 +115,7 @@ public class StageChiefMarketTests
         var walletBeforeOrphanBuy = world.WalletBalance.Strands;
         Assert.True(market.BuyManual(heir, "吐纳诀"));   // 后人攒够对价照买——知识永远不会灭
         Assert.Contains("吐纳诀", heir.Manuals);         // 习得入册
-        Assert.Equal(0, market.StoneStock);              // 坊市不持石
+        Assert.Equal(0, market.StoneStock);              // 坊市不持灵晶
         Assert.Equal(walletBeforeOrphanBuy + 30 * WildsWorld.StoneSealedQi,
             world.WalletBalance.Strands);                // 对价归死亡那条线＝回收（归天地钱包，不归任何活人）
         Assert.Equal(0, market.Shelf.Count);             // 孤本易主——架上再无此书
@@ -129,7 +129,7 @@ public class StageChiefMarketTests
         // 2026-12-23 拍板「没悟出来前，就一直有人求购，这样悟出来后，就能立马卖出交易」
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(43));
         var buyer = world.BirthMortal("孟求购");
-        var discoverer = world.BirthMortal("石悟者");
+        var discoverer = world.BirthMortal("灵晶悟者");
         var market = world.OpenMarket("旷野");
         GiveStones(world, buyer, 30);
 
@@ -138,7 +138,7 @@ public class StageChiefMarketTests
         Assert.False(bid);                                   // 架上无书——求购单挂着等
         Assert.Single(market.ManualBuyOrdersOf("吐纳诀"));
         Assert.Equal(buyer, market.ManualBuyOrdersOf("吐纳诀")[0].Buyer);
-        Assert.Equal(30, buyer.Stones);                      // 不锁金——石还在身上
+        Assert.Equal(30, buyer.Stones);                      // 不锁金——灵晶还在身上
         Assert.True(world.Audit().Passed);                   // 意向不入账
 
         var (sold, earned) = world.ListManualForSale(market, discoverer, "吐纳诀", 30); // 悟出——立马卖出
@@ -163,9 +163,9 @@ public class StageChiefMarketTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(47));
         var buyer = world.BirthMortal("孟求购");
-        var discoverer = world.BirthMortal("石悟者");
+        var discoverer = world.BirthMortal("灵晶悟者");
         var market = world.OpenMarket("旷野");
-        GiveStones(world, buyer, 5);                         // 身上只有 5 石——喊 30
+        GiveStones(world, buyer, 5);                         // 身上只有 5 灵晶——喊 30
 
         Assert.False(world.PlaceManualBuyOrder(market, buyer, "吐纳诀", 30)); // 求购上簿（付不起也无妨——意向）
         var (sold, earned) = world.ListManualForSale(market, discoverer, "吐纳诀", 30);
@@ -190,7 +190,7 @@ public class StageChiefMarketTests
     public void 市六_在架者撤架改价_非本人不可撤()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(53));
-        var discoverer = world.BirthMortal("石悟者");
+        var discoverer = world.BirthMortal("灵晶悟者");
         var outsider = world.BirthMortal("孟外人");
         var market = world.OpenMarket("旷野");
 
@@ -207,17 +207,17 @@ public class StageChiefMarketTests
     }
 
     [Fact]
-    public void 功法_无此书或石不足_整笔不成()
+    public void 功法_无此书或灵晶不足_整笔不成()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(13));
         var villager = world.BirthMortal("孟小楼");
-        var discoverer = world.BirthMortal("石悟者");
+        var discoverer = world.BirthMortal("灵晶悟者");
         var market = world.OpenMarket("旷野");
-        market.StockManual(new ChiefManual("聚灵阵", 10, discoverer)); // 架上有且仅有这一本（价 10 石）
+        market.StockManual(new ChiefManual("聚灵阵", 10, discoverer)); // 架上有且仅有这一本（价 10 灵晶）
         GiveStones(world, villager, 5);
 
         Assert.False(market.BuyManual(villager, "不存在的功法")); // 无此书（架上没有——白给已撤）
-        Assert.False(market.BuyManual(villager, "聚灵阵"));       // 石不足（5 < 10）
+        Assert.False(market.BuyManual(villager, "聚灵阵"));       // 灵晶不足（5 < 10）
         Assert.Equal(5, villager.Stones);                          // 分文未动
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(0, market.ManualsSoldTotal);
@@ -226,29 +226,29 @@ public class StageChiefMarketTests
     [Fact]
     public void 供养_走交易_人卖收成寄售上架_买家付款全到卖家()
     {
-        // 纯交易场所（2026-12-27 拍板「买家付的钱全到卖家那里」）：卖货＝寄售上架（市不垫石），
+        // 纯交易场所（2026-12-27 拍板「买家付的钱全到卖家那里」）：卖货＝寄售上架（市不垫灵晶），
         // 买家付款那一刻全款点对点归卖家——市不经手、不截留。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(29));
         var farmer = world.BirthMortal("孟小楼");
-        var miner = world.BirthMortal("石大锤");
+        var miner = world.BirthMortal("灵晶大锤");
         var market = world.OpenMarket("旷野");
         world.EndowForTest(farmer, 100);                 // 农夫收成 100 缕在身
 
         var (received, paidNow) = market.SellGoods(farmer, Qi.Of(100), stonesPerStrand: 0.01);
 
         Assert.Equal(100, received.Strands);             // 全部上架
-        Assert.Equal(0, paidNow);                        // 坊市不垫石——挂出时未成交无钱
+        Assert.Equal(0, paidNow);                        // 坊市不垫灵晶——挂出时未成交无钱
         Assert.Equal(0, farmer.Qi.Strands);              // 货出清——入仓代卖
         Assert.Equal(0, farmer.Stones);                  // 还没人买——卖家还没收到钱
         Assert.Equal(100, market.Granary.Strands);       // 货入粮仓
-        Assert.Equal(0, market.StoneStock);              // 坊市不持石
+        Assert.Equal(0, market.StoneStock);              // 坊市不持灵晶
         Assert.True(world.Audit().Passed);               // 灵气账仍平（货只是易主——粮仓计入审计）
 
-        world.MintStonesForTest(miner, 1);               // 矿工劳动铸出 1 石
+        world.MintStonesForTest(miner, 1);               // 矿工劳动铸出 1 灵晶
         var (sold, paid) = market.BuyGoods(miner, Qi.Of(100), stonesPerStrand: 0.01);
 
         Assert.Equal(100, sold.Strands);                 // 整批买走
-        Assert.Equal(1, paid);                           // 平价 1 石
+        Assert.Equal(1, paid);                           // 平价 1 灵晶
         Assert.Equal(0, miner.Stones);                   // 买家整付
         Assert.Equal(1, farmer.Stones);                  // 买家付的钱全到卖家那里（供养闭环）
         Assert.Equal(0, market.StoneStock);              // 坊市一枚不留
@@ -267,7 +267,7 @@ public class StageChiefMarketTests
         var (received, paid) = market.SellGoods(farmer, Qi.Of(4000), stonesPerStrand: 0.01);
 
         Assert.Equal(ChiefMarket.GranaryCapPerCrop, received.Strands); // 每品种仓容封顶——只收装得下的
-        Assert.Equal(0, paid);                           // 寄售上架不即时付石
+        Assert.Equal(0, paid);                           // 寄售上架不即时付灵晶
         Assert.Equal(4000 - ChiefMarket.GranaryCapPerCrop, farmer.Qi.Strands); // 余货留卖家身上
         Assert.Equal(0, farmer.Stones);
         Assert.Equal(0, market.StoneStock);
@@ -276,13 +276,13 @@ public class StageChiefMarketTests
     }
 
     [Fact]
-    public void 供养_坊市卖货_矿工石换粮_流通成环_账平()
+    public void 供养_坊市卖货_矿工灵晶换粮_流通成环_账平()
     {
         // 2026-12-23 拍板「挖矿的人需要灵稻修炼——就经济流通起来了」：
-        // 农夫寄售上架 → 矿工买粮付石 → 石全归农夫（市只是交易场所）——粮石对流，经济才成环。
+        // 农夫寄售上架 → 矿工买粮付灵晶 → 灵晶全归农夫（市只是交易场所）——粮灵晶对流，经济才成环。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(37));
         var farmer = world.BirthMortal("孟小楼");
-        var miner = world.BirthMortal("石大锤");
+        var miner = world.BirthMortal("灵晶大锤");
         var market = world.OpenMarket("旷野");
 
         world.EndowForTest(farmer, 300);                 // 农夫收成 300 缕在身（钱包来路）
@@ -290,20 +290,20 @@ public class StageChiefMarketTests
         Assert.Equal(300, consigned.Strands);
         Assert.Equal(0, paidNow);
         Assert.Equal(0, farmer.Stones);
-        world.MintStonesForTest(miner, 3);               // 矿工徒手起挖攒了 3 枚石（封灵占盘走钱包）
+        world.MintStonesForTest(miner, 3);               // 矿工徒手起挖攒了 3 枚灵晶（封灵占盘走钱包）
 
-        var (sold, paid) = market.BuyGoods(miner, Qi.Of(200), 0.01); // 平价：200 缸粮 2 石
+        var (sold, paid) = market.BuyGoods(miner, Qi.Of(200), 0.01); // 平价：200 缸粮 2 灵晶
 
         Assert.Equal(200, sold.Strands);                 // 实得 200 缕粮
-        Assert.Equal(2, paid);                           // 实付 2 石（200 × 0.01）
+        Assert.Equal(2, paid);                           // 实付 2 灵晶（200 × 0.01）
         Assert.Equal(200, miner.Qi.Strands);             // 粮入体——矿工买粮为修炼
         Assert.Equal(1, miner.Stones);                   // 3 − 2
-        Assert.Equal(2, farmer.Stones);                  // 买家付的 2 石全到卖家
-        Assert.Equal(0, market.StoneStock);              // 坊市不持石
+        Assert.Equal(2, farmer.Stones);                  // 买家付的 2 灵晶全到卖家
+        Assert.Equal(0, market.StoneStock);              // 坊市不持灵晶
         Assert.Equal(100, market.Granary.Strands);       // 粮仓剩 100
         Assert.True(world.Audit().Passed);               // 灵气账平（货易主：仓 → 人）
 
-        // 钳三方：仓空不卖、石不够不卖
+        // 钳三方：仓空不卖、灵晶不够不卖
         var (sold2, paid2) = market.BuyGoods(miner, Qi.Of(100), 0.01);
         Assert.Equal(100, sold2.Strands);                // 仓剩 100——还能卖 100
         Assert.Equal(1, paid2);
@@ -318,10 +318,10 @@ public class StageChiefMarketTests
     public void 市六_挂卖单喊价_买家来对扫_按先挂方价格点对点成交()
     {
         // 2026-12-23 拍板「挂卖单。或者求购，挂买单。这样一个交易所系统」：
-        // 挂单是纯意向（不锁货不锁金）；成交那一刻货与石点对点易主，市只是喊价簿与场地
+        // 挂单是纯意向（不锁货不锁金）；成交那一刻货与灵晶点对点易主，市只是喊价簿与场地
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(41));
         var farmer = world.BirthMortal("孟小楼");
-        var miner = world.BirthMortal("石大锤");
+        var miner = world.BirthMortal("灵晶大锤");
         var market = world.OpenMarket("旷野");
         world.EndowForTest(farmer, 100);
         world.MintStonesForTest(miner, 3);
@@ -338,11 +338,11 @@ public class StageChiefMarketTests
         var (bought, spent) = world.PlaceBuyOrder(market, miner, Qi.Of(100), 0.03); // 愿价 0.03 ≥ 卖价 0.02——交叉
 
         Assert.Equal(100, bought.Strands);                 // 对扫成交 100 缕
-        Assert.Equal(2, spent);                            // 按先挂方（卖单）价 0.02 结算——买家省 1 石
+        Assert.Equal(2, spent);                            // 按先挂方（卖单）价 0.02 结算——买家省 1 灵晶
         Assert.Equal(100, miner.Qi.Strands);               // 货点对点入体
         Assert.Equal(1, miner.Stones);                     // 3 − 2
         Assert.Equal(0, farmer.Qi.Strands);                // 货交割
-        Assert.Equal(2, farmer.Stones);                    // 石点对点到手（不经市）
+        Assert.Equal(2, farmer.Stones);                    // 灵晶点对点到手（不经市）
         Assert.Equal(0, market.StoneStock);                // 市不碰钱
         Assert.Equal(0, market.Granary.Strands);           // 市不经手货
         Assert.Empty(market.SellOrdersOf(ChiefMarket.YeSuCrop)); // 吃完单消
@@ -357,13 +357,13 @@ public class StageChiefMarketTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(43));
         var farmer = world.BirthMortal("孟小楼");
-        var miner = world.BirthMortal("石大锤");
+        var miner = world.BirthMortal("灵晶大锤");
         var market = world.OpenMarket("旷野");
         world.MintStonesForTest(miner, 4);
 
         world.PlaceBuyOrder(market, miner, Qi.Of(200), 0.02); // 求购喊价——纯意向不锁金
 
-        Assert.Equal(4, miner.Stones);                     // 不锁石：喊买不花一枚
+        Assert.Equal(4, miner.Stones);                     // 不锁灵晶：喊买不花一枚
         Assert.Single(market.BuyOrdersOf(ChiefMarket.YeSuCrop));
 
         world.EndowForTest(farmer, 200);
@@ -383,7 +383,7 @@ public class StageChiefMarketTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(47));
         var farmer = world.BirthMortal("孟小楼");
-        var miner = world.BirthMortal("石大锤");
+        var miner = world.BirthMortal("灵晶大锤");
         var market = world.OpenMarket("旷野");
         world.EndowForTest(farmer, 100);
         world.MintStonesForTest(miner, 3);
@@ -405,7 +405,7 @@ public class StageChiefMarketTests
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(10_000), new SeededRng(53));
         var farmer = world.BirthMortal("孟小楼");
-        var miner = world.BirthMortal("石大锤");
+        var miner = world.BirthMortal("灵晶大锤");
         var market = world.OpenMarket("旷野");
         world.EndowForTest(farmer, 100);
         world.MintStonesForTest(miner, 5);
@@ -449,7 +449,7 @@ public class StageChiefMarketTests
         Assert.Single(market.SellOrdersOf("灵米"));            // 只剩乙的单
         Assert.Equal(b, market.SellOrdersOf("灵米")[0].Seller);
         Assert.Empty(market.BuyOrdersOf("灵米"));              // 买单簿清空
-        Assert.Equal(0, a.Qi.Strands);                           // 撤单零残留——货与石本就没动过
+        Assert.Equal(0, a.Qi.Strands);                           // 撤单零残留——货与灵晶本就没动过
 
         // 改价＝撤了重挂：甲降价重挂 1 束 @80，簿上按新价等客
         world.PlaceSellOrderInUnits(market, a, 1, "灵米", stonesPerUnit: 80);

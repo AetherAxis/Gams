@@ -165,9 +165,9 @@ public class StageWildsTests
     }
 
     [Fact]
-    public void 荒二_兽噬带石修士_灵石遗落原地_不随兽腹蒸发()
+    public void 荒二_兽噬带灵晶修士_灵晶遗落原地_不随兽腹蒸发()
     {
-        // 死亡结算总则「物品可以拿走」——兽吃灵气不吃实物：带石修士被噬，石应遗落原地（事件记账），
+        // 死亡结算总则「物品可以拿走」——兽吃灵气不吃实物：带灵晶修士被噬，灵晶应遗落原地（事件记账），
         // 而不是跟着人从世上蒸发（枚数账守恒——谁到谁拿是拾遗规则的事）
         var rules = WildsRules.Standard with { WanderingBeastQiMin = 200, WanderingBeastQiMax = 200 };
         var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(31));
@@ -185,6 +185,6 @@ public class StageWildsTests
         Assert.Equal(7, devoured.StonesLeft);                 // 7 枚遗落原地——账上留痕，一环不蒸发
         Assert.Equal(3, devoured.Absorbed.Strands);           // 兽腹只收灵气（3 缕随身）
         var beast = Assert.Single(world.Beasts);
-        Assert.Equal(200 + 3, beast.Stored.Strands);          // 石不入兽腹——兽愈凶只凶在灵气
+        Assert.Equal(200 + 3, beast.Stored.Strands);          // 灵晶不入兽腹——兽愈凶只凶在灵气
     }
 }

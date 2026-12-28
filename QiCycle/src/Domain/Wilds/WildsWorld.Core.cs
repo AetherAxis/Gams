@@ -64,7 +64,7 @@ public sealed partial class WildsWorld
     private long _nextId = 1;
     private readonly Dictionary<string, long> _lastTideTick = new(); // 兽潮冷却（每地·冷却期内不再来潮）
 
-    /// <summary>一枚灵石封灵（缕）——2026-12-24 起 1 石＝1 灵气，整枚结算更细。</summary>
+    /// <summary>一枚灵晶封灵（缕）——2026-12-24 起 1 灵晶＝1 灵气，整枚结算更细。</summary>
     public const int StoneSealedQi = 1;
 
     public Qi InitialPool { get; }
@@ -188,8 +188,8 @@ public sealed partial class WildsWorld
     /// <summary>测试/编排用：直接推进行程息数（不跑生态，验锁灵/冷却等时窗用）。</summary>
     internal void AdvanceTicksForTest(long ticks) => Tick += ticks;
 
-    /// <summary>测试/编排用铸石（来路要正：钱包出封灵、人得石——石才有占盘的资格；
-    /// 真世界石头只从矿里劳动铸出，测试没有矿时由此造局）。</summary>
+    /// <summary>测试/编排用铸灵晶（来路要正：钱包出封灵、人得灵晶——灵晶才有占盘的资格；
+    /// 真世界灵晶只从矿里劳动铸出，测试没有矿时由此造局）。</summary>
     public void MintStonesForTest(Cultivator mortal, int count)
     {
         var sealedQi = Qi.Of(count * StoneSealedQi);
@@ -460,21 +460,21 @@ public sealed partial class WildsWorld
             mortalHold += m.BannerQi.Strands + m.SoulBannerQi.Strands; // 万魂幡中残魂残灵＋幡身灵气——载体占盘（不增一缕）
             mortalHold += m.BrushQi.Strands;  // 符笔之灵气——工具实物占盘（一支终身可用；人亡归天）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
-            mortalHold += m.Stones * StoneSealedQi; // 随身灵石——每枚封灵 1 缕（灵石是载体，占盘）
+            mortalHold += m.Stones * StoneSealedQi; // 随身灵晶——每枚封灵 1 缕（灵晶是载体，占盘）
         }
-        // 常设坊市：收的货（坊市本质是修士——粮仓＋丹架＋钱库存石计入市持有）
+        // 常设坊市：收的货（坊市本质是修士——粮仓＋丹架＋钱库存灵晶计入市持有）
         long granaryHold = 0;
         foreach (var mkt in _markets.Values)
         {
             granaryHold += mkt.Granary.Strands;
             foreach (var pill in mkt.PillShelf) granaryHold += pill.Qi.Strands; // 丹架——成品亦载体
             granaryHold += mkt.TalismanWasteStrands; // 绘符失败封存废符残气——耗损载体占盘（不回天地钱包）
-            granaryHold += mkt.StoneStock * StoneSealedQi; // 市的钱库存石——每枚封灵 1（石是载体，占盘）
+            granaryHold += mkt.StoneStock * StoneSealedQi; // 市的钱库存灵晶——每枚封灵 1（灵晶是载体，占盘）
         }
         // 死则袋律：地面袋是第四格口袋（袋内封灵计入载体持有——袋是躺着的载体）
         long bagHold = 0;
         foreach (var bag in _bags) bagHold += bag.Stones * StoneSealedQi + bag.PillQi;
-        // 产：田株蕴灵＋洞内工石封灵（生长期不吸灵——但占盘，与野草同族）
+        // 产：田株蕴灵＋洞内工灵晶封灵（生长期不吸灵——但占盘，与野草同族）
         long farmSeed = 0;
         foreach (var f in _farms) farmSeed += f.SeedHoldings;
         long mineShaft = 0;
