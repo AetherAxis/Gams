@@ -38,6 +38,18 @@ public sealed partial class Cultivator
     /// 坐化时随身传承（灵晶是实物，人走了钱还在——DESIGN.md 2.7 遗产存续）。</summary>
     public int Stones { get; private set; }
 
+    /// <summary>一枚灵石封灵（缕）——2026-12-28 拍板「挖矿也会挖出灵石」：1 灵石＝100 灵晶＝100 缕，
+    /// 灵石自显示聚合升格为实物币种（唯一锚仍是灵晶 1 缕封灵，灵石＝100×灵晶，不出第二套账）。</summary>
+    public const int LingShiSealedQi = 100;
+
+    /// <summary>持有灵石（枚）——大面额实物币（每枚封灵 100 缕），占灵气盘；坐化随身传承（与灵晶同律）。
+    /// 开脉深采的直接产出；凡人浅挖照旧得灵晶——面额天然按境界分层。</summary>
+    public int LingShi { get; private set; }
+
+    /// <summary>支付力（灵晶当量枚数）：灵晶＋灵石×100——破石随时可为付（碎石即晶·找零以碎晶留袋），
+    /// 灵晶与灵石在支付上同质；决策闸（买不买得起）一律看此读数。</summary>
+    public int LiquidStones => Stones + LingShi * LingShiSealedQi;
+
     /// <summary>境界（天梯下标：0 炼气 · 1 筑基——空天梯局恒 0）。</summary>
     public int RealmIndex { get; private set; }
 

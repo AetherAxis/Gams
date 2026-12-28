@@ -425,7 +425,7 @@ public sealed partial class ChiefMarket
         if (index < 0) return null;
         var listing = _pillShelf[index];
         var price = listing.AskPrice > 0 ? listing.AskPrice : PriceOfPill(r, listing.Good);
-        if (price <= 0 || buyer.Stones < price) return null;
+        if (price <= 0 || buyer.LiquidStones < price) return null;
         buyer.SpendStones(price);
         SettleListing(listing); // 买家付款全数归料主/匠人（无主归天）——市不留一枚
         _pillShelf.RemoveAt(index);
@@ -457,14 +457,14 @@ public sealed partial class ChiefMarket
         return listing.Good;
     }
 
-    /// <summary>垫笔欠账回收：符师有灵晶即优先还笔的货主/料主（笔钱垫付律的偿还半边；无欠账不动）。</summary>
+    /// <summary>垫笔欠账回收：符师有支付力（灵晶＋灵石折算）即优先还笔的货主/料主（笔钱垫付律的偿还半边；无欠账不动）。</summary>
     public void RepayBrushDebt(Cultivator drawer)
     {
         if (!_brushDebts.TryGetValue(drawer.Id.Serial, out var debts)) return;
-        while (debts.Count > 0 && drawer.Stones > 0)
+        while (debts.Count > 0 && drawer.LiquidStones > 0)
         {
             var debt = debts[0];
-            var pay = (int)Math.Min(debt.Stones, drawer.Stones);
+            var pay = (int)Math.Min(debt.Stones, drawer.LiquidStones);
             drawer.SpendStones(pay);
             debt.Stones -= pay;
             PayRaw(debt.Seller, pay);

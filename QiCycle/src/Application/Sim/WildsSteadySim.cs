@@ -317,15 +317,15 @@ public static partial class WildsSteadySim
             // 设施照开）——市的产权跟着实力走，同夺田。立市前市场调用一律短路（无市·无交易）。
             if (market == null && t % 12 == 0)
             {
-                var potFounders = world.Cultivators.Where(c => c.Stones >= 10)
-                    .OrderByDescending(c => c.Stones).ThenBy(c => c.Id.Serial).ToList();
+                var potFounders = world.Cultivators.Where(c => c.LiquidStones >= 10)
+                    .OrderByDescending(c => c.LiquidStones).ThenBy(c => c.Id.Serial).ToList();
                 // 先点人凑股：凑不满 30 灵晶就一个子儿都不收（不白白没收散修积蓄）
                 var picked = new List<Cultivator>();
                 var pooled = 0;
                 foreach (var f in potFounders)
                 {
                     picked.Add(f);
-                    pooled += Math.Min(10, f.Stones);
+                    pooled += Math.Min(10, f.LiquidStones);
                     if (pooled >= 30) break;
                 }
                 if (pooled >= 30)
@@ -532,8 +532,8 @@ public static partial class WildsSteadySim
         var roleStones = string.Join(" ｜ ", slots
             .Where(x => x.Holder != null && world.Cultivators.Contains(x.Holder))
             .GroupBy(x => x.Role)
-            .Select(g => $"{RoleLabel(g.Key)} {g.Sum(x => (long)x.Holder!.Stones)} 灵晶/{g.Select(x => x.Holder).Distinct().Count()} 人"));
-        var maxHolder = world.Cultivators.OrderByDescending(m => m.Stones).FirstOrDefault();
+            .Select(g => $"{RoleLabel(g.Key)} {g.Sum(x => (long)x.Holder!.Stones)} 灵晶＋{g.Sum(x => x.Holder!.LingShi)} 灵石/{g.Select(x => x.Holder).Distinct().Count()} 人"));
+        var maxHolder = world.Cultivators.OrderByDescending(m => m.LiquidStones).FirstOrDefault();
         var liveStones = StonesLive(world, market);
         Console.WriteLine($"  灵晶分布（1 灵石＝100 灵晶）：{roleStones} ｜ 市钱袋 {(market?.StoneStock ?? 0)} 灵晶 · 在册 {liveStones} 枚（≈{liveStones / 100.0:0.#} 灵石）"
             + $" · 最多一人 {(maxHolder?.Stones ?? 0)} 灵晶（≈{(maxHolder?.Stones ?? 0) / 100.0:0.#} 灵石 · {(liveStones > 0 ? (maxHolder?.Stones ?? 0) * 100.0 / liveStones : 0):0.0}%）");
@@ -667,14 +667,14 @@ public static partial class WildsSteadySim
             if (m.HasSoulBanner) extra.Add($"万魂幡({m.SoulBannerQi.Strands}缕/{m.Souls}魂)");
             if (m.LianTiHalf > 0) extra.Add(m.LianTiHalf == 1 ? "炼体 半档（血气丹）" : $"炼体 {m.BloodLianTiTier} 档"); // 血气丹＝半档 0.5——别显示成「0 档」
             if (m.QiLockedUntil > world.Tick) extra.Add($"锁灵至{m.QiLockedUntil - world.Tick}息");
-            return $"{m.LedgerName} ｜ {realmName}{layerName} ｜ {roles} ｜ 灵根 {m.Root} ｜ {age} ｜ 灵晶 {m.Stones} 灵晶 ｜ 随身 {m.Qi.Strands} 缕 ｜ 修为 {m.Invested.Strands} 缕 ｜ 战力 {world.StrengthOf(m)}"
+            return $"{m.LedgerName} ｜ {realmName}{layerName} ｜ {roles} ｜ 灵根 {m.Root} ｜ {age} ｜ 灵晶 {m.Stones} 灵晶＋{m.LingShi} 灵石 ｜ 随身 {m.Qi.Strands} 缕 ｜ 修为 {m.Invested.Strands} 缕 ｜ 战力 {world.StrengthOf(m)}"
                 + (extra.Count > 0 ? " ｜ " + string.Join(" ｜ ", extra) : "");
         }
 
         var all = world.Cultivators.ToList();
         Console.WriteLine();
         Console.WriteLine($"  终局人名册（{all.Count} 人 · 按修为等级分组）：");
-        var maxHolder = all.OrderByDescending(m => m.Stones).FirstOrDefault();
+        var maxHolder = all.OrderByDescending(m => m.LiquidStones).FirstOrDefault();
         if (maxHolder != null)
             Console.WriteLine($"  灵晶最多者：{Describe(maxHolder)}");
         var groups = all
@@ -687,7 +687,7 @@ public static partial class WildsSteadySim
             var realmName = r < world.Ladder.Realms.Count ? world.Ladder.Realms[r].Name : $"境{r}";
             var layerName = r < world.Ladder.Realms.Count ? world.Ladder.Realms[r].LayerNames[g.Key.Layer] : $"层{g.Key.Layer}";
             Console.WriteLine($"  ── {realmName}{layerName}（{g.Count()} 人）──");
-            foreach (var m in g.OrderByDescending(x => x.Stones).ThenBy(x => x.Id.Serial))
+            foreach (var m in g.OrderByDescending(x => x.LiquidStones).ThenBy(x => x.Id.Serial))
                 Console.WriteLine($"  {++idx,2}. {Describe(m)}");
         }
     }

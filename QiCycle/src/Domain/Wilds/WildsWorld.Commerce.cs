@@ -244,7 +244,7 @@ public sealed partial class WildsWorld
                 continue;
             }
             var buyer = order.Buyer;
-            var affordable = (long)(buyer.Stones / order.PricePerUnit);
+            var affordable = (long)(buyer.LiquidStones / order.PricePerUnit);
             var take = Math.Min(Math.Min(remain, order.Units), Math.Max(0, affordable));
             if (take <= 0)
             {
@@ -309,7 +309,7 @@ public sealed partial class WildsWorld
                 continue;
             }
             var seller = order.Seller;
-            var affordable = (long)(buyer.Stones / order.PricePerUnit);
+            var affordable = (long)(buyer.LiquidStones / order.PricePerUnit);
             var take = Math.Min(Math.Min(remain, order.Units), Math.Max(0, affordable));
             take = Math.Min(take, seller.Qi.Strands / u.QiPerUnit); // 卖家实有不足按实有整单位收缩
             if (take <= 0)
@@ -375,7 +375,7 @@ public sealed partial class WildsWorld
                 market.RemoveManualBuyOrder(order, manualName);
                 continue;
             }
-            if (order.Buyer.Stones < order.BidStones) continue; // 付不起——跳过（求购意向不灭，继续等）
+            if (order.Buyer.LiquidStones < order.BidStones) continue; // 付不起——跳过（求购意向不灭，继续等）
             if (!market.SellShelfManual(order.Buyer, manualName, order.BidStones)) continue; // 按先挂方（求购单）价结算
             market.RemoveManualBuyOrder(order, manualName);    // 成交即消费求购单
             _events.Add(new ManualTraded(Tick, order.Buyer.Id, manualName, order.BidStones, stocker?.Id));
@@ -397,7 +397,7 @@ public sealed partial class WildsWorld
         if (LocationOf(teacher) != LocationOf(student)) return false;   // 传授要见面——同地
         if (!teacher.AuthoredManuals.Contains(manualName)) return false; // 只有自悟者可教
         if (student.Manuals.Contains(manualName)) return false;          // 学过不重学
-        if (student.Stones < stones) return false;                       // 付不起不传
+        if (student.LiquidStones < stones) return false;                 // 付不起不传（破石随时可为付——灵石折入支付力）
         student.SpendStones(stones);
         teacher.ReceiveStones(stones);
         student.LearnManual(manualName);

@@ -138,7 +138,7 @@ public sealed partial class WildsWorld
         if (beast.CarriedBag is { } bag)
         {   // 袋随兽到不了栏（栏只收活兽）——落地成无主袋，倒计时重启（照死则袋律）
             _bags.Add(new DeathBag(bag.Owner, beast.Location ?? _penLocation, bag.Stones, bag.Pills,
-                bag.PillQi, DeathBagCountdown));
+                bag.PillQi, DeathBagCountdown, bag.LingShi));
             beast.CarriedBag = null;
         }
         _events.Add(new BeastCapturedToPen(Tick, hunter.Id, beast.Grade, beast.Stored, helper));
@@ -189,7 +189,7 @@ public sealed partial class WildsWorld
             var fled = beast.TakeAll();
             if (beast.CarriedBag is { } bag)
             {   // 袋随兽遁——无人拾起即消散归天（一物不凭空消失，一缕不灭）
-                fled += Qi.Of(bag.Stones * StoneSealedQi + bag.PillQi);
+                fled += Qi.Of(bag.Stones * StoneSealedQi + bag.PillQi + bag.LingShi * LingShiSealedQi);
                 beast.CarriedBag = null;
             }
             if (fled.IsPositive)
@@ -243,9 +243,10 @@ public sealed partial class WildsWorld
             if (beast.CarriedBag is { } bag)
             {
                 if (bag.Stones > 0) target.ReceiveStones(bag.Stones);
+                if (bag.LingShi > 0) target.ReceiveLingShi(bag.LingShi);
                 foreach (var p in bag.Pills) target.ReceivePill(p);
                 beast.CarriedBag = null;
-                _events.Add(new DeathBagTaken(Tick, target.Id, bag.Owner, bag.Stones, bag.Pills.Count));
+                _events.Add(new DeathBagTaken(Tick, target.Id, bag.Owner, bag.Stones, bag.Pills.Count, bag.LingShi));
             }
             _events.Add(new WildsBeastSlain(Tick, target.Id, beast.Grade, loot));
         }
@@ -261,7 +262,7 @@ public sealed partial class WildsWorld
                 var fled = beast.TakeAll();
                 if (beast.CarriedBag is { } fbag)
                 {   // 袋随兽遁——无人拾起即消散归天（一物不凭空消失，一缕不灭）
-                    fled += Qi.Of(fbag.Stones * StoneSealedQi + fbag.PillQi);
+                    fled += Qi.Of(fbag.Stones * StoneSealedQi + fbag.PillQi + fbag.LingShi * LingShiSealedQi);
                     beast.CarriedBag = null;
                 }
                 if (fled.IsPositive)
@@ -290,6 +291,7 @@ public sealed partial class WildsWorld
                 // 失袋保命：stones/pills 入袋挂兽身（同死则袋律·并袋不灭——一物不凭空消失），
                 // 人带随身灵气与修为重伤遁走（不挂）——甲护人周全，甲身随人（不入袋）
                 var armorStones = target.TakeStones();
+                var armorLingShi = target.TakeLingShi();
                 var armorPills = target.Pills.Where(p => p.Name != CraftCatalog.ArmorName).ToList();
                 foreach (var p in armorPills) target.TakePill(p);
                 var old = beast.CarriedBag;
@@ -297,8 +299,9 @@ public sealed partial class WildsWorld
                 var mergedPills = new List<Pill>(old?.Pills ?? Array.Empty<Pill>());
                 mergedPills.AddRange(armorPills);
                 beast.CarriedBag = new DeathBag(old?.Owner ?? target.Id, "", mergedStones, mergedPills,
-                    (old?.PillQi ?? 0) + armorPills.Sum(p => p.Qi.Strands), int.MaxValue);
-                _events.Add(new DeathBagLicked(Tick, target.Id, armorStones, armorPills.Count));
+                    (old?.PillQi ?? 0) + armorPills.Sum(p => p.Qi.Strands), int.MaxValue,
+                    (old?.LingShi ?? 0) + armorLingShi);
+                _events.Add(new DeathBagLicked(Tick, target.Id, armorStones, armorPills.Count, armorLingShi));
                 _events.Add(new WildsArmorSaved(Tick, target.Id, CraftCatalog.ArmorName, "兽袭"));
                 beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
                 return;
@@ -317,6 +320,7 @@ public sealed partial class WildsWorld
                     _ledger.RecordDeposit(Tick, $"{CraftCatalog.EscapeTalismanName}（遁走做功归天）", escapeBurned);
                 }
                 var escapeStones = target.TakeStones();
+                var escapeLingShi = target.TakeLingShi();
                 var escapePills = target.Pills.ToList();
                 foreach (var p in escapePills) target.TakePill(p);
                 var escapeOld = beast.CarriedBag;
@@ -324,8 +328,9 @@ public sealed partial class WildsWorld
                 var escapeMergedPills = new List<Pill>(escapeOld?.Pills ?? Array.Empty<Pill>());
                 escapeMergedPills.AddRange(escapePills);
                 beast.CarriedBag = new DeathBag(escapeOld?.Owner ?? target.Id, "", escapeMergedStones, escapeMergedPills,
-                    (escapeOld?.PillQi ?? 0) + escapePills.Sum(p => p.Qi.Strands), int.MaxValue);
-                _events.Add(new DeathBagLicked(Tick, target.Id, escapeStones, escapePills.Count));
+                    (escapeOld?.PillQi ?? 0) + escapePills.Sum(p => p.Qi.Strands), int.MaxValue,
+                    (escapeOld?.LingShi ?? 0) + escapeLingShi);
+                _events.Add(new DeathBagLicked(Tick, target.Id, escapeStones, escapePills.Count, escapeLingShi));
                 _events.Add(new TalismanUsed(Tick, target.Id, CraftCatalog.EscapeTalismanName, escapeBurned, "遁走"));
                 _events.Add(new WildsArmorSaved(Tick, target.Id, CraftCatalog.EscapeTalismanName, "兽袭"));
                 beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
@@ -335,6 +340,7 @@ public sealed partial class WildsWorld
             // 随身实物入储物袋**被兽舔走**（袋挂兽身不计时——毙兽者连袋尽得）
             var eaten = target.TakeAll();
             var stonesLeft = target.TakeStones();
+            var devouredLingShi = target.TakeLingShi();
             var pillsLeft = target.Pills.ToList();
             foreach (var p in pillsLeft) target.TakePill(p);
             _mortals.Remove(target);
@@ -360,7 +366,7 @@ public sealed partial class WildsWorld
                 _wallet.Receive(overflow);
                 _ledger.RecordDeposit(Tick, target.LedgerName, overflow);
             }
-            if (stonesLeft > 0 || pillsLeft.Count > 0)
+            if (stonesLeft > 0 || devouredLingShi > 0 || pillsLeft.Count > 0)
             {
                 // 死则袋律：袋挂兽身——兽已有袋则**并袋**（旧袋内容不灭——一物不凭空消失）
                 var old = beast.CarriedBag;
@@ -368,8 +374,9 @@ public sealed partial class WildsWorld
                 var mergedPills = new List<Pill>(old?.Pills ?? Array.Empty<Pill>());
                 mergedPills.AddRange(pillsLeft);
                 beast.CarriedBag = new DeathBag(old?.Owner ?? target.Id, "", mergedStones, mergedPills,
-                    (old?.PillQi ?? 0) + pillsLeft.Sum(p => p.Qi.Strands), int.MaxValue);
-                _events.Add(new DeathBagLicked(Tick, target.Id, stonesLeft, pillsLeft.Count));
+                    (old?.PillQi ?? 0) + pillsLeft.Sum(p => p.Qi.Strands), int.MaxValue,
+                    (old?.LingShi ?? 0) + devouredLingShi);
+                _events.Add(new DeathBagLicked(Tick, target.Id, stonesLeft, pillsLeft.Count, devouredLingShi));
             }
             _events.Add(new WildsCultivatorDevoured(Tick, target.Id, beast.Grade, Qi.Of(absorbed), overflow, stonesLeft,
                 (int)(target.AgeInTicks / 12), target.RealmIndex, target.Layer));

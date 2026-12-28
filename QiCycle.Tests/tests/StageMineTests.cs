@@ -66,8 +66,9 @@ public class StageMineTests
 
         mine.EvolveOneTick(); // 第 12 息：年满
         var stones = mine.HarvestAll(miner);
-        Assert.Equal(300, stones);                          // 投 100 缕收 300 缕：1 灵晶＝1 灵气，折 300 枚（增益 200 自钱包）
-        Assert.Equal(700, miner.Stones);                    // 400 ＋ 年产出 300 枚
+        Assert.Equal(300, stones);                          // 投 100 缕收 300 缕：灵晶当量 300（2026-12-28 灵石实物化——整石铸灵石）
+        Assert.Equal(400, miner.Stones);                    // 手里灵晶不动——深采收成是灵石实物
+        Assert.Equal(3, miner.LingShi);                     // 300 缕＝3 枚灵石（每枚封灵 100 缕＝100 灵晶）
         Assert.Equal(9_800, wallet.Balance.Strands);        // 10_000 − 增益 200
         Assert.Empty(mine.Shaft);
         Assert.True(mine.Audit(Qi.Of(Pool(10_000, 500)), miner).Passed);
@@ -76,7 +77,7 @@ public class StageMineTests
         Assert.Equal("易主", last.Op);
         Assert.Equal("灵晶桥村矿洞", last.From);
         Assert.Equal("矿工1", last.To);
-        Assert.Equal(300, last.Amount.Strands);             // 三百枚整灵晶＝300 缕封灵
+        Assert.Equal(300, last.Amount.Strands);             // 整批易主＝300 缕封灵（3 灵石实物）
     }
 
     [Fact]
@@ -121,14 +122,15 @@ public class StageMineTests
 
         // 第 12 息：只有甲满年（12−0）——乙 7，未熟不采
         for (var t = 5; t < 12; t++) mine.EvolveOneTick();
-        Assert.Equal(300, mine.HarvestAll(miner));    // 甲连增益 300 缕折 300 枚
+        Assert.Equal(300, mine.HarvestAll(miner));    // 甲连增益 300 缕＝3 灵石（灵晶当量 300）
         Assert.Single(mine.Shaft);
         // 第 17 息：乙满年
         for (var t = 12; t < 17; t++) mine.EvolveOneTick();
-        Assert.Equal(300, mine.HarvestAll(miner));    // 乙连增益 300 缕折 300 枚
+        Assert.Equal(300, mine.HarvestAll(miner));    // 乙连增益 300 缕＝3 灵石
         Assert.Empty(mine.Shaft);
 
-        Assert.Equal(900, miner.Stones);              // 300 ＋ 两熟各 300 枚
+        Assert.Equal(300, miner.Stones);              // 灵晶不增——深采收成铸灵石（投两工后余 300）
+        Assert.Equal(6, miner.LingShi);               // 两熟各 300 缕＝6 枚灵石
         Assert.Equal(9_600, wallet.Balance.Strands);  // 10_000 − 两笔增益各 200
         Assert.True(mine.Audit(Qi.Of(Pool(10_000, 500)), miner).Passed);
 
@@ -154,11 +156,12 @@ public class StageMineTests
                 $"第 {mine.Tick} 息矿洞账违例：{mine.Audit(Qi.Of(Pool(60, 100)), miner)}");
         }
 
-        // 年满应三倍收 300 缕（折 300 枚），但钱包只剩 60——增益按实折：产出 160 缕
-        // 1 灵晶＝1 灵气：折 160 整枚归矿工，钱包见底，账仍平
+        // 年满应三倍收 300 缕，但钱包只剩 60——增益按实折：产出 160 缕
+        // 大块出石·碎块出晶（2026-12-28 灵石实物化）：1 灵石（100 缕）＋60 灵晶，钱包见底，账仍平
         var stones = mine.HarvestAll(miner);
-        Assert.Equal(160, stones);
-        Assert.Equal(160, miner.Stones);                     // 投出 100（归零）＋ 年产出 160 枚
+        Assert.Equal(160, stones);                           // 灵晶当量 160（1 灵石×100＋60 灵晶）
+        Assert.Equal(60, miner.Stones);                      // 投出 100（归零）＋ 碎块 60 枚灵晶
+        Assert.Equal(1, miner.LingShi);                      // 大块铸 1 枚灵石
         Assert.Equal(0, miner.Qi.Strands);
         Assert.Equal(0, wallet.Balance.Strands);             // 钱包见了底
         Assert.Empty(mine.Shaft);
@@ -179,7 +182,7 @@ public class StageMineTests
     }
 
     [Fact]
-    public void 垦二_徒手起挖_百缕灵气为工本_年满三倍折灵晶_账平()
+    public void 垦二_徒手起挖_百缕灵气为工本_年满三倍铸灵石_账平()
     {
         var wallet = new GenesisWallet(Qi.Of(10_000));
         var mine = new StoneMine(MineRules.Standard, wallet, "黑山村矿洞");
@@ -199,8 +202,9 @@ public class StageMineTests
             Assert.True(mine.Audit(Qi.Of(10_000), miner).Passed, "采掘期账违例");
         }
 
-        Assert.Equal(300, mine.HarvestAll(miner));           // 年满：本金 100＋增益 200（自钱包）折 300 枚
-        Assert.Equal(300, miner.Stones);                     // 世界第一批灵晶从劳动诞生（0 → 300 枚，封灵全在盘内）
+        Assert.Equal(300, mine.HarvestAll(miner));           // 年满：本金 100＋增益 200（自钱包）＝300 缕（灵晶当量 300）
+        Assert.Equal(0, miner.Stones);                       // 深采不折灵晶——
+        Assert.Equal(3, miner.LingShi);                      // 世界第一批灵石从劳动诞生（300 缕＝3 枚灵石·封灵全在盘内）
         Assert.Equal(9_500, wallet.Balance.Strands);         // 10_000 − 矿工自备 300 − 年增益 200
         Assert.Empty(mine.Shaft);
         Assert.True(mine.Audit(Qi.Of(10_000), miner).Passed);
@@ -210,6 +214,9 @@ public class StageMineTests
         Assert.Equal(2, events.Count);                       // 起挖（灵气工本）＋ 年采
         Assert.IsType<MineLabourInvested>(events[0]);
         Assert.IsType<MineStonesHarvested>(events[1]);
+        var harvested = Assert.IsType<MineStonesHarvested>(events[1]);
+        Assert.Equal(0, harvested.Stones);                   // 深采收成无碎晶
+        Assert.Equal(3, harvested.LingShi);                  // 整石 3 枚
     }
 
     [Fact]

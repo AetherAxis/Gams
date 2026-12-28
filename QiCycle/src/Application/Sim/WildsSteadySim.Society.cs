@@ -67,7 +67,7 @@ public static partial class WildsSteadySim
                 liege = strongholdMasters.FirstOrDefault(m => m.Id != forager.Id
                     && slots.Any(s => s.Holder == m && s.Site == foragerSlot.Site));
             }
-            if (liege == null && forager.Stones >= 300) continue;          // 寒门才投靠（有钱的散修自立）
+            if (liege == null && forager.LiquidStones >= 300) continue;    // 寒门才投靠（有钱的散修自立——灵石折入支付力）
             if (liege == null)
             {
                 liege = slots
@@ -117,7 +117,7 @@ public static partial class WildsSteadySim
             if (f.FoundedYear == 0)
             {
                 if (members.Count >= f.MinMembers
-                    && members.Sum(m => m.Stones) >= 800)
+                    && members.Sum(m => (long)m.LiquidStones) >= 800)
                 {
                     f.FoundedYear = (int)(tick / 12);
                     Console.WriteLine($"  势力涌现：{f.Name}（第 {f.FoundedYear} 年 · {f.Creed} · 成员 {members.Count}）");
@@ -137,9 +137,9 @@ public static partial class WildsSteadySim
             var dueRate = f.Key == "猎队" ? 10 : 10;   // 流水基线＋身家一成（比例抽成·无帽）
             foreach (var m in members)
             {
-                if (m.Stones < dueFloor) continue;
-                var due = dueBase + (m.Stones - dueFloor) * dueRate / 100;
-                due = Math.Min(due, m.Stones - dueFloor);
+                if (m.LiquidStones < dueFloor) continue;
+                var due = dueBase + (m.LiquidStones - dueFloor) * dueRate / 100;
+                due = Math.Min(due, m.LiquidStones - dueFloor);
                 if (due <= 0) continue;
                 m.SpendStones(due);
                 pot += due;
@@ -173,7 +173,7 @@ public static partial class WildsSteadySim
             while (pot > 0 && members.Count > 0 && guard++ < 2000)
             {
                 var recipient = members
-                    .OrderBy(x => x.Stones).ThenBy(x => x.Id.Serial)
+                    .OrderBy(x => x.LiquidStones).ThenBy(x => x.Id.Serial) // 最贫次序按支付力（灵石折算）
                     .First();
                 var give = (int)Math.Min(100, pot);
                 recipient.ReceiveStones(give);
@@ -183,7 +183,7 @@ public static partial class WildsSteadySim
             }
             if (pot > 0) // 极端兜底：仍守恒（全额给最贫者）
             {
-                var recipient = members.OrderBy(x => x.Stones).First();
+                var recipient = members.OrderBy(x => x.LiquidStones).First();
                 recipient.ReceiveStones((int)pot);
                 f.AidOut += pot;
                 f.AidCount++;

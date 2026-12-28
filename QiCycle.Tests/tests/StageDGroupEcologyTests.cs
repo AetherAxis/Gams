@@ -64,8 +64,10 @@ public class StageDGroupEcologyTests
 
         // 125 → 75 → 25 → 25（下限 25% 不再降）
         Assert.Equal(25, mine.YieldPercent);
-        // 1 灵晶＝1 灵气：125%（350 灵晶）→ 75%（250 灵晶）→ 25%（150 灵晶）→ 25%（150 灵晶）
-        Assert.Equal(900, miner.Stones);
+        // 大块出石·碎块出晶（2026-12-28 灵石实物化）：
+        // 125%（350 缕＝3 石＋50 晶）→ 75%（250 缕＝2 石＋50 晶）→ 25%（150 缕＝1 石＋50 晶）×2
+        Assert.Equal(200, miner.Stones);
+        Assert.Equal(7, miner.LingShi);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 
@@ -228,21 +230,23 @@ public class StageDGroupEcologyTests
         Assert.Equal(300, market.GranaryOf("灵米").Strands);
         Assert.Equal(0, market.StoneStock);
 
-        // 矿工徒手起挖：劳动铸出世界第一批（此处 300 枚）灵晶——不是初值
+        // 矿工徒手起挖：劳动铸出世界第一批货币——不是初值（2026-12-28 灵石实物化：开脉深采铸灵石实物）
         var mine = world.OpenMine("矿地·洞", "矿地");
         miner.StartCultivationForTest(); // 开脉矿工——深采口径（2026-12-28 挖矿分层·凡人浅挖另测）
         world.EndowForTest(miner, 100);
         Assert.Equal(100, mine.InvestLabour(miner));
         for (var i = 0; i < 12; i++) world.EvolveOneTick();
-        Assert.Equal(300, mine.HarvestAll(miner));   // 百缕工本 × 三倍折 300 灵晶（1 灵晶＝1 灵气；劳动铸出，非初值）
-        Assert.Equal(300, miner.Stones);
+        Assert.Equal(300, mine.HarvestAll(miner));   // 百缕工本 × 三倍＝300 缕（灵晶当量——整石铸 3 枚灵石）
+        Assert.Equal(0, miner.Stones);               // 深采无碎晶
+        Assert.Equal(3, miner.LingShi);              // 300 缕＝3 枚灵石（每枚封灵 100 缕·劳动铸出，非初值）
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
-        // 矿工用劳动所得的灵晶买 100 缕（100 灵晶）→ 货款结给寄售农夫，市不垫不铸
+        // 矿工用劳动所得（灵石破晶为付）买 100 缕（100 灵晶）→ 货款结给寄售农夫，市不垫不铸
         var (sold, paid) = market.BuyGoods(miner, Qi.Of(100), 1.0, "灵米");
         Assert.Equal(100, sold.Strands);
         Assert.Equal(100, paid);
-        Assert.Equal(200, miner.Stones);
+        Assert.Equal(0, miner.Stones);
+        Assert.Equal(2, miner.LingShi);              // 破 1 石付 100 碎晶——剩 2 石
         Assert.Equal(100, farmer.Stones);
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(200, market.GranaryOf("灵米").Strands);
@@ -253,6 +257,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(100, sold2.Strands);
         Assert.Equal(100, paid2);
         Assert.Equal(200, farmer.Stones);
+        Assert.Equal(1, miner.LingShi);              // 再破 1 石——剩 1 石（找零碎晶已花尽）
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(100, market.GranaryOf("灵米").Strands);
         Assert.True(world.Audit().Passed, world.Audit().ToString());

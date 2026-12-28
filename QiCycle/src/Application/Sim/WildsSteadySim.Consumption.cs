@@ -33,7 +33,7 @@ public static partial class WildsSteadySim
             if (m.LianTiHalf < bloodQi.HalfTiers && market.PillShelf.Any(p => p.Name == bloodQi.Name))
             {
                 var shelf = market.PillShelf.First(p => p.Name == bloodQi.Name);
-                if (m.Stones >= ChiefMarket.PriceOfPill(AlchemyRules.Standard, shelf))
+                if (m.LiquidStones >= ChiefMarket.PriceOfPill(AlchemyRules.Standard, shelf))
                 {
                     var bought = market.BuyPill(m, bloodQi.Name);
                     if (bought != null) { world.EatPill(m, bought); return; }
@@ -66,7 +66,7 @@ public static partial class WildsSteadySim
                     .Select(u => (unit: u, pill: market.PillShelf.FirstOrDefault(p => p.Name == u.Crop)))
                     .Where(x => x.pill != null)
                     .Select(x => (x.unit, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, x.pill!)))
-                    .Where(x => x.price > 0 && m.Stones >= x.price).ToList();
+                    .Where(x => x.price > 0 && m.LiquidStones >= x.price).ToList();
                 var buyPick = shelfCandidates.Where(x => x.unit.QiPerUnit >= missing)
                     .OrderBy(x => x.unit.QiPerUnit).FirstOrDefault();
                 if (buyPick.unit == null && shelfCandidates.Count > 0)
@@ -101,7 +101,7 @@ public static partial class WildsSteadySim
                 var heldRation = m.Pills.FirstOrDefault(p => p.Name == AlchemyRules.Standard.RationPillName);
                 if (heldRation != null) { world.EatPill(m, heldRation); return; }
                 // 有灵晶买辟谷丹（300 灵晶/粒·全效）；先留 0 底——不吃饭进不了境
-                if (m.Stones >= 300 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
+                if (m.LiquidStones >= 300 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
                 {
                     var boughtRation = market.BuyPill(m, AlchemyRules.Standard.RationPillName);
                     if (boughtRation != null) { world.EatPill(m, boughtRation); return; }
@@ -149,12 +149,12 @@ public static partial class WildsSteadySim
         }
         // 本层气未足：按手头灵晶吃口粮丹（量入为出；辟谷丹 200 缕＝300 灵晶，留 2 倍丹价余灵晶才当饭：300→600）。
         // 门丹（筑基丹/九转金丹）只由 TryGate 在末层气满时临门购买。
-        if (m.Stones >= 600 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
+        if (m.LiquidStones >= 600 && market.PillShelf.Any(p => p.Name == AlchemyRules.Standard.RationPillName))
         {
             var p = market.BuyPill(m, AlchemyRules.Standard.RationPillName);
             if (p != null) world.EatPill(m, p);
         }
-        else if (m.Stones >= 100 && (m.Stones < 600 || (role == Endeavor.Farmer && m.Qi.Strands < 100)))
+        else if (m.LiquidStones >= 100 && (m.LiquidStones < 600 || (role == Endeavor.Farmer && m.Qi.Strands < 100)))
         {
             // 寒门（攒不够 2 倍丹价）才生食半损活路；有灵晶者攒着买丹——生药留给丹师炼成全效丹
             // 先看挂单簿：有农户挂卖单就直接对扫（粮灵晶点对点易主，市库无灵晶也能成交）
@@ -199,7 +199,7 @@ public static partial class WildsSteadySim
                 .Select(u => u.Crop).ToArray(); // 包无对口段时兜底：groups.edible 生食（改包即改菜谱）
         foreach (var crop in crops)
         {
-            if (m.Stones < GoodCatalog.ParityStonesPerUnit(crop)) continue;
+            if (m.LiquidStones < GoodCatalog.ParityStonesPerUnit(crop)) continue;
             if (!market.SellOrdersOf(crop).Any(o => o.Units > 0 && o.Seller != m
                     && o.PricePerUnit <= GoodCatalog.ParityStonesPerUnit(crop) + 1e-9)) continue;
             var (fromBookUnits, _) = world.PlaceBuyOrderInUnits(market, m, 1, crop);
@@ -211,7 +211,7 @@ public static partial class WildsSteadySim
         }
         foreach (var crop in crops)
         {
-            if (m.Stones < GoodCatalog.ParityStonesPerUnit(crop)) continue;
+            if (m.LiquidStones < GoodCatalog.ParityStonesPerUnit(crop)) continue;
             if (market.GranaryUnitsOf(crop) <= 0) continue;
             var (boughtUnits, _) = market.BuyGoodsInUnits(m, 1, crop);
             if (boughtUnits > 0)
@@ -233,7 +233,7 @@ public static partial class WildsSteadySim
         var pick = market.PillShelf
             .Where(p => GoodCatalog.Of(p.Name).Family == "仙剑")
             .Select(p => (p, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, p)))
-            .Where(x => x.price > 0 && m.Stones >= x.price + minReserve)
+            .Where(x => x.price > 0 && m.LiquidStones >= x.price + minReserve)
             .OrderByDescending(x => x.price).FirstOrDefault();
         if (pick.p == null) return false;
         return market.BuyPill(m, pick.p.Name) != null;
@@ -253,7 +253,7 @@ public static partial class WildsSteadySim
             if (shelf == null) continue;                            // 架上无此味
             if (halfTiers <= m.LianTiHalf) continue;                // 已有同档/高档——不白吃
             var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, shelf);
-            if (price <= 0 || m.Stones < price + 300) continue;      // 留 300 灵晶底
+            if (price <= 0 || m.LiquidStones < price + 300) continue; // 留 300 灵晶底
             var bought = market.BuyPill(m, name);
             if (bought != null)
             {
@@ -329,7 +329,7 @@ public static partial class WildsSteadySim
         if (sample == null) return false;
         var price = ChiefMarket.PriceOfPill(AlchemyRules.Standard, sample);
         var eyes = ArrayRules.EyeStonesOf(arrayName);
-        if (price <= 0 || m.Stones < price + eyes) return false;
+        if (price <= 0 || m.LiquidStones < price + eyes) return false;
         var bought = market.BuyPill(m, arrayName);
         if (bought == null) return false;
         return world.PlaceArrayFromBag(m, arrayName, plot: plot, site: site);
@@ -343,7 +343,7 @@ public static partial class WildsSteadySim
         var pick = market.PillShelf
             .Where(p => CraftCatalog.IsTalisman(p.Name))
             .Select(p => (p, price: ChiefMarket.PriceOfPill(AlchemyRules.Standard, p)))
-            .Where(x => x.price > 0 && m.Stones >= x.price + minReserve)
+            .Where(x => x.price > 0 && m.LiquidStones >= x.price + minReserve)
             .OrderByDescending(x => x.price).FirstOrDefault();
         if (pick.p == null) return false;
         if (m.Pills.Count(p => CraftCatalog.IsTalisman(p.Name)) >= maxHeld) return false;

@@ -107,7 +107,7 @@ public static partial class WildsSteadySim
                 mine.HarvestAll(m); // 年满采晶：谁采归谁（灵晶随身——立市凑股/日后买粮的本钱）
                 // 挖矿分层（2026-12-28 拍板）：未开脉浅挖灵晶（工本 10 缕）·开脉深采灵石（工本 100 缕）
                 var villagerSeed = MineRules.Standard.SeedQiOf(m.HasStartedCultivation);
-                if (StonesLive(world, null) < MoneySupplyTarget && m.Stones < 2400 && mine.Shaft.Count < 2)
+                if (StonesLive(world, null) < MoneySupplyTarget && m.LiquidStones < 2400 && mine.Shaft.Count < 2)
                 {
                     for (var i = 0; i < 2 && mine.Shaft.Count < 2; i++)
                     {
@@ -115,7 +115,7 @@ public static partial class WildsSteadySim
                         {
                             if (mine.InvestLabour(m) <= 0) break;
                         }
-                        else if (m.Stones >= villagerSeed)
+                        else if (m.LiquidStones >= villagerSeed)
                         {
                             if (mine.InvestStone(m) <= 0) break;
                         }
@@ -151,11 +151,12 @@ public static partial class WildsSteadySim
         stats.GrassPaidStones += paid;
     }
 
+    /// <summary>在册钱币（灵晶当量枚数）：灵晶枚＋灵石×100（2026-12-28 灵石实物化——钱供给按支付力计）。</summary>
     private static long StonesLive(WildsWorld world, ChiefMarket? market)
         => (market?.StoneStock ?? 0)
-           + world.Cultivators.Sum(m => (long)m.Stones)
-           + world.GroundBags.Sum(b => (long)b.Stones)
-           + world.Beasts.Sum(b => (long)(b.CarriedBag?.Stones ?? 0));
+           + world.Cultivators.Sum(m => (long)m.LiquidStones)
+           + world.GroundBags.Sum(b => (long)(b.Stones + b.LingShi * Cultivator.LingShiSealedQi))
+           + world.Beasts.Sum(b => (long)(b.CarriedBag is { } bag ? bag.Stones + bag.LingShi * Cultivator.LingShiSealedQi : 0));
 
     /// <summary>当前层/破门必须留住的对口气（同类来源不可折卖折花——每一缕必须吃对应的丹/口粮）。</summary>
     private static long ProtectedPillQi(WildsWorld world, Cultivator m)
@@ -227,7 +228,7 @@ public static partial class WildsSteadySim
         var seedQi = MineRules.Standard.SeedQiOf(m.HasStartedCultivation);
         var harvested = mine.HarvestAll(m);
         var invested = 0L;
-        if (StonesLive(world, market) < MoneySupplyTarget && m.Stones < 2400 && mine.Shaft.Count < 2)
+        if (StonesLive(world, market) < MoneySupplyTarget && m.LiquidStones < 2400 && mine.Shaft.Count < 2)
         {
             for (var i = 0; i < 2 && mine.Shaft.Count < 2; i++)
             {
@@ -237,7 +238,7 @@ public static partial class WildsSteadySim
                     if (labour <= 0) break;
                     invested += labour;
                 }
-                else if (m.Stones >= seedQi)
+                else if (m.LiquidStones >= seedQi)
                 {
                     var stone = mine.InvestStone(m);
                     if (stone <= 0) break;
@@ -324,7 +325,7 @@ public static partial class WildsSteadySim
                 //（2026-12-28 炉制批修正）。
                 var need = ing.Units - have;
                 var parity = (long)Math.Ceiling(GoodCatalog.ParityStonesPerUnit(ing.Crop));
-                if (m.Stones < need * parity) break;
+                if (m.LiquidStones < need * parity) break; // 支付力（灵石折算）——囤料实付口径
                 // 先买仓货（BuyGoodsInUnits——寄售货按挂价分配表结算给料主）；仓空再挂买单扫农户
                 var (boughtUnits, _) = market.BuyGoodsInUnits(m, ing.Units - have, ing.Crop);
                 if (boughtUnits < ing.Units - have)
@@ -446,7 +447,7 @@ public static partial class WildsSteadySim
         // 有笔后画符收入未立（学习期年年锁灵无产出）时采办照走——灵晶攒到两粒补气丹方专攻引灵，
         // 否则学习期断粮（妖筋线随笔而断·引灵枯竭·符师饿死在学费期）。
         var replenishPrice = (long)(GoodCatalog.Of(AlchemyRules.Standard.QiReplenishPillName).QiPerUnit * 1.5);
-        if (tick % 12 == 0 && (!m.HasBrush || m.Stones < replenishPrice * 2))
+        if (tick % 12 == 0 && (!m.HasBrush || m.LiquidStones < replenishPrice * 2))
             ProduceRawAnnual(world, market, m, GoodCatalog.BeastMaterials.Where(b => b.Crop == "妖筋").ToList(),
                 tick, new Dictionary<string, long>(), "符师采办");
         market.RepayBrushDebt(m);
@@ -514,7 +515,7 @@ public static partial class WildsSteadySim
         // 符师买笔【笔钱垫付律·2026-12-27 等势调平】：笔是**产业基础设施**（如田之于农·市之于商），
         // 不是奢品——留底门槛曾让符师笔钱永攒不齐（符线断供）。灵晶足自购；灵晶不足**赊领寄售符笔**
         // （纯交易场所不垫灵晶：笔的挂价分配表记入 _brushDebts，后续绘符收入按表直接付给料主/器坊）。
-        var bought = m.Stones >= price
+        var bought = m.LiquidStones >= price
             ? market.BuyPill(m, TalismanRules.BrushName)
             : market.AdvanceBrush(m, price);
         if (bought != null) world.EquipBrush(m, bought);

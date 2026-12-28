@@ -32,6 +32,22 @@ public sealed partial class WildsWorld
     }
 
     /// <summary>
+    /// 碎灵石取灵（底牌·2026-12-28 拍板「挖矿也会挖出灵石」的同律延伸）：捏碎随身灵石，
+    /// 封灵 100 缕/枚直入随身灵气——灵石销缕存，恒等式不动。荒年断炊的底牌不分面额。
+    /// </summary>
+    public Qi CrushLingShi(Cultivator mortal, int count = 1)
+    {
+        if (count <= 0 || !_mortals.Contains(mortal)) return Qi.Zero;
+        var actual = Math.Min(count, mortal.LingShi);
+        if (actual <= 0) return Qi.Zero;
+        var released = Qi.Of(actual * LingShiSealedQi);
+        mortal.CrushLingShi(actual, Qi.Of(LingShiSealedQi)); // Cultivator 口径：每枚封灵 100 缕（按枚乘）
+        _ledger.RecordCrush(Tick, mortal.LedgerName, released);
+        _events.Add(new StonesCrushed(Tick, mortal.LedgerName, actual, released));
+        return released;
+    }
+
+    /// <summary>
     /// 直接服用生药（修士章）：**慢而半损**——余缕当场散佚归还天地钱包，转化份额**蕴藏**体内
     /// （原料难化，两年炼化期满才转为可用灵气）。转化率数值待拍可调。
     /// </summary>

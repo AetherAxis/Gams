@@ -91,6 +91,7 @@ public class StageArmorGuardTests
         var victim = world.BirthMortal("持甲人", "甲盾地");
         FundPill(world, victim, CraftCatalog.ArmorName);
         world.MintStonesForTest(victim, 30);
+        world.MintLingShiForTest(victim, 2); // 灵石实物化（2026-12-28）：失袋连灵石一起失——袋挂兽身
         world.EndowForTest(victim, 100); // 随身灵气 100——战败也不入兽腹（保命线）
         world.DequeueEvents();
 
@@ -100,9 +101,11 @@ public class StageArmorGuardTests
         Assert.Contains(victim, world.Cultivators);       // 命在（不走死律）
         Assert.Equal(100, victim.Qi.Strands);             // 随身灵气带走（破财免灾——只失袋）
         Assert.Equal(0, victim.Stones);                   // 袋被兽舔走
+        Assert.Equal(0, victim.LingShi);                  // 灵石随袋——实物传承同律
         Assert.Contains(victim.Pills, p => p.Name == CraftCatalog.ArmorName); // 甲常驻无耗损
         var beast = Assert.Single(world.Beasts);          // 兽饱食而去——袋挂兽身（同死律，兽未亡）
         Assert.Equal(30, beast.CarriedBag?.Stones);       // 失袋入兽腹（毙兽者连袋尽得）
+        Assert.Equal(2, beast.CarriedBag?.LingShi);       // 灵石随袋挂兽身（毙兽者连袋尽得）
         var saved = Assert.Single(world.DequeueEvents().OfType<WildsArmorSaved>());
         Assert.Equal(victim.Id, saved.OwnerId);
         Assert.Equal(CraftCatalog.ArmorName, saved.Armor);

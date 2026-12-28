@@ -67,6 +67,10 @@ public sealed partial class WildsWorld
     /// <summary>一枚灵晶封灵（缕）——2026-12-24 起 1 灵晶＝1 灵气，整枚结算更细。</summary>
     public const int StoneSealedQi = 1;
 
+    /// <summary>一枚灵石封灵（缕）——2026-12-28 拍板「挖矿也会挖出灵石」：灵石升格实物币种，
+    /// 1 灵石＝100 灵晶＝100 缕（唯一锚仍是灵晶 1 缕封灵；铸/破皆守恒中性，不出第二套账）。</summary>
+    public const int LingShiSealedQi = Cultivator.LingShiSealedQi;
+
     public Qi InitialPool { get; }
     public long Tick { get; private set; }
     public Qi WalletBalance => _wallet.Balance;
@@ -199,6 +203,22 @@ public sealed partial class WildsWorld
         _ledger.RecordTransfer(Tick, "编排", mortal.LedgerName, sealedQi);
     }
 
+    /// <summary>测试/编排用铸灵石（来路要正：钱包出封灵 100 缕/枚、人得灵石实物——真世界灵石只从深采出）。</summary>
+    public void MintLingShiForTest(Cultivator mortal, int count)
+    {
+        var sealedQi = Qi.Of(count * LingShiSealedQi);
+        if (count <= 0 || _wallet.Balance.Strands < sealedQi.Strands) return;
+        _wallet.Withdraw(sealedQi);
+        mortal.ReceiveLingShi(count);
+        _ledger.RecordTransfer(Tick, "编排", mortal.LedgerName, sealedQi);
+    }
+
+    /// <summary>铸灵石（百晶一石）：100 灵晶 → 1 灵石——守恒中性，封灵分毫不动（免手续费·无地点限制）。</summary>
+    public bool CastLingShi(Cultivator mortal, int count) => _mortals.Contains(mortal) && mortal.CastLingShi(count);
+
+    /// <summary>破灵石（一石百晶）：1 灵石 → 100 灵晶——守恒中性（破石随时可为付的显式版）。</summary>
+    public bool CrackLingShi(Cultivator mortal, int count) => _mortals.Contains(mortal) && mortal.CrackLingShi(count);
+
     public void EvolveOneTick()
     {
         DrainMarketsCraftWaste(); // 息首：上息炼制废料归天（九拍·手艺学费散佚）
@@ -222,7 +242,7 @@ public sealed partial class WildsWorld
             bag.Countdown--;
             if (bag.Countdown > 0) continue;
             _bags.RemoveAt(i);
-            var returned = Qi.Of(bag.Stones * StoneSealedQi + bag.PillQi);
+            var returned = Qi.Of(bag.Stones * StoneSealedQi + bag.PillQi + bag.LingShi * LingShiSealedQi);
             if (returned.IsPositive)
             {
                 _wallet.Receive(returned);
@@ -451,7 +471,8 @@ public sealed partial class WildsWorld
         foreach (var b in _beasts)
         {
             beastHold += b.Stored.Strands;
-            if (b.CarriedBag is { } licked) beastHold += licked.Stones * StoneSealedQi + licked.PillQi; // 兽舔袋——袋是躺着的载体（挂兽身）
+            if (b.CarriedBag is { } licked) beastHold += licked.Stones * StoneSealedQi + licked.PillQi
+                + licked.LingShi * LingShiSealedQi; // 兽舔袋——袋是躺着的载体（挂兽身）
         }
         long mortalHold = 0;
         foreach (var m in _mortals)
@@ -461,6 +482,7 @@ public sealed partial class WildsWorld
             mortalHold += m.BrushQi.Strands;  // 符笔之灵气——工具实物占盘（一支终身可用；人亡归天）
             foreach (var pill in m.Pills) mortalHold += pill.Qi.Strands; // 随身丹——载体占盘
             mortalHold += m.Stones * StoneSealedQi; // 随身灵晶——每枚封灵 1 缕（灵晶是载体，占盘）
+            mortalHold += m.LingShi * LingShiSealedQi; // 随身灵石——每枚封灵 100 缕（大面额实物币，占盘）
         }
         // 常设坊市：收的货（坊市本质是修士——粮仓＋丹架＋钱库存灵晶计入市持有）
         long granaryHold = 0;
@@ -473,7 +495,7 @@ public sealed partial class WildsWorld
         }
         // 死则袋律：地面袋是第四格口袋（袋内封灵计入载体持有——袋是躺着的载体）
         long bagHold = 0;
-        foreach (var bag in _bags) bagHold += bag.Stones * StoneSealedQi + bag.PillQi;
+        foreach (var bag in _bags) bagHold += bag.Stones * StoneSealedQi + bag.PillQi + bag.LingShi * LingShiSealedQi;
         // 产：田株蕴灵＋洞内工灵晶封灵（生长期不吸灵——但占盘，与野草同族）
         long farmSeed = 0;
         foreach (var f in _farms) farmSeed += f.SeedHoldings;

@@ -279,6 +279,9 @@ public sealed partial class Cultivator
     /// <summary>挥镐入账：持灵晶增加（枚——聚合根已从矿藏易主）。</summary>
     internal void ReceiveStones(int count) => Stones += count;
 
+    /// <summary>挥镐入账：持灵石增加（枚——开脉深采产出实物币，聚合根已按枚易主）。</summary>
+    internal void ReceiveLingShi(int count) => LingShi += count;
+
     /// <summary>随身灵晶尽数取出（死亡结算「物品可以拿走」——决斗归胜者，兽噬则遗落原地）。</summary>
     internal int TakeStones()
     {
@@ -287,14 +290,62 @@ public sealed partial class Cultivator
         return stones;
     }
 
-    /// <summary>付灵晶入账：持灵晶减少（枚——知识交易等，灵晶易主给卖方/坊市，不走灵气账）。</summary>
-    internal void SpendStones(int count) => Stones -= count;
+    /// <summary>随身灵石尽数取出（死亡结算——与 <see cref="TakeStones"/> 同律：决斗归胜者，兽噬则入袋遗落）。</summary>
+    internal int TakeLingShi()
+    {
+        var lingShi = LingShi;
+        LingShi = 0;
+        return lingShi;
+    }
+
+    /// <summary>
+    /// 付灵晶入账：持灵晶减少（枚——知识交易等，灵晶易主给卖方/坊市，不走灵气账）。
+    /// **破石随时可为付（2026-12-28 拍板「挖矿也会挖出灵石」）**：灵晶不够先破灵石——
+    /// 1 灵石破 100 灵晶（守恒中性·碎石即晶），找零以碎晶留袋；调用方先验
+    /// <see cref="LiquidStones"/>（支付力）再付——支付力不足时枚数账透支，与旧契约同责。
+    /// </summary>
+    internal void SpendStones(int count)
+    {
+        if (count > Stones && LingShi > 0)
+        {
+            var crack = Math.Min(LingShi, (count - Stones + LingShiSealedQi - 1) / LingShiSealedQi);
+            LingShi -= crack;
+            Stones += crack * LingShiSealedQi; // 封灵不动——100 缕从大币移入碎晶
+        }
+        Stones -= count;
+    }
 
     /// <summary>碎灵晶入账：持灵晶减少、封灵转入随身灵气（聚合根已按枚计账）。</summary>
     internal void CrushStones(int count, Qi sealedQi)
     {
         Stones -= count;
         Qi += Qi.Of(sealedQi.Strands * count);
+    }
+
+    /// <summary>碎灵石入账：持灵石减少、封灵 100 缕/枚转入随身灵气（底牌同灵晶律——聚合根已按枚计账）。</summary>
+    internal void CrushLingShi(int count, Qi sealedQi)
+    {
+        LingShi -= count;
+        Qi += Qi.Of(sealedQi.Strands * count);
+    }
+
+    /// <summary>铸灵石：100 灵晶 → 1 灵石（守恒中性——封灵分毫不动，只换铸面额；免手续费、无地点限制）。
+    /// 不够整石不铸。返回是否铸成。</summary>
+    internal bool CastLingShi(int count)
+    {
+        if (count <= 0 || Stones < count * LingShiSealedQi) return false;
+        Stones -= count * LingShiSealedQi;
+        LingShi += count;
+        return true;
+    }
+
+    /// <summary>破灵石：1 灵石 → 100 灵晶（守恒中性——<see cref="SpendStones"/> 破石律的显式版）。返回是否破成。</summary>
+    internal bool CrackLingShi(int count)
+    {
+        if (count <= 0 || LingShi < count) return false;
+        LingShi -= count;
+        Stones += count * LingShiSealedQi;
+        return true;
     }
 
     /// <summary>

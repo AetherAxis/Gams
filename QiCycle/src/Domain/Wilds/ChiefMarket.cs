@@ -349,7 +349,7 @@ public sealed partial class ChiefMarket
     internal bool SellShelfManual(Cultivator buyer, string manualName, int stones)
     {
         var book = _shelf.FirstOrDefault(b => b.Name == manualName);
-        if (book == null || buyer.Stones < stones) return false;
+        if (book == null || buyer.LiquidStones < stones) return false;
         buyer.SpendStones(stones);
         if (book.Stocker != null) book.Stocker.ReceiveStones(stones); // 点对点——悟者得利（市不经手）
         else Recycle(stones);                                         // 人殁书留架——对价归天（死亡那条线）
@@ -465,7 +465,7 @@ public sealed partial class ChiefMarket
         var stock = _granary.TryGetValue(crop, out var v) ? v : 0;
         if (stock <= 0) return (Qi.Zero, 0); // 粮仓空——无货可卖
         var affordable = Math.Min(Math.Min(want.Strands, stock),
-            (long)(buyer.Stones / stonesPerStrand));
+            (long)(buyer.LiquidStones / stonesPerStrand));
         if (affordable <= 0) return (Qi.Zero, 0); // 买家的灵晶不够——整笔不成
         var sold = Qi.Of(affordable);
         _granary[crop] = stock - affordable; // 出粮仓
@@ -570,10 +570,10 @@ public sealed partial class ChiefMarket
     private void CollectDebtsFromStones(Cultivator debtor)
     {
         if (!_craftDebts.TryGetValue(debtor, out var debts) || debts.Count == 0) return;
-        while (debtor.Stones > 0 && debts.Count > 0)
+        while (debtor.LiquidStones > 0 && debts.Count > 0) // 破石随时可为付——灵石折入支付力还账
         {
             var debt = debts[0];
-            var pay = (int)Math.Min(debt.Stones, debtor.Stones);
+            var pay = (int)Math.Min(debt.Stones, debtor.LiquidStones);
             debtor.SpendStones(pay);
             debt.Stones -= pay;
             PayRaw(debt.Seller, pay);

@@ -15,9 +15,9 @@ using QiCycle.Domain.Wallet;
 /// </summary>
 public sealed partial class WildsWorld
 {
-    /// <summary>护山阵的悟者：持灵晶最多的幸存者（灵晶最悬的人——矿上死人他最疼）。</summary>
+    /// <summary>护山阵的悟者：持灵晶最多的幸存者（灵晶最悬的人——矿上死人他最疼；灵石按 100:1 折支付力）。</summary>
     private Cultivator? RichestAlive()
-        => _mortals.Count == 0 ? null : _mortals.OrderByDescending(m => m.Stones).First();
+        => _mortals.Count == 0 ? null : _mortals.OrderByDescending(m => m.LiquidStones).First();
 
     /// <summary>炼器诀的悟者：实力最强的幸存者（兽杀了同类——扛事的人找武器）。</summary>
     private Cultivator? StrongestAlive()
@@ -116,6 +116,7 @@ public sealed partial class WildsWorld
 
         var totalSpoils = loser.TakeAll();      // 随身灵气＋修为＋蕴藏＋幡中残灵——尽归胜者
         var spoilsStones = loser.TakeStones(); // 灵晶实物直拿（不经袋）
+        var spoilsLingShi = loser.TakeLingShi(); // 灵石实物直拿（不经袋——随身尽归胜者·2026-12-28 灵石实物化）
         var spoilsPills = loser.Pills.ToList(); // 丹药实物直拿（不经袋——随身尽归胜者）
         foreach (var p in spoilsPills) loser.TakePill(p);
         _mortals.Remove(loser);
@@ -143,6 +144,7 @@ public sealed partial class WildsWorld
         var spoils = Qi.Of(totalSpoils.Strands - soulCarrier.Strands);
         if (spoils.IsPositive) winner.Receive(spoils);
         if (spoilsStones > 0) winner.ReceiveStones(spoilsStones);
+        if (spoilsLingShi > 0) winner.ReceiveLingShi(spoilsLingShi);
         foreach (var p in spoilsPills) winner.ReceivePill(p); // 丹易主——随身尽归胜者
         foreach (var name in loser.Manuals.ToList()) winner.LearnManual(name); // 功法随胜者（名分随手走）
         if (totalSpoils.IsPositive) _ledger.RecordTransfer(Tick, loser.LedgerName, winner.LedgerName, totalSpoils);
@@ -203,18 +205,19 @@ public sealed partial class WildsWorld
                 // 袋照失：随身实物打包袋落（同死则袋律——不走 PassAway，人带灵气修为遁走）；
                 // 甲盾护身随人（不入袋——防具是穿在身上的）
                 var stonesLeft = victim.TakeStones();
+                var lingShiLeft = victim.TakeLingShi();
                 var pillsLeft = victim.Pills
                     .Where(p => p.Name is not (CraftCatalog.ArmorName or CraftCatalog.ShieldName or CraftCatalog.EscapeTalismanName)).ToList();
                 foreach (var p in pillsLeft) victim.TakePill(p);
                 var lootStonesSaved = stonesLeft;
                 var lootPillsSaved = pillsLeft.Count;
-                if (stonesLeft > 0 || pillsLeft.Count > 0)
+                if (stonesLeft > 0 || lingShiLeft > 0 || pillsLeft.Count > 0)
                 {
                     long pillQi = 0;
                     foreach (var p in pillsLeft) pillQi += p.Qi.Strands;
-                    var savedBag = new DeathBag(victim.Id, locSaved, stonesLeft, pillsLeft, pillQi, DeathBagCountdown);
+                    var savedBag = new DeathBag(victim.Id, locSaved, stonesLeft, pillsLeft, pillQi, DeathBagCountdown, lingShiLeft);
                     _bags.Add(savedBag);
-                    _events.Add(new DeathBagDropped(Tick, victim.Id, locSaved, stonesLeft, pillsLeft.Count));
+                    _events.Add(new DeathBagDropped(Tick, victim.Id, locSaved, stonesLeft, pillsLeft.Count, lingShiLeft));
                     TakeBag(savedBag, robber); // 劫修当场拾走
                 }
                 _events.Add(new WildsArmorSaved(Tick, victim.Id, (armor ?? escape)!.Name, "劫"));
@@ -274,9 +277,9 @@ public sealed partial class WildsWorld
         => _liegeOf.Remove(vassal.Id.Serial);
 
     /// <summary>
-    /// 附庸·岁贡（每年岁首行一次）：身家一成取整点对点移灵晶（枚数账——只移不增）；
-    /// 身家不足 <see cref="VassalRules.PoorTributeExemptStones"/> 灵晶免贡（穷附庸不掏）。
-    /// 主殁的约已随主散，不会走到这里。
+    /// 附庸·岁贡（每年岁首行一次）：身家一成取整点对点移灵晶（枚数账——只移不增；身家按支付力计，
+    /// 灵石 100:1 折入——破石随时可为付）；身家不足 <see cref="VassalRules.PoorTributeExemptStones"/>
+    /// 灵晶免贡（穷附庸不掏）。主殁的约已随主散，不会走到这里。
     /// </summary>
     public int CollectVassalTributes()
     {
@@ -290,9 +293,9 @@ public sealed partial class WildsWorld
                 _liegeOf.Remove(vassalSerial); // 约中有人已殁——散约（主亡自散/附庸身死）
                 continue;
             }
-            if (vassal.Stones < VassalRules.PoorTributeExemptStones) continue; // 免贡
+            if (vassal.LiquidStones < VassalRules.PoorTributeExemptStones) continue; // 免贡
             var tribute = Math.Min(
-                vassal.Stones * VassalRules.TributePercent / 100,
+                vassal.LiquidStones * VassalRules.TributePercent / 100,
                 VassalRules.TributeCapStones);                             // 单附庸封顶（保护费口径·防财富单向泵入田主）
             if (tribute <= 0) continue;
             vassal.SpendStones(tribute);
@@ -367,6 +370,7 @@ public sealed partial class WildsWorld
             _ledger.RecordDeposit(Tick, mortal.LedgerName, returned);
         }
         var stonesLeft = mortal.TakeStones();
+        var lingShiLeft = mortal.TakeLingShi(); // 灵石随袋——实物传承同律（2026-12-28 灵石实物化）
         var pillsLeft = mortal.Pills.ToList();
         foreach (var p in pillsLeft) mortal.TakePill(p); // 丹上袋（随身实物打包）
         var home = _homeOf.TryGetValue(mortal.Id.Serial, out var h) ? h : "";
@@ -383,13 +387,13 @@ public sealed partial class WildsWorld
         PassedAwayTotal++;
         _events.Add(new WildsMortalPassedAway(Tick, mortal.Id, mortal.LedgerName, home, returned, stonesLeft,
             (int)(mortal.AgeInTicks / 12), deathBy, mortal.RealmIndex, mortal.Layer));
-        // 死则袋律：袋落原地（坐化/劫杀——灵晶/丹药打包，倒计时 12 息；兽杀走兽舔袋）
-        if ((deathBy == "坐化" || deathBy == "劫杀") && (stonesLeft > 0 || pillsLeft.Count > 0))
+        // 死则袋律：袋落原地（坐化/劫杀——灵晶/灵石/丹药打包，倒计时 12 息；兽杀走兽舔袋）
+        if ((deathBy == "坐化" || deathBy == "劫杀") && (stonesLeft > 0 || lingShiLeft > 0 || pillsLeft.Count > 0))
         {
             long pillQi = 0;
             foreach (var p in pillsLeft) pillQi += p.Qi.Strands;
-            _bags.Add(new DeathBag(mortal.Id, home, stonesLeft, pillsLeft, pillQi, DeathBagCountdown));
-            _events.Add(new DeathBagDropped(Tick, mortal.Id, home, stonesLeft, pillsLeft.Count));
+            _bags.Add(new DeathBag(mortal.Id, home, stonesLeft, pillsLeft, pillQi, DeathBagCountdown, lingShiLeft));
+            _events.Add(new DeathBagDropped(Tick, mortal.Id, home, stonesLeft, pillsLeft.Count, lingShiLeft));
         }
     } // 十一拍：护山阵撤出涌·一（阵是成品——买阵直接布）
 
@@ -404,8 +408,9 @@ public sealed partial class WildsWorld
     {
         if (!_bags.Remove(bag)) return false;
         if (bag.Stones > 0) picker.ReceiveStones(bag.Stones);
+        if (bag.LingShi > 0) picker.ReceiveLingShi(bag.LingShi);
         foreach (var p in bag.Pills) picker.ReceivePill(p);
-        _events.Add(new DeathBagTaken(Tick, picker.Id, bag.Owner, bag.Stones, bag.Pills.Count));
+        _events.Add(new DeathBagTaken(Tick, picker.Id, bag.Owner, bag.Stones, bag.Pills.Count, bag.LingShi));
         return true;
     }
 
@@ -426,16 +431,18 @@ public sealed class DeathBag
     public CultivatorId Owner { get; }
     public string Location { get; }
     public int Stones { get; }
+    public int LingShi { get; } // 袋内灵石（枚·每枚封灵 100 缕——2026-12-28 灵石实物化）
     public IReadOnlyList<Pill> Pills { get; }
     public long PillQi { get; }
     internal int Countdown { get; set; }
 
     internal DeathBag(CultivatorId owner, string location, int stones, IReadOnlyList<Pill> pills,
-        long pillQi, int countdown)
+        long pillQi, int countdown, int lingShi = 0)
     {
         Owner = owner;
         Location = location;
         Stones = stones;
+        LingShi = lingShi;
         Pills = pills;
         PillQi = pillQi;
         Countdown = countdown;

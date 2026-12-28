@@ -37,8 +37,9 @@ public sealed record MineStoneInvested(long Tick, CultivatorId MinerId, Qi Seale
 /// <summary>垦·二：徒手起挖（百缕灵气为工本下井——人灵气 → 矿易主；灵晶无初值的劳动来路）。</summary>
 public sealed record MineLabourInvested(long Tick, CultivatorId MinerId, Qi LabourQi) : IDomainEvent;
 
-/// <summary>垦·二：年产出（矿 → 人整批易主：工灵晶封灵＋年增益折枚——增益自钱包，翻倍产出）。</summary>
-public sealed record MineStonesHarvested(long Tick, CultivatorId MinerId, int Stones) : IDomainEvent;
+/// <summary>垦·二：年产出（矿 → 人整批易主：工灵晶封灵＋年增益——增益自钱包，翻倍产出；
+/// 2026-12-28 灵石实物化：LingShi＝开脉深采铸出的灵石枚数（余缕折灵晶计入 Stones），浅挖恒 0）。</summary>
+public sealed record MineStonesHarvested(long Tick, CultivatorId MinerId, int Stones, int LingShi = 0) : IDomainEvent;
 
 /// <summary>田·四：兽波冲事实首领（额外一头直冲该地田最多者——枪打出头鸟，冲的是田账不是实力）。</summary>
 public sealed record ChiefHuntArrived(long Tick, CultivatorId ChiefId, string Location, Qi Qi) : IDomainEvent;
@@ -109,12 +110,12 @@ public sealed record TalismanUsed(long Tick, CultivatorId UserId, string Product
 /// <summary>
 /// 死则袋律：坐化袋落（储物袋掉落原地——灵晶/丹药打包，12 息倒计时；归零消散全额归还钱包）。
 /// </summary>
-public sealed record DeathBagDropped(long Tick, CultivatorId OwnerId, string Location, int Stones, int Pills) : IDomainEvent;
+public sealed record DeathBagDropped(long Tick, CultivatorId OwnerId, string Location, int Stones, int Pills, int LingShi = 0) : IDomainEvent;
 
 /// <summary>
 /// 死则袋律：整袋拾取（计时内任何到达者可整袋拾取——先到先得；袋内封灵/蕴灵随人走）。
 /// </summary>
-public sealed record DeathBagTaken(long Tick, CultivatorId PickerId, CultivatorId OwnerId, int Stones, int Pills) : IDomainEvent;
+public sealed record DeathBagTaken(long Tick, CultivatorId PickerId, CultivatorId OwnerId, int Stones, int Pills, int LingShi = 0) : IDomainEvent;
 
 /// <summary>
 /// 死则袋律：归零消散（倒计时归零无人捡——袋内封灵与蕴灵全额归还钱包，孤本湮灭；
@@ -125,7 +126,7 @@ public sealed record DeathBagDissolved(long Tick, CultivatorId OwnerId, Qi Retur
 /// <summary>
 /// 死则袋律：兽舔袋（兽杀——袋挂兽身不计时；毙兽者连袋尽得）。
 /// </summary>
-public sealed record DeathBagLicked(long Tick, CultivatorId OwnerId, int Stones, int Pills) : IDomainEvent;
+public sealed record DeathBagLicked(long Tick, CultivatorId OwnerId, int Stones, int Pills, int LingShi = 0) : IDomainEvent;
 
 /// <summary>
 /// 防具保命（2026-12-28 拍板·器-防具位）：兽袭/劫遇战败时甲/盾护主——命在（袋照失，
