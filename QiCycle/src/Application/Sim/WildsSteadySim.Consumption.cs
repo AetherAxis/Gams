@@ -250,19 +250,28 @@ public static partial class WildsSteadySim
     /// <summary>阵法师日常（2026-12-25 拍板修正「阵法你理解成跟炼器一样呗。买好阵法可以自己布。
     /// 但是阵法做出来是专门的阵法师的失败帐的」）：与器师同律——在成品架上按方合阵（阵旗/阵盘为
     /// 器坊成品料），每个阵各自记失败账（未满实际所需必败：基础 4 败−阵门已掌握阵数〔floor 0〕：料废归天、记一败；满数成阵上架
-    /// ——挂价＝继承阵材挂价合计＋成阵工费；买家买下时全款结算，工费归阵法师）。成阵即成品，买家买下后自行布置。一年一炉；聚灵阵/护山阵按年轮先。</summary>
+    /// ——挂价＝继承阵材挂价合计＋成阵工费；买家买下时全款结算，工费归阵法师）。成阵即成品，买家买下后自行布置。
+    /// 一年一炉；按门选阵两层序——学习层（未掌握·谱序）逐门学精、量产层（已掌握）按年轮作（2026-12-28·同符师按势选符口径）。</summary>
     private static void ActArrayMaster(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, ArrayCraftStats stats)
     {
         if (m.Qi.Strands < 200) GatherIfMature(world, m, slot.Site, GoodCatalog.YeSu.QiPerUnit);
         if (tick % 12 != 0) return;
         var year = tick / 12;
-        var order = ((year + (long)m.Id.Serial) % 3) switch
+        // 按门选阵（2026-12-28 拍板·阵④扩谱——同符师「按势选符」两层口径）：
+        // 学习层（未掌握·谱序）逐门学精——学费递减（同门已掌握阵数抵败数），门门学扎实不再摊薄；
+        // 量产层（已掌握）按年轮作四阵（聚灵(农)→护山(守)→迷雾(避)→困兽(猎)）。
+        var roster = new[]
         {
-            0 => new[] { ArrayRules.SpiritGatherArrayName, ArrayRules.GuardArrayName, ArrayRules.MistArrayName },
-            1 => new[] { ArrayRules.GuardArrayName, ArrayRules.MistArrayName, ArrayRules.SpiritGatherArrayName },
-            _ => new[] { ArrayRules.MistArrayName, ArrayRules.SpiritGatherArrayName, ArrayRules.GuardArrayName },
+            ArrayRules.SpiritGatherArrayName, ArrayRules.GuardArrayName,
+            ArrayRules.MistArrayName, ArrayRules.TrapArrayName,
         };
+        var slot0 = (int)((year + (long)m.Id.Serial) % roster.Length);
+        var order = roster
+            .Select((name, idx) => (name, idx, mastered: m.IsCraftMastered(name, CraftMasteryRules.RequiredFailsFor(m, name))))
+            .OrderBy(x => x.mastered ? 1 : 0)                                        // 学习层先行
+            .ThenBy(x => x.mastered ? (x.idx - slot0 + roster.Length) % roster.Length : x.idx) // 量产轮作·学习按谱序
+            .Select(x => x.name);
         foreach (var arrayName in order)
         {
             if (market.PillShelf.Count(p => p.Name == arrayName) >= 1) continue; // 架上有阵待售不重复开炉
@@ -296,6 +305,7 @@ public static partial class WildsSteadySim
         {
             if (arrayName == ArrayRules.GuardArrayName && world.HasGuardArrayAt(site)) return false;
             if (arrayName == ArrayRules.MistArrayName && world.HasMistArrayAt(site)) return false;
+            if (arrayName == ArrayRules.TrapArrayName && world.HasTrapArrayAt(site)) return false;
         }
         var sample = market.PillShelf.FirstOrDefault(p => p.Name == arrayName);
         if (sample == null) return false;

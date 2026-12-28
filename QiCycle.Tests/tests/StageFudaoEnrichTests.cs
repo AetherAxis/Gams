@@ -149,8 +149,9 @@ public class StageFudaoEnrichTests
         Assert.Equal(4, ContentPack.MasteryOf("回灵丹"));
         Assert.True(AlchemyRules.IsReplenishPill("回灵丹"));
         Assert.True(AlchemyRules.IsReplenishPill("补气丹"));
+        Assert.True(AlchemyRules.IsReplenishPill("聚气丹"));
         Assert.Equal("补气丹", AlchemyRules.Standard.QiReplenishPillName); // 首味补气丹不变
-        Assert.Equal(new long[] { 850, 1500 }, AlchemyRules.ReplenishPills.Select(p => p.QiPerUnit).ToArray());
+        Assert.Equal(new long[] { 300, 850, 1500 }, AlchemyRules.ReplenishPills.Select(p => p.QiPerUnit).ToArray());
         Assert.Equal(1500, CraftCatalog.DrawnStrandsOf(CraftCatalog.Of("雷暴符")!)); // 一丹回灵 1500＝顶符引灵 1500
         Assert.Empty(RecipeTierRules.Validate("回灵丹", recipe));
         Assert.Contains(GoodCatalog.WildHerbs, u => u.Crop == "四仙草");

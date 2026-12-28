@@ -100,6 +100,7 @@ public static class GoodCatalog
     public static readonly GoodUnit MountainGuardArray = Pack("mountain_guard_array");
     public static readonly GoodUnit SpiritGatherArray = Pack("spirit_gather_array");
     public static readonly GoodUnit MistArray = Pack("mist_array");
+    public static readonly GoodUnit TrapArray = Pack("trap_array");
 
     // ── 成品·法器（万魂幡——捕魂载体：劫修持幡摄魂炼魂）──
     public static readonly GoodUnit SoulBanner = Pack("soul_banner");

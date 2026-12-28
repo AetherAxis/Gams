@@ -245,6 +245,8 @@ public static partial class WildsSteadySim
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.GuardArrayName, site: slot.Site);
         // 迷雾阵（2026-12-28 拍板·练气中后期防御阵）：矿地也可布——兽袭 50% 迷失不袭
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.MistArrayName, site: slot.Site);
+        // 困兽阵（2026-12-28 拍板·阵④·守转猎）：矿地也可布——游兽受困滞留不袭人，困久自破遁走
+        if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.TrapArrayName, site: slot.Site);
         // 矿脉副产：矿石（矿工劳动自钱包抽灵，按品种单位入市——供器师铸剑炼器；五矿轮出，钱包不足则取出得起的）
         // 九拍冷启动：矿不自凝——当年本洞有投工/采出才有副产（无人挖掘，矿一缕不出）；
         // 首笔工本走野采攒百缕（旧版第 1 年白给 1140 缕的旁路已堵）
@@ -270,6 +272,8 @@ public static partial class WildsSteadySim
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.GuardArrayName, site: slot.Site);
         // 迷雾阵（2026-12-28 拍板）：猎林也可布——兽袭 50% 迷失不袭
         if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.MistArrayName, site: slot.Site);
+        // 困兽阵（2026-12-28 拍板·阵④·守转猎）：猎林正配——游兽受困滞留阵中，猎户困而猎之
+        if (tick % 12 == 0) TryBuyAndPlaceArray(world, market, m, ArrayRules.TrapArrayName, site: slot.Site);
         // 猎获兽材（2026-12-26 并轨）：毙兽已按物种掉落表分解（血/肉/皮/筋/妖丹TN 入随身）——
         // 杀兽即卖市（SellLootToMarket）——旧式「只在年 tick 卖」把 11/12 的猎获（血/皮/妖丹）
         // 滞留在猎户体内永不入市（妖兽血 98 瓶/千年 vs 毙兽 1408）→ 炼体丹T2~T4/高阶符皮料断供；
@@ -328,6 +332,7 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, AlchemyRules.Standard.IgnitionPillName, 6)) return;   // 引气丹
         if (TryCraftPill(market, m, "回灵丹", 2)) return; // 四阶补气丹（顶符配丹·1500 缕·2026-12-28 拍板·备 2 粒）
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
+        if (TryCraftPill(market, m, "聚气丹", 4)) return;  // 一阶补气丹（补气族入门档·300 缕·2026-12-28 拍板·小说聚气丹）
         if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 辟谷丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
         // 妖丹线（2026-12-28 炼气三段丰富·高阶先试）：T2+ 妖丹稀缺（兽段骰 12/6/2% 且 20% 概率位）——
         // 旧序 血气丹→T1 先吃光妖兽血，T2~T4 的妖丹压在仓里炼不成丹（炼体丹T2~T4 产 0＝中期/后期

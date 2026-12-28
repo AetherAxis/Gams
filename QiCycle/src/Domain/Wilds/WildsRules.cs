@@ -29,6 +29,8 @@ public sealed record WildsRules(
     long WanderingBeastQiMin = 20,
     long WanderingBeastQiMax = 120,
     int BeastAttackCooldownTicks = 30,
+    /// <summary>困兽阵困力时长（息）——受困兽滞留阵中待人猎之；困久自破（2026-12-28 拍板·阵④），破困兽遁走蕴灵归天。</summary>
+    int TrapArrayHoldTicks = 24,
     long MortalBloodPower = 5,
     long ChiefHuntQiMin = 80,
     long ChiefHuntQiMax = 240,
@@ -125,6 +127,9 @@ public sealed class WildsCarrier
 
     /// <summary>冲出头鸟的兽记着要冲的人（田·四——冲的是田账；目标亡则退回袭最弱）。</summary>
     internal CultivatorId? HuntTarget { get; set; }
+
+    /// <summary>受困起始息（困兽阵·2026-12-28 拍板·阵④——-1＝未困；困久自破遁走蕴灵归天）。</summary>
+    internal long TrappedSinceTick { get; set; } = -1;
 
     /// <summary>兽舔走的储物袋（死则袋律——挂兽身不计时；毙兽者连袋尽得）。</summary>
     internal DeathBag? CarriedBag { get; set; }

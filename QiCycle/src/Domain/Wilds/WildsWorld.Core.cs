@@ -57,6 +57,7 @@ public sealed partial class WildsWorld
     private readonly Dictionary<string, WildsSiteRules> _siteByName = new();
     private readonly HashSet<string> _guardArraySites = new(); // 已布护山阵的地点（布阵落成——守地兽威 ×75%）
     private readonly HashSet<string> _mistArraySites = new(); // 已布迷雾阵的地点（布阵落成——兽袭 50% 迷失不袭）
+    private readonly HashSet<string> _trapArraySites = new(); // 已布困兽阵的地点（布阵落成——游兽受困滞留待人猎之）
     private long _arrayHold; // 布阵后封入阵中的阵材蕴灵（阵旗/阵盘→阵→田/守地——计入持有侧，恒等式不破）
     private readonly Dictionary<long, long> _liegeOf = new(); // 社·附庸：附庸 Serial → 主 Serial（一人一主，链各连各）
     private long _nextId = 1;
@@ -392,6 +393,27 @@ public sealed partial class WildsWorld
             {
                 beast.AttackCooldown--;
                 continue;
+            }
+            // 困兽阵实效（2026-12-28 拍板·阵④）：布阵据点的游兽袭人时受困——不袭人亦不遁走，
+            // 滞留阵中作困兽之斗、待人猎之（猎杀/驯服照常）；阵力有尽：困久自破——
+            // 困满 TrapArrayHoldTicks 破困遁走，兽躯蕴灵归天（同迷雾迷失口径，一缕归天一笔记账）。
+            if (HasTrapArrayAt(beast.Location))
+            {
+                if (beast.TrappedSinceTick < 0) beast.TrappedSinceTick = Tick;
+                if (Tick - beast.TrappedSinceTick >= _rules.TrapArrayHoldTicks)
+                {
+                    var freed = beast.TakeAll();
+                    if (freed.IsPositive)
+                    {
+                        _wallet.Receive(freed);
+                        _ledger.RecordDeposit(Tick, $"妖兽{beast.Grade}阶（困兽阵破困遁走）", freed);
+                    }
+                    _beasts.Remove(beast);
+                    beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
+                    beast.TrappedSinceTick = -1;
+                    continue;
+                }
+                continue; // 受困不袭——滞留阵中待人猎之
             }
             if (_mortals.Count == 0) break;
             var scoped = beast.Location != null;
