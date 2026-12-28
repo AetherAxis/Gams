@@ -249,6 +249,58 @@ public sealed partial class WildsWorld
         }
         else
         {
+            // 防具保命（2026-12-28 拍板·器-防具位）：兽袭战败——甲/盾护主，不走死律。
+            //  • 黑精盾：盾挡兽扑——人袋两全（兽遁走如被符轰退·蕴灵归天）；盾耗自身蕴灵 1/3
+            //    （挡三而碎——耗损之灵做功归天，不是被吸收）
+            //  • 银罡甲（无盾）：破财免灾——失袋保命（兽舔走储物袋如死律），人重伤遁走
+            var shield = target.Pills.FirstOrDefault(p => p.Name == CraftCatalog.ShieldName);
+            if (shield != null)
+            {
+                var fled = beast.TakeAll();
+                if (beast.CarriedBag is { } fbag)
+                {   // 袋随兽遁——无人拾起即消散归天（一物不凭空消失，一缕不灭）
+                    fled += Qi.Of(fbag.Stones * StoneSealedQi + fbag.PillQi);
+                    beast.CarriedBag = null;
+                }
+                if (fled.IsPositive)
+                {
+                    _wallet.Receive(fled);
+                    _ledger.RecordDeposit(Tick, $"妖兽{beast.Grade}阶（被{CraftCatalog.ShieldName}挡退）", fled);
+                }
+                _beasts.Remove(beast);
+                beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
+                var worn = GoodCatalog.QiFor(CraftCatalog.ShieldName, 1) / 3; // 盾耗 1/3——挡三而碎
+                var dissipated = Qi.Of(Math.Min(worn, shield.Qi.Strands));
+                target.TakePill(shield);
+                if (dissipated.IsPositive)
+                {
+                    _wallet.Receive(dissipated);
+                    _ledger.RecordDeposit(Tick, $"{CraftCatalog.ShieldName}（挡兽耗损）", dissipated);
+                }
+                if (shield.Qi.Strands > worn)
+                    target.ReceivePill(shield with { Qi = Qi.Of(shield.Qi.Strands - worn) }); // 盾裂未碎——弱盾续用
+                _events.Add(new WildsArmorSaved(Tick, target.Id, CraftCatalog.ShieldName, "兽袭"));
+                return;
+            }
+            var armor = target.Pills.FirstOrDefault(p => p.Name == CraftCatalog.ArmorName);
+            if (armor != null)
+            {
+                // 失袋保命：stones/pills 入袋挂兽身（同死则袋律·并袋不灭——一物不凭空消失），
+                // 人带随身灵气与修为重伤遁走（不挂）——甲护人周全，甲身随人（不入袋）
+                var armorStones = target.TakeStones();
+                var armorPills = target.Pills.Where(p => p.Name != CraftCatalog.ArmorName).ToList();
+                foreach (var p in armorPills) target.TakePill(p);
+                var old = beast.CarriedBag;
+                var mergedStones = (old?.Stones ?? 0) + armorStones;
+                var mergedPills = new List<Pill>(old?.Pills ?? Array.Empty<Pill>());
+                mergedPills.AddRange(armorPills);
+                beast.CarriedBag = new DeathBag(old?.Owner ?? target.Id, "", mergedStones, mergedPills,
+                    (old?.PillQi ?? 0) + armorPills.Sum(p => p.Qi.Strands), int.MaxValue);
+                _events.Add(new DeathBagLicked(Tick, target.Id, armorStones, armorPills.Count));
+                _events.Add(new WildsArmorSaved(Tick, target.Id, CraftCatalog.ArmorName, "兽袭"));
+                beast.AttackCooldown = _rules.BeastAttackCooldownTicks;
+                return;
+            }
             // 兽胜人亡：随身灵气＋修为转入兽腹（兽愈凶），装不下的溢出尸解归还钱包；
             // 随身实物入储物袋**被兽舔走**（袋挂兽身不计时——毙兽者连袋尽得）
             var eaten = target.TakeAll();
@@ -338,7 +390,7 @@ public sealed partial class WildsWorld
     private long LootBeastDrops(WildsCarrier beast, Cultivator killer, Qi loot)
     {
         if (beast.SpeciesTier <= 0) return 0; // 旧线：抽象游兽无分解表
-        var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+        var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier, (int)_rng.NextLong(0, 1_000_000));
         if (species == null) return 0;
         long budget = loot.Strands; // 兽躯现有蕴灵＝材料透支的上限（饿兽皮包骨按实拆）
         long total = 0;

@@ -128,6 +128,12 @@ public sealed record DeathBagDissolved(long Tick, CultivatorId OwnerId, Qi Retur
 public sealed record DeathBagLicked(long Tick, CultivatorId OwnerId, int Stones, int Pills) : IDomainEvent;
 
 /// <summary>
+/// 防具保命（2026-12-28 拍板·器-防具位）：兽袭/劫遇战败时甲/盾护主——命在（袋照失，
+/// 黑精盾兽袭例外人袋两全）；Versus 记所挡何事（兽袭/劫）。
+/// </summary>
+public sealed record WildsArmorSaved(long Tick, CultivatorId OwnerId, string Armor, string Versus) : IDomainEvent;
+
+/// <summary>
 /// 市·六：挂单撮合成一笔（喊价坊市——来人对扫，按先挂方价格结算；货与石点对点易主，
 /// 市只是喊价簿与场地）。挂单是纯意向：不锁货不锁金、人殁单消零残留。
 /// </summary>

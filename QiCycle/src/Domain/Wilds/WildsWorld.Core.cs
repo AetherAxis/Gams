@@ -258,12 +258,13 @@ public sealed partial class WildsWorld
                      && _beasts.Count < _rules.MaxWildBeasts)
             {
                 // 兽段对齐：游兽掷段（T1 荒狼为主 80%/12%/6%/2%），段挂兽身——杀兽分解按段出料；
-                // 兽躯蕴灵：T1 游荡范围（弱兽·15~40 缕），T2+ 饱兽蕴灵＝掉落合计（800/1100/1400）
+                // 兽躯蕴灵：T1 游荡范围（弱兽·15~40 缕），T2+ 饱兽蕴灵＝掉落合计（同段多兽按掷数轮出——
+                // 火狐/黄皮子 800、铁背猪/穿山甲 1100、蛮牛王 1010、蛟龙/黑羚雷牛 1400）
                 // ——T2+ 强兽皮厚肉多、材料丰厚，但战力也高（需武装/护阵/聚落互保方能猎）。
                 // **来兽节律掷骰**（随机性优先·JitterCadence）：每息 1/基律 概率——
                 // 期望节律不变、分布活；默认关（单域规则测试锁定时序），世界局开。
                 var beast = new WildsCarrier(false, RollWildGrade(), speciesTier: RollBeastTier());
-                var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+                var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier, (int)_rng.NextLong(0, 1_000_000));
                 var qi = beast.SpeciesTier >= 2 && species != null && _rules.BeastTierQiScaling
                     ? BeastCatalog.QiOf(species)
                     : _rng.NextLong(_rules.WanderingBeastQiMin, _rules.WanderingBeastQiMax);
@@ -296,7 +297,7 @@ public sealed partial class WildsWorld
                     && _beasts.Count(b => b.Location == site.Name) < site.MaxWildBeasts)
                 {
                     var beast = new WildsCarrier(false, RollWildGrade(), site.Name, speciesTier: RollBeastTier());
-                    var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier);
+                    var species = BeastCatalog.SpeciesOfTier(beast.SpeciesTier, (int)_rng.NextLong(0, 1_000_000));
                     var qi = beast.SpeciesTier >= 2 && species != null && _rules.BeastTierQiScaling
                         ? BeastCatalog.QiOf(species)
                         : _rng.NextLong(site.WanderingBeastQiMin, site.WanderingBeastQiMax);

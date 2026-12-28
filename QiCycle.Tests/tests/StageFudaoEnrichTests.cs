@@ -190,11 +190,12 @@ public class StageFudaoEnrichTests
     public void 势能_符道阶梯逐符递增_顶符雷暴符_筑基线对标筑基丹()
     {
         var ladder = PathPotentials.TalismanLadder();
-        Assert.Equal(7, ladder.Count);
+        Assert.Equal(9, ladder.Count); // 灵符九张（2026-12-28 拍板增风行符/摄魂符）
         Assert.Equal(GoodCatalog.Talismans.Count, ladder.Count);
         Assert.Equal(new[]
         {
-            ("火球符", 595L, 49.58), ("烈焰符", 666L, 55.5), ("护身符T3", 1440L, 120.0),
+            ("风行符", 350L, 29.17), ("火球符", 595L, 49.58), ("烈焰符", 666L, 55.5),
+            ("摄魂符", 810L, 67.5), ("护身符T3", 1440L, 120.0),
             ("土罡符", 1512L, 126.0), ("锐金符", 1548L, 129.0), ("破煞符T4", 2880L, 240.0),
             ("雷暴符", 3168L, 264.0),
         }, ladder.Select(p => (p.Name["符·".Length..], p.QiPerCycle, Math.Round(p.Potential, 2))).ToArray());
@@ -205,7 +206,7 @@ public class StageFudaoEnrichTests
         var talismanPath = Assert.Single(all, p => p.Name == "符");
         Assert.Equal(ladder[^1].Potential, talismanPath.Potential); // 符道总势＝顶符
         Assert.Equal(5 * 1980, talismanPath.GateStones);             // 顶符学费 mastery5×1980
-        Assert.Equal(7, all.Count(p => p.Name.StartsWith("符·")));  // 逐符势能入表
+        Assert.Equal(9, all.Count(p => p.Name.StartsWith("符·")));  // 逐符势能入表（2026-12-28 九符）
 
         var line = PathPotentials.ComputeFoundationLine(AlchemyRules.Standard);
         Assert.Equal("筑基丹", line.GatePill);

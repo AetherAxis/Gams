@@ -420,7 +420,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(("玄银矿", "块", 300, 3), (GoodCatalog.MysticSilverOre.Crop, GoodCatalog.MysticSilverOre.Unit, GoodCatalog.MysticSilverOre.QiPerUnit, GoodCatalog.MysticSilverOre.Grade));
         Assert.Equal(("野粟", "份", 1, 0, GoodKind.Raw, "野草"),
             (GoodCatalog.YeSu.Crop, GoodCatalog.YeSu.Unit, GoodCatalog.YeSu.QiPerUnit, GoodCatalog.YeSu.Grade, GoodCatalog.YeSu.Kind, GoodCatalog.YeSu.Family));
-        Assert.Equal(31, GoodCatalog.Raw.Count);                    // 药材10〔6＋九叶凝神芝＋龙纹血参＋四仙草＋血樱花·野生〕＋谷米1＋鱼鲜1＋兽肉1＋兽材12〔＋蛮牛王皮/三纹穿山甲皮/黑羚雷牛皮〕＋矿石4＋野草1
+        Assert.Equal(33, GoodCatalog.Raw.Count);                    // 药材10〔6＋九叶凝神芝＋龙纹血参＋四仙草＋血樱花·野生〕＋谷米1＋鱼鲜1＋兽肉1＋兽材13〔＋蛮牛王皮/三纹穿山甲皮/黑羚雷牛皮＋黄皮子皮〕＋矿石5〔＋岩精石〕＋野草1
         Assert.Equal(200, GoodCatalog.QiFor("灵米", 2));            // 2 束含灵气 200
         Assert.Equal(3, GoodCatalog.UnitsIn("灵米", 300));          // 含灵气 300 = 3 束
         Assert.Equal(100.0, GoodCatalog.ParityStonesPerUnit("灵米")); // 1 石＝1 灵气：1 束含灵气 100 = 100 石平价
@@ -544,9 +544,9 @@ public class StageDGroupEcologyTests
         Assert.Equal(("万魂幡", "杆", 2400, 4, GoodKind.Processed, "法器"),
             (GoodCatalog.SoulBanner.Crop, GoodCatalog.SoulBanner.Unit, GoodCatalog.SoulBanner.QiPerUnit, GoodCatalog.SoulBanner.Grade, GoodCatalog.SoulBanner.Kind, GoodCatalog.SoulBanner.Family));
         Assert.Contains(GoodCatalog.SoulBanner, GoodCatalog.Artifacts);
-        Assert.Equal(31, GoodCatalog.Raw.Count);           // 药材10〔6＋九叶凝神芝＋龙纹血参＋四仙草＋血樱花〕＋谷米1＋鱼鲜1＋兽肉1＋兽材12〔＋蛮牛王皮/三纹穿山甲皮/黑羚雷牛皮〕＋矿石4＋野草1
-        Assert.Equal(33, GoodCatalog.Processed.Count);     // 丹药16〔＋回灵丹〕＋符笔1＋仙剑3〔青锋＋玄铁＋灵纹〕＋灵符7〔火球＋烈焰＋护身T3＋破煞T4＋锐金＋土罡＋雷暴T4〕＋阵法5〔＋迷雾阵〕＋法器1
-        Assert.Equal(64, GoodCatalog.All.Count);           // 目录 64 味（凡可卖者皆在册）
+        Assert.Equal(33, GoodCatalog.Raw.Count);           // 药材10〔6＋九叶凝神芝＋龙纹血参＋四仙草＋血樱花〕＋谷米1＋鱼鲜1＋兽肉1＋兽材13〔＋蛮牛王皮/三纹穿山甲皮/黑羚雷牛皮＋黄皮子皮〕＋矿石5〔＋岩精石〕＋野草1
+        Assert.Equal(37, GoodCatalog.Processed.Count);     // 丹药16〔＋回灵丹〕＋符笔1＋仙剑3〔青锋＋玄铁＋灵纹〕＋灵符9〔火球＋烈焰＋护身T3＋破煞T4＋锐金＋土罡＋雷暴T4＋风行＋摄魂〕＋阵法5〔＋迷雾阵〕＋法器3〔万魂幡＋银罡甲＋黑精盾〕
+        Assert.Equal(70, GoodCatalog.All.Count);           // 目录 70 味（凡可卖者皆在册）
         Assert.All(GoodCatalog.Raw, u => Assert.Equal(GoodKind.Raw, u.Kind));
         Assert.All(GoodCatalog.Processed, u => Assert.Equal(GoodKind.Processed, u.Kind));
 
@@ -597,8 +597,8 @@ public class StageDGroupEcologyTests
             (GoodCatalog.FormationFlag.Crop, GoodCatalog.FormationFlag.Unit, GoodCatalog.FormationFlag.QiPerUnit, GoodCatalog.FormationFlag.Grade, GoodCatalog.FormationFlag.Kind, GoodCatalog.FormationFlag.Family));
         Assert.Equal(("阵盘", "面", 660, 1, GoodKind.Processed, "阵法"),
             (GoodCatalog.FormationPlate.Crop, GoodCatalog.FormationPlate.Unit, GoodCatalog.FormationPlate.QiPerUnit, GoodCatalog.FormationPlate.Grade, GoodCatalog.FormationPlate.Kind, GoodCatalog.FormationPlate.Family));
-        Assert.Equal(4, GoodCatalog.Ores.Count);
-        Assert.Equal(13, GoodCatalog.BeastMaterials.Count); // 血/肉/筋/狐皮/猪皮/蛟皮/蛮牛王皮/三纹穿山甲皮/黑羚雷牛皮/妖丹T1~T4（兽骨归鱼泽人工线）
+        Assert.Equal(5, GoodCatalog.Ores.Count);           // 铁/灵铁/赤铜/玄银＋岩精石（2026-12-28 拍板·矿岭野采）
+        Assert.Equal(14, GoodCatalog.BeastMaterials.Count); // 血/肉/筋/狐皮/猪皮/蛟皮/蛮牛王皮/三纹穿山甲皮/黑羚雷牛皮/黄皮子皮/妖丹T1~T4（兽骨归鱼泽人工线）
         Assert.Equal(5, GoodCatalog.Formations.Count);     // 旗/盘/护山/聚灵/迷雾阵
         Assert.All(GoodCatalog.Ores.Concat(GoodCatalog.BeastMaterials),
             u => Assert.Equal(GoodKind.Raw, u.Kind));

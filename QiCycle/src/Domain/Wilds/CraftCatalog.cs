@@ -51,6 +51,12 @@ public static class CraftCatalog
     /// <summary>青锋剑名（百工方成品——护身之器，持有不吞）。</summary>
     public const string SwordName = "青锋剑";
 
+    /// <summary>银罡甲名（百工方成品·防具位 2026-12-28 拍板——战败保命失袋，常驻无耗损）。</summary>
+    public const string ArmorName = "银罡甲";
+
+    /// <summary>黑精盾名（百工方成品·防具位 2026-12-28 拍板——兽袭人袋两全，耗 1/3 蕴灵挡三而碎）。</summary>
+    public const string ShieldName = "黑精盾";
+
     public static readonly IReadOnlyList<CraftRecipe> All =
         ContentPack.Recipes.Crafts
             .Select(c => new CraftRecipe(c.Product, c.Grade,

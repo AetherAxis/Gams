@@ -295,6 +295,7 @@ public static partial class WildsSteadySim
                 if (!world.Cultivators.Contains(m)) continue;
                 ConsumePills(world, market, m, ref talismanBought, slot.Role, talismanService);
                 if (!world.Cultivators.Contains(m)) continue;
+                TryBuyArmor(market, m, t); // 防具置办（2026-12-28 拍板·器-防具位）——岁首看架一次
                 peakLayer = Math.Max(peakLayer, m.RealmIndex * 100 + m.Layer);
             }
 

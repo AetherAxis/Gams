@@ -193,6 +193,10 @@ public static class SoulRules
     /// <summary>用幡手艺（2026-12-25 十一拍·鬼修第二步）：摄魂失败次数门槛——入不了幡直到烧满此数
     /// （「先买万魂幡，一开始是入不了幡，然后积累过后才入」——造幡免败（mastery 0）是第一步、用幡此数是第二步）。</summary>
     public const int UseMasteryFails = 3;
+
+    /// <summary>摄魂符名（灵符·2026-12-28 拍板防具/功能符批——身怀此符者残灵有守：
+    /// 决斗败亡时符自焚护魂，残灵不得入幡；符灵做功归天）。</summary>
+    public const string GuardTalismanName = "摄魂符";
 }
 
 /// <summary>

@@ -410,10 +410,12 @@ public static partial class WildsSteadySim
     private static void ActTalismanMaster(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
         long tick, Dictionary<string, long> drawn, TalismanCraftStats stats, YeSuSaleStats qingWuSales)
     {
-        // 符师营生（引灵优先律）：无画符收入前先靠**采妖筋卖市**攒笔钱（兽材·180 缕/条=180 石，
+        // 符师营生（引灵优先律·2026-12-28 调）：无画符收入前先靠**采妖筋卖市**攒笔钱（兽材·180 缕/条=180 石，
         // 与矿/猎散修同构的原料产出线）；石仍不足可**赊领架上符笔**（笔钱垫付律·TryBuyBrush 内）。
-        // 有笔后优先吸灵画符并还垫款，采办让位引灵。
-        if (!m.HasBrush && tick % 12 == 0)
+        // 有笔后画符收入未立（学习期年年锁灵无产出）时采办照走——石攒到两粒补气丹方专攻引灵，
+        // 否则学习期断粮（妖筋线随笔而断·引灵枯竭·符师饿死在学费期）。
+        var replenishPrice = (long)(GoodCatalog.Of(AlchemyRules.Standard.QiReplenishPillName).QiPerUnit * 1.5);
+        if (tick % 12 == 0 && (!m.HasBrush || m.Stones < replenishPrice * 2))
             ProduceRawAnnual(world, market, m, GoodCatalog.BeastMaterials.Where(b => b.Crop == "妖筋").ToList(),
                 tick, new Dictionary<string, long>(), "符师采办");
         market.RepayBrushDebt(m);
@@ -422,28 +424,42 @@ public static partial class WildsSteadySim
         if (tick % 12 != 0) return;
         if (!m.HasBrush) TryBuyBrush(world, market, m);
         if (!m.HasBrush || m.QiLockedUntil > world.Tick) return;
-        foreach (var talisman in GoodCatalog.Talismans)
+        // 按势选符（2026-12-28 拍板）：候选两层——**学习层（未掌握·净势升序）在前**：从入门符
+        // 逐阶学起，学费递减（同门已掌握数抵败数），学成即上架；**量产层（已掌握·净势降序）**
+        // 接力：全掌握后按势取顶量产（锐金/土罡/雷暴不再 0 出符）。旧口径按目录列序取首符，
+        // 病灶同源；若量产层优先则学习被饿死（架上常空·年年重画入门符）。画一张即本年之功（锁灵）。
+        var candidates = GoodCatalog.Talismans
+            .Select(t => (T: t, R: CraftCatalog.Of(t.Crop)))
+            .Where(x => x.R != null && CraftCatalog.DrawnStrandsOf(x.R!) > 0)
+            .Where(x => market.PillShelf.Count(p => p.Name == x.T.Crop) < 1) // 一符一售
+            .ToList();
+        long NetOf((GoodUnit T, CraftRecipe? R) x)
+            => CraftCatalog.PriceOf(x.R!, GoodCatalog.QiFor(x.T.Crop, 1)) - GoodCatalog.QiFor(x.T.Crop, 1);
+        bool Mastered((GoodUnit T, CraftRecipe? R) x)
+            => m.IsCraftMastered(x.T.Crop, CraftMasteryRules.RequiredFailsFor(m, x.T.Crop));
+        foreach (var talisman in candidates
+            .OrderBy(x => Mastered(x) ? 1 : 0)      // 学习层在前（手艺渐进·学费递减）
+            .ThenBy(x => Mastered(x) ? -NetOf(x) : NetOf(x))) // 学习层净势升序·量产层净势降序
         {
-            if (market.PillShelf.Count(p => p.Name == talisman.Crop) >= 1) continue; // 一符一售
-            var recipe = CraftCatalog.Of(talisman.Crop);
-            var ownDrawn = recipe == null ? 0 : CraftCatalog.DrawnStrandsOf(recipe);
-            if (ownDrawn <= 0 || m.Qi.Strands < ownDrawn) continue; // 自身灵气未吸足——先吃足灵气才能画
-            var failsBefore = m.CraftFailsOf(talisman.Crop);
-            var made = world.CraftTalisman(market, m, talisman.Crop);
-            if (made != null) { Increment(drawn, talisman.Crop, 1); return; } // 画一张即本年之功（锁灵）
-            if (m.CraftFailsOf(talisman.Crop) > failsBefore)
+            var ownDrawn = CraftCatalog.DrawnStrandsOf(talisman.R!);
+            if (m.Qi.Strands < ownDrawn) continue; // 自身灵气未吸足——先吃足灵气才能画
+            var failsBefore = m.CraftFailsOf(talisman.T.Crop);
+            var made = world.CraftTalisman(market, m, talisman.T.Crop);
+            if (made != null) { Increment(drawn, talisman.T.Crop, 1); return; } // 画一张即本年之功（锁灵）
+            if (m.CraftFailsOf(talisman.T.Crop) > failsBefore)
             {
                 stats.Failed++;
-                stats.WastedQi += GoodCatalog.QiFor(talisman.Crop, 1); // 失败耗损（符身＋自身引灵封存废符·不回天地钱包）
+                stats.WastedQi += GoodCatalog.QiFor(talisman.T.Crop, 1); // 失败耗损（符身＋自身引灵封存废符·不回天地钱包）
                 return; // 失败亦锁灵一年
             }
         }
     }
 
-    /// <summary>符师下一张待画之符的引灵需求（架无此符、且符身已到仓或本无符身者取最小引灵——先画低阶再逐阶往上；无待画则守最低引灵）。</summary>
+    /// <summary>符师下一张待画之符的引灵需求（按势取顶——架无此符且料齐的候选中取**最高**引灵：
+    /// 蓄势而画，丹粮与野采都朝顶符引灵供养；候选皆不备时守最低引灵兜底）。</summary>
     private static long TalismanDrawNeed(ChiefMarket market)
     {
-        long minReady = long.MaxValue, minAll = long.MaxValue;
+        long maxReady = 0, minAll = long.MaxValue;
         foreach (var t in GoodCatalog.Talismans)
         {
             if (CraftCatalog.Of(t.Crop) is not { } r) continue;
@@ -452,10 +468,9 @@ public static partial class WildsSteadySim
             if (drawn < minAll) minAll = drawn;
             if (market.PillShelf.Any(p => p.Name == t.Crop)) continue;
             if (r.Ingredients.Count > 0 && !market.HasCraftIngredientsFor(t.Crop)) continue;
-            if (drawn < minReady) minReady = drawn;
+            if (drawn > maxReady) maxReady = drawn;
         }
-        if (minReady != long.MaxValue) return minReady;
-        return minAll != long.MaxValue ? minAll : 0;
+        return maxReady > 0 ? maxReady : minAll != long.MaxValue ? minAll : 0;
     }
 
     /// <summary>器师买笔装笔（架上有 符笔、留 100 石底买得起——笔之灵气并入笔格，占盘不变）。</summary>
@@ -472,6 +487,17 @@ public static partial class WildsSteadySim
             ? market.BuyPill(m, TalismanRules.BrushName)
             : market.AdvanceBrush(m, price);
         if (bought != null) world.EquipBrush(m, bought);
+    }
+
+    /// <summary>防具置办（2026-12-28 拍板·器-防具位）：无甲无盾者岁首看架一次——黑精盾优先
+    /// （兽袭人袋两全·挡三而碎），石不足取银罡甲（破财免灾线·失袋保命）。买不起不掏空；
+    /// 已持防具不再重复置办（甲常驻、盾挡三而碎后岁首再补）。</summary>
+    private static void TryBuyArmor(ChiefMarket market, Cultivator m, long tick)
+    {
+        if (tick % 12 != 0) return; // 岁首看架一次
+        if (m.Pills.Any(p => p.Name is CraftCatalog.ArmorName or CraftCatalog.ShieldName)) return;
+        foreach (var name in new[] { CraftCatalog.ShieldName, CraftCatalog.ArmorName })
+            if (market.PillShelf.Any(p => p.Name == name) && market.BuyPill(m, name) != null) return;
     }
 
     /// <summary>

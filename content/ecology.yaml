@@ -42,6 +42,20 @@ fauna:
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖筋, units: 2 }
       - { crop: 妖丹T2, units: 1, chance: true }
+  - id: weasel
+    name: 黄皮子
+    alias: '游荡妖兽（T2 档·村边灵贼）'
+    grade: T2
+    qi: "蕴灵 ≈800 缕（＝掉落合计）"
+    habitat: '村边旷野——机敏擅遁、惯偷灵米（2026-12-28 拍板入册·小说《符道之祖》黄皮子）'
+    role: '猎之得**黄皮子皮**（240 缕）——摄魂符之身（暗系护魂）；**妖兽肉**（份·100）可生食；**妖丹T2**（概率位）'
+    status: 已入册
+    drops:
+      - { crop: 黄皮子皮, units: 1 }
+      - { crop: 妖兽血, units: 1 }
+      - { crop: 妖兽肉, units: 1 }
+      - { crop: 妖筋, units: 2 }
+      - { crop: 妖丹T2, units: 1, chance: true }
   - id: iron_boar
     name: 铁背猪
     alias: "游荡妖兽（T3 档）"
@@ -56,6 +70,35 @@ fauna:
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖筋, units: 3 }
       - { crop: 妖丹T3, units: 1, chance: true }
+  - id: bull_king
+    name: 蛮牛王
+    alias: '游荡妖兽（T3 档·猎林蛮王）'
+    grade: T3
+    qi: '蕴灵 ≈1010 缕（＝掉落合计——1100 锚之破例：皮厚肉糙、筋短力沉，2026-12-28 拍板入册）'
+    habitat: '猎林（旷野）——蛮力冲撞、踏林如平地'
+    role: '猎之得**蛮牛王皮**（450 缕）——锐金符符身（金系锋锐）；**妖兽肉**（份·100）可生食；**妖丹T3**（概率位）——高阶剑器之料'
+    status: 已入册
+    drops:
+      - { crop: 蛮牛王皮, units: 1 }
+      - { crop: 妖兽血, units: 1 }
+      - { crop: 妖兽肉, units: 1 }
+      - { crop: 妖筋, units: 2 }
+      - { crop: 妖丹T3, units: 1, chance: true }
+  - id: pangolin
+    name: 三纹穿山甲
+    alias: '游荡妖兽（T3 档·矿岭掘者）'
+    grade: T3
+    qi: '蕴灵 ≈1100 缕（＝掉落合计）'
+    habitat: '矿岭（旷野）——掘岩穿山、甲纹三环（小说《符道之祖》三纹穿山甲·2026-12-28 拍板入册）'
+    role: '猎之得**三纹穿山甲皮**（420 缕·坚愈铁甲）——土罡符符身；**兽骨**（根·120——野兽亦出骨·阵旗之料）；**妖丹T3**（概率位）'
+    status: 已入册
+    drops:
+      - { crop: 三纹穿山甲皮, units: 1 }
+      - { crop: 妖兽血, units: 1 }
+      - { crop: 妖兽肉, units: 1 }
+      - { crop: 妖筋, units: 2 }
+      - { crop: 兽骨, units: 1 }
+      - { crop: 妖丹T3, units: 1, chance: true }
   - id: flood_dragon
     name: 蛟龙
     alias: "游荡强兽（T4 档）"
@@ -66,6 +109,20 @@ fauna:
     status: 已落地
     drops:
       - { crop: 蛟龙皮, units: 1 }
+      - { crop: 妖兽血, units: 1 }
+      - { crop: 妖兽肉, units: 1 }
+      - { crop: 妖筋, units: 4 }
+      - { crop: 妖丹T4, units: 1, chance: true }
+  - id: thunder_ox
+    name: 黑羚雷牛
+    alias: '游荡强兽（T4 档·雷纹黑羚）'
+    grade: T4
+    qi: '蕴灵 ≈1400 缕（＝掉落合计）'
+    habitat: '泽地深潭（旷野）——雷纹缠身、踏水生雷（小说《符道之祖》黑羚雷牛·2026-12-28 拍板入册）'
+    role: '猎之得**黑羚雷牛皮**（480 缕）——雷暴符符身（符道顶符之硬门槛）；**妖兽肉**（份·100）可生食；**妖丹T4**（概率位）——万魂幡之核'
+    status: 已入册
+    drops:
+      - { crop: 黑羚雷牛皮, units: 1 }
       - { crop: 妖兽血, units: 1 }
       - { crop: 妖兽肉, units: 1 }
       - { crop: 妖筋, units: 4 }

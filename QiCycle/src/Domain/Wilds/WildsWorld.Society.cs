@@ -120,8 +120,23 @@ public sealed partial class WildsWorld
         _homeOf.Remove(loser.Id.Serial);
         ReleaseVassalLinks(loser); // 社·附庸：败者之约随人灭（主亡自散/自身之约清）
         DuelsTotal++;
-        // 万魂幡：杀人摄魂——幡主从败者残灵中截取一魂入幡（不增一缕，只在亡者与幡之间易主）
-        var soulCarrier = CaptureSoulIfBanner(winner, loser.LedgerName, totalSpoils);
+        // 摄魂符护魂（2026-12-28 拍板·功能符）：败者身怀摄魂符则符自焚护魂——残灵有守不得入幡
+        // （符灵做功归天、不随胜者；不增一缕，只是幡摄不着）
+        var guard = spoilsPills.FirstOrDefault(p => p.Name == SoulRules.GuardTalismanName);
+        Qi soulCarrier;
+        if (guard != null)
+        {
+            spoilsPills.Remove(guard); // 符自焚——不随胜者
+            _wallet.Receive(guard.Qi);
+            _ledger.RecordDeposit(Tick, $"{loser.LedgerName}（摄魂符护魂）", guard.Qi);
+            _events.Add(new TalismanUsed(Tick, loser.Id, SoulRules.GuardTalismanName, guard.Qi, "护魂"));
+            soulCarrier = Qi.Of(0);
+        }
+        else
+        {
+            // 万魂幡：杀人摄魂——幡主从败者残灵中截取一魂入幡（不增一缕，只在亡者与幡之间易主）
+            soulCarrier = CaptureSoulIfBanner(winner, loser.LedgerName, totalSpoils);
+        }
         var spoils = Qi.Of(totalSpoils.Strands - soulCarrier.Strands);
         if (spoils.IsPositive) winner.Receive(spoils);
         if (spoilsStones > 0) winner.ReceiveStones(spoilsStones);
@@ -158,6 +173,37 @@ public sealed partial class WildsWorld
         var robberPower = PowerOf(robber);
         var victimPower = PowerOf(victim) + GuardAlliancePowerOf(victim); // 社·附庸：人祸互保——同地主/附庸三成实力入苦主一侧
         var robberWins = robberPower >= victimPower;
+        // 防具保命（2026-12-28 拍板·器-防具位）：劫遇战败持甲持盾者命在——袋照失
+        // （盾护扑击不护夺袋——劫修夺袋如常），不走 PassAway（重伤遁走·灵气修为随身带走）
+        if (robberWins)
+        {
+            var armor = victim.Pills.FirstOrDefault(p =>
+                p.Name is CraftCatalog.ArmorName or CraftCatalog.ShieldName);
+            if (armor != null)
+            {
+                var locSaved = LocationOf(victim) ?? "";
+                // 袋照失：随身实物打包袋落（同死则袋律——不走 PassAway，人带灵气修为遁走）；
+                // 甲盾护身随人（不入袋——防具是穿在身上的）
+                var stonesLeft = victim.TakeStones();
+                var pillsLeft = victim.Pills
+                    .Where(p => p.Name is not (CraftCatalog.ArmorName or CraftCatalog.ShieldName)).ToList();
+                foreach (var p in pillsLeft) victim.TakePill(p);
+                var lootStonesSaved = stonesLeft;
+                var lootPillsSaved = pillsLeft.Count;
+                if (stonesLeft > 0 || pillsLeft.Count > 0)
+                {
+                    long pillQi = 0;
+                    foreach (var p in pillsLeft) pillQi += p.Qi.Strands;
+                    var savedBag = new DeathBag(victim.Id, locSaved, stonesLeft, pillsLeft, pillQi, DeathBagCountdown);
+                    _bags.Add(savedBag);
+                    _events.Add(new DeathBagDropped(Tick, victim.Id, locSaved, stonesLeft, pillsLeft.Count));
+                    TakeBag(savedBag, robber); // 劫修当场拾走
+                }
+                _events.Add(new WildsArmorSaved(Tick, victim.Id, armor.Name, "劫"));
+                _events.Add(new RobberyResolved(Tick, robber.Id, victim.Id, locSaved, true, lootStonesSaved, lootPillsSaved));
+                return new RobberyResult(true, true, lootStonesSaved, lootPillsSaved) { SavedByArmor = true };
+            }
+        }
         var winner = robberWins ? robber : victim;
         var loser = robberWins ? victim : robber;
         var loc = LocationOf(loser) ?? "";
@@ -347,7 +393,8 @@ public sealed partial class WildsWorld
 
 }
 /// <summary>劫修拦路结果：是否成事、劫修是否得手、所夺灵石/丹药数；Warded＝被苦主灵符挡下（空手而退）。</summary>
-public sealed record RobberyResult(bool Resolved, bool RobberWon, int StonesLooted, int PillsLooted, bool Warded = false)
+public sealed record RobberyResult(bool Resolved, bool RobberWon, int StonesLooted, int PillsLooted, bool Warded = false,
+    bool SavedByArmor = false)
 {
     public static RobberyResult None => new(false, false, 0, 0);
 }
