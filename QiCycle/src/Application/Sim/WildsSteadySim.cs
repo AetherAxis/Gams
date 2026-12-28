@@ -193,7 +193,9 @@ public static partial class WildsSteadySim
         long hunterKillsCredited = 0;
         // 死亡年龄统计（2026-12-27 用户拍板「只统计最终存活的年纪·初始被妖兽搞挂的不算」）：
         // 只收「坐化」（寿尽之数）与「劫杀/决斗」（成年修士的横死）——噬人（初代被兽搞挂）不入均寿。
-        var deathAges = new List<long>();      // 亡者享年（息）
+        // **流式合计**（2026-12-29 拍「内存泄漏修一下」）：万分年长局只留 (总数,总龄) 两个 long——
+        // 旧 List<long> 每亡一条、万年 10 万+条全程持有不释放，是仿真侧唯一的无界容器。
+        long deathAgeCount = 0, deathAgeSum = 0;
         long devouredYoung = 0;                // 被兽噬人数（不入均寿——残酷修仙界的牺牲）
         // **阶段死亡率表**（2026-12-27 用户拍板「看每个阶段闯过去的比例·需要死亡率·注意每个阶段」）：
         // 每境每层（含凡人前）死亡人数按「亡时境界/层」分桶——对照在境人数即得各阶段存活率，
@@ -230,6 +232,14 @@ public static partial class WildsSteadySim
             foreach (var m in world.Cultivators)
                 if (everSeen.Add(((int)m.Id.Serial, m.RealmIndex, m.Layer)))
                     everByStage[(m.RealmIndex, m.Layer)] = everByStage.GetValueOrDefault((m.RealmIndex, m.Layer)) + 1;
+            if (t % 12 == 0)
+            {
+                // 亡者清账（2026-12-29 拍「内存泄漏修一下」）：everSeen 只需盯活人——亡者的到达数
+                // 在世时已计入 everByStage，serial 死后永不复现，其元组留在集合里是无界积压
+                //（万年 14 万+条）。岁首对活人名册一次 RemoveWhere，集合上界＝活人数×层数。
+                var living = new HashSet<int>(world.Cultivators.Select(c => (int)c.Id.Serial));
+                everSeen.RemoveWhere(tu => !living.Contains(tu.Serial));
+            }
 
             // 死则袋律：袋落原地，同地到达者先到先得整袋拾取（wiki·生死——不设最穷优先）
             foreach (var bag in world.GroundBags.ToList())
@@ -482,7 +492,7 @@ public static partial class WildsSteadySim
                     // 死亡年龄入账（只统计「最终存活到的年纪」）：坐化＝寿尽正数；劫杀/决斗＝成年横死
                     // 也算（搏命者的享年）；被兽噬（WildsCultivatorDevoured·初始牺牲）不入均寿。
                     if (pa.DeathBy == "坐化" || pa.DeathBy == "劫杀" || pa.DeathBy == "决斗")
-                        deathAges.Add(pa.AgeAtDeath);
+                    { deathAgeCount++; deathAgeSum += pa.AgeAtDeath; }
                     CountDeath(pa.DeathRealm, pa.DeathLayer);
                 }
                 else if (e is WildsCultivatorDevoured dv)
@@ -528,7 +538,7 @@ public static partial class WildsSteadySim
                     + $" · 野草 {world.HerbsAt(home).Count}株（{world.HerbsAt(home).Sum(h => h.Stored.Strands)}缕） · 兽 {world.BeastsAt(home).Count}头（{world.BeastsAt(home).Sum(b => b.Stored.Strands)}缕）");
                 var shelfCounts = market == null ? "（无市）" : string.Join("/", market.PillShelf.GroupBy(p => p.Name).Select(g => $"{g.Key}{g.Count()}"));
                 Console.WriteLine($"        层进 {layerTotal} · 破门 {gateBroken} · 子门 {subGateBroken}破/{subGateFailed}败 · 在境 筑基及以上{realm1}/金丹及以上{realm2}"
-                    + $" · 享年均 {DeathAgeStat(deathAges)}（寿尽/横死者均龄·不含兽噬牺牲） · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
+                    + $" · 享年均 {DeathAgeStat(deathAgeCount, deathAgeSum)}（寿尽/横死者均龄·不含兽噬牺牲） · 噬人 {world.DevouredTotal} · 坐化 {world.PassedAwayTotal} · 恒等误差 {fullError}");
                 // 阶段死亡率（每境每层死亡人数——对照在境人数得各阶段闯过比例·卡点一眼可见）
                 Console.WriteLine("        阶段死亡：" + string.Join(" · ",
                     deathByStage.OrderBy(kv => kv.Key.Length).ThenBy(kv => kv.Key)

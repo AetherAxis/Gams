@@ -388,13 +388,12 @@ public static partial class WildsSteadySim
     }
 
     /// <summary>亡者享年均龄（2026-12-27 拍板「只统计最终存活的年纪」——坐化/劫杀/决斗亡者的均龄；
-    /// 被兽噬的初始牺牲不入均寿——残酷修仙界有牺牲，但牺牲不拉低生者的寿数账）。</summary>
-    private static string DeathAgeStat(List<long> deathAges)
+    /// 被兽噬的初始牺牲不入均寿——残酷修仙界有牺牲，但牺牲不拉低生者的寿数账）。
+    /// 流式口径（2026-12-29 拍「内存泄漏修一下」）：只持 (总数,总龄)——不留亡者明细表。</summary>
+    private static string DeathAgeStat(long count, long sum)
     {
-        if (deathAges.Count == 0) return "—";
-        long sum = 0;
-        foreach (var a in deathAges) sum += a;
-        return $"{sum / deathAges.Count} 岁/{deathAges.Count} 人";
+        if (count == 0) return "—";
+        return $"{sum / count} 岁/{count} 人";
     }
 
     private static string PopStat(WildsWorld world)
