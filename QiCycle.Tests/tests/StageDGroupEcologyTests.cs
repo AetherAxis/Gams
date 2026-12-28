@@ -64,10 +64,10 @@ public class StageDGroupEcologyTests
 
         // 125 → 75 → 25 → 25（下限 25% 不再降）
         Assert.Equal(25, mine.YieldPercent);
-        // 大块出石·碎块出晶（2026-12-28 灵石实物化）：
-        // 125%（350 缕＝3 石＋50 晶）→ 75%（250 缕＝2 石＋50 晶）→ 25%（150 缕＝1 石＋50 晶）×2
-        Assert.Equal(200, miner.Stones);
-        Assert.Equal(7, miner.LingShi);
+        // 大块出石·碎块出晶（灵石实物化）＋深采四倍增益（七拍）：
+        // 125%（100＋500＝600 缕＝6 石）→ 75%（100＋300＝400 缕＝4 石）→ 25%（100＋100＝200 缕＝2 石）×2
+        Assert.Equal(0, miner.Stones);
+        Assert.Equal(14, miner.LingShi);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 
@@ -236,9 +236,9 @@ public class StageDGroupEcologyTests
         world.EndowForTest(miner, 100);
         Assert.Equal(100, mine.InvestLabour(miner));
         for (var i = 0; i < 12; i++) world.EvolveOneTick();
-        Assert.Equal(300, mine.HarvestAll(miner));   // 百缕工本 × 三倍＝300 缕（灵晶当量——整石铸 3 枚灵石）
+        Assert.Equal(500, mine.HarvestAll(miner));   // 百缕工本＋四倍增益＝500 缕（灵晶当量——整石铸 5 枚灵石·七拍深采加量）
         Assert.Equal(0, miner.Stones);               // 深采无碎晶
-        Assert.Equal(3, miner.LingShi);              // 300 缕＝3 枚灵石（每枚封灵 100 缕·劳动铸出，非初值）
+        Assert.Equal(5, miner.LingShi);              // 500 缕＝5 枚灵石（每枚封灵 100 缕·劳动铸出，非初值）
         Assert.True(world.Audit().Passed, world.Audit().ToString());
 
         // 矿工用劳动所得（灵石破晶为付）买 100 缕（100 灵晶）→ 货款结给寄售农夫，市不垫不铸
@@ -246,7 +246,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(100, sold.Strands);
         Assert.Equal(100, paid);
         Assert.Equal(0, miner.Stones);
-        Assert.Equal(2, miner.LingShi);              // 破 1 石付 100 碎晶——剩 2 石
+        Assert.Equal(4, miner.LingShi);              // 破 1 石付 100 碎晶——剩 4 石（5 石起步·七拍）
         Assert.Equal(100, farmer.Stones);
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(200, market.GranaryOf("灵米").Strands);
@@ -257,7 +257,7 @@ public class StageDGroupEcologyTests
         Assert.Equal(100, sold2.Strands);
         Assert.Equal(100, paid2);
         Assert.Equal(200, farmer.Stones);
-        Assert.Equal(1, miner.LingShi);              // 再破 1 石——剩 1 石（找零碎晶已花尽）
+        Assert.Equal(3, miner.LingShi);              // 再破 1 石——剩 3 石（5 石起步·两破各一）
         Assert.Equal(0, market.StoneStock);
         Assert.Equal(100, market.GranaryOf("灵米").Strands);
         Assert.True(world.Audit().Passed, world.Audit().ToString());
@@ -522,7 +522,7 @@ public class StageDGroupEcologyTests
             (GoodCatalog.RationPill.Crop, GoodCatalog.RationPill.Unit, GoodCatalog.RationPill.QiPerUnit, GoodCatalog.RationPill.Grade, GoodCatalog.RationPill.Kind, GoodCatalog.RationPill.Family));
         Assert.Equal(("凝元丹", "粒", 300, 1, GoodKind.Processed, "丹药"),
             (GoodCatalog.NingYuanPill.Crop, GoodCatalog.NingYuanPill.Unit, GoodCatalog.NingYuanPill.QiPerUnit, GoodCatalog.NingYuanPill.Grade, GoodCatalog.NingYuanPill.Kind, GoodCatalog.NingYuanPill.Family));
-        Assert.Equal(("固元丹", "粒", 250, 2, GoodKind.Processed, "丹药"),
+        Assert.Equal(("固元丹", "粒", 400, 2, GoodKind.Processed, "丹药"),
             (GoodCatalog.GuYuanPill.Crop, GoodCatalog.GuYuanPill.Unit, GoodCatalog.GuYuanPill.QiPerUnit, GoodCatalog.GuYuanPill.Grade, GoodCatalog.GuYuanPill.Kind, GoodCatalog.GuYuanPill.Family));
         Assert.Equal(("筑基丹", "粒", 950, 3, GoodKind.Processed, "丹药"),
             (GoodCatalog.ZhuJiPill.Crop, GoodCatalog.ZhuJiPill.Unit, GoodCatalog.ZhuJiPill.QiPerUnit, GoodCatalog.ZhuJiPill.Grade, GoodCatalog.ZhuJiPill.Kind, GoodCatalog.ZhuJiPill.Family));

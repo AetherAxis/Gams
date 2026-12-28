@@ -531,7 +531,7 @@ public class StageCultivationTests
         // 九拍：丹方诀撤出涌·一——卡层不再悟「方」（配方公开，疼的是没丹）
 
         // 吃别的不行：固元丹（错层丹）＋纳气丹（口粮丹）＋一堆普通灵气都不顶层进
-        FeedPillQi(world, mortal, "固元丹", 250);
+        FeedPillQi(world, mortal, "固元丹", 400);
         FeedPillQi(world, mortal, "纳气丹", 200);
         var withWrongPills = mortal.Qi.Strands;
         Assert.True(withWrongPills > world.RootNeedOf(mortal));
@@ -564,7 +564,7 @@ public class StageCultivationTests
         Assert.Equal(CultivateResult.Advanced, world.Cultivate(mortal));
         Assert.Equal(3, mortal.Layer);                      // 入四层
         Assert.Equal(300 - need, mortal.PillQiStrandsOf("凝元丹")); // 余 8 缕凝元丹气留体
-        Assert.Equal(250, mortal.PillQiStrandsOf("固元丹"));        // 错丹气仍在（但不能顶层进）
+        Assert.Equal(400, mortal.PillQiStrandsOf("固元丹"));        // 错丹气仍在（但不能顶层进·整粒 400 缕——七拍档位纠偏）
         Assert.Equal(200, mortal.PillQiStrandsOf("纳气丹"));
         Assert.Equal(investedBefore + need, mortal.Invested.Strands);
         Assert.True(world.Audit().Passed);

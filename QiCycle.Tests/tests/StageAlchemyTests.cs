@@ -143,9 +143,9 @@ public class StageAlchemyTests
         world.EndowForTest(donor, 100); donor.Spend(Qi.Of(100));  // 配平
         var gu = market.CraftPill(publicSmith, "固元丹");
         Assert.NotNull(gu);
-        Assert.Equal(250, gu!.Qi.Strands);                   // 垂柳芝 150＋碧穗参 100
+        Assert.Equal(400, gu!.Qi.Strands);                   // 垂柳芝 2×150＋碧穗参 100（七拍档位纠偏：高层更贵）
         Assert.Equal(2, gu.Grade);
-        Assert.Equal(375, ChiefMarket.PillPrice(AlchemyRules.Standard, gu));
+        Assert.Equal(600, ChiefMarket.PillPrice(AlchemyRules.Standard, gu));
 
         var foundation = market.CraftPill(publicSmith, "筑基丹");
         Assert.NotNull(foundation);

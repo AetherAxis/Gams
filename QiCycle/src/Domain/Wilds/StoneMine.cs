@@ -20,7 +20,7 @@ namespace QiCycle.Domain.Wilds;
 /// 产出是灵晶（实物·每枚封灵 1 缕），落袋按封灵折枚。
 /// **挖矿分层（2026-12-28 拍板「引气之前，挖的只能是灵晶，1灵石＝100灵晶。引气后才能挖矿，挖灵石」）**：
 /// 未开脉者无灵力深采——只做**浅挖灵晶**（MortalSeedQi＝10 缕工本·年产约 20 灵晶＝0.2 灵石的副业小钱）；
-/// 开脉后灵力投工深采（SeedQi＝100 缕·年产约 300 缕）。
+/// 开脉后灵力投工深采（SeedQi＝100 缕·增益档四倍——单工收 500 缕＝5 灵石·七拍「塔尖供养得起」；浅挖凡人两倍不动年产 30 枚）。
 /// **灵石实物化（2026-12-28 追拍「我想挖矿也会挖出灵石」）**：深采产出**灵石实物**（每枚封灵 100 缕＝
 /// 100 灵晶·LingShiStoneContent）——大块出灵石、碎块出灵晶（余缕折灵晶、矿尘随身）；浅挖照旧全折灵晶。
 /// 面额天然按境界分层：凡人一辈子摸灵晶，修士才摸灵石。铸/破皆守恒中性（唯一锚＝灵晶 1 缕封灵）。
@@ -30,6 +30,7 @@ public sealed record MineRules(
     int ShaftCapacity = 2,
     int StoneSealedQi = 1,
     int GainMultiple = 2,
+    int DeepGainMultiple = 4, // 深采增益档（2026-12-28 七拍「深采产出也调一下，塔尖供养得起」）：开脉矿工灵力深采增益四倍——浅挖凡人两倍不动（层差即矿脉层差）
     int SeedQi = 100,
     int MortalSeedQi = 10,
     int LingShiStoneContent = Cultivator.LingShiSealedQi)
@@ -172,7 +173,9 @@ public sealed class StoneMine
         {
             var shaftStone = _stones[i];
             if (Tick - shaftStone.InvestedTick < _rules.SeasonTicks) continue; // 未熟不采
-            var gain = Math.Min(shaftStone.SeedStrands * _rules.GainMultiple * YieldPercent / 100, _wallet.Balance.Strands); // 增益（工本×2×矿脉丰度），钳钱包
+            // 增益（工本×增益档×矿脉丰度），钳钱包——深采增益档按矿工身份取（七拍：开脉四倍·浅挖两倍）
+            var gainMultiple = miner.HasStartedCultivation ? _rules.DeepGainMultiple : _rules.GainMultiple;
+            var gain = Math.Min(shaftStone.SeedStrands * gainMultiple * YieldPercent / 100, _wallet.Balance.Strands);
             if (gain > 0)
             {
                 _wallet.Withdraw(Qi.Of(gain));
