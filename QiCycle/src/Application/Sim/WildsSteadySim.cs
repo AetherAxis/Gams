@@ -175,6 +175,9 @@ public static partial class WildsSteadySim
         long popMin = long.MaxValue, popMax = 0;
         var peakLayer = 0;
         var rawSold = new Dictionary<string, long>();     // 原料产出计数（谷米/鱼鲜/兽材/矿石）
+        var rawSoldMark = new Dictionary<string, long>(); // 岁首快照（换线律的年实得差分口径）
+        long lineSwitches = 0;                            // 换线累计人次（决策器一步）
+        string? bestLine = null;                          // 当前最优采集线（新拓开线参考）
         var craftedGoods = new Dictionary<string, long>(); // 百工成品产出计数（仙剑/阵法/符笔）
         var talismansDrawn = new Dictionary<string, long>(); // 绘符产出计数（自身灵气引灵封存）
         var talismanService = new TalismanCraftStats(); // 符师绘符计数（成符/失败/料废）
@@ -391,6 +394,12 @@ public static partial class WildsSteadySim
             }
             if (t % 12 == 0)
             {
+                // 决策器一步·散修换线（DESIGN 卷六「修士自主行为」首机制）：按各线人均年实得择优——
+                // 先换线后补员（新丁与空席直接面对流动后的线分布）
+                var (switches, best) = RebalanceForageLines(slots, rawSold, rawSoldMark);
+                lineSwitches += switches;
+                bestLine = best;
+
                 // **水位律**——粮仓可食存量 ≥2000 缕（10 人·年缓冲）即允许增长；
                 // 人口增长吃缓冲、产出回填缓冲，均衡点由「产出＝消耗」自定，无人数常数。
                 // 缓冲见底（<2000）即停增——粮荒自动少生（水满则溢的容量半边）。
@@ -448,8 +457,12 @@ public static partial class WildsSteadySim
                         if (pick == null)
                         {
                             if (!canGrow) break; // 水位见底——粮荒少生
+                            // 决策器一步：新散修席首选开当前最优线（仅首位·其余照轮换——防一线瞬时灌满）；
+                            // 无实测（冷启动）则轮换口径不变
                             var kinds = new[] { "农", "渔", "矿", "猎" };
-                            var kind = kinds[newForagers % kinds.Length];
+                            var kind = newForagers == 0 && bestLine != null
+                                ? bestLine
+                                : kinds[newForagers % kinds.Length];
                             var newSlot = new RoleSlot(home, Endeavor.Forager, forageKind: kind);
                             slots.Add(newSlot);
                             pick = newSlot;
@@ -589,6 +602,10 @@ public static partial class WildsSteadySim
                 return $"{RoleLabel(g.Key)} {people.Count} 人（低层 {low} · 炼气中上 {mid} · 筑基+ {high}）";
             }));
         Console.WriteLine($"  各业修为：{roleRealms}");
+        var foragerCensus = string.Join("·", ForageLines.Select(l =>
+            $"{l}{slots.Count(s => s.Role == Endeavor.Forager && s.Holder != null && s.ForageKind == l)}"));
+        var craftsForagers = slots.Count(s => s.Role == Endeavor.Forager && s.Holder != null && s.ForageKind == "百工");
+        Console.WriteLine($"  散修线分布：{foragerCensus} · 百工 {craftsForagers}（换线累计 {lineSwitches} 人次 · 当前最优线 {bestLine ?? "—"}——决策器一步：按人均年实得择优·1.5× 滞回）");
         Console.WriteLine($"  成品去向：聚灵阵布田 {plots.Count(p => p.HasSpiritGatherArray)} 座 · 护山阵守地 {world.GuardArraySites.Count} 处 · 迷雾阵守地 {world.MistArraySites.Count} 处 · 困兽阵守地 {world.TrapArraySites.Count} 处 · 三才阵守地 {world.SanCaiArraySites.Count} 处 · 青锋剑持有 {world.Cultivators.Sum(m => m.Pills.Count(p => p.Name == CraftCatalog.SwordName))} 柄 · 持符备劫 {talismanBought} 张 · 用符做功归天 {talismanUsed} 次 · 在册目标 {MoneySupplyTarget} 枚 · 三社义仓周转 {factions.Sum(f => f.AidOut)} 灵晶 · 夺田易主 {landSeized} 次 · 附庸投靠 {vassalsSworn} 人次/请辞 {vassalsLeft} 人次/岁贡 {vassalTributeStones} 灵晶");
         var currentMasters = world.Cultivators.Count(m => m.RealmIndex == 0 && m.Layer >= 2);
         var protectedLow = world.Cultivators.Count(m => (!m.HasStartedCultivation || (m.RealmIndex == 0 && m.Layer == 0)) && world.LiegeOf(m) != null);

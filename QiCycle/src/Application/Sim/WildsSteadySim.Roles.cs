@@ -21,7 +21,7 @@ public static partial class WildsSteadySim
         public Endeavor Role { get; }
         public FarmPlot? Plot { get; }
         public StoneMine? Mine { get; }
-        public string? ForageKind { get; }
+        public string? ForageKind { get; set; }   // set：换线律（决策器一步）岁首可改线
         public Cultivator? Holder { get; set; }
 
         public RoleSlot(string site, Endeavor role, FarmPlot? plot = null, StoneMine? mine = null,
@@ -671,6 +671,74 @@ public static partial class WildsSteadySim
         "药" => GoodCatalog.WildHerbs, // 野药采集位（小步重做）：九叶凝神芝/龙纹血参轮出——旷野妖兽守护
         _ => null, // 农/百工散修只采野草折野粟（渔走鱼泽两轨线——见 ActForager）
     };
+
+    /// <summary>散修五线（换线律候选——百工不入候选·照采野草不动）。</summary>
+    private static readonly string[] ForageLines = { "农", "渔", "矿", "猎", "药" };
+
+    /// <summary>原料→采集线归属（线实得口径：渔优先于猎——兽骨以鱼泽为主源）。</summary>
+    private static string? LineOfCrop(string crop)
+    {
+        if (crop == ChiefMarket.YeSuCrop) return "农";
+        if (GoodCatalog.FishPondGoods.Any(g => g.Crop == crop)) return "渔";
+        if (GoodCatalog.Ores.Any(g => g.Crop == crop)) return "矿";
+        if (GoodCatalog.BeastMaterials.Any(g => g.Crop == crop)) return "猎";
+        if (GoodCatalog.WildHerbs.Any(g => g.Crop == crop)) return "药";
+        return null;
+    }
+
+    /// <summary>
+    /// 散修换线律（决策器一步·2026-12-29·DESIGN 卷六「修士自主行为」首个落地机制）：
+    /// 岁首按「各线人均年实得」择优——实得＝本年各线原料销量（rawSold 岁首快照差分）×平价，
+    /// 除以本线在岗人数。最优线人均 ≥ 本线 1.5 倍（滞回防抖）则换线；岁至多 3 人次
+    /// （散修流动是慢变量·确定性无掷骰·按席位序）。饱和自衡：线值随人数摊薄＋仓容/钱包闸封顶。
+    /// **势高自动有人走、势差即流动驱动力**（附录D 决策器的实验室第一步；完整引擎归游戏侧）。
+    /// 返回（本岁换线人次 · 当前最优线〔供新拓开线参考·null＝尚无实测〕）。
+    /// </summary>
+    private static (long Switches, string? BestLine) RebalanceForageLines(
+        List<RoleSlot> slots, Dictionary<string, long> rawSold, Dictionary<string, long> rawSoldMark)
+    {
+        // 各线年实得总值（Δ×平价）
+        var lineValue = new Dictionary<string, long>();
+        foreach (var (crop, total) in rawSold)
+        {
+            var delta = total - rawSoldMark.GetValueOrDefault(crop);
+            if (delta <= 0) continue;
+            var line = LineOfCrop(crop);
+            if (line == null) continue;
+            lineValue[line] = lineValue.GetValueOrDefault(line) + delta * GoodCatalog.QiFor(crop, 1);
+        }
+        rawSoldMark.Clear();                                    // 快照刷新——下岁首再差分
+        foreach (var (crop, total) in rawSold) rawSoldMark[crop] = total;
+
+        // 各线在岗人数→人均实得（空线无实测·不入候选——开线归新拓）
+        var heads = slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null && s.ForageKind != null)
+            .GroupBy(s => s.ForageKind!).ToDictionary(g => g.Key, g => (long)g.Count());
+        var perCapita = new Dictionary<string, long>();
+        string? best = null;
+        foreach (var line in ForageLines)
+        {
+            var h = heads.GetValueOrDefault(line);
+            if (h <= 0) continue;
+            var p = lineValue.GetValueOrDefault(line) / h;
+            perCapita[line] = p;
+            if (best == null || p > perCapita[best]) best = line;
+        }
+        if (best == null || perCapita[best] <= 0) return (0, best);
+
+        // 换线：滞回 1.5×＋岁至多 3 人次（席位序·确定性）
+        long switches = 0;
+        foreach (var slot in slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null))
+        {
+            if (switches >= 3) break;
+            var current = slot.ForageKind;
+            if (current == null || !ForageLines.Contains(current) || current == best) continue;
+            var now = perCapita.GetValueOrDefault(current);
+            if (perCapita[best] < now * 3 / 2) continue;        // 滞回：最优线不足本线 1.5 倍不动
+            slot.ForageKind = best;
+            switches++;
+        }
+        return (switches, best);
+    }
 
     /// <summary>每年轮产一单位原料（自钱包抽灵归劳动者，再按品种单位寄售入市；钱包付不起就轮取付得起的）。</summary>
     private static void ProduceRawAnnual(WildsWorld world, ChiefMarket market, Cultivator m,
