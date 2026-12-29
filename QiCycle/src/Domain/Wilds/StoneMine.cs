@@ -175,12 +175,9 @@ public sealed class StoneMine
             if (Tick - shaftStone.InvestedTick < _rules.SeasonTicks) continue; // 未熟不采
             // 增益（工本×增益档×矿脉丰度），钳钱包——深采增益档按矿工身份取（七拍：开脉四倍·浅挖两倍）
             var gainMultiple = miner.HasStartedCultivation ? _rules.DeepGainMultiple : _rules.GainMultiple;
-            var gain = Math.Min(shaftStone.SeedStrands * gainMultiple * YieldPercent / 100, _wallet.Balance.Strands);
-            if (gain > 0)
-            {
-                _wallet.Withdraw(Qi.Of(gain));
-                _ledger.RecordDraw(Tick, Name, Qi.Of(gain));
-            }
+            // 增益钳钱包（收成期抽取——矿是容器非载体，增益自钱包）
+            var gain = QiIntake.DrawCapped(_wallet, _ledger, Tick, Name,
+                shaftStone.SeedStrands * gainMultiple * YieldPercent / 100, long.MaxValue).Strands;
             totalOut += shaftStone.SeedStrands + gain;        // 本枚工晶连增益的封灵缕
             _stones.RemoveAt(i);
             matured++;

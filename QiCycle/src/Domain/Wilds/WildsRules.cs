@@ -111,7 +111,7 @@ public sealed record WildsSiteRules(
 /// </summary>
 public sealed class WildsCarrier
 {
-    private long _carryMicro;
+    private MicroAccumulator _intake;
 
     public bool IsHerb { get; }
     public int Grade { get; }
@@ -145,13 +145,7 @@ public sealed class WildsCarrier
         SpeciesTier = speciesTier; // 游兽段（1~4——具名物种掷定时挂；0＝未挂，杀兽按旧蕴灵线走）
     }
 
-    internal long AccumulateIntake(long microPerTick)
-    {
-        _carryMicro += microPerTick;
-        var whole = _carryMicro / Qi.MicroPerStrand;
-        _carryMicro %= Qi.MicroPerStrand;
-        return whole;
-    }
+    internal long AccumulateIntake(long microPerTick) => _intake.Accumulate(microPerTick);
 
     internal void Grow(Qi amount) => Stored += amount;
 

@@ -26,7 +26,7 @@ public sealed record FishingRules(
 /// <summary>野外一尾灵鱼（品阶决定蕴灵上限：下 400 / 中 800 / 上 1200）。</summary>
 public sealed class WildFish
 {
-    private long _carryMicro;
+    private MicroAccumulator _intake;
 
     public int Grade { get; }
     public Qi Stored { get; private set; }
@@ -34,13 +34,7 @@ public sealed class WildFish
 
     public WildFish(int grade) => Grade = GradeRules.Clamp(grade);
 
-    internal long AccumulateIntake(long microPerTick)
-    {
-        _carryMicro += microPerTick;
-        var whole = _carryMicro / Qi.MicroPerStrand;
-        _carryMicro %= Qi.MicroPerStrand;
-        return whole;
-    }
+    internal long AccumulateIntake(long microPerTick) => _intake.Accumulate(microPerTick);
 
     internal void Grow(Qi amount) => Stored += amount;
 
@@ -106,14 +100,9 @@ public sealed class WildFishery
         foreach (var fish in _fish)
         {
             var want = fish.AccumulateIntake(_rules.FishIntakePerTick * Qi.MicroPerStrand);
-            if (want <= 0) continue;
-            var room = fish.Cap.Strands - fish.Stored.Strands;
-            if (room <= 0) continue;
-            var give = Math.Min(Math.Min(want, room), _wallet.Balance.Strands);
-            if (give <= 0) continue;
-            _wallet.Withdraw(Qi.Of(give));
-            fish.Grow(Qi.Of(give));
-            _ledger.RecordDraw(Tick, "野鱼", Qi.Of(give));
+            var give = QiIntake.DrawCapped(_wallet, _ledger, Tick, "野鱼",
+                want, fish.Cap.Strands - fish.Stored.Strands);
+            if (give.IsPositive) fish.Grow(give);
         }
         if (Tick % _rules.RespawnEveryTicks == 0 && _fish.Count < _rules.FishSlots)
             _fish.Add(new WildFish(RollGrade()));

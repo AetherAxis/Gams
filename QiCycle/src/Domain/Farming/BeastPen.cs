@@ -140,13 +140,8 @@ public sealed class BeastPen
     /// <summary>自环境钱包划出灵草灵谷作饲料（Draw；再由 Feed 转到灵兽身上——仍是易主）。</summary>
     public Qi DrawFeedFromWallet(Qi wanted)
     {
-        var give = Qi.Min(wanted, _wallet.Balance);
-        if (give.IsPositive)
-        {
-            _wallet.Withdraw(give);
-            OwnerFeed += give;
-            _ledger.RecordDraw(Tick, "灵兽饲料", give);
-        }
+        var give = QiIntake.DrawCapped(_wallet, _ledger, Tick, "灵兽饲料", wanted.Strands, long.MaxValue);
+        if (give.IsPositive) OwnerFeed += give;
         return give;
     }
 
@@ -171,15 +166,11 @@ public sealed class BeastPen
         Tick++;
         foreach (var beast in _beasts)
         {
-            var want = Math.Min(_rules.IntakePerBeastPerTick, beast.Cap.Strands - beast.Stored.Strands);
-            var avail = _wallet.Balance.Strands - _rules.WalletFloorForIntake; // 兽先饿：不食底线之内的存灵
-            var give = Math.Min(Math.Min(want, Math.Max(0, avail)), beast.Cap.Strands - beast.Stored.Strands);
-            if (give > 0)
-            {
-                _wallet.Withdraw(Qi.Of(give));
-                beast.Grow(Qi.Of(give));
-                _ledger.RecordDraw(Tick, "栏中灵兽", Qi.Of(give));
-            }
+            // 吸灵钳三闸（兽先饿：不食底线之内的存灵——WalletFloorForIntake 荒年让位）
+            var give = QiIntake.DrawCapped(_wallet, _ledger, Tick, "栏中灵兽",
+                _rules.IntakePerBeastPerTick, beast.Cap.Strands - beast.Stored.Strands,
+                _rules.WalletFloorForIntake);
+            if (give.IsPositive) beast.Grow(give);
             // 灵肥：从灵兽蕴灵里挪出（不是新产——账上只是易主）
             var fert = Math.Min(_rules.FertilizerPerBeastPerTick, beast.Stored.Strands);
             if (fert > 0)

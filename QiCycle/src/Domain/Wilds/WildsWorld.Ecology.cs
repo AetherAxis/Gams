@@ -404,13 +404,8 @@ public sealed partial class WildsWorld
 
     private void BeastArrives(WildsCarrier beast, Qi qi, bool openingWave)
     {
-        var actual = Qi.Min(qi, _wallet.Balance);
-        if (actual.IsPositive)
-        {
-            _wallet.Withdraw(actual);
-            beast.Grow(actual);
-            _ledger.RecordDraw(Tick, "游兽", actual);
-        }
+        var actual = QiIntake.DrawCapped(_wallet, _ledger, Tick, "游兽", qi.Strands, long.MaxValue);
+        if (actual.IsPositive) beast.Grow(actual);
         _beasts.Add(beast);
         beast.AttackCooldown = 1; // 荒·二：兽至一息窥地——初至不袭、次息方动（否则互保之地兽到即死于自卫，猎户永不见活兽）
         _events.Add(new WildsBeastArrived(Tick, beast.Grade, actual, openingWave));
@@ -469,14 +464,9 @@ public sealed partial class WildsWorld
     private void SlowIntake(WildsCarrier herb, long microPerTick)
     {
         var want = herb.AccumulateIntake(microPerTick);
-        if (want <= 0) return;
-        var room = herb.Cap.Strands - herb.Stored.Strands;
-        if (room <= 0) return;
-        var give = Math.Min(Math.Min(want, room), _wallet.Balance.Strands);
-        if (give <= 0) return;
-        _wallet.Withdraw(Qi.Of(give));
-        herb.Grow(Qi.Of(give));
-        _ledger.RecordDraw(Tick, "野草", Qi.Of(give));
+        var give = QiIntake.DrawCapped(_wallet, _ledger, Tick, "野草",
+            want, herb.Cap.Strands - herb.Stored.Strands);
+        if (give.IsPositive) herb.Grow(give);
     }
 
     /// <summary>野外品阶分布：下品为主，中品渐少，上品偶见（70% / 25% / 5%）。</summary>

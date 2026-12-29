@@ -263,12 +263,9 @@ public sealed class FarmPlot
         {
             var crop = _crops[i];
             if (Tick - crop.PlantedTick < crop.SeasonTicks) continue; // 未熟不收（快株看快株的年）
-            var gain = Math.Min(crop.SeedStrands * _yieldPercent / 100, _wallet.Balance.Strands); // 地点肥力增益，钳钱包
-            if (gain > 0)
-            {
-                _wallet.Withdraw(Qi.Of(gain));
-                _ledger.RecordDraw(Tick, Name, Qi.Of(gain));
-            }
+            // 地点肥力增益钳钱包（收成期抽取——田是容器非载体，增益自钱包）
+            var gain = QiIntake.DrawCapped(_wallet, _ledger, Tick, Name,
+                crop.SeedStrands * _yieldPercent / 100, long.MaxValue).Strands;
             var harvest = Qi.Of(crop.SeedStrands + gain);
             _crops.RemoveAt(i);
             total += harvest.Strands;

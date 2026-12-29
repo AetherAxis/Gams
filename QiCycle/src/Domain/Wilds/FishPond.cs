@@ -74,15 +74,11 @@ public sealed class FishPond
         Tick++;
         if (FishCount > 0)
         {
-            var want = Math.Min(_rules.IntakePerFishPerTick * FishCount, _rules.QiCap - FishStored.Strands);
-            var avail = _wallet.Balance.Strands - _rules.WalletFloorForIntake; // 兽先饿：不食底线之内的存灵
-            var give = Math.Min(want, Math.Max(0, avail));
-            if (give > 0)
-            {
-                _wallet.Withdraw(Qi.Of(give));
-                FishStored += Qi.Of(give);
-                _ledger.RecordDraw(Tick, "鱼泽灵鱼", Qi.Of(give));
-            }
+            // 吸灵钳三闸（兽先饿：不食底线之内的存灵）——鱼群是种群级储位（FishStored/QiCap）
+            var give = QiIntake.DrawCapped(_wallet, _ledger, Tick, "鱼泽灵鱼",
+                _rules.IntakePerFishPerTick * FishCount, _rules.QiCap - FishStored.Strands,
+                _rules.WalletFloorForIntake);
+            if (give.IsPositive) FishStored += give;
         }
         if (Tick % 12 == 0 && FishCount > 0 && FishCount < _rules.PopCap
             && FishStored.Strands >= _rules.BreedMinQi)
