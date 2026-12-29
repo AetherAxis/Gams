@@ -690,20 +690,24 @@ public static partial class WildsSteadySim
     private static readonly string[] ForageLines = { "农", "渔", "矿", "猎", "药" };
 
     /// <summary>
-    /// 散修换线律（决策器一步·2026-12-29；批九·信号修正）：岁首按「各线人均年实得」择优——
+    /// 散修换线律（决策器一步·2026-12-29；批九·信号修正＋线份额阀）：岁首按「各线人均年实得」择优——
     /// 实得按**行动者所在线**记账（野草是全体散修的副业，收入记行动者的线——批九前野粟
     /// 全记农线名下致农线分子永不衰减，3000 年把五线吸成农线独存），除以本线在岗人数。
-    /// **空线探路先验**（修灭绝陷阱）：仓容饱和会把线实得压到零→线被吸空后永远退出候选——
-    /// 空线按当期最优实测之半可派一人探路：线活（仓容已释放）则次年实测转正聚人、
-    /// 线死则探路人空手而归（探路一岁有成本）。滞回 1.5×＋岁至多 3 人次·确定性无掷骰。
-    /// **势高自动有人走、势差即流动驱动力**（附录D 决策器实验室第一步；完整引擎归游戏侧）。
-    /// 返回（本岁换线人次 · 当前最优实得线〔供新拓开线参考〕 · 各线人均年实得表〔供换业律比价〕）。
+    /// **线份额阀**（批九b·2026-12-29）：单线至多占散修池四成——本世界价格平价固定，仓帽只挡
+    /// 寄售不罚产出（卖不掉的料留在体内当灵气花），纯势比会单调收敛把劳动力吸成单线独存
+    /// （批九信号修正后 3000 年实测：猎 294·其余全零）；份额满的线不再接收换线者（生态位覆盖——
+    /// 与「同段多兽池」同一哲学）。**空线探路先验**：空线按当期最优实测之半可派一人探路——
+    /// 线活（仓容已释放）则次年实测转正聚人、线死则探路人空手而归。滞回 1.5×＋岁至多 3 人次·
+    /// 确定性无掷骰。**势高自动有人走、势差即流动驱动力**（完整引擎归游戏侧）。
+    /// 返回（本岁换线人次 · 当前最优未满线〔供新拓开线参考〕 · 各线人均年实得表〔供换业律比价〕）。
     /// </summary>
     private static (long Switches, string? BestLine, Dictionary<string, long> PerCapita) RebalanceForageLines(
         List<RoleSlot> slots, Dictionary<string, long> lineIncome)
     {
         var heads = slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null && s.ForageKind != null)
             .GroupBy(s => s.ForageKind!).ToDictionary(g => g.Key, g => (long)g.Count());
+        var totalHeads = ForageLines.Sum(l => heads.GetValueOrDefault(l));
+        var shareCap = totalHeads * 40 / 100;                      // 线份额阀：单线至多四成
         var perCapita = new Dictionary<string, long>();
         string? best = null;
         foreach (var line in ForageLines)
@@ -712,11 +716,12 @@ public static partial class WildsSteadySim
             if (h <= 0) continue;                                   // 空线走「探路先验」不入实测榜
             var p = lineIncome.GetValueOrDefault(line) / h;         // 行动者归属实得 ÷ 在岗人数
             perCapita[line] = p;
-            if (best == null || p > perCapita[best]) best = line;
+            if (heads[line] >= shareCap) continue;                  // 份额满——不再是候选（只出不进）
+            if (best == null || p > perCapita[best]) best = line;   // 最优**未满**线
         }
         lineIncome.Clear();                                         // 年度信号清零——来年重积
 
-        // 空线探路先验：最优实测之半（线序定先——确定性）；一岁至多派一探路人
+        // 空线探路先验：最优未满线实测之半（线序定先——确定性）；一岁至多派一探路人
         var probes = new Dictionary<string, long>();
         if (best != null && perCapita[best] > 0)
             foreach (var line in ForageLines)
@@ -733,7 +738,7 @@ public static partial class WildsSteadySim
             var now = perCapita.GetValueOrDefault(current);
             string? target = null;
             if (best != null && current != best && perCapita[best] > now * 3 / 2 && perCapita[best] > 0)
-                target = best;                                       // 滞回：最优实测线足本线 1.5 倍
+                target = best;                                       // 滞回：最优未满线足本线 1.5 倍
             if (target == null)
                 foreach (var line in ForageLines)
                     if (probes.TryGetValue(line, out var prior) && prior > now * 3 / 2)
