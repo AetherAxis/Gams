@@ -126,68 +126,30 @@ public static partial class WildsSteadySim
             }
             if (tick % 12 != 0 || members.Count == 0) continue;
 
-            // 会费【流通律·2026-12-27 用户拍板「不想让任何一个节点聚集东西·让它流通起来」】：
-            // 富余者纳「流水基线＋身家一成」——**不设封顶**（旧 1000 灵晶帽曾让巨富年入数万只纳千·
-            // 财富单向聚集）；但留底子（农/百工 3000·猎队 200）不夺活命本钱。灵晶必须流起来：
-            // 会费 pot 全额当年回流（悬赏→周济→补缺），义仓不留隔年陈账。
-            // 猎妖队是赏金行会：成员薄有积蓄（≥200 灵晶）即纳 20＋(身家−200)/10，留 200 灵晶底。
-            long pot = 0;
-            var dueFloor = f.Key == "猎队" ? 200 : 3000;
-            var dueBase = f.Key == "猎队" ? 20 : 100;
-            var dueRate = f.Key == "猎队" ? 10 : 10;   // 流水基线＋身家一成（比例抽成·无帽）
-            foreach (var m in members)
-            {
-                if (m.LiquidStones < dueFloor) continue;
-                var due = dueBase + (m.LiquidStones - dueFloor) * dueRate / 100;
-                due = Math.Min(due, m.LiquidStones - dueFloor);
-                if (due <= 0) continue;
-                m.SpendStones(due);
-                pot += due;
-                f.DuesIn += due;
-            }
+            // 义仓三操作已下沉领域（R3·2026-12-29——WildsWorld.Society＋FactionRules：
+            // SimRunner 不再拥有领域规则、不再直调修士 internal 挪灵晶）；此处只挑时机（岁首）
+            // 与名单（席位映射）。会费【流通律·2026-12-27 拍板「不想让任何一个节点聚集东西·
+            // 让它流通起来」】：不设封顶、留底不夺活命本钱——会费当年全额回流（悬赏→周济→补缺），
+            // 义仓不留隔年陈账；猎妖队是赏金行会（薄本即纳·留 200 底）。
+            var rules = f.Key == "猎队" ? FactionRules.BountyGuild : FactionRules.Guild;
+            var pot = world.CollectFactionDues(members, rules);
+            f.DuesIn += pot;
             if (pot <= 0) continue;
 
             // 猎妖除患悬赏（先于周济发——猎户拿命换的赏钱不能被人头周济挤没）：
             // 本年每毙一头妖 100 灵晶（多杀多得、每人每年至多 3 头，出自会费；点对点，无账外库）
-            if (f.Key == "猎队" && pot > 0)
+            if (f.Key == "猎队")
             {
-                foreach (var hunter in members.OrderByDescending(x => huntKills.GetValueOrDefault(x))
-                    .ThenBy(x => x.Id.Serial))
-                {
-                    if (pot <= 0) break;
-                    var kills = huntKills.GetValueOrDefault(hunter);
-                    if (kills <= 0) continue;
-                    var heads = (int)Math.Min(Math.Min(pot / 100, kills), 3);
-                    var bounty = heads * 100;
-                    if (bounty <= 0) continue;
-                    hunter.ReceiveStones(bounty);
-                    pot -= bounty;
-                    f.BountyOut += bounty;
-                    f.BountyCount += heads;
-                    huntKills[hunter] = kills - heads; // 余功留待来年（欠账不清零——赏钱总会发到）
-                }
+                var (paid, heads, remaining) = world.RedeemBeastBounties(members, huntKills, pot, rules);
+                f.BountyOut += paid;
+                f.BountyCount += heads;
+                pot = remaining;
             }
 
             // 周济：会费余灵晶以 100 灵晶为一手给最寒者（按最贫次序轮济——钱必须流起来）
-            var guard = 0;
-            while (pot > 0 && members.Count > 0 && guard++ < 2000)
-            {
-                var recipient = members
-                    .OrderBy(x => x.LiquidStones).ThenBy(x => x.Id.Serial) // 最贫次序按支付力（灵石折算）
-                    .First();
-                var give = (int)Math.Min(100, pot);
-                recipient.ReceiveStones(give);
-                pot -= give;
-                f.AidOut += give;
-                f.AidCount++;
-            }
-            if (pot > 0) // 极端兜底：仍守恒（全额给最贫者）
-            {
-                var recipient = members.OrderBy(x => x.LiquidStones).First();
-                recipient.ReceiveStones((int)pot);
-                f.AidOut += pot;
-                f.AidCount++;
-            }
+            var (aidPaid, aidHands) = world.DistributeFactionRelief(members, pot, rules);
+            f.AidOut += aidPaid;
+            f.AidCount += aidHands;
         }
         if (tick % 12 == 0)
         {

@@ -224,3 +224,23 @@ public static class VassalRules
     public const int GuardAidPercent = 30;
 }
 
+/// <summary>
+/// 社·三社义仓档（R3·2026-12-29 自世界局下沉——规则归领域，应用层只挑时机与名单）：
+///   • 会费【流通律·2026-12-27 拍板「不想让任何一个节点聚集东西·让它流通起来」】——
+///     富余成员纳「流水基线＋身家一成」**不设封顶**（旧 1000 帽曾让巨富年入数万只纳千·钱单向聚集），
+///     但留底（<see cref="DueFloor"/>）不夺活命本钱；会费当年全额回流（悬赏→周济→补缺），不留隔年陈账；
+///   • 悬赏先于周济（猎户拿命换的赏钱不能被人头周济挤没）：每毙一头 <see cref="BountyPerHead"/> 灵晶、
+///     每人每年至多 <see cref="BountyHeadsPerYear"/> 头、出自会费——点对点无账外库；
+///   • 周济以 <see cref="ReliefHand"/> 灵晶一手按支付力最贫次序轮济（极端兜底全额给最贫者）。
+/// 灵晶枚数账点对点只移不增（与岁贡同律），不入灵气流水。
+/// </summary>
+public sealed record FactionRules(
+    int DueFloor, int DueBase, int DueRatePercent, int BountyPerHead, int BountyHeadsPerYear, int ReliefHand)
+{
+    /// <summary>农社/百工行会：留底 3000、基线 100、身家一成。</summary>
+    public static FactionRules Guild => new(3_000, 100, 10, 100, 3, 100);
+
+    /// <summary>猎妖队（赏金行会）：留底 200、基线 20、一成——薄有积蓄即纳。</summary>
+    public static FactionRules BountyGuild => new(200, 20, 10, 100, 3, 100);
+}
+

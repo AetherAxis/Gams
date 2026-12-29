@@ -307,6 +307,91 @@ public sealed partial class WildsWorld
         return total;
     }
 
+    /// <summary>──────── 三社义仓（R3·2026-12-29 下沉——原世界局 ProcessFactions 的规则体归领域，
+    /// 应用层只挑时机（岁首）与名单（席位映射）；灵晶枚数账点对点只移不增，与岁贡同律不入流水）────────</summary>
+
+    /// <summary>
+    /// 义仓会费【流通律】：富余成员纳「流水基线＋身家一成」——不设封顶，但留底
+    /// （<see cref="FactionRules.DueFloor"/>）不夺活命本钱。会费 pot 由调用方当年全额回流
+    /// （悬赏→周济）——义仓无账外库、不留隔年陈账。返回实收会费（灵晶枚数）。
+    /// </summary>
+    public long CollectFactionDues(IReadOnlyList<Cultivator> members, FactionRules rules)
+    {
+        long pot = 0;
+        foreach (var m in members)
+        {
+            if (m.LiquidStones < rules.DueFloor) continue;
+            var due = rules.DueBase + (m.LiquidStones - rules.DueFloor) * rules.DueRatePercent / 100;
+            due = Math.Min(due, m.LiquidStones - rules.DueFloor);
+            if (due <= 0) continue;
+            m.SpendStones(due);
+            pot += due;
+        }
+        return pot;
+    }
+
+    /// <summary>
+    /// 猎妖除患悬赏（先于周济发）：本年每毙一头 <paramref name="pendingKills"/>＝未兑猎功
+    /// （功劳簿由应用层维护·跨年累计不清零——赏钱总会发到），每人每年至多
+    /// <see cref="FactionRules.BountyHeadsPerYear"/> 头、出自会费 pot（点对点，无账外库）。
+    /// 兑付次序：功劳多者先（并列按编年）。返回（实发赏金 · 兑出头数 · 剩余 pot）。
+    /// </summary>
+    public (long Paid, int Heads, long PotRemaining) RedeemBeastBounties(
+        IReadOnlyList<Cultivator> members, Dictionary<Cultivator, long> pendingKills, long pot, FactionRules rules)
+    {
+        long paid = 0;
+        var heads = 0;
+        foreach (var hunter in members
+                     .OrderByDescending(x => pendingKills.GetValueOrDefault(x))
+                     .ThenBy(x => x.Id.Serial))
+        {
+            if (pot < rules.BountyPerHead) break;
+            if (!pendingKills.TryGetValue(hunter, out var kills) || kills <= 0) continue;
+            var redeem = (int)Math.Min(Math.Min(pot / rules.BountyPerHead, kills), rules.BountyHeadsPerYear);
+            var bounty = redeem * rules.BountyPerHead;
+            if (bounty <= 0) continue;
+            hunter.ReceiveStones(bounty);
+            pot -= bounty;
+            paid += bounty;
+            heads += redeem;
+            pendingKills[hunter] = kills - redeem;   // 余功留待来年（欠账不清零）
+        }
+        return (paid, heads, pot);
+    }
+
+    /// <summary>
+    /// 义仓周济：会费余灵晶以 <see cref="FactionRules.ReliefHand"/> 灵晶一手给最寒者
+    /// （按支付力最贫次序轮济——钱必须流起来；2000 手防线防死循环）；极端兜底：仍有余
+    /// 则全额给最贫者（仍守恒）。返回（实发周济 · 手数）。
+    /// </summary>
+    public (long AidPaid, int AidHands) DistributeFactionRelief(
+        IReadOnlyList<Cultivator> members, long pot, FactionRules rules)
+    {
+        long paid = 0;
+        var hands = 0;
+        var guard = 0;
+        while (pot > 0 && members.Count > 0 && guard++ < 2_000)
+        {
+            var recipient = members
+                .OrderBy(x => x.LiquidStones).ThenBy(x => x.Id.Serial) // 最贫次序按支付力（灵石折算）
+                .First();
+            var give = (int)Math.Min(rules.ReliefHand, pot);
+            recipient.ReceiveStones(give);
+            pot -= give;
+            paid += give;
+            hands++;
+        }
+        if (pot > 0) // 极端兜底：仍守恒（全额给最贫者）
+        {
+            var recipient = members.OrderBy(x => x.LiquidStones).First();
+            recipient.ReceiveStones((int)pot);
+            paid += pot;
+            hands++;
+            pot = 0;
+        }
+        return (paid, hands);
+    }
+
     /// <summary>
     /// 附庸·人祸互保出力（拦路劫专用）：同地互保——苦主的同地主与同地直接附庸各以
     /// <see cref="VassalRules.GuardAidPercent"/> 成实力计入苦主一侧（劫修作案无同伙，一侧独算）。

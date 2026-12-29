@@ -373,7 +373,7 @@
 | 炼体律（血气/炼体丹TN） | `WildsRules.cs`（QuenchFamily）· `Mortals/Cultivator.cs`（BloodPower） |
 | 百工器谱·绘符律 | `CraftCatalog.cs`（TalismanRules）· `WildsRules.cs` |
 | 兽栏温养档·改土费用 | `Domain/Farming/BeastPen.cs`（BeastPenRules）· `Wilds/FarmPlot.cs`（FarmRules） |
-| 世界局席位/调参/义仓档 | `Application/Sim/WildsSteadySim*.cs`（五 partial） |
+| 世界局席位/调参 | `Application/Sim/WildsSteadySim*.cs`（五 partial）——**义仓已下沉**：义仓档（会费/悬赏/周济参数）`Domain/Wilds/WildsRules.cs`（FactionRules·R3·2026-12-29）、义仓三操作 `WildsWorld.Society.cs`（CollectFactionDues/RedeemBeastBounties/DistributeFactionRelief——一条一测 StageFactionTests） |
 | 货币（1 灵晶＝1 缕·1 灵石＝100 灵晶实物·立账 60 万缕·在册目标 12 万枚当量） | `WildsRules.cs` · `WildsSteadySim.cs` · `Cultivator.cs`（灵石账＋支付力） |
 | 储物袋消散倒计时 | `WildsWorld.Society.cs`（DeathBagCountdown） |
 
@@ -432,6 +432,8 @@
 **修炼丹改名批（2026-12-28 拍板「先调整文档，凡人不需要吃饭这个概念，也不需要纳气丹这个概念吧，都是修仙。纳气丹改成修炼丹」·文档批先行）**——①**正名**：原纳气丹（灵米 1＋灵鱼肉 1＝200 缕·练气 1~3 层对口四味之一）改名**修炼丹**——方/价/蕴灵/对口/库存帽/轮作位零改动（纯改名·原「纳气丹」即今「修炼丹」）；「辟谷代食」概念作废——它是练气初期的对口修炼丹，不是代饭的纳气丹。②**凡人吃饭线收口**：货币改制批③的「暂缓」就此改裁定**不引入**——修仙世界不建模凡人吃饭，凡人生存层只有灵晶进项与门丹/淬体积累，无进食概念；修士侧「对口生食/服丹」是修炼摄入口径、不是吃饭建模。③**范围**：本轮只改文档规范面（DESIGN/UNLOCKS/第一门交付文档）；content/*.yaml、QiCycle 代码与测试、game-cs 游戏内百科随下一批全量改名（goods id `ration_pill`、pillRole `ration`、`RationPillName` 等内部标识是否随改，改名批时一并定）。用户拍板原话引文不回改。
 
 **生态与社会模型重构批·R4/R2/R1（2026-12-29·审计与方案见 `docs/architecture/`）**——任务书「生态系统与修仙社会统一模型」对照仓库实况：核心八条六条已宪法级落地，按审计收敛为四批小步重构。①**R4 死代码清理**：Ledger 删七个零调用科目（v18 上行交易残迹）＋GenesisWallet 文案纠偏；②**R2 吸灵原语合一**：`QiIntake.DrawCapped` 成「自创世钱包抽取」唯一钳口（三闸：想要×容量余位×底线余额——**分配规则＝先到先得＋底线保护区**成文），八处同型实现改引＋`MicroAccumulator` 合一；③**R1 劳动产出经载体收口**：`SpawnWildResource→GatherHerb`（野药/野矿/符材/安家补给生成带蕴灵野载体、同息整株易主——钱包→修士直付通道 `DrawForWork` **删除**，铁律 2 编译期焊死）。**零变实证（seed7·12k 息连续 A/B）**：R4/R2 与基线末 25 报告行逐位一致；R1 与基线**全日志逐位一致**（账本科目改「采集/采药/安家种本」转账＋易主两笔·野采计数口径不混）——恒等误差峰值 0·测试 183 项全绿（新增「荒一_野生资源经载体」一条一测）。
+
+**R3 三社义仓下沉（2026-12-29·批四）**——义仓三操作（会费/悬赏/周济）自世界局 `ProcessFactions` 下沉 `WildsWorld.Society`：义仓档成 `FactionRules`（农社/百工 Guild·猎队 BountyGuild）入 Domain 规则正本，应用层只挑时机（岁首）与名单（席位映射）——**SimRunner 不再拥有领域规则、不再直调修士 internal 挪灵晶**（审计 A2 收口，亦为附录D 宗门/师徒「三社放大版」铺正基）。零变实证：seed7 12k 息与 R1 基线模拟输出逐位一致（全组账平）；新增 StageFactionTests 四条一测（会费不设封顶留底不夺活命钱·悬赏年帽三头功劳多者先余功跨年·周济最贫次序非整手末手承接·巨款两千手守门兜底）——**测试 187 项全绿**。
 
 
 **5000 年长局（from-zero 60000 息·门败不跌层后）**：
