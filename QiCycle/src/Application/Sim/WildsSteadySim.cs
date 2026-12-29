@@ -175,7 +175,7 @@ public static partial class WildsSteadySim
         long popMin = long.MaxValue, popMax = 0;
         var peakLayer = 0;
         var rawSold = new Dictionary<string, long>();     // 原料产出计数（谷米/鱼鲜/兽材/矿石）
-        var rawSoldMark = new Dictionary<string, long>(); // 岁首快照（换线律的年实得差分口径）
+        var lineIncome = new Dictionary<string, long>();  // 线实得记账（按行动者所在线·批九信号修正——岁首由换线律清零）
         long lineSwitches = 0;                            // 换线累计人次（决策器一步）
         string? bestLine = null;                          // 当前最优采集线（新拓开线参考）
         var linePotentials = PathPotentials.Compute(AlchemyRules.Standard); // 势表（换业律·门槛与势·catalog 现算一次）
@@ -326,7 +326,7 @@ public static partial class WildsSteadySim
                     case Endeavor.TalismanMaster: ActTalismanMaster(world, market, m, slot, t, talismansDrawn, talismanService, qingWuSales); break;
                     case Endeavor.ArrayMaster: ActArrayMaster(world, market, m, slot, t, arrayService); break;
                     case Endeavor.Robber: ActRobber(world, market, m, slot, t, rawSold); break;
-                    default: ActForager(world, market, m, slot, t, rawSold, qingWuSales); break;
+                    default: ActForager(world, market, m, slot, t, rawSold, lineIncome, qingWuSales); break;
                 }
                 if (!world.Cultivators.Contains(m)) continue;
 
@@ -399,7 +399,7 @@ public static partial class WildsSteadySim
             {
                 // 决策器一步·散修换线（DESIGN 卷六「修士自主行为」首机制）：按各线人均年实得择优——
                 // 先换线后补员（新丁与空席直接面对流动后的线分布）
-                var (switches, best, perCapitaLine) = RebalanceForageLines(slots, rawSold, rawSoldMark);
+                var (switches, best, perCapitaLine) = RebalanceForageLines(slots, lineIncome);
                 lineSwitches += switches;
                 bestLine = best;
 

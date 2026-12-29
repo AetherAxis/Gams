@@ -138,19 +138,21 @@ public static partial class WildsSteadySim
 
     /// <summary>野粟卖钱：野采一株长成的野粟（满 100 缕＝一份）整株易主，按含灵折灵晶入市
     /// （纯交易场所寄售上架——买家成交时全款归卖家，不铸灵晶不垫付）——记账原料产出「野粟」与野采直卖份数。
-    /// 未长成的草不采、不折份；人体余气也不折野粟——野粟货品只从真长成的野草里来。</summary>
-    private static void HarvestGrassAndSell(WildsWorld world, ChiefMarket market, Cultivator m, string site,
+    /// 未长成的草不采、不折份；人体余气也不折野粟——野粟货品只从真长成的野草里来。
+    /// 返回本株售得灵气当量（缕）——换线律按**行动者所在线**记账（批九·修农线分子归属）。</summary>
+    private static long HarvestGrassAndSell(WildsWorld world, ChiefMarket market, Cultivator m, string site,
         Dictionary<string, long> rawSold, YeSuSaleStats stats)
     {
         // 浅采留青（2026-12-28 拍「草 3000 年全枯」）：蓄到留青线才采——幼草留着长，
         // 逐息围猎曾让 42 株草全数掐苗（破土即薅·存灵永零·野粟线名存实亡）。
         var herb = world.HerbsAt(site).FirstOrDefault(h => h.Stored.Strands >= GrassLeaveGreenStrands);
-        if (herb == null) return;
+        if (herb == null) return 0;
         var (_, units, paid) = world.GatherHerbAndSell(market, herb, m);
-        if (units <= 0) return;
+        if (units <= 0) return 0;
         Increment(rawSold, ChiefMarket.YeSuCrop, units);
         stats.GrassSoldUnits += units;
         stats.GrassPaidStones += paid;
+        return units * GoodCatalog.YeSu.QiPerUnit;
     }
 
     /// <summary>在册钱币（灵晶当量枚数）：灵晶枚＋灵石×100（2026-12-28 灵石实物化——钱供给按支付力计）。</summary>
@@ -261,7 +263,8 @@ public static partial class WildsSteadySim
         // 九拍冷启动：矿不自凝——当年本洞有投工/采出才有副产（无人挖掘，矿一缕不出）；
         // 首笔工本走野采攒百缕（旧版第 1 年白给 1140 缕的旁路已堵）
         if (tick % 12 == 0 && (harvested > 0 || invested > 0))
-            ProduceRawAnnual(world, market, m, GoodCatalog.Ores, tick, rawSold, "矿脉副产");
+            ProduceRawAnnual(world, market, m, GoodCatalog.Ores, tick, rawSold,
+                new Dictionary<string, long>(), "矿脉副产");
     }
 
     private static void ActHunter(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
@@ -467,7 +470,7 @@ public static partial class WildsSteadySim
         var replenishPrice = (long)(GoodCatalog.Of(AlchemyRules.Standard.QiReplenishPillName).QiPerUnit * 1.5);
         if (tick % 12 == 0 && (!m.HasBrush || m.LiquidStones < replenishPrice * 2))
             ProduceRawAnnual(world, market, m, GoodCatalog.BeastMaterials.Where(b => b.Crop == "妖筋").ToList(),
-                tick, new Dictionary<string, long>(), "符师采办");
+                tick, new Dictionary<string, long>(), new Dictionary<string, long>(), "符师采办");
         market.RepayBrushDebt(m);
         var ownNeed = TalismanDrawNeed(market);
         if (m.Qi.Strands < ownNeed) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands); // 自己引灵先吸足灵气
@@ -565,7 +568,8 @@ public static partial class WildsSteadySim
         if (tick % 12 == 0)
         {
             var list = ForagerGoods(slot);
-            if (list != null) ProduceRawAnnual(world, market, m, list, tick, rawSold, "劫修采办");
+            if (list != null) ProduceRawAnnual(world, market, m, list, tick, rawSold,
+                new Dictionary<string, long>(), "劫修采办");
         }
     }
 
@@ -615,10 +619,15 @@ public static partial class WildsSteadySim
     }
 
     private static void ActForager(WildsWorld world, ChiefMarket market, Cultivator m, RoleSlot slot,
-        long tick, Dictionary<string, long> rawSold, YeSuSaleStats qingWuSales)
+        long tick, Dictionary<string, long> rawSold, Dictionary<string, long> lineIncome,
+        YeSuSaleStats qingWuSales)
     {
         // 野粟卖钱：野采整株野粟 → 满 100 缕成一份「野粟」寄售入市（买家成交时全款归卖家）
-        HarvestGrassAndSell(world, market, m, slot.Site, rawSold, qingWuSales);
+        // 线实得按行动者所在线记账（批九·2026-12-29 信号修正：野草是全体散修的副业，
+        // 收入记入行动者自己的线——农线分子不再白拿别人的野草，人头越多摊越薄→自均衡）
+        var grassIncome = HarvestGrassAndSell(world, market, m, slot.Site, rawSold, qingWuSales);
+        if (grassIncome > 0)
+            Increment(lineIncome, slot.ForageKind ?? "农", grassIncome);
         // 九拍两轨：渔户是鱼泽的看泽人——野钓鱼**捕而不杀**入泽自繁（潭满不钓、零蕴灵入潭），
         // 秋收**捞大留小**（家养之宰：灵鱼肉 1 份＋鱼骨＝兽骨 1 根＝220 缕）卖市换灵晶；
         // 旧「自钱包抽灵轮出鱼肉/兽骨」的旁路撤——渔路改走真鱼（wiki 家养分解口径）
@@ -640,6 +649,9 @@ public static partial class WildsSteadySim
                         : (0, 0);
                     if (fish > 0) Increment(rawSold, pondGoods[0].Crop, fish);
                     if (bone > 0) Increment(rawSold, pondGoods[1].Crop, bone);
+                    var pondIncome = fish * GoodCatalog.QiFor(pondGoods[0].Crop, 1)
+                        + bone * (pondGoods.Count > 1 ? GoodCatalog.QiFor(pondGoods[1].Crop, 1) : 0);
+                    if (pondIncome > 0) Increment(lineIncome, "渔", pondIncome);
                 }
             }
             else
@@ -649,7 +661,7 @@ public static partial class WildsSteadySim
                 {
                     var isHerbForager = slot.ForageKind == "药";
                     var before = isHerbForager ? m.Qi.Strands : -1;
-                    ProduceRawAnnual(world, market, m, list, tick, rawSold, "采集");
+                    ProduceRawAnnual(world, market, m, list, tick, rawSold, lineIncome, "采集", slot.ForageKind!);
                     // 野药守护兽（Tier≥1 才引兽——新人无修为不引兽防团灭）：采到野生灵药召对应级守护兽
                     if (isHerbForager && m.Tier >= 1 && m.Qi.Strands > before)
                     {
@@ -672,45 +684,24 @@ public static partial class WildsSteadySim
         _ => null, // 农/百工散修只采野草折野粟（渔走鱼泽两轨线——见 ActForager）
     };
 
-    /// <summary>散修五线（换线律候选——百工不入候选·照采野草不动）。</summary>
+    /// <summary>散修五线（换线律候选——百工不入候选·照采野草不动）。
+    /// 〔批九注：线实得不再按原料品种归属（旧法把全体散修的野粟都记农线——分子永不衰减），
+    /// 改按行动者所在线在产地处直记（见 ActForager/ProduceRawAnnual）。〕</summary>
     private static readonly string[] ForageLines = { "农", "渔", "矿", "猎", "药" };
 
-    /// <summary>原料→采集线归属（线实得口径：渔优先于猎——兽骨以鱼泽为主源）。</summary>
-    private static string? LineOfCrop(string crop)
-    {
-        if (crop == ChiefMarket.YeSuCrop) return "农";
-        if (GoodCatalog.FishPondGoods.Any(g => g.Crop == crop)) return "渔";
-        if (GoodCatalog.Ores.Any(g => g.Crop == crop)) return "矿";
-        if (GoodCatalog.BeastMaterials.Any(g => g.Crop == crop)) return "猎";
-        if (GoodCatalog.WildHerbs.Any(g => g.Crop == crop)) return "药";
-        return null;
-    }
-
     /// <summary>
-    /// 散修换线律（决策器一步·2026-12-29·DESIGN 卷六「修士自主行为」首个落地机制）：
-    /// 岁首按「各线人均年实得」择优——实得＝本年各线原料销量（rawSold 岁首快照差分）×平价，
-    /// 除以本线在岗人数。最优线人均 ≥ 本线 1.5 倍（滞回防抖）则换线；岁至多 3 人次
-    /// （散修流动是慢变量·确定性无掷骰·按席位序）。饱和自衡：线值随人数摊薄＋仓容/钱包闸封顶。
-    /// **势高自动有人走、势差即流动驱动力**（附录D 决策器的实验室第一步；完整引擎归游戏侧）。
-    /// 返回（本岁换线人次 · 当前最优线〔供新拓开线参考·null＝尚无实测〕 · 各线人均年实得表〔供换业律比价〕）。
+    /// 散修换线律（决策器一步·2026-12-29；批九·信号修正）：岁首按「各线人均年实得」择优——
+    /// 实得按**行动者所在线**记账（野草是全体散修的副业，收入记行动者的线——批九前野粟
+    /// 全记农线名下致农线分子永不衰减，3000 年把五线吸成农线独存），除以本线在岗人数。
+    /// **空线探路先验**（修灭绝陷阱）：仓容饱和会把线实得压到零→线被吸空后永远退出候选——
+    /// 空线按当期最优实测之半可派一人探路：线活（仓容已释放）则次年实测转正聚人、
+    /// 线死则探路人空手而归（探路一岁有成本）。滞回 1.5×＋岁至多 3 人次·确定性无掷骰。
+    /// **势高自动有人走、势差即流动驱动力**（附录D 决策器实验室第一步；完整引擎归游戏侧）。
+    /// 返回（本岁换线人次 · 当前最优实得线〔供新拓开线参考〕 · 各线人均年实得表〔供换业律比价〕）。
     /// </summary>
     private static (long Switches, string? BestLine, Dictionary<string, long> PerCapita) RebalanceForageLines(
-        List<RoleSlot> slots, Dictionary<string, long> rawSold, Dictionary<string, long> rawSoldMark)
+        List<RoleSlot> slots, Dictionary<string, long> lineIncome)
     {
-        // 各线年实得总值（Δ×平价）
-        var lineValue = new Dictionary<string, long>();
-        foreach (var (crop, total) in rawSold)
-        {
-            var delta = total - rawSoldMark.GetValueOrDefault(crop);
-            if (delta <= 0) continue;
-            var line = LineOfCrop(crop);
-            if (line == null) continue;
-            lineValue[line] = lineValue.GetValueOrDefault(line) + delta * GoodCatalog.QiFor(crop, 1);
-        }
-        rawSoldMark.Clear();                                    // 快照刷新——下岁首再差分
-        foreach (var (crop, total) in rawSold) rawSoldMark[crop] = total;
-
-        // 各线在岗人数→人均实得（空线无实测·不入候选——开线归新拓）
         var heads = slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null && s.ForageKind != null)
             .GroupBy(s => s.ForageKind!).ToDictionary(g => g.Key, g => (long)g.Count());
         var perCapita = new Dictionary<string, long>();
@@ -718,24 +709,42 @@ public static partial class WildsSteadySim
         foreach (var line in ForageLines)
         {
             var h = heads.GetValueOrDefault(line);
-            if (h <= 0) continue;
-            var p = lineValue.GetValueOrDefault(line) / h;
+            if (h <= 0) continue;                                   // 空线走「探路先验」不入实测榜
+            var p = lineIncome.GetValueOrDefault(line) / h;         // 行动者归属实得 ÷ 在岗人数
             perCapita[line] = p;
             if (best == null || p > perCapita[best]) best = line;
         }
-        if (best == null || perCapita[best] <= 0) return (0, best, perCapita);
+        lineIncome.Clear();                                         // 年度信号清零——来年重积
 
-        // 换线：滞回 1.5×＋岁至多 3 人次（席位序·确定性）
+        // 空线探路先验：最优实测之半（线序定先——确定性）；一岁至多派一探路人
+        var probes = new Dictionary<string, long>();
+        if (best != null && perCapita[best] > 0)
+            foreach (var line in ForageLines)
+                if (heads.GetValueOrDefault(line) == 0)
+                    probes[line] = perCapita[best] / 2;
+
+        // 换线：先实测榜（滞回 1.5×）再空线探路；岁至多 3 人次（席位序·确定性）
         long switches = 0;
         foreach (var slot in slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null))
         {
             if (switches >= 3) break;
             var current = slot.ForageKind;
-            if (current == null || !ForageLines.Contains(current) || current == best) continue;
+            if (current == null || !ForageLines.Contains(current)) continue;
             var now = perCapita.GetValueOrDefault(current);
-            if (perCapita[best] < now * 3 / 2) continue;        // 滞回：最优线不足本线 1.5 倍不动
-            slot.ForageKind = best;
+            string? target = null;
+            if (best != null && current != best && perCapita[best] > now * 3 / 2 && perCapita[best] > 0)
+                target = best;                                       // 滞回：最优实测线足本线 1.5 倍
+            if (target == null)
+                foreach (var line in ForageLines)
+                    if (probes.TryGetValue(line, out var prior) && prior > now * 3 / 2)
+                    {
+                        target = line;                               // 空线探路：半势先验派一人
+                        break;
+                    }
+            if (target == null) continue;
+            slot.ForageKind = target;
             switches++;
+            if (probes.ContainsKey(target)) probes.Remove(target);   // 探路名额一位——同线不连派
         }
         return (switches, best, perCapita);
     }
@@ -779,9 +788,12 @@ public static partial class WildsSteadySim
         return null;
     }
 
-    /// <summary>每年轮产一单位原料（自钱包抽灵归劳动者，再按品种单位寄售入市；钱包付不起就轮取付得起的）。</summary>
+    /// <summary>每年轮产一单位原料（自钱包抽灵归劳动者，再按品种单位寄售入市；钱包付不起就轮取付得起的）。
+    /// 售得按行动者所在线记入 lineIncome（批九·换线律信号——实得÷在岗人均；<paramref name="kind"/>
+    /// 为空则不记线（符师/劫修采办非五线收入））。</summary>
     private static void ProduceRawAnnual(WildsWorld world, ChiefMarket market, Cultivator m,
-        IReadOnlyList<GoodUnit> cycle, long tick, Dictionary<string, long> rawSold, string source)
+        IReadOnlyList<GoodUnit> cycle, long tick, Dictionary<string, long> rawSold,
+        Dictionary<string, long> lineIncome, string source, string? kind = null)
     {
         if (cycle.Count == 0) return;
         var year = tick / 12;
@@ -803,7 +815,11 @@ public static partial class WildsSteadySim
             if (drawn.Strands < unit.QiPerUnit) return; // 钱包不够（按实折也凑不出一单位）——留在体内
             // 原料寄售上架（纯交易场所只代卖不持灵晶——矿石/兽材生产靠买家成交变现，器坊与阵法师无料可用则断链）
             var (sold, _) = market.SellGoodsOrConsignInUnits(m, 1, unit.Crop);
-            if (sold > 0) Increment(rawSold, unit.Crop, sold);
+            if (sold > 0)
+            {
+                Increment(rawSold, unit.Crop, sold);
+                if (kind != null) Increment(lineIncome, kind, sold * unit.QiPerUnit);
+            }
             return;
         }
     }
