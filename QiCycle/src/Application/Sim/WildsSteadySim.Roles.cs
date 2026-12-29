@@ -692,9 +692,9 @@ public static partial class WildsSteadySim
     /// 除以本线在岗人数。最优线人均 ≥ 本线 1.5 倍（滞回防抖）则换线；岁至多 3 人次
     /// （散修流动是慢变量·确定性无掷骰·按席位序）。饱和自衡：线值随人数摊薄＋仓容/钱包闸封顶。
     /// **势高自动有人走、势差即流动驱动力**（附录D 决策器的实验室第一步；完整引擎归游戏侧）。
-    /// 返回（本岁换线人次 · 当前最优线〔供新拓开线参考·null＝尚无实测〕）。
+    /// 返回（本岁换线人次 · 当前最优线〔供新拓开线参考·null＝尚无实测〕 · 各线人均年实得表〔供换业律比价〕）。
     /// </summary>
-    private static (long Switches, string? BestLine) RebalanceForageLines(
+    private static (long Switches, string? BestLine, Dictionary<string, long> PerCapita) RebalanceForageLines(
         List<RoleSlot> slots, Dictionary<string, long> rawSold, Dictionary<string, long> rawSoldMark)
     {
         // 各线年实得总值（Δ×平价）
@@ -723,7 +723,7 @@ public static partial class WildsSteadySim
             perCapita[line] = p;
             if (best == null || p > perCapita[best]) best = line;
         }
-        if (best == null || perCapita[best] <= 0) return (0, best);
+        if (best == null || perCapita[best] <= 0) return (0, best, perCapita);
 
         // 换线：滞回 1.5×＋岁至多 3 人次（席位序·确定性）
         long switches = 0;
@@ -737,7 +737,46 @@ public static partial class WildsSteadySim
             slot.ForageKind = best;
             switches++;
         }
-        return (switches, best);
+        return (switches, best, perCapita);
+    }
+
+    /// <summary>
+    /// 散修换业律（决策器二步·2026-12-29·**门槛可达性**）：岁首空手艺席（丹/器/符/阵）向
+    /// 「付得起学费门槛的散修」开放——LiquidStones ≥ 线门槛（PathPotentials 现算·改包自动跟随）
+    /// 且该线年势（势×12 缕/年）高于其现采集线人均年实得（**不降级换业**）。挪席换业
+    /// （手艺从零学——学费照烧·mastery 从头积累）、老采集席留空待补员——手艺席不再由
+    /// 新生儿按席位序独占，**有钱的散修自立转艺**。岁至多 1 人次（手艺是终身大事·慢变量·
+    /// 确定性无掷骰）。返回换业的线名（null＝无换业）。
+    /// </summary>
+    private static string? SwitchForagerToCraft(List<RoleSlot> slots,
+        IReadOnlyList<PathPotentials.PathPotential> potentials, Dictionary<string, long> perCapita)
+    {
+        var craftRoleLine = new (Endeavor Role, string Line)[]
+        {
+            (Endeavor.Alchemist, "丹"), (Endeavor.Artisan, "器"),
+            (Endeavor.TalismanMaster, "符"), (Endeavor.ArrayMaster, "阵"),
+        };
+        var emptyCrafts = slots.Where(s => s.Holder == null && craftRoleLine.Any(c => c.Role == s.Role)).ToList();
+        if (emptyCrafts.Count == 0) return null;
+        foreach (var craft in emptyCrafts)
+        {
+            var line = craftRoleLine.First(c => c.Role == craft.Role).Line;
+            var p = potentials.FirstOrDefault(x => x.Name == line);
+            if (p == null || p.Potential <= 0) continue;
+            var craftPotentialYear = (long)(p.Potential * 12);         // 缕/息 → 缕/年
+            foreach (var forager in slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null))
+            {
+                var m = forager.Holder!;
+                if (m.LiquidStones < p.GateStones) continue;           // 门槛不可达——攒钱再来
+                var current = forager.ForageKind;
+                var nowYear = current != null ? perCapita.GetValueOrDefault(current) : 0;
+                if (craftPotentialYear <= nowYear) continue;           // 不降级：现线挣得更多就不转
+                craft.Holder = m;                                      // 挪席换业
+                forager.Holder = null;                                 // 老采集席留空待补员
+                return line;
+            }
+        }
+        return null;
     }
 
     /// <summary>每年轮产一单位原料（自钱包抽灵归劳动者，再按品种单位寄售入市；钱包付不起就轮取付得起的）。</summary>
