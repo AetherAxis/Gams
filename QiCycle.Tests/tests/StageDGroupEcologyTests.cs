@@ -99,15 +99,14 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
-    public void 纳气丹_公开方无诀门_两味各1单位合炼_成交后丹师得工费()
+    public void 纳气丹_公开方无诀门_灵米两束合炼_成交后丹师得工费()
     {
         var world = NewWorld();
         var market = world.OpenMarket("聚居地");
         var donor = world.BirthMortal("捐客");
         world.EndowForTest(donor, 200);
         donor.Spend(Qi.Of(200));
-        market.DonateGoodsForTest(Qi.Of(100), "灵米");   // 1 束
-        market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉"); // 1 份
+        market.DonateGoodsForTest(Qi.Of(200), "灵米");   // 2 束（九拍方改灵米×2·旧鱼肉方退役）
         var alchemist = world.BirthMortal("丹师");
 
         // 2026-12-24 二拍＋三拍：凝元丹需凝元丹方＋地脉参；结金丹需结金丹方＋赤阳果/紫髓芝/玉髓莲——仓无料皆不成丹
@@ -123,7 +122,7 @@ public class StageDGroupEcologyTests
         alchemist.MasterCraftForTest("纳气丹");
         var pill = market.CraftPill(alchemist, "纳气丹");
         Assert.NotNull(pill);
-        Assert.Equal(200, pill!.Qi.Strands);  // 100＋100——加工守恒
+        Assert.Equal(200, pill!.Qi.Strands);  // 2×100——加工守恒（九拍单味方）
         Assert.Equal(0, pill.Grade);          // 凡品口粮丹
         Assert.Equal(0, market.Granary.Strands);
         // 1 灵晶＝1 灵气：丹价 300 灵晶（200×1.5）＝原料平价 200（归料主/无主归天）＋工费 100（归丹师）
@@ -490,7 +489,7 @@ public class StageDGroupEcologyTests
     }
 
     [Fact]
-    public void 纳气丹_按品种单位取料_两味各1单位_缺一味不成丹()
+    public void 纳气丹_按品种单位取料_料不足一束不成丹_补齐成丹()
     {
         var world = NewWorld();
         var market = world.OpenMarket("坊市");
@@ -500,17 +499,16 @@ public class StageDGroupEcologyTests
         donor.Spend(Qi.Of(200));
         market.DonateGoodsForTest(Qi.Of(100), "灵米"); // 1 束
 
-        Assert.Null(market.CraftPill(alchemist, "纳气丹")); // 灵鱼肉缺——不成丹
+        Assert.Null(market.CraftPill(alchemist, "纳气丹")); // 只有一束（九拍方需 2 束）——不成丹
         Assert.Equal(100, market.Granary.Strands);
 
-        market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉"); // 补 1 份 = 两味齐
+        market.DonateGoodsForTest(Qi.Of(100), "灵米"); // 补 1 束 = 2 束齐（九拍方：灵米×2·旧鱼肉方退役）
         alchemist.MasterCraftForTest("纳气丹");           // 造局掌握（九拍手艺律）
         var pill = market.CraftPill(alchemist, "纳气丹");
         Assert.NotNull(pill);
-        Assert.Equal(200, pill!.Qi.Strands);            // 100＋100 = 200
+        Assert.Equal(200, pill!.Qi.Strands);            // 2×100 = 200 守恒
         Assert.Equal(0, market.Granary.Strands);
         Assert.Equal(0, market.GranaryUnitsOf("灵米"));
-        Assert.Equal(0, market.GranaryUnitsOf("灵鱼肉"));
         Assert.True(world.Audit().Passed, world.Audit().ToString());
     }
 

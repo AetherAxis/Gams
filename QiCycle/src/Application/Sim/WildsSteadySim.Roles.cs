@@ -353,6 +353,17 @@ public static partial class WildsSteadySim
             var transition = market.CraftPill(m, "血气丹");
             if (transition != null) return; // 过渡丹开炉即收工——其余照旧轮作
         }
+        // 层进主粮丹专炉线（2026-12-29 九拍「塔基拥堵，纳气丹的产能调一下，让人爬起来」）：
+        // 纳气丹同律不占年轮作位——3000 年长局实证旧方卡灵鱼肉（鱼泽宰取 0.8 份/年 → 丹产 0.5/年
+        // ·一层 777 人爬不动·灵米却满仓 1500 缕）；九拍方改灵米×2（200 缕守恒·旧鱼肉方退役——
+        // 血气丹改野粟方同例）后产能随灵米田流；架存低于 12 且料齐即开炉（1 料 1 丹·丹食全额
+        // 200 缕——生食半损的两倍效率：两束灵米炼服抵四束生吃，塔基爬速翻倍）。
+        if (market.PillShelf.Count(p => p.Name == AlchemyRules.Standard.RationPillName) < 12
+            && market.HasIngredientsFor(AlchemyRules.Standard.RationPillName))
+        {
+            var ration = market.CraftPill(m, AlchemyRules.Standard.RationPillName);
+            if (ration != null) return; // 主粮开炉即收工——其余照旧轮作
+        }
         // 2026-12-27 瓶颈调优·保留原始自上而下优先级（高阶丹快速跳过后·凝元丹先于引气丹尝试·
         // 丹师能在灵米被饭口吃光前抢到料）。原始顺序不变——结金丹先试（快速失败/成功不消耗地脉参）→筑基丹。
         if (TryCraftPill(market, m, alchemy.CoreGatePill, 2)) return;        // 结金丹（不消耗地脉参·料齐才做·料不齐秒跳过）
@@ -366,7 +377,7 @@ public static partial class WildsSteadySim
         if (TryCraftPill(market, m, "回灵丹", 2)) return; // 四阶补气丹（顶符配丹·1500 缕·2026-12-28 拍板·备 2 粒）
         if (TryCraftPill(market, m, AlchemyRules.Standard.QiReplenishPillName, 4)) return; // 补气丹
         if (TryCraftPill(market, m, "聚气丹", 4)) return;  // 一阶补气丹（补气族入门档·300 缕·2026-12-28 拍板·小说聚气丹）
-        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 纳气丹（层进主粮·82 人量级——82×23 粒/代=供大于求才不卡层）
+        if (TryCraftPill(market, m, AlchemyRules.Standard.RationPillName, 60)) return;    // 纳气丹（层进主粮·岁首 bulk 补位——日常补货走专炉线·九拍）
         // 凡人过渡丹血气丹已改专炉线（见轮作前——2026-12-28 拍板「引气丹前，可以加一个气血丹过渡……
         // 让血气丹过渡一下」重定位：引气丹无货/凡人攒不够门丹时的等待期淬体，Consumption 未开脉分支
         // 兜底买服；旧妖丹线引子位退役——不再与炼体丹抢妖兽血，血料竞争链只剩炼体丹 T1~T4）。

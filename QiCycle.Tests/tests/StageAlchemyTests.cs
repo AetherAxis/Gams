@@ -24,40 +24,38 @@ namespace QiCycle.Tests;
 /// </summary>
 public class StageAlchemyTests
 {
-    /// <summary>造局：两味各一单位入仓合炼一粒纳气丹（灵米 1 束 100＋灵鱼肉 1 份 100＝200 含灵气）。
+    /// <summary>造局：灵米 2 束入仓合炼一粒纳气丹（2×100＝200 缕守恒——九拍方改灵米×2·旧鱼肉方退役）。
     /// 来路要正：自钱包注入捐客，Spend 出来再入仓——灵气账守恒。</summary>
     private static Pill CraftOne(WildsWorld world, ChiefMarket market)
     {
         var donor = world.BirthMortal("捐客");
         world.EndowForTest(donor, 200);
         donor.Spend(Qi.Of(200));
-        market.DonateGoodsForTest(Qi.Of(100), "灵米");
-        market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉");
+        market.DonateGoodsForTest(Qi.Of(200), "灵米"); // 2 束（九拍：去灵鱼肉——鱼泽 0.8 份/年卡产能）
         var alchemist = world.BirthMortal("丹师");
         alchemist.MasterCraftForTest("纳气丹");
         return market.CraftPill(alchemist, "纳气丹")!;
     }
 
     [Fact]
-    public void 炼一_两味合炼_蕴灵守恒_缺一味不成丹()
+    public void 炼一_灵米两束合炼_蕴灵守恒_料不足不成丹()
     {
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(41));
         var townMarket = world.OpenMarket("炼制地");
 
-        // 两味各一单位寄售上架（纯交易场所：市不垫灵晶；分仓托售——1 灵晶＝1 灵气：灵米 100 灵晶/束、灵鱼肉 100）
+        // 两农户各寄售一束灵米（纯交易场所：市不垫灵晶；分仓托售——1 灵晶＝1 灵气：灵米 100 灵晶/束）
         var farmerA = world.BirthMortal("孟小楼");
         world.EndowForTest(farmerA, 100);
         Assert.Equal(1, townMarket.SellGoodsInUnits(farmerA, 1, "灵米").Units);
         var farmerB = world.BirthMortal("柳下客");
         world.EndowForTest(farmerB, 100);
-        Assert.Equal(1, townMarket.SellGoodsInUnits(farmerB, 1, "灵鱼肉").Units);
+        Assert.Equal(1, townMarket.SellGoodsInUnits(farmerB, 1, "灵米").Units);
         Assert.Equal(0, farmerA.Stones);                     // 还没人买——卖家未收钱
         Assert.Equal(0, farmerB.Stones);
         Assert.Equal(0, townMarket.StoneStock);
-        Assert.Equal(100, townMarket.GranaryOf("灵米").Strands); // 两味各自成仓
-        Assert.Equal(100, townMarket.GranaryOf("灵鱼肉").Strands);
+        Assert.Equal(200, townMarket.GranaryOf("灵米").Strands); // 灵米仓 2 束（九拍方：料单味化）
 
-        // 合炼：两味各扣一单位，一粒纳气丹
+        // 合炼：两束扣净，一粒纳气丹（九拍方改灵米×2·200 缕守恒）
         var pill = townMarket.CraftPill(null, "纳气丹");
         Assert.NotNull(pill);
         Assert.Equal("纳气丹", pill!.Name);
@@ -67,12 +65,12 @@ public class StageAlchemyTests
         Assert.Equal(1, townMarket.PillsCraftedTotal);
         Assert.True(world.Audit().Passed);                   // 丹架计入市持有（坊市本质是修士）
 
-        // 缺一味不成丹
+        // 料不足一炉不成丹（九拍方需灵米 2 束——只捐 1 束）
         var donor = world.BirthMortal("捐客");
         world.EndowForTest(donor, 100);
         donor.Spend(Qi.Of(100));
         townMarket.DonateGoodsForTest(Qi.Of(100), "灵米");
-        Assert.Null(townMarket.CraftPill(null, "纳气丹"));   // 灵鱼肉缺——不成丹
+        Assert.Null(townMarket.CraftPill(null, "纳气丹"));   // 只有一束——不成丹
         Assert.Equal(100, townMarket.Granary.Strands);       // 原料还在仓里
         Assert.Equal(1, townMarket.PillsCraftedTotal);       // 没多炼出一粒
         Assert.True(world.Audit().Passed);
@@ -139,8 +137,8 @@ public class StageAlchemyTests
         world.EndowForTest(donor, 450); donor.Spend(Qi.Of(450));  // 配平捐料（Endow+Spend＝捐额）
         market.DonateGoodsForTest(Qi.Of(300), "地脉参"); // 3 株（固元 1＋筑基 1＋余 1）
         market.DonateGoodsForTest(Qi.Of(150), "墨鳞芝"); // 1 朵（固元 1——筑基/培元用原有）
-        market.DonateGoodsForTest(Qi.Of(100), "灵米");      // 纳气丹尾炉 1 束（前 7 束已被凝元 tuition/成丹耗尽）
-        world.EndowForTest(donor, 100); donor.Spend(Qi.Of(100));  // 配平
+        market.DonateGoodsForTest(Qi.Of(200), "灵米");      // 纳气丹尾炉 2 束（九拍方改灵米×2；前 7 束已被凝元 tuition/成丹耗尽）
+        world.EndowForTest(donor, 200); donor.Spend(Qi.Of(200));  // 配平
         var gu = market.CraftPill(publicSmith, "固元丹");
         Assert.NotNull(gu);
         Assert.Equal(400, gu!.Qi.Strands);                   // 墨鳞芝 2×150＋地脉参 100（七拍档位纠偏：高层更贵）
@@ -165,7 +163,7 @@ public class StageAlchemyTests
         Assert.Equal(200, ration!.Qi.Strands);
         Assert.Equal(6, market.PillsCraftedTotal);
         var r = AlchemyRules.Standard;
-        Assert.Equal(2, r.IngredientsOf("纳气丹").Count);    // 两味：灵米×1＋灵鱼肉×1
+        Assert.Equal(1, r.IngredientsOf("纳气丹").Count);    // 九拍方：灵米×2 单味（旧鱼肉方退役）
         Assert.Equal(2, r.IngredientsOf("凝元丹").Count);    // 地脉参×1＋灵米×2（2026-12-27 多味化）
         Assert.Equal(2, r.IngredientsOf("固元丹").Count);    // 墨鳞芝×1＋地脉参×1
         Assert.Equal(4, r.IngredientsOf("筑基丹").Count);    // 九叶凝神芝×1＋月魄莲×1＋墨鳞芝×1＋地脉参×1
