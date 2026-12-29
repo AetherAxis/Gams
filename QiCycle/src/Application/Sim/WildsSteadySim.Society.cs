@@ -86,6 +86,27 @@ public static partial class WildsSteadySim
         return sworn;
     }
 
+    /// <summary>附庸请辞律（R7·2026-12-29·任务书 §6.4「压榨→破裂→逃亡」的关系层动态——代理策略，
+    /// 非领域规则）：岁首行于投靠与岁贡之前——主已护不住我（实力被我反超：互保三成加不动我的局）
+    /// 或主已不在同地（互保不出力而岁贡照缴）→ 请辞零残留（<see cref="WildsWorld.LeaveLiege"/>
+    /// 原仅测试调用，此为其生产启用）。辞主当年不贡（弱主即时损失岁贡）；寒门/低层辞者随后照旧
+    /// 投同地新最强（TrySwearVassals）——附庸流向真强者，组织产权随实力洗牌（护不住的主自己
+    /// 收不到岁贡——涸泽而渔者自饿，不靠道德）。返回本岁首请辞人次。</summary>
+    private static long TryLeaveBadLieges(WildsWorld world)
+    {
+        long left = 0;
+        foreach (var vassal in world.Cultivators.ToList())
+        {
+            var liege = world.LiegeOf(vassal);
+            if (liege == null) continue;
+            var protectorFaded = world.StrengthOf(vassal) > world.StrengthOf(liege);   // 反超：你护不了我
+            var protectorAway = world.LocationOf(liege) != world.LocationOf(vassal);   // 异地：互保不出力
+            if (!protectorFaded && !protectorAway) continue;
+            if (world.LeaveLiege(vassal)) left++;
+        }
+        return left;
+    }
+
     private static bool BelongsTo(string key, RoleSlot slot)
         => key == "农社"
             ? slot.Role == Endeavor.Farmer || (slot.Role == Endeavor.Forager && slot.ForageKind is "农" or "渔")
