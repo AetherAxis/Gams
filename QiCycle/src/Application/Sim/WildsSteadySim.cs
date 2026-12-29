@@ -106,7 +106,7 @@ public static partial class WildsSteadySim
         var founders = new List<Cultivator>();
         var plotList = new List<FarmPlot>();
         // 灵田配比（2026-12-24 二~四拍；2026-12-26 并包）：**全自 ecology.yaml·crops 读**——
-        // 灵稻 10（口粮与纳气丹底粮）＋碧穗参 11＋垂柳芝 4＋寒泉莲 1＋赤阳果 1＋紫髓芝 1＋玉髓莲 1＝29 田
+        // 灵稻 10（口粮与纳气丹底粮）＋地脉参 11＋墨鳞芝 4＋月魄莲 1＋赤阳果 1＋紫髓芝 1＋玉髓莲 1＝29 田
         // （九转金丹须三味各一，三田各一足供门丹；低阶药田仍为主力；培元丹复用既有三味药田）。
         // 加一味作物＝goods.yaml 货品条＋ecology.yaml crops 条〔带 plots〕——实验室自动开田，不用改这里。
         // 开田条数＝包 crops.Plots 合计（现 29）——与野草限株 29 同源，改包两处一起走。
@@ -153,7 +153,7 @@ public static partial class WildsSteadySim
             {
                 var born = world.BirthMortal($"{home}·{RoleName(slot.Role)}{++birthSeq}", home);
                 slot.Holder = born;
-                // 药田安家种本（2026-12-27 瓶颈调优）：碧穗参(100)/垂柳芝(150)/寒泉莲(200)/赤阳果(300)/紫髓芝(450)
+                // 药田安家种本（2026-12-27 瓶颈调优）：地脉参(100)/墨鳞芝(150)/月魄莲(200)/赤阳果(300)/紫髓芝(450)
                 // 种苗对0气农夫太贵——自钱包划三株种本让药田首息即下种。
                 // 玉髓莲(600)种本三倍会抽干钱包——改一倍补贴(600)让结金丹材料稳供不绝。
                 // 九叶凝神芝(500)/龙纹血参(900)不入田·靠野药采集。

@@ -12,9 +12,9 @@ namespace QiCycle.Tests;
 
 /// <summary>
 /// 阶梯七「荒野垦殖」炼制/丹药验收（2026-12-24 二拍四方＋三拍结金丹＋四拍筑基期培元丹——丹房六方：纳气丹/凝元丹/固元丹/筑基丹/培元丹/结金丹；后增玄元丹/引气丹/补气丹）：
-///   炼制【丹房六方】：纳气丹＝灵米＋灵鱼肉（200 缕·公开方）；凝元丹＝碧穗参×1（100·需凝元丹方）；
-///   固元丹＝垂柳芝＋碧穗参（250·公开方）；筑基丹＝寒泉莲＋垂柳芝＋碧穗参（450·公开方·门丹）；
-///   培元丹＝寒泉莲＋赤阳果＋垂柳芝（650·公开方·三阶·筑基期层进丹）；
+///   炼制【丹房六方】：纳气丹＝灵米＋灵鱼肉（200 缕·公开方）；凝元丹＝地脉参×1（100·需凝元丹方）；
+///   固元丹＝墨鳞芝＋地脉参（250·公开方）；筑基丹＝月魄莲＋墨鳞芝＋地脉参（450·公开方·门丹）；
+///   培元丹＝月魄莲＋赤阳果＋墨鳞芝（650·公开方·三阶·筑基期层进丹）；
 ///   结金丹＝赤阳果×1＋紫髓芝×1＋玉髓莲×1（1350·需结金丹方·四阶门丹）；合炼守恒——
 ///   丹蕴灵＝各味之和（加工不增一缕：丹是包装，附加值在形态不在灵气）；
 ///   丹价＝蕴灵平价折灵晶×(1＋溢价)。
@@ -82,18 +82,18 @@ public class StageAlchemyTests
     public void 炼一_丹房六方_凝元九转需诀_固元筑基培元辟谷公开()
     {
         // 2026-12-24 二拍四方，三拍「结金丹 那你入册呀」补第五方，四拍「整个筑基期也需要，筑基期专门的丹药」补第六方：
-        // 纳气丹（公开口粮）/凝元丹（需凝元丹方·碧穗参）/固元丹（公开·垂柳芝＋碧穗参）/
-        // 筑基丹（公开门丹·寒泉莲＋垂柳芝＋碧穗参）；
-        // 培元丹（公开·三阶筑基期丹·寒泉莲＋赤阳果＋垂柳芝＝650 缕）；
+        // 纳气丹（公开口粮）/凝元丹（需凝元丹方·地脉参）/固元丹（公开·墨鳞芝＋地脉参）/
+        // 筑基丹（公开门丹·月魄莲＋墨鳞芝＋地脉参）；
+        // 培元丹（公开·三阶筑基期丹·月魄莲＋赤阳果＋墨鳞芝＝650 缕）；
         // 结金丹（四阶门丹·赤阳果＋紫髓芝＋玉髓莲＝1350 缕·需结金丹方——无方不炼）。
         var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(47));
         var market = world.OpenMarket("炼制地");
         var donor = world.BirthMortal("捐客");
         world.EndowForTest(donor, 1500); // 1000＋灵米再 500＝1500（配平捐料·账平）
         donor.Spend(Qi.Of(1500));
-        market.DonateGoodsForTest(Qi.Of(300), "碧穗参"); // 3 株（100 缕/株）
-        market.DonateGoodsForTest(Qi.Of(300), "垂柳芝"); // 2 朵（150 缕/朵）
-        market.DonateGoodsForTest(Qi.Of(200), "寒泉莲"); // 1 朵（200 缕/朵）
+        market.DonateGoodsForTest(Qi.Of(300), "地脉参"); // 3 株（100 缕/株）
+        market.DonateGoodsForTest(Qi.Of(300), "墨鳞芝"); // 2 朵（150 缕/朵）
+        market.DonateGoodsForTest(Qi.Of(200), "月魄莲"); // 1 朵（200 缕/朵）
         market.DonateGoodsForTest(Qi.Of(100), "灵米");
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉");
         market.DonateGoodsForTest(Qi.Of(500), "灵米");      // 再 5 束——凝元丹辅味（2 败×2＋成 1×2＝6 束）
@@ -103,8 +103,8 @@ public class StageAlchemyTests
         market.DonateGoodsForTest(Qi.Of(600), "赤阳果"); // 2 枚（300 缕/枚）——九转×1＋培元×1
         market.DonateGoodsForTest(Qi.Of(450), "紫髓芝"); // 1 株（450 缕/株）
         market.DonateGoodsForTest(Qi.Of(600), "玉髓莲"); // 1 朵（600 缕/朵）
-        market.DonateGoodsForTest(Qi.Of(200), "寒泉莲"); // 再 1 朵——培元×1（筑基丹另用前 1 朵）
-        market.DonateGoodsForTest(Qi.Of(150), "垂柳芝"); // 再 1 朵——培元×1（固元/筑基另用前 2 朵）
+        market.DonateGoodsForTest(Qi.Of(200), "月魄莲"); // 再 1 朵——培元×1（筑基丹另用前 1 朵）
+        market.DonateGoodsForTest(Qi.Of(150), "墨鳞芝"); // 再 1 朵——培元×1（固元/筑基另用前 2 朵）
         market.DonateGoodsForTest(Qi.Of(900), "龙纹血参"); // 1 株（900·野生主药）——结金丹×1
         market.DonateGoodsForTest(Qi.Of(500), "九叶凝神芝"); // 1 株（500·野生主药）——筑基丹×1（散炼段）
         Assert.Equal(4900, market.Granary.Strands); // 3500＋龙纹 900＋九叶 500
@@ -125,37 +125,37 @@ public class StageAlchemyTests
         Assert.Equal(0, alchemist.Stones);                   // 纯交易场所不垫工费——成交时买家付款全数分给料主与丹师
         Assert.Equal(3375, core.AskPrice);                   // 挂价＝原料平价 2250＋工费 1125
         Assert.Null(market.CraftPill(alchemist, "结金丹")); // 高阶四味已尽——缺料不成丹
-        Assert.Equal(2050, market.Granary.Strands);          // 4900−2250（结金丹料）−600（凝元 2 败学费：碧穗参×2＋灵米×4 归天）
+        Assert.Equal(2050, market.Granary.Strands);          // 4900−2250（结金丹料）−600（凝元 2 败学费：地脉参×2＋灵米×4 归天）
 
         var ning = market.CraftPill(alchemist, "凝元丹");     // 已烧满 2 败（上段）——手艺成，必出
         Assert.NotNull(ning);
-        Assert.Equal(300, ning!.Qi.Strands);                 // 碧穗参 100＋灵米 200 守恒（2026-12-27 多味化）
+        Assert.Equal(300, ning!.Qi.Strands);                 // 地脉参 100＋灵米 200 守恒（2026-12-27 多味化）
         Assert.Equal(1, ning.Grade);
         Assert.Equal(450, ChiefMarket.PillPrice(AlchemyRules.Standard, ning)); // 300×1.5
 
         var publicSmith = world.BirthMortal("散炼");         // 散炼丹师（九拍：配方公开——手艺过了学习期即人人可炼）
         foreach (var n in new[] { "固元丹", "筑基丹", "培元丹", "纳气丹" }) publicSmith.MasterCraftForTest(n);
-        // 补料（碧穗参已被学费×2 与凝元成丹耗尽——散炼段重备固元/筑基之料）
+        // 补料（地脉参已被学费×2 与凝元成丹耗尽——散炼段重备固元/筑基之料）
         world.EndowForTest(donor, 450); donor.Spend(Qi.Of(450));  // 配平捐料（Endow+Spend＝捐额）
-        market.DonateGoodsForTest(Qi.Of(300), "碧穗参"); // 3 株（固元 1＋筑基 1＋余 1）
-        market.DonateGoodsForTest(Qi.Of(150), "垂柳芝"); // 1 朵（固元 1——筑基/培元用原有）
+        market.DonateGoodsForTest(Qi.Of(300), "地脉参"); // 3 株（固元 1＋筑基 1＋余 1）
+        market.DonateGoodsForTest(Qi.Of(150), "墨鳞芝"); // 1 朵（固元 1——筑基/培元用原有）
         market.DonateGoodsForTest(Qi.Of(100), "灵米");      // 纳气丹尾炉 1 束（前 7 束已被凝元 tuition/成丹耗尽）
         world.EndowForTest(donor, 100); donor.Spend(Qi.Of(100));  // 配平
         var gu = market.CraftPill(publicSmith, "固元丹");
         Assert.NotNull(gu);
-        Assert.Equal(400, gu!.Qi.Strands);                   // 垂柳芝 2×150＋碧穗参 100（七拍档位纠偏：高层更贵）
+        Assert.Equal(400, gu!.Qi.Strands);                   // 墨鳞芝 2×150＋地脉参 100（七拍档位纠偏：高层更贵）
         Assert.Equal(2, gu.Grade);
         Assert.Equal(600, ChiefMarket.PillPrice(AlchemyRules.Standard, gu));
 
         var foundation = market.CraftPill(publicSmith, "筑基丹");
         Assert.NotNull(foundation);
-        Assert.Equal(950, foundation!.Qi.Strands);           // 九叶凝神芝 500＋寒泉莲 200＋垂柳芝 150＋碧穗参 100
+        Assert.Equal(950, foundation!.Qi.Strands);           // 九叶凝神芝 500＋月魄莲 200＋墨鳞芝 150＋地脉参 100
         Assert.Equal(3, foundation.Grade);
         Assert.Equal(1425, ChiefMarket.PillPrice(AlchemyRules.Standard, foundation)); // 950×1.5
 
         var peiyuan = market.CraftPill(publicSmith, "培元丹"); // 无诀散炼亦可——公开方
         Assert.NotNull(peiyuan);
-        Assert.Equal(650, peiyuan!.Qi.Strands);              // 寒泉莲 200＋赤阳果 300＋垂柳芝 150
+        Assert.Equal(650, peiyuan!.Qi.Strands);              // 月魄莲 200＋赤阳果 300＋墨鳞芝 150
         Assert.Equal(3, peiyuan.Grade);
         Assert.Equal(975, ChiefMarket.PillPrice(AlchemyRules.Standard, peiyuan)); // 650×1.5
         Assert.Equal(0, publicSmith.Stones);                // 工费不预售不垫付——三粒成交时归丹师（工费全额＝料价外溢价：125/475/325）
@@ -166,10 +166,10 @@ public class StageAlchemyTests
         Assert.Equal(6, market.PillsCraftedTotal);
         var r = AlchemyRules.Standard;
         Assert.Equal(2, r.IngredientsOf("纳气丹").Count);    // 两味：灵米×1＋灵鱼肉×1
-        Assert.Equal(2, r.IngredientsOf("凝元丹").Count);    // 碧穗参×1＋灵米×2（2026-12-27 多味化）
-        Assert.Equal(2, r.IngredientsOf("固元丹").Count);    // 垂柳芝×1＋碧穗参×1
-        Assert.Equal(4, r.IngredientsOf("筑基丹").Count);    // 九叶凝神芝×1＋寒泉莲×1＋垂柳芝×1＋碧穗参×1
-        Assert.Equal(3, r.IngredientsOf("培元丹").Count);    // 寒泉莲×1＋赤阳果×1＋垂柳芝×1
+        Assert.Equal(2, r.IngredientsOf("凝元丹").Count);    // 地脉参×1＋灵米×2（2026-12-27 多味化）
+        Assert.Equal(2, r.IngredientsOf("固元丹").Count);    // 墨鳞芝×1＋地脉参×1
+        Assert.Equal(4, r.IngredientsOf("筑基丹").Count);    // 九叶凝神芝×1＋月魄莲×1＋墨鳞芝×1＋地脉参×1
+        Assert.Equal(3, r.IngredientsOf("培元丹").Count);    // 月魄莲×1＋赤阳果×1＋墨鳞芝×1
         Assert.Equal(4, r.IngredientsOf("结金丹").Count);  // 龙纹血参×1＋赤阳果×1＋紫髓芝×1＋玉髓莲×1
         Assert.True(world.Audit().Passed);                   // 知识不入灵气账——账分毫不动
     }
@@ -610,7 +610,7 @@ public class StageAlchemyTests
     public void 补气丹_850缕全额补自身灵气_不受层段折扣_一丹配一符正好()
     {
         // 2026-12-25 绘符再拍「失败不是归天啊……加一个丹药吧，补气丹，这样画符配一个补气丹，就正好了」：
-        //   • 公开方·合炼守恒：灵米 7 束（700）＋垂柳芝 1 朵（150）＝850 缕·二阶·mastery 3；
+        //   • 公开方·合炼守恒：灵米 7 束（700）＋墨鳞芝 1 朵（150）＝850 缕·二阶·mastery 3；
         //     价＝850×1.5＝1275 灵晶；工费 425 灵晶（＝丹价−原料平价）；
         //   • 服后全额补自身随身灵气 850 缕：不受层段折扣（高阶修士亦全额），不顶层进/破门；
         //   • 一符引灵 850＝一丹补气 850——画符配一丹正好（一画耗 850，一丹补 850）。
@@ -621,7 +621,7 @@ public class StageAlchemyTests
         world.EndowForTest(donor, 850);
         donor.Spend(Qi.Of(850));
         market.DonateGoodsForTest(Qi.Of(700), "灵米");
-        market.DonateGoodsForTest(Qi.Of(150), "垂柳芝");
+        market.DonateGoodsForTest(Qi.Of(150), "墨鳞芝");
 
         var recipe = AlchemyRules.Standard.IngredientsOf("补气丹");
         Assert.Equal(2, recipe.Count);

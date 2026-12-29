@@ -110,12 +110,12 @@ public class StageDGroupEcologyTests
         market.DonateGoodsForTest(Qi.Of(100), "灵鱼肉"); // 1 份
         var alchemist = world.BirthMortal("丹师");
 
-        // 2026-12-24 二拍＋三拍：凝元丹需凝元丹方＋碧穗参；结金丹需结金丹方＋赤阳果/紫髓芝/玉髓莲——仓无料皆不成丹
+        // 2026-12-24 二拍＋三拍：凝元丹需凝元丹方＋地脉参；结金丹需结金丹方＋赤阳果/紫髓芝/玉髓莲——仓无料皆不成丹
         Assert.Null(market.CraftPill("凝元丹"));
         Assert.Null(market.CraftPill("结金丹"));
         alchemist.MasterCraftForTest("凝元丹");            // 造局掌握（九拍：配方公开、手艺试错）
         alchemist.MasterCraftForTest("结金丹");
-        Assert.Null(market.CraftPill(alchemist, "凝元丹")); // 缺碧穗参——缺一味不成丹
+        Assert.Null(market.CraftPill(alchemist, "凝元丹")); // 缺地脉参——缺一味不成丹
         Assert.Null(market.CraftPill(alchemist, "结金丹")); // 缺高阶三味料——缺一味不成丹
         Assert.Equal(200, market.Granary.Strands);
 
@@ -405,11 +405,11 @@ public class StageDGroupEcologyTests
             (GoodCatalog.ZiSuiZhi.Crop, GoodCatalog.ZiSuiZhi.Unit, GoodCatalog.ZiSuiZhi.QiPerUnit, GoodCatalog.ZiSuiZhi.Grade, GoodCatalog.ZiSuiZhi.Kind, GoodCatalog.ZiSuiZhi.Family));
         Assert.Equal(("玉髓莲", "朵", 600, 6, GoodKind.Raw, "药材"),
             (GoodCatalog.YuSuiLian.Crop, GoodCatalog.YuSuiLian.Unit, GoodCatalog.YuSuiLian.QiPerUnit, GoodCatalog.YuSuiLian.Grade, GoodCatalog.YuSuiLian.Kind, GoodCatalog.YuSuiLian.Family));
-        Assert.Equal(("碧穗参", "株", 100, 1, GoodKind.Raw, "药材"),
+        Assert.Equal(("地脉参", "株", 100, 1, GoodKind.Raw, "药材"),
             (GoodCatalog.BiSuiShen.Crop, GoodCatalog.BiSuiShen.Unit, GoodCatalog.BiSuiShen.QiPerUnit, GoodCatalog.BiSuiShen.Grade, GoodCatalog.BiSuiShen.Kind, GoodCatalog.BiSuiShen.Family));
-        Assert.Equal(("垂柳芝", "朵", 150, 2, GoodKind.Raw, "药材"),
+        Assert.Equal(("墨鳞芝", "朵", 150, 2, GoodKind.Raw, "药材"),
             (GoodCatalog.ChuiLiuZhi.Crop, GoodCatalog.ChuiLiuZhi.Unit, GoodCatalog.ChuiLiuZhi.QiPerUnit, GoodCatalog.ChuiLiuZhi.Grade, GoodCatalog.ChuiLiuZhi.Kind, GoodCatalog.ChuiLiuZhi.Family));
-        Assert.Equal(("寒泉莲", "朵", 200, 3, GoodKind.Raw, "药材"),
+        Assert.Equal(("月魄莲", "朵", 200, 3, GoodKind.Raw, "药材"),
             (GoodCatalog.HanQuanLian.Crop, GoodCatalog.HanQuanLian.Unit, GoodCatalog.HanQuanLian.QiPerUnit, GoodCatalog.HanQuanLian.Grade, GoodCatalog.HanQuanLian.Kind, GoodCatalog.HanQuanLian.Family));
         Assert.Equal(("灵米", "束", 100, 0), (GoodCatalog.Rice.Crop, GoodCatalog.Rice.Unit, GoodCatalog.Rice.QiPerUnit, GoodCatalog.Rice.Grade));
         Assert.Equal(("灵鱼肉", "份", 100, 0), (GoodCatalog.FishMeat.Crop, GoodCatalog.FishMeat.Unit, GoodCatalog.FishMeat.QiPerUnit, GoodCatalog.FishMeat.Grade));

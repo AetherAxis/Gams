@@ -184,7 +184,7 @@ public static partial class WildsSteadySim
         Dictionary<string, long> rawSold)
     {
         var plot = slot.Plot!;
-        var unitQi = GoodCatalog.Of(plot.Crop).QiPerUnit; // 一株种苗＝一品种单位（灵米 100/碧穗参 100/垂柳芝 150/寒泉莲 200/赤阳果 300/紫髓芝 450/玉髓莲 600）
+        var unitQi = GoodCatalog.Of(plot.Crop).QiPerUnit; // 一株种苗＝一品种单位（灵米 100/地脉参 100/墨鳞芝 150/月魄莲 200/赤阳果 300/紫髓芝 450/玉髓莲 600）
         if (SpendableQi(world, m) < unitQi) GatherIfMature(world, m, slot.Site, GrassLeaveGreenStrands); // 高阶药种本贵——攒够本钱再下种
         if ((plot.Holder == null || plot.Holder == m.Id) && SpendableQi(world, m) >= unitQi)
         {
@@ -354,9 +354,9 @@ public static partial class WildsSteadySim
             if (transition != null) return; // 过渡丹开炉即收工——其余照旧轮作
         }
         // 2026-12-27 瓶颈调优·保留原始自上而下优先级（高阶丹快速跳过后·凝元丹先于引气丹尝试·
-        // 丹师能在灵米被饭口吃光前抢到料）。原始顺序不变——结金丹先试（快速失败/成功不消耗碧穗参）→筑基丹。
-        if (TryCraftPill(market, m, alchemy.CoreGatePill, 2)) return;        // 结金丹（不消耗碧穗参·料齐才做·料不齐秒跳过）
-        if (TryCraftPill(market, m, alchemy.FoundationGatePill, 2)) return;  // 筑基丹（消耗碧穗参·排结金丹后）
+        // 丹师能在灵米被饭口吃光前抢到料）。原始顺序不变——结金丹先试（快速失败/成功不消耗地脉参）→筑基丹。
+        if (TryCraftPill(market, m, alchemy.CoreGatePill, 2)) return;        // 结金丹（不消耗地脉参·料齐才做·料不齐秒跳过）
+        if (TryCraftPill(market, m, alchemy.FoundationGatePill, 2)) return;  // 筑基丹（消耗地脉参·排结金丹后）
         if (TryCraftPill(market, m, alchemy.FoundationLayerPill, 4)) return; // 培元丹
         if (TryCraftPill(market, m, alchemy.CoreLayerPill, 3)) return;       // 玄元丹
         if (TryCraftPill(market, m, alchemy.Tier2Pill, 3)) return;           // 固元丹

@@ -285,7 +285,7 @@ public sealed partial class ChiefMarket
     /// <summary>粮仓合计（各品种仓之和——读数向后兼容；分仓见 <see cref="GranaryOf"/>）。</summary>
     public Qi Granary => Qi.Of(_granary.Values.Sum());
 
-    /// <summary>某品种仓的持有（炼制按味取料：碧穗参/垂柳芝/寒泉莲各自成仓）。</summary>
+    /// <summary>某品种仓的持有（炼制按味取料：地脉参/墨鳞芝/月魄莲各自成仓）。</summary>
     public Qi GranaryOf(string crop) => Qi.Of(_granary.TryGetValue(crop, out var v) ? v : 0);
 
     /// <summary>某品种仓按品种单位计的数量（整单位；仓里余数不足一单位不计）。</summary>
@@ -294,7 +294,7 @@ public sealed partial class ChiefMarket
     /// <summary>可食粮仓合计（缕）——人口水位与市立市前判定用（Edible 组逐仓求和）。</summary>
     public long GoodCatalogEdibleGranary() => GoodCatalog.Edible.Sum(u => GranaryOf(u.Crop).Strands);
 
-    /// <summary>某品种仓容按品种单位计（每品种含灵气上限 1500 → 合碧穗参 15 株）。</summary>
+    /// <summary>某品种仓容按品种单位计（每品种含灵气上限 1500 → 合地脉参 15 株）。</summary>
     public long GranaryCapUnitsOf(string crop) => GoodCatalog.UnitsIn(crop, GranaryCapPerCrop);
 
     /// <summary>丹架/成品架（寄售成品——蕴灵计入托管持有，成交时货款全归卖家/料主）。</summary>
