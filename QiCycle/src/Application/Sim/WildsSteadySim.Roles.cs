@@ -689,7 +689,10 @@ public static partial class WildsSteadySim
             // ≥500缕（九叶凝神芝）需练气7层+或筑基+——冷启动：练气后期修士实力足以战守护兽
             if (unit.QiPerUnit >= 900 && m.RealmIndex < 1) continue;
             if (unit.QiPerUnit >= 500 && m.RealmIndex < 1 && m.Layer < 5) continue; // 练气6层+（五拍放宽）
-            var drawn = world.DrawForWork(m, unit.QiPerUnit, source);
+            // R1·2026-12-29 劳动产出经载体：野矿/兽材/野药生成带蕴灵野载体→同息整株易主——钱包不直付人
+            var herb = world.SpawnWildResource(unit.QiPerUnit, world.LocationOf(m), source);
+            if (herb == null) return;
+            var drawn = world.GatherHerb(herb, m, source, tally: false);
             if (drawn.Strands < unit.QiPerUnit) return; // 钱包不够（按实折也凑不出一单位）——留在体内
             // 原料寄售上架（纯交易场所只代卖不持灵晶——矿石/兽材生产靠买家成交变现，器坊与阵法师无料可用则断链）
             var (sold, _) = market.SellGoodsOrConsignInUnits(m, 1, unit.Crop);
@@ -706,6 +709,14 @@ public static partial class WildsSteadySim
     /// （原练气7层+收紧到6层：扩采药人池·破障子门已把六层作常规段）；龙纹血参 900缕档仍需筑基+
     /// （蛟龙级守护兽练气打不过）。筑基+先采龙纹血参（金丹材料·只有筑基能采·不轮转浪费）→
     /// 再采九叶凝神芝（各自独立试采·钱包闸各过各的）。练气6层+只采九叶凝神芝（冷启动）。卖市供丹师。</summary>
+    /// <summary>安家补给经载体（R1·2026-12-29「劳动产出亦经载体」）：天地生成等蕴灵野载体于新丁脚下、
+    /// 同息整株易主——金额/时点与旧直付一致，铁律 2 无例外（钱包→修士直付通道已删）。</summary>
+    private static void GrantHomestead(WildsWorld world, Cultivator born, long strands, string subject)
+    {
+        var gift = world.SpawnWildResource(strands, world.LocationOf(born), subject);
+        if (gift != null) world.GatherHerb(gift, born, subject, tally: false);
+    }
+
     private static long GatherHighTierHerbs(WildsWorld world, ChiefMarket market,
         Dictionary<string, long> rawSold)
     {
@@ -729,7 +740,11 @@ public static partial class WildsSteadySim
                 if (world.WalletBalance.Strands < unit.QiPerUnit + 500)
                     continue;
                 var label = isJiZhu ? "筑基采药" : "高阶采药";
-                var drawn = world.DrawForWork(m, unit.QiPerUnit, label);
+                // R1·2026-12-29 劳动产出经载体：野药生成带蕴灵野载体→同息整株易主
+                //（守护兽触发口径不变——m.Qi 位置与旧直付一致）
+                var herb = world.SpawnWildResource(unit.QiPerUnit, world.LocationOf(m), label);
+                if (herb == null) continue;
+                var drawn = world.GatherHerb(herb, m, label, tally: false);
                 if (drawn.Strands < unit.QiPerUnit)
                     continue;
                 var (sold, _) = market.SellGoodsOrConsignInUnits(m, 1, unit.Crop);

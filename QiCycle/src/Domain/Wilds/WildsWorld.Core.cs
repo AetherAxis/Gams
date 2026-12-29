@@ -172,22 +172,20 @@ public sealed partial class WildsWorld
         => _homeOf.TryGetValue(mortal.Id.Serial, out var loc) ? loc : null;
 
     /// <summary>
-    /// 劳动产出自钱包：自创世钱包抽灵归劳动者（与灵田/矿脉增益同源——一切显性产出皆自钱包劳动所得，账恒平）。
-    /// 世界局用于矿脉副产（矿石）、符材采集等劳动产出；钱包余额不足按实折。
+    /// 测试/编排用的灵气注入（来路要正：自钱包 Withdraw——账平才核得过）。
+    /// 〔R1·2026-12-29：原「劳动产出直付」DrawForWork 已删——劳动产出一律经载体
+    /// （野生资源 SpawnWildResource→GatherHerb·见 Ecology），钱包→修士直付通道不复存在；
+    /// 本后门仅供测试/编排造局，生产代码禁用。〕
     /// </summary>
-    public Qi DrawForWork(Cultivator mortal, long strands, string source = "劳动")
+    public void EndowForTest(Cultivator mortal, long strands)
     {
-        if (!_mortals.Contains(mortal) || strands <= 0) return Qi.Zero;
+        if (!_mortals.Contains(mortal) || strands <= 0) return;
         var actual = Math.Min(strands, _wallet.Balance.Strands);
-        if (actual <= 0) return Qi.Zero;
+        if (actual <= 0) return;
         _wallet.Withdraw(Qi.Of(actual));
         mortal.Receive(Qi.Of(actual));
-        _ledger.RecordTransfer(Tick, source, mortal.LedgerName, Qi.Of(actual));
-        return Qi.Of(actual);
+        _ledger.RecordTransfer(Tick, "编排", mortal.LedgerName, Qi.Of(actual));
     }
-
-    /// <summary>测试/编排用的灵气注入（来路要正：自钱包 Withdraw——账平才核得过）。</summary>
-    public void EndowForTest(Cultivator mortal, long strands) => DrawForWork(mortal, strands, "编排");
 
     /// <summary>测试/编排用：直接推进行程息数（不跑生态，验锁灵/冷却等时窗用）。</summary>
     internal void AdvanceTicksForTest(long ticks) => Tick += ticks;

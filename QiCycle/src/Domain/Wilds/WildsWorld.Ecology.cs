@@ -65,22 +65,30 @@ public sealed partial class WildsWorld
         return true;
     }
 
-    /// <summary>采一株野草（整株易主——一颗一颗，采完就没有；不添一缕）。</summary>
-    public Qi GatherHerb(WildsCarrier herb, Cultivator gatherer)
+    /// <summary>
+    /// 采一株野草/野生资源（整株易主——一颗一颗，采完就没有；不添一缕）。
+    /// <paramref name="subject"/>＝账本科目（缺省「野草」；野生资源传其来路名——采集/采药/安家种本）。
+    /// <paramref name="tally"/>＝是否计入野采计数并发采集事件（野生资源生产流传 false——
+    /// 「野采野粟」统计只计真野草，矿/药/安家的过手不入野采口径）。
+    /// </summary>
+    public Qi GatherHerb(WildsCarrier herb, Cultivator gatherer, string subject = "野草", bool tally = true)
     {
         if (!_herbs.Contains(herb)) return Qi.Zero;
         // 地点禀赋：野草长在哪个地点，就要走到哪个地点采（旧版不分区野草 Location=null 不受限）
         if (herb.Location != null && LocationOf(gatherer) != herb.Location) return Qi.Zero;
         _herbs.Remove(herb);
         var qi = herb.TakeAll();
-        HerbGatheredTotal++;
-        HerbGatheredStrandsTotal += qi.Strands;
+        if (tally)
+        {
+            HerbGatheredTotal++;
+            HerbGatheredStrandsTotal += qi.Strands;
+        }
         if (qi.IsPositive)
         {
             gatherer.Receive(qi);
-            _ledger.RecordTransfer(Tick, "野草", gatherer.LedgerName, qi);
+            _ledger.RecordTransfer(Tick, subject, gatherer.LedgerName, qi);
         }
-        _events.Add(new WildsHerbGathered(Tick, gatherer.Id, herb.Grade, qi));
+        if (tally) _events.Add(new WildsHerbGathered(Tick, gatherer.Id, herb.Grade, qi));
         return qi;
     }
 
@@ -102,6 +110,25 @@ public sealed partial class WildsWorld
         if (units <= 0) return (gathered, 0, 0);
         var (sold, paid) = market.SellGoodsOrConsignInUnits(gatherer, units, GoodCatalog.YeSu.Crop);
         return (gathered, sold, paid);
+    }
+
+    /// <summary>
+    /// 生成带蕴灵的野生资源载体（R1·2026-12-29「劳动产出亦经载体」收口）：野生资源
+    /// （野药/野矿/符材/安家补给）不由钱包直付劳动者——天地先生成一株带蕴灵之野载体
+    /// （钱包按实折抽取·科目「转账」），待采集整株易主（<see cref="GatherHerb"/>）。
+    /// 品阶按蕴灵量定（容量天然容得下）；不掷骰（不改随机流）。钱包不足按实折
+    /// （不足一整份由调用方按旧律自处置）；返回 null＝钱包一缕也抽不出。
+    /// </summary>
+    public WildsCarrier? SpawnWildResource(long strands, string? location, string subject = "野生资源")
+    {
+        if (strands <= 0) return null;
+        var actual = QiIntake.DrawCapped(_wallet, _ledger, Tick, subject, strands, long.MaxValue);
+        if (!actual.IsPositive) return null;
+        var grade = strands >= 2_000 ? 2 : strands >= 1_000 ? 1 : 0;
+        var herb = new WildsCarrier(true, grade, location);
+        herb.Grow(actual);
+        _herbs.Add(herb);
+        return herb;
     }
 
     /// <summary>

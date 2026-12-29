@@ -10,6 +10,7 @@ namespace QiCycle.Tests;
 /// <summary>
 /// 阶梯七「荒野垦殖」逐条验收（DESIGN.md 2.16——从零重立，一条规则一组单元测试）：
 ///   荒·一【野草自生】冷启动的活路：散生慢长、限株封顶、无人不产溢、采即整株易主；
+///   荒·一【野生资源经载体】（R1·2026-12-29）：野药/野矿/安家补给不钱包直付——生成带蕴灵载体、采集整株易主；
 ///   荒·二【饿兽上门 · 游兽噬人】需求引擎：冷启动第一息饿兽必至（自走棋野怪波），
 ///   凡体血气毙之、蕴灵归人；强兽噬人则随身归兽、溢出归天——胜败两路账皆平。
 /// </summary>
@@ -69,6 +70,41 @@ public class StageWildsTests
         Assert.Equal("野草", last.From);
         Assert.Equal("陈守拙", last.To);
         Assert.Equal(expect, last.Amount.Strands);
+    }
+
+    [Fact]
+    public void 荒一_野生资源经载体_生成即整株易主_钱包不直付修士()
+    {
+        // R1·2026-12-29「劳动产出亦经载体」：野药/野矿/安家补给不再钱包直付——
+        // 天地生成带蕴灵野载体（转账科目）、采集整株易主（易主科目）——修士无一缕来路不正
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(7));
+        var mortal = world.BirthMortal("李采药");
+        var walletBefore = world.WalletBalance.Strands;
+
+        var herb = world.SpawnWildResource(900, world.LocationOf(mortal), "筑基采药");
+        Assert.NotNull(herb);
+        Assert.Equal(900, herb!.Stored.Strands);                        // 载体带蕴灵落地
+        Assert.Equal(walletBefore - 900, world.WalletBalance.Strands);  // 钱包已抽——灵进了载体
+        Assert.Equal(0, mortal.Qi.Strands);                             // 修士未得一缕：无直通
+        Assert.True(world.Audit().Passed);
+
+        var gathered = world.GatherHerb(herb, mortal, "筑基采药", tally: false); // 采集：整株易主（生产流口径）
+        Assert.Equal(900, gathered.Strands);
+        Assert.Equal(900, mortal.Qi.Strands);
+        Assert.True(world.Audit().Passed, $"采后账违例：{world.Audit()}");
+
+        // 账目两笔：转账「钱包→筑基采药」＋易主「筑基采药→李采药」——无「劳动」直付科目
+        var entries = world.Ledger.Entries;
+        Assert.Contains(entries, e => e.Op == "转账" && e.From == "钱包" && e.To == "筑基采药" && e.Amount.Strands == 900);
+        Assert.Contains(entries, e => e.Op == "易主" && e.From == "筑基采药" && e.To == "李采药" && e.Amount.Strands == 900);
+
+        // 钱包付不起按实折（不足一整份由调用方按旧律处置）
+        var poor = new WildsWorld(WildsRules.Standard, Qi.Of(50), new SeededRng(7));
+        var m2 = poor.BirthMortal("王穷人");
+        var h2 = poor.SpawnWildResource(900, poor.LocationOf(m2), "采药");
+        Assert.NotNull(h2);
+        Assert.Equal(50, h2!.Stored.Strands);                           // 只有 50——按实折
+        Assert.True(poor.Audit().Passed);
     }
 
     [Fact]

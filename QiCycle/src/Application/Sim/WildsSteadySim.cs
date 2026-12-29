@@ -161,9 +161,9 @@ public static partial class WildsSteadySim
                 {
                     var cropQi = GoodCatalog.Of(slot.Plot.Crop).QiPerUnit;
                     if (cropQi < 500)
-                        world.DrawForWork(born, cropQi * 3, "药田安家种本");
+                        GrantHomestead(world, born, cropQi * 3, "药田安家种本");
                     else if (cropQi < 700)
-                        world.DrawForWork(born, cropQi, "药田安家种本"); // 高阶药田一倍补贴（不抽干钱包）
+                        GrantHomestead(world, born, cropQi, "药田安家种本"); // 高阶药田一倍补贴（不抽干钱包）
                 }
             }
         }
@@ -428,10 +428,10 @@ public static partial class WildsSteadySim
                     var newborn = world.BirthMortal($"{home}·{RoleName(pick.Role)}{++birthSeq}", home);
                     pick.Holder = newborn;
                     // 安家种本（2026-12-26 拍板「螺旋上升」）：农夫降生 Qi=0 种不起田（田 2/29 荒）——
-                    // 自钱包划一年种本（DrawForWork「安家」·账来路正·三株×单位灵气），
+                    // 天地以野生载体过手等额种本（R1·2026-12-29 经载体·三株×单位灵气·同息易主），
                     // 下一息 ActFarmer 即可下种即占（田·一）——产业不断代，人口-兽潮螺旋才有 producers。
                     if (pick.Plot != null)
-                        world.DrawForWork(newborn, GoodCatalog.Of(pick.Plot.Crop).QiPerUnit * 3, "安家种本");
+                        GrantHomestead(world, newborn, GoodCatalog.Of(pick.Plot.Crop).QiPerUnit * 3, "安家种本");
                 }
                 if (t % 60 == 0)
                 {
