@@ -64,6 +64,7 @@ public partial class WorldView : Node2D
     private readonly Action<string> _log;
     private readonly Action _refreshHud;
     private readonly Action _openShop;
+    private readonly Action<string> _openCraft;
 
     private TileMapLayer _ground = new();
     private TileMapLayer _block = new();
@@ -82,12 +83,13 @@ public partial class WorldView : Node2D
     private readonly List<(Vector2 pos, string to, Vector2I spawn)> _exits = new();
     private bool _eHeld;
 
-    public WorldView(WorldHost host, Action<string> log, Action refreshHud, Action openShop)
+    public WorldView(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft)
     {
         _host = host;
         _log = log;
         _refreshHud = refreshHud;
         _openShop = openShop;
+        _openCraft = openCraft;
     }
 
     public override void _Ready()
@@ -305,6 +307,13 @@ public partial class WorldView : Node2D
         var marketPos = CellCenter(new Vector2I(23, 8)) + new Vector2(0, 18);
         _interactables.Add(new Interactable("进坊市（开店买卖）", marketPos, InteractRadius + 10,
             _openShop));
+        // v5 工坊：丹台/器台/阵台→E 开各自合炼面板（CraftPanel）
+        _interactables.Add(new Interactable("进丹房（合炼丹药）", CellCenter(new Vector2I(9, 9)) + new Vector2(0, 18), InteractRadius + 10,
+            () => _openCraft("pill")));
+        _interactables.Add(new Interactable("进器坊（铸器）", CellCenter(new Vector2I(33, 16)) + new Vector2(0, 18), InteractRadius + 10,
+            () => _openCraft("good")));
+        _interactables.Add(new Interactable("进阵坊（布阵）", CellCenter(new Vector2I(31, 9)) + new Vector2(0, 18), InteractRadius + 10,
+            () => _openCraft("array")));
     }
 
     /// <summary>动作后刷新荒野实体（远征一息后世界账变了——草被采/兽被杀/新兽至）。</summary>

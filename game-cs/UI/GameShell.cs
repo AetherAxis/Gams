@@ -11,7 +11,7 @@ namespace Gams.CsGame.UI;
 /// <summary>
 /// 游戏外壳 v1（2026-12-30 拍板「先像游戏」——生存游戏式交互骨架，占位视觉）：
 ///   HUD 顶栏（年份/灵晶/灵气/血气/战力）＋地点面板（坊市商店＝地点触发·猎林远征·宿营）
-///   ＋TAB 背包与合成配方表（content/recipes.yaml 全谱——v1 展示，实操在工坊切片）
+///   ＋TAB 背包与合成配方表（content/recipes.yaml 全谱·实操在工坊地标 E 交互——v5 已接）
 ///   ＋百科降级为菜单参考书。世界视图是可替换槽——v3/v4 换 2D/HD-2D 场景，逻辑层不动
 ///   （成长路线见 docs/design/game-side/01-game-shell-roadmap.md）。
 /// </summary>
@@ -41,7 +41,8 @@ public partial class GameShell : Control
     private void BuildShell()
     {
         // 世界视图 v3（2D 场景——主画布）：WASD 移动·E 交互·光门切图（占位视觉）
-        _worldView = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel));
+        _worldView = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
+            craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)));
         AddChild(_worldView);
 
         // HUD 顶栏（覆盖层）
