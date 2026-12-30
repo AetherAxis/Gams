@@ -696,9 +696,11 @@ public static partial class WildsSteadySim
     /// **线份额阀**（批九b·2026-12-29）：单线至多占散修池四成——本世界价格平价固定，仓帽只挡
     /// 寄售不罚产出（卖不掉的料留在体内当灵气花），纯势比会单调收敛把劳动力吸成单线独存
     /// （批九信号修正后 3000 年实测：猎 294·其余全零）；份额满的线不再接收换线者（生态位覆盖——
-    /// 与「同段多兽池」同一哲学）。**空线探路先验**：空线按当期最优实测之半可派一人探路——
-    /// 线活（仓容已释放）则次年实测转正聚人、线死则探路人空手而归。滞回 1.5×＋岁至多 3 人次·
-    /// 确定性无掷骰。**势高自动有人走、势差即流动驱动力**（完整引擎归游戏侧）。
+    /// 与「同段多兽池」同一哲学）。**空线探路先验**（修灭绝陷阱）：空线无实测，按全体最优实测之半
+    /// 作先验，从人均实得最低的在岗线（≥2 人·免抽空成新空线）抽一人试一岁——不设 1.5× 滞回门槛
+    /// （空线永远无实测，若还要求势差 3 倍则永绝）；线活（仓容已释放）则次年实测转正聚人、
+    /// 线死则探路人空手而归（探路一岁有成本）。滞回 1.5×＋岁至多 3 人次·确定性无掷骰。
+    /// **势高自动有人走、势差即流动驱动力**（完整引擎归游戏侧）。
     /// 返回（本岁换线人次 · 当前最优未满线〔供新拓开线参考〕 · 各线人均年实得表〔供换业律比价〕）。
     /// </summary>
     private static (long Switches, string? BestLine, Dictionary<string, long> PerCapita) RebalanceForageLines(
@@ -707,29 +709,36 @@ public static partial class WildsSteadySim
         var heads = slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null && s.ForageKind != null)
             .GroupBy(s => s.ForageKind!).ToDictionary(g => g.Key, g => (long)g.Count());
         var totalHeads = ForageLines.Sum(l => heads.GetValueOrDefault(l));
-        var shareCap = totalHeads * 40 / 100;                      // 线份额阀：单线至多四成
+        var shareCap = Math.Max(1, totalHeads * 40 / 100);          // 线份额阀：单线至多四成（小池保底 1 席）
         var perCapita = new Dictionary<string, long>();
-        string? best = null;
+        string? best = null;                                        // 最优**未满**线（可进）
+        string? richest = null;                                     // 全体最优实测线（探路先验基准·满额也计入）
         foreach (var line in ForageLines)
         {
             var h = heads.GetValueOrDefault(line);
             if (h <= 0) continue;                                   // 空线走「探路先验」不入实测榜
             var p = lineIncome.GetValueOrDefault(line) / h;         // 行动者归属实得 ÷ 在岗人数
             perCapita[line] = p;
-            if (heads[line] >= shareCap) continue;                  // 份额满——不再是候选（只出不进）
+            if (richest == null || p > perCapita[richest]) richest = line;
+            if (h >= shareCap) continue;                            // 份额满——不再是候选（只出不进）
             if (best == null || p > perCapita[best]) best = line;   // 最优**未满**线
         }
         lineIncome.Clear();                                         // 年度信号清零——来年重积
 
-        // 空线探路先验：最优未满线实测之半（线序定先——确定性）；一岁至多派一探路人
-        var probes = new Dictionary<string, long>();
-        if (best != null && perCapita[best] > 0)
-            foreach (var line in ForageLines)
-                if (heads.GetValueOrDefault(line) == 0)
-                    probes[line] = perCapita[best] / 2;
+        // 空线探路先验：全体最优实测之半（最优线满额时仍不失基准——否则最优满额会锁死空线）；
+        // 一岁至多派一探路人（线序定先——确定性），从人均实得最低且 ≥2 人的在岗线抽人。
+        var probeLine = ForageLines.FirstOrDefault(l => heads.GetValueOrDefault(l) == 0);
+        string? probeSource = null;
+        if (probeLine != null && richest != null && perCapita[richest] > 0)
+            probeSource = ForageLines
+                .Where(l => heads.GetValueOrDefault(l) >= 2)
+                .OrderBy(l => perCapita.GetValueOrDefault(l))
+                .ThenBy(l => Array.IndexOf(ForageLines, l))
+                .FirstOrDefault();
 
         // 换线：先实测榜（滞回 1.5×）再空线探路；岁至多 3 人次（席位序·确定性）
         long switches = 0;
+        var liveHeads = new Dictionary<string, long>(heads);        // 同岁随换线更新——防同岁超额灌入
         foreach (var slot in slots.Where(s => s.Role == Endeavor.Forager && s.Holder != null))
         {
             if (switches >= 3) break;
@@ -737,19 +746,18 @@ public static partial class WildsSteadySim
             if (current == null || !ForageLines.Contains(current)) continue;
             var now = perCapita.GetValueOrDefault(current);
             string? target = null;
-            if (best != null && current != best && perCapita[best] > now * 3 / 2 && perCapita[best] > 0)
+            if (probeLine != null && probeSource == current)
+                target = probeLine;                                  // 空线探路：最差在岗线抽一人试一岁（优先于实测流）
+            else if (best != null && current != best
+                && liveHeads.GetValueOrDefault(best) < shareCap
+                && perCapita[best] > now * 3 / 2 && perCapita[best] > 0)
                 target = best;                                       // 滞回：最优未满线足本线 1.5 倍
-            if (target == null)
-                foreach (var line in ForageLines)
-                    if (probes.TryGetValue(line, out var prior) && prior > now * 3 / 2)
-                    {
-                        target = line;                               // 空线探路：半势先验派一人
-                        break;
-                    }
             if (target == null) continue;
+            liveHeads[current] = liveHeads.GetValueOrDefault(current) - 1;
+            liveHeads[target] = liveHeads.GetValueOrDefault(target) + 1;
             slot.ForageKind = target;
             switches++;
-            if (probes.ContainsKey(target)) probes.Remove(target);   // 探路名额一位——同线不连派
+            if (target == probeLine) probeLine = null;               // 探路名额一位——同线不连派
         }
         return (switches, best, perCapita);
     }
