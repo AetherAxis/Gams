@@ -18,9 +18,10 @@ public partial class Main : Node
     {
         GD.Print($"修仙录 CS · QiCycle 引用链：{typeof(QiCycle.Domain.Wilds.WildsWorld).Assembly.GetName().Name}");
 
-        var guide = new UI.GuideBrowser();
-        AddChild(guide);
-        guide.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        // 切片一（2026-12-30·玩家—世界对接首版）：野采—寄售—宿营经济链 GUI（面板内按钮可开百科）
+        var slice = new UI.SliceOnePanel();
+        AddChild(slice);
+        slice.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         var goods = Content.GameContent.Goods.Count;
         var recipes = Content.GameContent.Recipes.Count;
