@@ -48,7 +48,7 @@ GameShell（根控件——常驻）
 | v5（已落） | 工坊切片：丹房/器坊/阵坊三路合炼面板（CraftPill/CraftGood/CraftArray）＋地标 E 交互 | `059feea` |
 | v6（已落） | 田与社：FarmPanel（下种/收成/夺田/雇佃/退佃）＋SocietyPanel（投靠/请辞/决斗）＋聚居地灵田/议事地标与药园 E 交互 | 全部走 FarmPlot/WildsWorld 公共 API |
 | v7（已落） | 主菜单（开始新游戏/继续读档/返回当前世界/退出）＋确定性重放存档：`World/SaveGame.cs`（`user://savegame.json`＝种子＋玩家行动日志）；读档＝预推＋重放行动还原全部世界账（不序列化 WildsWorld 内部态） | 改模拟规则须 bump `SaveSystem.CurrentVersion`；HUD 加「存档」「主菜单」 |
-| v8 | 挖盖据点（卷二挖盖细则）＋传闻 ticker（事件流演出 b 档） | 待做 |
+| v8（部分已落） | **传闻 ticker**：领域事件只读出口（`WildsSteadySim.Session.tickerEvents`——逐息排水顺带录一份，不入统计/不扰 A/B）→ `WorldHost.DrainRumors` 翻成传闻行 → `GameShell` 右上角滚播（4 秒一条）；另补服丹入口（背包〔服下一粒〕→ `EatPillFromBag`、坊市〔买血气丹/口粮丹·即服〕）。**挖盖据点待做**（Domain 尚未建模房子——需实验室先行） | — |
 
 ## 4. 接手指引（未来 agent 读这段）
 

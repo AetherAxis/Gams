@@ -44,6 +44,9 @@ public static partial class WildsSteadySim
         private long popMin = long.MaxValue, popMax = 0;
         private long peakLayer;
         internal readonly Dictionary<string, long> rawSold = new(); // 原料产出计数（谷米/鱼鲜/兽材/矿石）
+        // 领域事件只读出口（2026-12-30 游戏侧 v8：表现层传闻 ticker）——StepTicks 排水时顺带录一份，
+        // 不参与任何统计/决策（世界账 A/B 不受影响）；由 game-cs WorldHost.DrainRumors 取走清空。
+        internal readonly List<IDomainEvent> tickerEvents = new();
         private readonly Dictionary<string, long> lineIncome = new(); // 线实得记账（按行动者所在线·批九信号修正——岁首由换线律清零）
         private long lineSwitches;                          // 换线累计人次（决策器一步）
         private string? bestLine;                           // 当前最优采集线（新拓开线参考）
@@ -446,6 +449,8 @@ public static partial class WildsSteadySim
                     if (batch.Count == 0) break;
                     foreach (var e in batch)
                     {
+                        tickerEvents.Add(e);
+                        if (tickerEvents.Count > 400) tickerEvents.RemoveRange(0, tickerEvents.Count - 400);
                         if (e is RealmLayerCultivated) layerTotal++;
                         else if (e is RealmGateBroken) gateBroken++;
                         else if (e is SubGateBroken) subGateBroken++;

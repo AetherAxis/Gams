@@ -25,6 +25,9 @@ public partial class GameShell : Control
     private readonly System.Collections.Generic.List<Node> _shellNodes = new();
     private Label? _hud;
     private RichTextLabel? _log;
+    private Label? _ticker;   // v8 传闻 ticker（领域事件流滚播）
+    private readonly System.Collections.Generic.Queue<string> _rumors = new();
+    private float _rumorTimer;
     private Control? _openPanel;   // 当前浮层（背包/商店/百科）——TAB/Esc 关
     private ProgressBar? _loadingBar;
     private Label? _loadingLabel;
@@ -154,6 +157,16 @@ public partial class GameShell : Control
             }
             return;
         }
+        if (_gameBuilt && _host != null)
+        {
+            foreach (var line in _host.DrainRumors(6)) _rumors.Enqueue(line);
+            _rumorTimer -= (float)delta;
+            if (_rumorTimer <= 0f && _ticker != null)
+            {
+                _ticker.Text = _rumors.Count > 0 ? "〔传闻〕" + _rumors.Dequeue() : "";
+                _rumorTimer = 4f;
+            }
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -207,6 +220,9 @@ public partial class GameShell : Control
         else Append(_host.OpeningLog());
         Append(_host.AuditLine());
         RefreshHud();
+        _rumors.Clear();
+        foreach (var line in _host.DrainRumors(6)) _rumors.Enqueue(line);
+        _rumorTimer = 0f;
     }
 
     private void BuildShell()
@@ -241,6 +257,22 @@ public partial class GameShell : Control
         _log.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
         _log.OffsetTop = -190; _log.OffsetBottom = -10; _log.OffsetLeft = 12; _log.OffsetRight = -12;
         _log.Modulate = new Color(1, 1, 1, 0.92f);
+
+        // v8 传闻 ticker（右上角·领域事件滚播——谁毙了兽、夺了田、破了境）
+        _ticker = new Label
+        {
+            Text = "",
+            Modulate = new Color(1f, 0.9f, 0.6f, 0.92f),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        _ticker.AddThemeFontSizeOverride("font_size", 14);
+        _ticker.AddThemeColorOverride("font_outline_color", Colors.Black);
+        _ticker.AddThemeConstantOverride("outline_size", 4);
+        AddChild(_ticker);
+        _ticker.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+        _ticker.OffsetLeft = -460; _ticker.OffsetRight = -12; _ticker.OffsetTop = 44; _ticker.OffsetBottom = 110;
+        _shellNodes.Add(_ticker);
     }
 
     private WorldView? _worldView2D;
@@ -297,6 +329,7 @@ public partial class GameShell : Control
         _worldView3D = null;
         _hud = null;
         _log = null;
+        _ticker = null;
         _gameBuilt = false;
         ShowMainMenu();
     }
@@ -359,10 +392,30 @@ public partial class GameShell : Control
                 : "（已身死——转世重开后再看背包）"
         });
         var pills = p.Pills.GroupBy(x => x.Name).ToList();
-        box.AddChild(new Label
+        if (pills.Count == 0)
+            box.AddChild(new Label { Text = "随身丹药：无" });
+        else
         {
-            Text = pills.Count == 0 ? "随身丹药：无" : "随身丹药：" + string.Join(" · ", pills.Select(g => $"{g.Key}×{g.Count()}（{g.First().Qi.Strands} 缕/粒）"))
-        });
+            box.AddChild(new Label { Text = "随身丹药（〔服下〕即时服用——潜伏 12 息·宿营推进到账）：" });
+            foreach (var g in pills)
+            {
+                var row = new HBoxContainer();
+                row.AddThemeConstantOverride("separation", 8);
+                box.AddChild(row);
+                row.AddChild(new Label
+                {
+                    Text = $"{g.Key} ×{g.Count()}（{g.First().Qi.Strands} 缕/粒）",
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                });
+                var pillName = g.Key;
+                row.AddChild(MakeButton("服下一粒", () =>
+                {
+                    Append("▸ " + _host.EatPillFromBag(pillName));
+                    RefreshHud();
+                    OpenPanel(BuildInventoryPanel);
+                }));
+            }
+        }
         box.AddChild(new HSeparator());
         box.AddChild(new Label { Text = "合成配方（全谱 43 方——TAB 查看·实操在工坊〔丹房/器坊〕切片接入）：" });
         var recipes = new RichTextLabel { SizeFlagsVertical = Control.SizeFlags.ExpandFill, ScrollFollowing = false };
@@ -398,6 +451,19 @@ public partial class GameShell : Control
         buyRow.AddChild(MakeButton("买入一粒", () =>
         {
             Append("▸ " + _host.BuyPill(input.Text));
+            RefreshHud();
+        }));
+        var quickRow = new HBoxContainer();
+        quickRow.AddThemeConstantOverride("separation", 8);
+        box.AddChild(quickRow);
+        quickRow.AddChild(MakeButton("买血气丹·即服（淬体）", () =>
+        {
+            Append("▸ " + _host.BuyAndEatBloodQi());
+            RefreshHud();
+        }));
+        quickRow.AddChild(MakeButton("买口粮丹·即服（蕴藏）", () =>
+        {
+            Append("▸ " + _host.BuyAndEatRationPill());
             RefreshHud();
         }));
         box.AddChild(new Label { Text = $"你的灵晶 {_host.Player.LiquidStones} ｜ 寄售在队（野粟 FIFO——回款以年计，长线零钱）" });

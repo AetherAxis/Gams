@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using QiCycle.Application.Sim;
 using QiCycle.Domain.Common;
+using QiCycle.Domain.Events;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Wilds;
 
@@ -151,6 +152,7 @@ public sealed class WorldHost
             _replay = null;
         }
         DrainLog(); // 丢掉重放期的世界播报（读档后不倒豆子）
+        Session.tickerEvents.Clear();
         return $"读档完成：重放 {count} 条行动（第 {Year} 年）";
     }
 
@@ -176,6 +178,7 @@ public sealed class WorldHost
             case "camp": Camp(); break;
             case "buy_eat_blood": BuyAndEatBloodQi(); break;
             case "buy_eat_ration": BuyAndEatRationPill(); break;
+            case "eat_pill": EatPillFromBag(cmd.S); break;
             case "rebirth": Rebirth(); break;
             case "plant": if (PlotAt(cmd.A) is { } p1) Plant(p1); break;
             case "harvest": if (PlotAt(cmd.A) is { } p2) Harvest(p2); break;
@@ -332,6 +335,71 @@ public sealed class WorldHost
         var (_, wasted) = World.EatPill(Player, pill);
         return $"服下{pill.Name}：蕴藏 {pill.Qi.Strands} 缕（12 息炼化——宿营推进中到账·损耗归天 {wasted.Strands} 缕）";
     }
+
+    /// <summary>服下随身一粒丹（背包快捷服用·v8 缺口补齐）：走 World.EatPill——血气丹淬体·口粮丹蕴藏。</summary>
+    public string EatPillFromBag(string name)
+    {
+        Rec("eat_pill", 0, name);
+        if (!IsPlayerAlive) return DeadGuard();
+        var pill = Player.Pills.FirstOrDefault(p => p.Name == name);
+        if (pill == null) return $"随身无 {name}";
+        var (ingested, wasted) = World.EatPill(Player, pill);
+        return $"服下 {pill.Name}：蕴藏 {ingested.Strands} 缕（12 息炼化·宿营推进中到账）· 损耗归天 {wasted.Strands} 缕";
+    }
+
+    // ══════════ v8 传闻 ticker（领域事件只读出口 → 表现层） ══════════
+
+    private string NameOf(CultivatorId id)
+        => World.Cultivators.FirstOrDefault(m => m.Id == id)?.LedgerName ?? $"修士#{id.Serial}";
+
+    /// <summary>
+    /// 取走会话积攒的领域事件并翻成传闻行（最近 max 条；取后清空）。
+    /// 事件由 WildsSteadySim.WildsSimSession 在逐息排水时顺带录一份（tickerEvents）——
+    /// 只读出口，不参与领域统计与决策。
+    /// </summary>
+    public IReadOnlyList<string> DrainRumors(int max = 10)
+    {
+        var evs = Session.tickerEvents;
+        if (evs.Count == 0) return Array.Empty<string>();
+        var lines = new List<string>();
+        for (var i = evs.Count - 1; i >= 0 && lines.Count < max; i--)
+        {
+            var line = FormatRumor(evs[i]);
+            if (line != null) lines.Add(line);
+        }
+        evs.Clear();
+        lines.Reverse();
+        return lines;
+    }
+
+    private string? FormatRumor(IDomainEvent e) => e switch
+    {
+        DuelSettled ds => $"{NameOf(ds.WinnerId)} 决斗胜 {NameOf(ds.LoserId)}（{ds.Location}·得灵气 {ds.Spoils.Strands} 缕·灵晶 {ds.Stones} 枚）",
+        PlotSeized ps => $"{NameOf(ps.WinnerId)} 夺田 {ps.PlotName}",
+        PlotReverted pr => $"{NameOf(pr.DeceasedId)} 身故——{pr.PlotName} 回归无主",
+        PlotTenanted pt => $"{NameOf(pt.HolderId)} 雇 {NameOf(pt.TenantId)} 佃种 {pt.PlotName}",
+        PlotClaimed pc => $"{NameOf(pc.ClaimantId)} 占田 {pc.PlotName}（下种即占）",
+        VassalSworn vs => $"{NameOf(vs.VassalId)} 投靠 {NameOf(vs.LiegeId)}",
+        VassalTributePaid vt => $"{NameOf(vt.VassalId)} 向 {NameOf(vt.LiegeId)} 岁贡 {vt.Stones} 灵晶",
+        RobberyResolved rr => rr.Warded
+            ? $"{NameOf(rr.VictimId)} 灵符挡下劫修 {NameOf(rr.RobberId)}"
+            : rr.RobberWon
+                ? $"劫修 {NameOf(rr.RobberId)} 劫走 {NameOf(rr.VictimId)} {rr.StonesLooted} 灵晶·{rr.PillsLooted} 丹"
+                : $"劫修 {NameOf(rr.RobberId)} 反被 {NameOf(rr.VictimId)} 所毙",
+        WildsCultivatorDevoured dv => $"{NameOf(dv.VictimId)} 被 {dv.BeastGrade} 阶游兽所噬",
+        WildsBeastSlain bs => $"{NameOf(bs.VictorId)} 猎杀 {bs.Grade} 阶游兽（得 {bs.Loot.Strands} 缕）",
+        BeastTideArrived bt => $"兽潮袭 {bt.Location}（人口 {bt.Population}·{bt.TideStage} 档）",
+        ChiefHuntArrived ch => $"兽王直冲 {ch.Location} 田主 {NameOf(ch.ChiefId)}",
+        RealmGateBroken gb => $"{NameOf(gb.Id)} 破境 {gb.FromRealm}→{gb.ToRealm}",
+        RealmGateFailed gf => $"{NameOf(gf.Id)} 破境 {gf.Realm} 失败（溃散 {gf.Dissipated.Strands} 缕）",
+        WildsMortalPassedAway pa => $"{pa.Name} 坐化于 {pa.Location}（{pa.DeathBy}）",
+        KnowledgeEmerged ke => $"技艺涌现：{ke.ManualName}（{NameOf(ke.Id)}）",
+        DeathBagDropped dbd => $"{NameOf(dbd.OwnerId)} 遗袋落地 {dbd.Location}（{dbd.Stones} 灵晶·{dbd.Pills} 丹）",
+        DeathBagTaken dbt => $"{NameOf(dbt.PickerId)} 拾得 {NameOf(dbt.OwnerId)} 的遗袋",
+        DeathBagDissolved dbx => $"{NameOf(dbx.OwnerId)} 的遗袋无人拾取·消散归天（{dbx.Returned.Strands} 缕）",
+        WildsArmorSaved wa => $"{wa.Armor} 护主：{NameOf(wa.OwnerId)} 挡下{wa.Versus}·保命",
+        _ => null,
+    };
 
     private static string DeadGuard() => "你已身死——「转世重开」再来（世界照旧运转·你的袋已落原地）";
 
