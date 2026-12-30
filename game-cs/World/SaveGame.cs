@@ -32,7 +32,7 @@ public sealed class SaveData
 /// <summary>存档读写（user://savegame.json）。</summary>
 public static class SaveSystem
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 3;
     public static string SavePath => ProjectSettings.GlobalizePath("user://savegame.json");
     public static bool Exists => File.Exists(SavePath);
 

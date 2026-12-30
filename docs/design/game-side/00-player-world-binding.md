@@ -106,6 +106,9 @@ Demo2D（LPC 行走/相机/输入→并入后退役）· Demo3D（3D 场景做�
   2026-12-30 补：`World.Audit()` 会结算坊市挂账废料（有副作用）——`AuditLine()` 已作为 `audit`
   行动记入存档日志，修复「核账后存档→读档漂移」；新增无头自检 `game-cs/World/SelfTest.cs`
   （`-- --selftest`）与一键验收 `tools/verify.sh`。
+  2026-12-30 再补：开局预演缩至第 18 年（220 息·停息世界留有一头游兽）＋后台线程预演＋
+  主菜单预热——新游戏基本直接进场不卡顿且荒野可见草/兽（旧第 200 年 2400 息预演约 80 秒
+  且同步分片阻塞；第 20 年 240 息停息兽栏为空导致荒野无兽）；存档版本升至 3。
 - ✅ v8（2026-12-30·部分）：传闻 ticker（`WildsSimSession.tickerEvents` 事件只读出口＋
   `WorldHost.DrainRumors`＋`GameShell` 右上角滚播，传闻含决斗/夺田/投靠岁贡/劫杀/兽噬/破境/坐化/
   遗袋/涌现）；服丹入口（背包〔服下一粒〕→ `EatPillFromBag` 走 `World.EatPill`，坊市

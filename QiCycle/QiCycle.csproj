@@ -8,6 +8,8 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>QiCycle</RootNamespace>
     <IsPackable>false</IsPackable>
+    <!-- 游戏侧预演 2400 息是热路径：Debug 也开 JIT 优化（约 2.3×，规则与结果不变） -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <ItemGroup>

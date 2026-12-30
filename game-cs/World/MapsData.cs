@@ -23,7 +23,7 @@ internal static class MapsData
         string[] Rows, Landmark[] Landmarks, Exit[] Exits);
 
     internal static readonly MapDef Home = new(
-        "聚居地 · 主角的家", new Vector2I(20, 15), 0, "forest",
+        "聚居地 · 主角的家", new Vector2I(20, 13), 0, "forest",
         new[]
         {
             "########################################",

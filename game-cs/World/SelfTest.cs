@@ -7,7 +7,7 @@ namespace Gams.CsGame.World;
 
 /// <summary>
 /// 无头自检（v8 验证补位）：`godot-mono --headless --path game-cs -- --selftest`
-/// 自动跑一遍核心流程——新开局（预推 2400 息）→ 采草/兽情/宿营 → 买丹/合炼/服药
+/// 自动跑一遍核心流程——新开局（预推 220 息）→ 采草/兽情/宿营 → 买丹/合炼/服药
 /// → 灵田/议事 → 存档（独立自检档，不动玩家档）→ 读档重放逐项比对 → 续玩一息。
 /// 每项打印 PASS/FAIL，最终 ALL PASS 退出码 0，否则退出码 1。
 /// </summary>
@@ -28,7 +28,13 @@ public static class SelfTest
         {
             var h = new WorldHost();
             while (!h.PreRunDone) h.PreRunStep();
-            Check("新开局：预推 2400 息到第 200 年", h.Tick == 2400 && h.Year == 200, $"tick={h.Tick} year={h.Year}");
+            var targetYear = h.PreRunTargetYear;
+            var targetTicks = h.PreRunTargetTicks;
+            Check($"新开局：预推 {targetTicks} 息（第 {h.Year} 年）",
+                h.Tick == targetTicks && h.Year == targetYear, $"tick={h.Tick} year={h.Year}");
+            Check("新开局：荒野可见野草与妖兽",
+                h.World.HerbsAt("聚居地").Count > 0 && h.World.BeastsAt("聚居地").Count > 0,
+                $"herbs={h.World.HerbsAt("聚居地").Count} beasts={h.World.BeastsAt("聚居地").Count}");
             Check("新开局：玩家降生且在世", h.IsPlayerAlive && h.Player.LedgerName == "玩家·远来客", h.Player.LedgerName);
             Check("新开局：坊市已开张", h.Market != null);
             Check("新开局：灵田已开", h.Plots.Count >= 30, $"plots={h.Plots.Count}");

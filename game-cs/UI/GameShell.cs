@@ -20,6 +20,7 @@ public partial class GameShell : Control
 {
     private WorldHost _host = null!;
     private WorldHost? _pausedHost;   // 返回主菜单时世界留在内存（暂停——世界不推 tick）
+    private WorldHost? _warmHost;     // 主菜单后台预热的世界（点「开始新游戏」时若已就绪直接进场）
     private Control? _menuOverlay;
     private bool _pendingRestore;     // 读档：预推完成后重放行动日志
     private readonly System.Collections.Generic.List<Node> _shellNodes = new();
@@ -46,11 +47,13 @@ public partial class GameShell : Control
     private void ShowMainMenu()
     {
         if (_menuOverlay != null) return;
+        var backdrop = new ColorRect { Color = new Color(0.05f, 0.05f, 0.08f, 1.0f) };
+        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(backdrop);
+        _menuOverlay = backdrop;
         var overlay = new CenterContainer();
         overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        overlay.Modulate = new Color(0.05f, 0.05f, 0.08f, 1.0f);
-        AddChild(overlay);
-        _menuOverlay = overlay;
+        backdrop.AddChild(overlay);
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 12);
         overlay.AddChild(box);
@@ -75,6 +78,16 @@ public partial class GameShell : Control
         };
         hint.AddThemeFontSizeOverride("font_size", 12);
         box.AddChild(hint);
+        EnsureWarmHost();
+    }
+
+    /// <summary>主菜单期间后台预热「新游戏」世界——点开始新游戏时若已推演完则直接进场（无加载等待）。</summary>
+    private void EnsureWarmHost()
+    {
+        if (DisplayServer.GetName() == "headless") return;
+        if (_warmHost != null) return;
+        _warmHost = new WorldHost();
+        _warmHost.StartPreRunBackground();
     }
 
     private static Button MakeMenuButton(string text, Action onClick)
@@ -96,9 +109,24 @@ public partial class GameShell : Control
     {
         CloseMenu();
         _pausedHost = null;
-        _host = new WorldHost();
         _pendingRestore = false;
         _gameBuilt = false;
+        if (_warmHost != null) { _host = _warmHost; _warmHost = null; }
+        else _host = new WorldHost();
+        if (DisplayServer.GetName() == "headless")
+        {
+            // 无头冒烟：同步预推（`--quit-after` 按帧计，必须在一帧内完成）
+            while (!_host.PreRunDone) _host.PreRunStep();
+            BuildGame();
+            return;
+        }
+        if (_host.PreRunDone)
+        {
+            // 预热完毕：直接进游戏界面，不弹加载层
+            BuildGame();
+            return;
+        }
+        _host.StartPreRunBackground();
         BuildLoadingOverlay();
     }
 
@@ -108,9 +136,20 @@ public partial class GameShell : Control
         if (save == null) return;
         CloseMenu();
         _pausedHost = null;
-        _host = new WorldHost(save);
         _pendingRestore = true;
         _gameBuilt = false;
+        if (_warmHost != null && _warmHost.Seed == save.Seed && _warmHost.Commands.Count == 0)
+        {
+            // 复用主菜单预热中的世界（同种子、尚未玩过）：挂上读档日志，推演完直接重放
+            _host = _warmHost;
+            _warmHost = null;
+            _host.AttachReplay(save);
+        }
+        else
+        {
+            _host = new WorldHost(save);
+            _host.StartPreRunBackground();
+        }
         BuildLoadingOverlay();
     }
 
@@ -129,19 +168,23 @@ public partial class GameShell : Control
     {
         if (!_gameBuilt && _host != null)
         {
-            var step = _host.PreRunStep();
             if (_loadingBar != null) _loadingBar.Value = _host.PreRunProgress;
             if (_loadingLabel != null)
             {
-                var year = _host.Session.Tick / 12;
+                var year = _host.PreRunYear;
                 _loadingLabel.Text = _pendingRestore
-                    ? $"读取存档 · 重放世界…（第 {year} 年）"
-                    : _host.Session.market == null
-                        ? $"等待坊市开张…（第 {year} 年）"
-                        : $"世界运转中…（第 {year} 年 · 推进 {step} 息）";
+                    ? $"读取存档 · 重放世界…（第 {year} / {_host.PreRunTargetYear} 年）"
+                    : !_host.PreRunMarketOpen
+                        ? $"开市前夜…（第 {year} / {_host.PreRunTargetYear} 年）"
+                        : $"正在进入世界…（第 {year} / {_host.PreRunTargetYear} 年）";
             }
             if (_host.PreRunDone)
             {
+                if (_host.PreRunError != null)
+                {
+                    GD.PrintErr("[预演失败] " + _host.PreRunError);
+                    Append("▸ 世界预演失败：" + _host.PreRunError.Message);
+                }
                 var note = _pendingRestore ? _host.ReplayPending() : "";
                 _pendingRestore = false;
                 if (_loadingOverlay != null)
@@ -185,11 +228,13 @@ public partial class GameShell : Control
 
     private void BuildLoadingOverlay()
     {
+        var backdrop = new ColorRect { Color = new Color(0.05f, 0.05f, 0.08f, 1.0f) };
+        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _loadingOverlay = backdrop;
+        AddChild(backdrop);
         var overlay = new CenterContainer();
         overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        overlay.Modulate = new Color(0.05f, 0.05f, 0.08f, 1.0f);
-        _loadingOverlay = overlay;
-        AddChild(overlay);
+        backdrop.AddChild(overlay);
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 12);
         overlay.AddChild(box);
@@ -225,20 +270,26 @@ public partial class GameShell : Control
         _rumorTimer = 0f;
     }
 
+    private const int LogSidebarWidth = 320;
+    private bool _logOpen = true;
+    private Control? _logSidebar;
+    private Button? _logCollapsedBtn;
+
     private void BuildShell()
     {
         // 世界视图 v4（HD-2D 3D 场景——默认）：F 键 2D/3D 切换
         BuildWorldView();
 
-        // HUD 顶栏（覆盖层）
+        // HUD 顶栏（覆盖层·右侧给日志栏留位）
         var hudRow = new HBoxContainer();
         AddChild(hudRow);
         _shellNodes.Add(hudRow);
         hudRow.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
-        hudRow.OffsetLeft = 12; hudRow.OffsetTop = 8;
-        hudRow.AddThemeConstantOverride("separation", 10);
+        hudRow.OffsetLeft = 12; hudRow.OffsetRight = -LogSidebarWidth - 8; hudRow.OffsetTop = 8;
+        hudRow.AddThemeConstantOverride("separation", 6);
+        hudRow.AddThemeFontSizeOverride("font_size", 14);
         _hud = new Label { Text = "" };
-        _hud.AddThemeFontSizeOverride("font_size", 16);
+        _hud.AddThemeFontSizeOverride("font_size", 14);
         _hud.AddThemeColorOverride("font_outline_color", Colors.Black);
         _hud.AddThemeConstantOverride("outline_size", 4);
         hudRow.AddChild(_hud);
@@ -250,15 +301,62 @@ public partial class GameShell : Control
         hudRow.AddChild(MakeButton("存档", ActSave));
         hudRow.AddChild(MakeButton("主菜单", ActReturnToMenu));
 
-        // 日志（世界播报流——底部覆盖层）
-        _log = new RichTextLabel { ScrollFollowing = true };
-        AddChild(_log);
-        _shellNodes.Add(_log);
-        _log.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
-        _log.OffsetTop = -190; _log.OffsetBottom = -10; _log.OffsetLeft = 12; _log.OffsetRight = -12;
-        _log.Modulate = new Color(1, 1, 1, 0.92f);
+        // 日志专用侧栏（右侧固定面板·不遮挡世界主画面；3D 相机会把视野中心左移让出侧栏）
+        var sidebar = new PanelContainer();
+        AddChild(sidebar);
+        _shellNodes.Add(sidebar);
+        sidebar.AnchorLeft = 1; sidebar.AnchorRight = 1; sidebar.AnchorTop = 0; sidebar.AnchorBottom = 1;
+        sidebar.OffsetLeft = -LogSidebarWidth; sidebar.OffsetRight = 0; sidebar.OffsetTop = 0; sidebar.OffsetBottom = 0;
+        sidebar.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.035f, 0.05f, 0.06f, 0.90f),
+            BorderWidthLeft = 2,
+            BorderColor = new Color(0.62f, 0.52f, 0.30f, 0.65f),
+            CornerRadiusTopLeft = 10,
+            ContentMarginLeft = 10, ContentMarginRight = 10,
+            ContentMarginTop = 10, ContentMarginBottom = 10,
+        });
+        _logSidebar = sidebar;
+        var sidebarBox = new VBoxContainer();
+        sidebarBox.AddThemeConstantOverride("separation", 6);
+        sidebar.AddChild(sidebarBox);
+        var header = new HBoxContainer();
+        sidebarBox.AddChild(header);
+        var logTitle = new Label { Text = "日志 · 世界播报", Modulate = new Color(0.93f, 0.84f, 0.60f) };
+        logTitle.AddThemeFontSizeOverride("font_size", 15);
+        header.AddChild(logTitle);
+        var spacer = new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        header.AddChild(spacer);
+        var collapseBtn = new Button { Text = "收起" };
+        collapseBtn.AddThemeFontSizeOverride("font_size", 12);
+        collapseBtn.Pressed += () => SetLogSidebarOpen(false);
+        header.AddChild(collapseBtn);
+        sidebarBox.AddChild(new HSeparator());
+        _log = new RichTextLabel { ScrollFollowing = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _log.AddThemeFontSizeOverride("normal_font_size", 12);
+        _log.AddThemeFontSizeOverride("bold_font_size", 12);
+        _log.Modulate = new Color(0.92f, 0.94f, 0.96f, 0.96f);
+        sidebarBox.AddChild(_log);
+        var logHint = new Label
+        {
+            Text = "TAB 背包 · E 交互 · F 切换 2D/3D",
+            Modulate = new Color(0.55f, 0.58f, 0.62f),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        logHint.AddThemeFontSizeOverride("font_size", 11);
+        sidebarBox.AddChild(logHint);
 
-        // v8 传闻 ticker（右上角·领域事件滚播——谁毙了兽、夺了田、破了境）
+        // 侧栏收起时右侧边缘的小按钮（随时展开）
+        _logCollapsedBtn = new Button { Text = "日志", Visible = false };
+        AddChild(_logCollapsedBtn);
+        _shellNodes.Add(_logCollapsedBtn);
+        _logCollapsedBtn.AnchorLeft = 1; _logCollapsedBtn.AnchorRight = 1;
+        _logCollapsedBtn.OffsetLeft = -66; _logCollapsedBtn.OffsetRight = -10;
+        _logCollapsedBtn.OffsetTop = 52; _logCollapsedBtn.OffsetBottom = 84;
+        _logCollapsedBtn.Pressed += () => SetLogSidebarOpen(true);
+        SetLogSidebarOpen(true);
+
+        // v8 传闻 ticker（右上角·领域事件滚播——右侧日志栏以内）
         _ticker = new Label
         {
             Text = "",
@@ -266,23 +364,41 @@ public partial class GameShell : Control
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
-        _ticker.AddThemeFontSizeOverride("font_size", 14);
+        _ticker.AddThemeFontSizeOverride("font_size", 13);
         _ticker.AddThemeColorOverride("font_outline_color", Colors.Black);
         _ticker.AddThemeConstantOverride("outline_size", 4);
         AddChild(_ticker);
         _ticker.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
-        _ticker.OffsetLeft = -460; _ticker.OffsetRight = -12; _ticker.OffsetTop = 44; _ticker.OffsetBottom = 110;
+        _ticker.OffsetLeft = -LogSidebarWidth - 440; _ticker.OffsetRight = -LogSidebarWidth - 12;
+        _ticker.OffsetTop = 44; _ticker.OffsetBottom = 108;
         _shellNodes.Add(_ticker);
+    }
+
+    /// <summary>日志侧栏开合：展开占右侧 320px（3D 视野中心同步左移）；收起只留右缘「日志」小按钮。</summary>
+    private void SetLogSidebarOpen(bool open)
+    {
+        _logOpen = open;
+        if (_logSidebar != null) _logSidebar.Visible = open;
+        if (_logCollapsedBtn != null) _logCollapsedBtn.Visible = !open;
+        _worldView3D?.SetRightInset(open ? LogSidebarWidth : 0f);
     }
 
     private WorldView? _worldView2D;
     private WorldView3D? _worldView3D;
+    private Control? _vignette;
     private bool _use3D = true;   // v4 默认 HD-2D 3D 视图
 
     private void BuildWorldView()
     {
         if (_worldView2D != null) { RemoveChild(_worldView2D); _worldView2D.QueueFree(); _worldView2D = null; }
         if (_worldView3D != null) { RemoveChild(_worldView3D); _worldView3D.QueueFree(); _worldView3D = null; }
+        if (_vignette != null)
+        {
+            _shellNodes.Remove(_vignette);
+            RemoveChild(_vignette);
+            _vignette.QueueFree();
+            _vignette = null;
+        }
         if (_use3D)
         {
             _worldView3D = new WorldView3D(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
@@ -291,6 +407,16 @@ public partial class GameShell : Control
                 () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)));
             AddChild(_worldView3D);
             _shellNodes.Add(_worldView3D);
+            // HD-2D 屏幕暗角（只压四周边缘·不挡交互）
+            _vignette = new TextureRect
+            {
+                Texture = Hd2DArt.VignetteTexture(),
+                StretchMode = TextureRect.StretchModeEnum.Scale,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            _vignette.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(_vignette);
+            _shellNodes.Add(_vignette);
         }
         else
         {
@@ -327,8 +453,12 @@ public partial class GameShell : Control
         _shellNodes.Clear();
         _worldView2D = null;
         _worldView3D = null;
+        _vignette = null;
         _hud = null;
         _log = null;
+        _logSidebar = null;
+        _logCollapsedBtn = null;
+        _logOpen = true;
         _ticker = null;
         _gameBuilt = false;
         ShowMainMenu();
@@ -490,7 +620,9 @@ public partial class GameShell : Control
     {
         var overlay = new Control();
         overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        overlay.Modulate = new Color(0.08f, 0.08f, 0.1f, 0.97f);
+        var bg = new ColorRect { Color = new Color(0.08f, 0.08f, 0.1f, 0.97f) };
+        overlay.AddChild(bg);
+        bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var box = new VBoxContainer();
         overlay.AddChild(box);
         box.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);

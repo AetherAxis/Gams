@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using QiCycle.Application.Sim;
 using QiCycle.Domain.Common;
 using QiCycle.Domain.Events;
@@ -60,7 +61,17 @@ public sealed class WorldHost
     /// <summary>读档构造：种子建世界，预推完成后调用 <see cref="ReplayPending"/> 重放行动日志。</summary>
     public WorldHost(SaveData save) : this(save.Seed)
     {
+        AttachReplay(save);
+    }
+
+    /// <summary>
+    /// 给尚未推演完/尚未玩过的世界挂上读档行动日志（后台预热世界同种子时直接复用，免重复预推）。
+    /// 仅在 Commands 为空时调用（全新预热世界）。
+    /// </summary>
+    public void AttachReplay(SaveData save)
+    {
         var history = save.Commands ?? new();
+        _commands.Clear();
         foreach (var c in history)
             _commands.Add(new SaveCommand { Op = c.Op, A = c.A, S = c.S });
         _replay = history.Select(c => new SaveCommand { Op = c.Op, A = c.A, S = c.S }).ToList();
@@ -76,31 +87,90 @@ public sealed class WorldHost
         Commands = _commands.Select(c => new SaveCommand { Op = c.Op, A = c.A, S = c.S }).ToList(),
     };
 
-    /// <summary>开局预推息数（台架标定·第 200 年丰水窗：钱包 120 万〔吃空-回血周期取丰水点——
-    /// 吃空期资源冻结是世界的真实 hardship〕·丹架深水·生态成流）。</summary>
-    private const long PreRunTicks = 2400;
+    /// <summary>
+    /// 开局预推息数：220 息（第 18 年·约 2 秒）——第 6 年立市、三社皆已涌现（第 6/13/17 年）、
+    /// 25/30 田有主、丹架成形；且停在世界仍有一头游兽（蕴灵 1100）的息，荒野可见妖兽；
+    /// 原 240 息（第 20 年）停息世界兽栏为空（众修每息把来兽剥净）→ 荒野看不到妖兽。
+    /// （旧口径为第 200 年 2400 息——预演约 80 秒，玩家反馈「新游戏卡/为何不直接进去」，
+    /// 2026-12-30 缩为 220 息；要改此常量须 bump SaveSystem.CurrentVersion。）
+    /// </summary>
+    private const long PreRunTicks = 220;
 
-    /// <summary>预推是否完成（完成前 GameShell 显示加载层）。</summary>
-    public bool PreRunDone => PreRunAdvanced >= PreRunTicks;
-    public long PreRunAdvanced { get; private set; }
+    /// <summary>预推目标息数（存档/自检核对用）。</summary>
+    public long PreRunTargetTicks => PreRunTicks;
+
+    /// <summary>预推是否完成（完成前 GameShell 显示加载层）。后台预推线程完成后置 true（含玩家已降生）。</summary>
+    public bool PreRunDone => Volatile.Read(ref _preRunReady);
+    private bool _preRunReady;
+    private long _preRunAdvanced;
+    public long PreRunAdvanced => Interlocked.Read(ref _preRunAdvanced);
+
+    /// <summary>后台预推线程是否已失败（异常信息见 PreRunError）。</summary>
+    public Exception? PreRunError { get; private set; }
+
+    /// <summary>预推是否正在后台线程运行。</summary>
+    public bool PreRunRunning { get; private set; }
+
+    /// <summary>预推目标年份（220 息 ≈ 第 18 年）。</summary>
+    public int PreRunTargetYear => (int)(PreRunTicks / 12);
+
+    /// <summary>预推当前推到的年份（线程安全，供加载层显示）。</summary>
+    public int PreRunYear => (int)(PreRunAdvanced / 12);
+
+    /// <summary>预推期坊市是否已开张（线程安全快照）。</summary>
+    public bool PreRunMarketOpen => _preRunMarketOpen;
+    private volatile bool _preRunMarketOpen;
 
     /// <summary>
-    /// 推进一步预推（每帧调用）：市成立前推 12 息一步（等市）；市成后大步推进。
+    /// 推进一步预推：市成立前推 12 息一步（等市）；市成后大步推进。
     /// 返回本步推进的息数。完成时自动降生玩家。
+    /// 同步循环（自检/无头）与 <see cref="StartPreRunBackground"/> 共用；只允许单线程驱动。
     /// </summary>
     public long PreRunStep()
     {
         if (PreRunDone) return 0;
+        var advanced = PreRunAdvanced;
         long step;
         if (Session.market == null && Session.Tick < 240)
             step = 12;   // 逐夜等市
         else
-            step = Math.Min(120, PreRunTicks - PreRunAdvanced);   // 大步（每帧 120 息＝10 年）
+            step = Math.Min(120, PreRunTicks - advanced);   // 大步（每帧 120 息＝10 年）
         Session.StepTicks(step);
-        PreRunAdvanced += step;
-        if (PreRunDone)
+        Interlocked.Exchange(ref _preRunAdvanced, advanced + step);
+        _preRunMarketOpen = Session.market != null;
+        if (advanced + step >= PreRunTicks)
+        {
             Player = World.BirthMortal("玩家·远来客", Home);
+            Volatile.Write(ref _preRunReady, true);   // 最后置位：UI 看到 true 时 Player 必已就绪
+        }
         return step;
+    }
+
+    /// <summary>
+    /// 在后台线程跑完整预推（不阻塞 UI 帧——加载层进度条平滑滚动、不卡顿）。
+    /// 预推期间不要从其它线程访问 Worlds；完成后由 UI 线程接管（volatile 写提供可见性）。
+    /// </summary>
+    public void StartPreRunBackground()
+    {
+        if (PreRunRunning || PreRunDone) return;
+        PreRunRunning = true;
+        var task = new System.Threading.Tasks.Task(() =>
+        {
+            try
+            {
+                while (!PreRunDone) PreRunStep();
+            }
+            catch (Exception ex)
+            {
+                PreRunError = ex;
+                Volatile.Write(ref _preRunReady, true);   // 解除等待；调用方检查 PreRunError
+            }
+            finally
+            {
+                PreRunRunning = false;
+            }
+        }, System.Threading.Tasks.TaskCreationOptions.LongRunning);
+        task.Start();
     }
 
     /// <summary>预推进度（0~1）。</summary>
@@ -416,7 +486,9 @@ public sealed class WorldHost
             if (Market == null) return "（无市时代——采草请自食）";
             var (gathered, units, _) = World.GatherHerbAndSell(Market, herb, Player);
             if (units <= 0)
-                return $"采下一株（{gathered.Strands} 缕入体）——未满一份不成「野粟」，攒够再卖";
+                return gathered.Strands > 0
+                    ? $"采下一株（{gathered.Strands} 缕入体）——未满一份不成「野粟」，攒够再卖"
+                    : $"这株野草尚幼（蓄灵 {herb.Stored.Strands} 缕 / 100 缕成株）——入息再长一息，蓄满 100 缕方可采";
             return $"采下长成野粟：{units} 份寄售上架（含灵 {gathered.Strands} 缕·买家成交时 100 灵晶/份全归你）";
         });
     }

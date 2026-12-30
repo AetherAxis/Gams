@@ -31,7 +31,9 @@ public partial class SocietyPanel : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        Modulate = new Color(0.08f, 0.08f, 0.1f, 0.97f);
+        var bg = new ColorRect { Color = new Color(0.08f, 0.08f, 0.1f, 0.97f) };
+        AddChild(bg);
+        bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var box = new VBoxContainer();
         AddChild(box);
         box.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);

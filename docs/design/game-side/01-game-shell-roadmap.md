@@ -22,6 +22,8 @@ GameShell（根控件——常驻）
       ShopPanel（坊市触发）：丹架列表（名/价/量）＋买入＋寄售状态
       GuideBrowser（菜单进·全屏可回）——百科降级为参考书
 输入：TAB＝背包开合 · Esc＝关浮层 · 鼠标点地点/动作
+日志：右侧 320px 专用侧栏（标题 + 滚动 RichTextLabel·可「收起」只留右缘「日志」小按钮；
+     3D 正交相机随侧栏宽度水平偏移 HOffset，让世界视野中心落在剩余画面中央；不再用底部覆盖层压画面）
 ```
 
 **世界视图是可替换槽**：v1 用按钮面板占位；未来 HD-2D 场景（2D sprite＋3D 小倾角＋光照烘焙）
@@ -30,9 +32,13 @@ GameShell（根控件——常驻）
 ## 2. 逻辑层（已就绪·勿重写）
 
 - `World/WorldHost.cs`：持 `WildsSimSession`（QiCycle Application 内嵌会话）；
-  开局预推至**第 200 年丰水期**（2400 息·钱包 75 万·丹架已备——天地钱包吃空-回血周期里
-  选丰水点开局，吃空期资源冻结是世界的真实 hardship 不是 bug）；
-  远征＝`BeginTick→玩家回合→EndTick`（息内先手——暂停世界里息间残渣被 NPC 剥净，
+  开局预推至**第 18 年**（220 息·约 2 秒·坊市第 6 年已立、三社第 6/13/17 年涌现、
+  25/30 灵田有主、丹架成形；停息时世界仍有一头游兽〔蕴灵 1100〕→ 荒野可见妖兽。
+  2026-12-30 由第 20 年 240 息改为 220 息：第 20 年停息世界兽栏被众修剥空，
+  玩家进荒野看不到妖兽；再早由第 200 年 2400 息缩短：预演约 80 秒且卡；
+  要改 `PreRunTicks` 须 bump `SaveSystem.CurrentVersion`·现为 3）；
+  预演走后台线程（`StartPreRunBackground`）、主菜单期间预热 `_warmHost`——点开始新游戏
+  若已就绪直接进场；远征＝`BeginTick→玩家回合→EndTick`（息内先手——暂停世界里息间残渣被 NPC 剥净，
   玩家必须入息内行动）；宿营＝`StepTicks(12)`。
 - 玩家动作全部走 QiCycle 公共 API（对接白名单见 00 文档）——与 NPC 同一套规则。
 - 死亡流：兽噬/夜袭→死则袋律→「转世重开」（世界不重置）。
@@ -42,13 +48,13 @@ GameShell（根控件——常驻）
 | 步 | 内容 | 备注 |
 |---|---|---|
 | v1（已落） | Shell 骨架：HUD＋地点面板＋TAB 背包/配方＋坊市商店＋宿营＋远征动作 | 占位 UI（`dc1fa44`） |
-| v2（已落） | 开局预推异步化：PreRunStep 分片＋加载层进度条（兽情汇报/战利品日志播报已有；独立蕴藏进度条未做） | `3ed550d` |
+| v2（已落） | 开局预推异步化：PreRunStep 分片＋加载层进度条（兽情汇报/战利品日志播报已有；独立蕴藏进度条未做）。2026-12-30 改：预演缩短到 18 年（220 息）＋后台线程预演＋主菜单预热，新游戏基本直接进场（不再每帧阻塞卡顿） | `3ed550d` |
 | v3（已落） | **场景化**：2D 俯视 TileMap＋LPC 行走＋四地图（聚居地/药园/矿山/荒野） | `e56ccb0`；Demo2D 退役 |
-| v4（已落） | **HD-2D**：3D 小倾角正交＋sprite billboard＋光照＋F 键 2D/3D 切换 | `bdfb442`；Demo3D 退役 |
+| v4（已落） | **HD-2D**：3D 小倾角正交＋sprite billboard＋光照＋F 键 2D/3D 切换 | `bdfb442`；Demo3D 退役。2026-12-30 HD-2D 观感升级：程序化像素地表（草地/灵田垄沟/土路/矿岩）＋outside/plants 图集真像素树/灌木/樱树/市集棚＋地面软阴影＋外围森林＋暖阳/冷环境光＋暗角；`World/Hd2DArt.cs` |
 | v5（已落） | 工坊切片：丹房/器坊/阵坊三路合炼面板（CraftPill/CraftGood/CraftArray）＋地标 E 交互 | `059feea` |
 | v6（已落） | 田与社：FarmPanel（下种/收成/夺田/雇佃/退佃）＋SocietyPanel（投靠/请辞/决斗）＋聚居地灵田/议事地标与药园 E 交互 | 全部走 FarmPlot/WildsWorld 公共 API |
-| v7（已落） | 主菜单（开始新游戏/继续读档/返回当前世界/退出）＋确定性重放存档：`World/SaveGame.cs`（`user://savegame.json`＝种子＋玩家行动日志）；读档＝预推＋重放行动还原全部世界账（不序列化 WildsWorld 内部态） | 改模拟规则须 bump `SaveSystem.CurrentVersion`；HUD 加「存档」「主菜单」 |
-| v8（部分已落） | **传闻 ticker**：领域事件只读出口（`WildsSteadySim.Session.tickerEvents`——逐息排水顺带录一份，不入统计/不扰 A/B）→ `WorldHost.DrainRumors` 翻成传闻行 → `GameShell` 右上角滚播（4 秒一条）；另补服丹入口（背包〔服下一粒〕→ `EatPillFromBag`、坊市〔买血气丹/口粮丹·即服〕）。**挖盖据点待做**（Domain 尚未建模房子——需实验室先行） | — |
+| v7（已落） | 主菜单（开始新游戏/继续读档/返回当前世界/退出）＋确定性重放存档：`World/SaveGame.cs`（`user://savegame.json`＝种子＋玩家行动日志）；读档＝预推＋重放行动还原全部世界账（不序列化 WildsWorld 内部态） | 改模拟规则须 bump `SaveSystem.CurrentVersion`（2026-12-30 预演改为 220 息已 bump 到 3——旧档作废）；HUD 加「存档」「主菜单」 |
+| v8（部分已落） | **传闻 ticker**：领域事件只读出口（`WildsSteadySim.Session.tickerEvents`——逐息排水顺带录一份，不入统计/不扰 A/B）→ `WorldHost.DrainRumors` 翻成传闻行 → `GameShell` 右上角滚播（4 秒一条）；另补服丹入口（背包〔服下一粒〕→ `EatPillFromBag`、坊市〔买血气丹/口粮丹·即服〕）。2026-12-30 荒野可见性修复：野草/妖兽改为程序化像素图（`Hd2DArt.HerbTexture/BeastTexture`）＋名称/蓄灵标签＋保证初始镜头内的落点（`NearHerbCells/NearBeastCells`，占位格不刷布景）＋荒野兽径「环顾兽情」入口；野草全株可交互（入息长一息，蓄满 100 缕可采）。**挖盖据点待做**（Domain 尚未建模房子——需实验室先行） | — |
 
 ## 4. 接手指引（未来 agent 读这段）
 

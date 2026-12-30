@@ -55,6 +55,22 @@ public partial class WorldView3D : Node3D
     private int _playerFrame;
     private float _animAccum;
     private Label3D? _promptLabel;
+    private float _rightInsetPx;
+
+    /// <summary>右侧被 UI 侧栏占用的像素宽度——正交相机水平偏移，让世界视野中心落在剩余画面中央。</summary>
+    public void SetRightInset(float pixels)
+    {
+        _rightInsetPx = pixels;
+        ApplyRightInset();
+    }
+
+    private void ApplyRightInset()
+    {
+        var vh = GetViewport().GetVisibleRect().Size.Y;
+        if (vh <= 1f) return;
+        // HOffset 正值把取景中心右移→世界画面左移，正好避开右侧日志栏
+        _cam.HOffset = _rightInsetPx * 0.5f * (_cam.Size / vh);
+    }
 
     public WorldView3D(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
         Action openFarm, Action openSociety)
@@ -70,32 +86,36 @@ public partial class WorldView3D : Node3D
 
     public override void _Ready()
     {
-        // 光照
-        _sun.Rotation = new Vector3(Mathf.DegToRad(-50), Mathf.DegToRad(-30), 0);
-        _sun.LightEnergy = 1.2f;
+        // 光照（HD-2D 暖阳＋冷调环境光——明暗对比拉出纵深）
+        _sun.Rotation = new Vector3(Mathf.DegToRad(-52), Mathf.DegToRad(-38), 0);
+        _sun.LightColor = new Color(1.0f, 0.93f, 0.78f);
+        _sun.LightEnergy = 1.15f;
         _sun.ShadowEnabled = true;
         AddChild(_sun);
         var ambient = new WorldEnvironment();
         var env = new Godot.Environment();
         env.BackgroundMode = Godot.Environment.BGMode.Color;
-        env.BackgroundColor = new Color(0.12f, 0.16f, 0.1f);
+        env.BackgroundColor = new Color(0.05f, 0.08f, 0.08f);
         env.AmbientLightSource = Godot.Environment.AmbientSource.Color;
-        env.AmbientLightColor = new Color(0.4f, 0.45f, 0.35f);
-        env.AmbientLightEnergy = 0.8f;
+        env.AmbientLightColor = new Color(0.52f, 0.60f, 0.72f);
+        env.AmbientLightEnergy = 0.62f;
         ambient.Environment = env;
         AddChild(ambient);
 
-        // 玩家（LPC 四层 billboard）
+        // 玩家（LPC 五层 billboard）
         BuildPlayer();
         AddChild(_player);
 
         // 相机臂（Demo3D/CameraRig.gd 平移——SpringArm 防穿地）
-        _camRig.SpringLength = 8f;
-        _camRig.Rotation = new Vector3(Mathf.DegToRad(-35), 0, 0);   // HD-2D 俯角
+        // 正交相机沿视轴平移不改变成像，但相机必须抬到地面之上：视半高 96×cos38≈75.6，
+        // 臂长 240×sin38≈147.8 > 75.6，否则视锥下半截视点在路面以下→半屏只显示背景色（露底）。
+        _camRig.SpringLength = 240f;
+        _camRig.Rotation = new Vector3(Mathf.DegToRad(-38), 0, 0);   // HD-2D 俯角
         _player.AddChild(_camRig);
         _cam.Projection = Camera3D.ProjectionType.Orthogonal;
-        _cam.Size = 14;   // 正交视野范围
+        _cam.Size = 224;   // 正交视野范围（世界单位：地面纵深约 12 格·宽 16 格 16:9，可见家/坊市/灵田/议事）
         _camRig.AddChild(_cam);
+        ApplyRightInset();
 
         // 实体层
         _entities = new Node3D();
@@ -109,7 +129,8 @@ public partial class WorldView3D : Node3D
             FixedSize = false,
             Modulate = new Color(1, 0.95f, 0.7f),
         };
-        _promptLabel.FontSize = 32;
+        _promptLabel.FontSize = 22;
+        _promptLabel.PixelSize = 0.28f;
         AddChild(_promptLabel);
 
         GoTo("home", MapsData.Home.Spawn);
@@ -118,6 +139,7 @@ public partial class WorldView3D : Node3D
     public override void _PhysicsProcess(double delta)
     {
         var d = (float)delta;
+        ApplyRightInset();
         if (_lock > 0) _lock -= d;
 
         // WASD 移动（3D 世界坐标——XZ 平面）
@@ -149,7 +171,7 @@ public partial class WorldView3D : Node3D
         if (_promptLabel != null)
         {
             _promptLabel.Text = near == null ? "" : $"[E] {near.Value.Prompt}";
-            _promptLabel.Position = _player.Position + new Vector3(0, 90, 0);
+            _promptLabel.Position = _player.Position + new Vector3(0, 42, 0);
         }
         if (near != null && Input.IsKeyPressed(Key.E) && !_eHeld) { _eHeld = true; near.Value.Act(); }
         if (!Input.IsKeyPressed(Key.E)) _eHeld = false;
@@ -169,15 +191,18 @@ public partial class WorldView3D : Node3D
 
     // ══════════ 玩家 LPC ══════════
 
+    private const float PlayerPixelSize = 0.46f;
+
     private void BuildPlayer()
     {
-        var prefixes = new[] { "legs", "body", "torso", "head" };
+        var prefixes = new[] { "legs", "body", "torso", "head", "hair_bun" };
         var modulates = new[]
         {
             new Color(0.84f, 0.9f, 1.0f),   // 青衫 legs
             Colors.White,                     // body
             new Color(0.58f, 0.84f, 0.92f),   // 青衫 torso
             Colors.White,                     // head
+            new Color(0.12f, 0.1f, 0.1f),     // hair_bun（与 2D 青衫同色）
         };
         for (var i = 0; i < prefixes.Length; i++)
         {
@@ -188,18 +213,21 @@ public partial class WorldView3D : Node3D
             {
                 Texture = tex,
                 Billboard = BaseMaterial3D.BillboardModeEnum.FixedY,
-                PixelSize = 0.4f,
+                PixelSize = PlayerPixelSize,
                 Shaded = true,
                 DoubleSided = false,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             spr.Hframes = tex.GetWidth() / FrameSize;
             spr.Vframes = tex.GetHeight() / FrameSize;
             spr.Modulate = modulates[i];
-            spr.Position = new Vector3(0, 32 * 0.4f, 0);   // 抬到脚底线上
+            spr.Position = new Vector3(0, 32 * PlayerPixelSize, 0);   // 抬到脚底线上
             _player.AddChild(spr);
             _playerLayers.Add(spr);
         }
+        // 脚下软阴影（接地感）
+        _player.AddChild(Hd2DArt.CreateShadowQuad(17f, 8f));
     }
 
     private void UpdateLpcAnimation(Vector3 velocity, float delta)
@@ -257,23 +285,31 @@ public partial class WorldView3D : Node3D
         _interactables.Clear();
         _exits.Clear();
 
-        // 地面（一整块草地平面——比逐格 3D tile 便宜且更 HD-2D）
-        var ground = new MeshInstance3D();
-        var groundMesh = new BoxMesh { Size = new Vector3(_cols * Tile, 2, _rows * Tile) };
-        ground.Mesh = groundMesh;
-        ground.Position = new Vector3(_cols * Tile * 0.5f, -1, _rows * Tile * 0.5f);
-        var mat = new StandardMaterial3D
+        // 远景底地（地图外森林脚下的深色大地，遮住世界边缘）
+        var skirt = new MeshInstance3D
         {
-            AlbedoColor = mapId == "farm" ? new Color(0.3f, 0.42f, 0.2f) : new Color(0.22f, 0.35f, 0.15f),
-            Roughness = 0.9f,
+            Mesh = new PlaneMesh { Size = new Vector2(_cols * Tile + 520, _rows * Tile + 520) },
+            Position = new Vector3(_cols * Tile * 0.5f, -0.6f, _rows * Tile * 0.5f),
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = mapId == "mine" ? new Color(0.16f, 0.14f, 0.13f) : new Color(0.07f, 0.14f, 0.09f),
+                Roughness = 1f,
+                SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+            },
         };
-        ground.MaterialOverride = mat;
+        _entities.AddChild(skirt);
+
+        // 像素地表（最近点采样程序化草地/矿岩纹理——替代纯色地板）
+        var ground = new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = new Vector2(_cols * Tile, _rows * Tile) },
+            Position = new Vector3(_cols * Tile * 0.5f, 0f, _rows * Tile * 0.5f),
+            MaterialOverride = Hd2DArt.GroundMaterial(mapId, _cols, _rows),
+        };
         _entities.AddChild(ground);
 
-        // 边界（四面矮墙）
-        BuildBoundary(map);
-
-        // 地图内容（树/障碍/道具/光门——全 billboard）
+        // 地图内容（树/灌木/岩石/矿脉/灵田土块/岩柱）
+        int soilMinX = int.MaxValue, soilMinY = int.MaxValue, soilMaxX = -1, soilMaxY = -1;
         for (var y = 0; y < _rows; y++)
             for (var x = 0; x < _cols; x++)
             {
@@ -281,12 +317,48 @@ public partial class WorldView3D : Node3D
                 var h = Hash2(x, y);
                 switch (ch)
                 {
-                    case 'T': SpawnBillboard("res://assets/Terrain/Grass.png", CellTo3D(x, y), 1.6f, tint: new Color(0.4f, 0.7f, 0.3f)); break;
-                    case 'R': SpawnBillboard("res://assets/Environment/Rock.png", CellTo3D(x, y), 0.8f); break;
-                    case 'O': SpawnBillboard("res://assets/Environment/Rock.png", CellTo3D(x, y), 1.2f, tint: new Color(1.3f, 1.1f, 0.6f)); break;
+                    case 'T': SpawnTree(x, y, h); break;
+                    case 'R': SpawnRock(x, y, h); break;
+                    case 'O': SpawnOre(x, y, h); break;
+                    case 'D':
+                        soilMinX = Math.Min(soilMinX, x); soilMinY = Math.Min(soilMinY, y);
+                        soilMaxX = Math.Max(soilMaxX, x); soilMaxY = Math.Max(soilMaxY, y);
+                        break;
+                    case '#':
+                        // 外圈边框由树篱/林带代替；内部岩块（矿洞岩柱/荒野巨石）用 3D 岩块
+                        if (x > 0 && x < _cols - 1 && y > 0 && y < _rows - 1) SpawnCliffBlock(x, y, mapId, h);
+                        break;
                     case 'E': break;   // 光门按 exits 数据生成
+                    case '.':
+                        var reserved = (x == spawnCell.X && y == spawnCell.Y)
+                                       || map.Landmarks.Any(l => l.Cell.X == x && l.Cell.Y == y)
+                                       || map.Exits.Any(e => e.Cell.X == x && e.Cell.Y == y)
+                                       || (mapId == "wilds" && IsWildReserved(x, y));
+                        if (!reserved) SpawnScatter(x, y, mapId, h);
+                        break;
                 }
             }
+
+        // 灵田土块覆盖
+        if (soilMaxX >= soilMinX)
+        {
+            var w = (soilMaxX - soilMinX + 1) * Tile;
+            var d = (soilMaxY - soilMinY + 1) * Tile;
+            var soil = new MeshInstance3D
+            {
+                Mesh = new PlaneMesh { Size = new Vector2(w, d) },
+                Position = new Vector3((soilMinX + (soilMaxX - soilMinX + 1) * 0.5f) * Tile, 0.04f,
+                    (soilMinY + (soilMaxY - soilMinY + 1) * 0.5f) * Tile),
+                MaterialOverride = Hd2DArt.SoilMaterial(w / (float)Tile, d / (float)Tile),
+            };
+            _entities.AddChild(soil);
+        }
+
+        // 土路（聚居地连接坊市/灵田/议事/出口；其余地图 spawn→出口）
+        if (mapId == "home") SpawnHomePaths();
+        else SpawnPathToExit(spawnCell);
+
+        BuildBoundsVisual(mapId);
 
         foreach (var ex in map.Exits) SpawnExit(ex);
         foreach (var lm in map.Landmarks) SpawnLandmark(lm);
@@ -299,24 +371,203 @@ public partial class WorldView3D : Node3D
         _camRig.GlobalPosition = _player.Position + new Vector3(0, 1.5f, 0);
     }
 
-    private void BuildBoundary(MapsData.MapDef map)
+    // ══════════ HD-2D 布景工厂 ══════════
+
+    private void SpawnBillboardSprite(Texture2D tex, Vector3 pos, float pixelSize, Color? tint = null,
+        float shadowWidth = 0f, float shadowDepth = 0f)
     {
-        var wallColor = new Color(0.15f, 0.25f, 0.1f);
+        var root = new Node3D { Position = pos };
+        var hw = tex.GetWidth() * pixelSize;
+        var hh = tex.GetHeight() * pixelSize;
+        var spr = new Sprite3D
+        {
+            Texture = tex,
+            Billboard = BaseMaterial3D.BillboardModeEnum.FixedY,
+            PixelSize = pixelSize,
+            Shaded = true,
+            DoubleSided = false,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Position = new Vector3(0, hh * 0.5f - 1.0f, 0),   // 脚底贴地
+        };
+        if (tint.HasValue) spr.Modulate = tint.Value;
+        root.AddChild(spr);
+        var sw = shadowWidth > 0 ? shadowWidth : Math.Min(hw * 0.85f, Tile * 1.8f);
+        var sd = shadowDepth > 0 ? shadowDepth : Math.Min(hw * 0.5f, Tile * 1.0f);
+        if (sw > 2f) root.AddChild(Hd2DArt.CreateShadowQuad(sw, sd));
+        _entities.AddChild(root);
+    }
+
+    private void SpawnTree(int x, int y, int h)
+    {
+        var jx = ((h % 7) - 3) * 2.2f;
+        var jz = (((h >> 3) % 7) - 3) * 1.8f;
+        var pos = CellTo3D(x, y) + new Vector3(jx, 0, jz);
+        var bush = h % 6 == 0;
+        var tex = bush ? Hd2DArt.RoundBush() : Hd2DArt.PineTree();
+        var px = bush ? 0.62f : 0.56f + (h % 3) * 0.05f;
+        var shade = 0.86f + (h % 5) * 0.045f;
+        SpawnBillboardSprite(tex, pos, px, new Color(shade, shade + 0.03f, shade), Tile * 1.6f, Tile * 0.9f);
+    }
+
+    private void SpawnRock(int x, int y, int h)
+    {
+        var jx = ((h % 5) - 2) * 2.6f;
+        var jz = (((h >> 3) % 5) - 2) * 2.0f;
+        var pos = CellTo3D(x, y) + new Vector3(jx, 0, jz);
+        var tex = ResourceLoader.Exists("res://assets/LPC/Terrain/spr_ore.png")
+            ? ResourceLoader.Load<Texture2D>("res://assets/LPC/Terrain/spr_ore.png")
+            : Hd2DArt.RoundBush();
+        var px = 0.50f + (h % 3) * 0.05f;
+        SpawnBillboardSprite(tex, pos, px, new Color(0.72f, 0.75f, 0.78f), 30f, 16f);
+    }
+
+    private void SpawnOre(int x, int y, int h)
+    {
+        var tex = ResourceLoader.Load<Texture2D>("res://assets/LPC/Terrain/spr_ore.png");
+        var pos = CellTo3D(x, y);
+        SpawnBillboardSprite(tex, pos, 0.62f, new Color(1.0f, 0.92f, 0.72f), 32f, 18f);
+    }
+
+    private void SpawnScatter(int x, int y, string mapId, int h)
+    {
+        var jx = ((h % 9) - 4) * 1.8f;
+        var jz = (((h >> 4) % 9) - 4) * 1.6f;
+        var pos = CellTo3D(x, y) + new Vector3(jx, 0, jz);
+        if (mapId == "mine")
+        {
+            if (h % 13 != 0) return;
+            SpawnBillboardSprite(LpcTex("spr_ore.png", 64, 56), pos, 0.28f + (h % 3) * 0.04f,
+                new Color(0.62f, 0.62f, 0.64f), 16f, 9f);
+            return;
+        }
+        var kind = h % 100;
+        if (mapId == "wilds")
+        {
+            if (kind < 10) SpawnBillboardSprite(Hd2DArt.RoundBush(), pos, 0.34f + (h % 3) * 0.05f, new Color(0.85f, 0.95f, 0.85f), 22f, 12f);
+            else if (kind < 16) SpawnBillboardSprite(Hd2DArt.LeafyBush(), pos, 0.28f, new Color(0.8f, 0.98f, 0.7f), 20f, 11f);
+            else if (kind == 16) SpawnBillboardSprite(LpcTex("spr_ore.png", 64, 56), pos, 0.42f, new Color(0.7f, 0.72f, 0.74f), 24f, 13f);
+            return;
+        }
+        if (kind < 4)
+            SpawnBillboardSprite(Hd2DArt.LeafyBush(), pos, (mapId == "farm" ? 0.26f : 0.22f) + (h % 3) * 0.03f,
+                new Color(0.86f, 1.0f, 0.8f), 18f, 10f);
+        else if (kind < 7)
+            SpawnBillboardSprite(Hd2DArt.RoundBush(), pos, 0.26f + (h % 3) * 0.03f,
+                new Color(0.82f, 0.94f, 0.8f), 18f, 10f);
+        else if (kind == 7)
+            SpawnBillboardSprite(LpcTex("spr_ore.png", 64, 56), pos, 0.36f, new Color(0.7f, 0.72f, 0.74f), 20f, 11f);
+    }
+
+    private void SpawnCliffBlock(int x, int y, string mapId, int h)
+    {
+        var pos = CellTo3D(x, y);
+        var baseCol = mapId == "mine" ? new Color(0.27f, 0.25f, 0.23f) : new Color(0.19f, 0.26f, 0.17f);
+        var v = 0.88f + (h % 5) * 0.06f;
+        var block = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(Tile * 0.94f, 26f, Tile * 0.94f) },
+            Position = pos + new Vector3(0, 13f, 0),
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(baseCol.R * v, baseCol.G * v, baseCol.B * v),
+                Roughness = 1f,
+                SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+            },
+        };
+        _entities.AddChild(block);
+    }
+
+    private void SpawnForestSprite(float x, float z, int seed)
+    {
+        var h = Math.Abs(Hash2((int)x, (int)z) ^ seed);
+        var tex = h % 7 == 0 ? Hd2DArt.RoundBush() : Hd2DArt.PineTree();
+        var px = (h % 7 == 0 ? 0.78f : 0.70f) + (h % 4) * 0.07f;
+        var shade = 0.72f + (h % 4) * 0.06f;
+        SpawnBillboardSprite(tex, new Vector3(x, 0, z), px, new Color(shade * 0.92f, shade, shade * 0.92f),
+            Tile * 1.7f, Tile * 0.9f);
+    }
+
+    private void BuildBoundsVisual(string mapId)
+    {
+        // 矮树篱边条（替代原先 60 高黑墙——不再挡画面）
+        var hedgeColor = mapId == "mine" ? new Color(0.21f, 0.19f, 0.17f) : new Color(0.11f, 0.22f, 0.11f);
         var walls = new (Vector3 size, Vector3 pos)[]
         {
-            (new Vector3(_cols * Tile, 60, 16), new Vector3(_cols * Tile * 0.5f, 30, 0)),
-            (new Vector3(_cols * Tile, 60, 16), new Vector3(_cols * Tile * 0.5f, 30, _rows * Tile)),
-            (new Vector3(16, 60, _rows * Tile), new Vector3(0, 30, _rows * Tile * 0.5f)),
-            (new Vector3(16, 60, _rows * Tile), new Vector3(_cols * Tile, 30, _rows * Tile * 0.5f)),
+            (new Vector3(_cols * Tile, 10, 14), new Vector3(_cols * Tile * 0.5f, 5, 0)),
+            (new Vector3(_cols * Tile, 10, 14), new Vector3(_cols * Tile * 0.5f, 5, _rows * Tile)),
+            (new Vector3(14, 10, _rows * Tile), new Vector3(0, 5, _rows * Tile * 0.5f)),
+            (new Vector3(14, 10, _rows * Tile), new Vector3(_cols * Tile, 5, _rows * Tile * 0.5f)),
         };
         foreach (var (size, pos) in walls)
         {
-            var wall = new MeshInstance3D();
-            wall.Mesh = new BoxMesh { Size = size };
-            wall.Position = pos;
-            wall.MaterialOverride = new StandardMaterial3D { AlbedoColor = wallColor };
+            var wall = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = size },
+                Position = pos,
+                MaterialOverride = new StandardMaterial3D
+                {
+                    AlbedoColor = hedgeColor,
+                    Roughness = 1f,
+                    SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+                },
+            };
             _entities.AddChild(wall);
         }
+
+        // 地图外一圈森林（松树/圆灌木 billboard——构图上把场景围合起来）
+        var rng = new Random(Hash2(_cols, _rows) ^ 9173);
+        for (var x = -1; x <= _cols; x += 2)
+        {
+            SpawnForestSprite(x * Tile + rng.Next(-10, 10), -24 + rng.Next(-8, 8), 11);
+            SpawnForestSprite(x * Tile + rng.Next(-10, 10), _rows * Tile + 24 + rng.Next(-8, 8), 23);
+        }
+        for (var y = 1; y < _rows; y += 2)
+        {
+            SpawnForestSprite(-24 + rng.Next(-8, 8), y * Tile + rng.Next(-10, 10), 37);
+            SpawnForestSprite(_cols * Tile + 24 + rng.Next(-8, 8), y * Tile + rng.Next(-10, 10), 51);
+        }
+    }
+
+    // ══════════ 土路 ══════════
+
+    private void SpawnPathBetween(Vector3 a, Vector3 b, float width = 18f)
+    {
+        var dx = b.X - a.X;
+        var dz = b.Z - a.Z;
+        var len = MathF.Sqrt(dx * dx + dz * dz);
+        if (len < 1f) return;
+        var strip = new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = new Vector2(len, width) },
+            Position = new Vector3((a.X + b.X) * 0.5f, 0.03f, (a.Z + b.Z) * 0.5f),
+            Rotation = new Vector3(0, MathF.Atan2(-dz, dx), 0),
+            MaterialOverride = Hd2DArt.DirtMaterial(len / 22f, 1f),
+        };
+        _entities.AddChild(strip);
+    }
+
+    private void SpawnPathCell(Vector2I a, Vector2I b, float width = 18f)
+        => SpawnPathBetween(CellTo3D(a.X, a.Y), CellTo3D(b.X, b.Y), width);
+
+    private void SpawnHomePaths()
+    {
+        SpawnPathCell(new Vector2I(20, 15), new Vector2I(20, 8));   // 主路：出生点→家（宿营）
+        SpawnPathCell(new Vector2I(20, 8), new Vector2I(23, 8));    // 家→坊市
+        SpawnPathCell(new Vector2I(16, 10), new Vector2I(20, 10));  // 支路：灵田
+        SpawnPathCell(new Vector2I(20, 10), new Vector2I(20, 8));   // 灵田→主路
+        SpawnPathCell(new Vector2I(24, 12), new Vector2I(24, 8));   // 支路：议事
+        SpawnPathCell(new Vector2I(23, 8), new Vector2I(24, 8));    // 议事→坊市
+        SpawnPathCell(new Vector2I(2, 15), new Vector2I(20, 15));   // 西出口（药园）
+        SpawnPathCell(new Vector2I(20, 15), new Vector2I(37, 15));  // 东出口（矿山）
+        SpawnPathCell(new Vector2I(20, 15), new Vector2I(20, 27));  // 南出口（荒野）
+    }
+
+    private void SpawnPathToExit(Vector2I spawnCell)
+    {
+        var map = MapsData.Of(_currentMap);
+        foreach (var ex in map.Exits)
+            SpawnPathCell(spawnCell, ex.Cell);
     }
 
     private static Vector3 CellTo3D(int x, int y) => new(x * Tile + Tile * 0.5f, 0, y * Tile + Tile * 0.5f);
@@ -331,46 +582,54 @@ public partial class WorldView3D : Node3D
 
     // ══════════ 实体工厂 ══════════
 
-    private Sprite3D SpawnBillboard(string path, Vector3 pos, float scale = 1f, Color? tint = null)
-    {
-        if (!ResourceLoader.Exists(path)) return new Sprite3D();
-        var tex = ResourceLoader.Load<Texture2D>(path);
-        var spr = new Sprite3D
-        {
-            Texture = tex,
-            Billboard = BaseMaterial3D.BillboardModeEnum.FixedY,
-            PixelSize = 0.3f * scale,
-            Shaded = true,
-            DoubleSided = false,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-        };
-        spr.Position = pos + new Vector3(0, tex.GetHeight() * 0.3f * scale * 0.5f, 0);
-        if (tint.HasValue) spr.Modulate = tint.Value;
-        _entities.AddChild(spr);
-        return spr;
-    }
-
     private void SpawnExit(MapsData.Exit ex)
     {
         var pos = CellTo3D(ex.Cell.X, ex.Cell.Y);
-        // 光门＝金色发光 billboard（无 3D 模型——圆环用 ArcMesh 简化为发光圆柱）
-        var ring = new MeshInstance3D();
-        ring.Mesh = new CylinderMesh { TopRadius = 20, BottomRadius = 20, Height = 4 };
-        ring.Position = pos + new Vector3(0, 2, 0);
-        ring.MaterialOverride = new StandardMaterial3D
+        // 光门：金色光柱＋地面光圈（HD-2D 发光门）
+        var pillarMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(1, 0.9f, 0.4f, 0.5f),
-            Emission = new Color(1, 0.9f, 0.4f, 0.3f),
+            AlbedoColor = new Color(1f, 0.86f, 0.45f, 0.16f),
+            EmissionEnabled = true,
+            Emission = new Color(1f, 0.82f, 0.36f),
+            EmissionEnergyMultiplier = 1.8f,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
         };
-        _entities.AddChild(ring);
+        var pillar = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = 8, BottomRadius = 11, Height = 96 },
+            Position = pos + new Vector3(0, 48, 0),
+            MaterialOverride = pillarMat,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        _entities.AddChild(pillar);
+        var disc = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = 24, BottomRadius = 24, Height = 1 },
+            Position = pos + new Vector3(0, 0.9f, 0),
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(1f, 0.86f, 0.45f, 0.30f),
+                EmissionEnabled = true,
+                Emission = new Color(1f, 0.82f, 0.4f),
+                EmissionEnergyMultiplier = 1.2f,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        _entities.AddChild(disc);
         var lbl = new Label3D
         {
             Text = $"→ {ex.Label}",
-            Position = pos + new Vector3(0, 40, 0),
+            Position = pos + new Vector3(0, 74, 0),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             FontSize = 24,
-            Modulate = new Color(1, 0.95f, 0.6f),
+            PixelSize = 0.42f,
+            Modulate = new Color(1f, 0.95f, 0.65f),
+            OutlineSize = 8,
+            OutlineModulate = new Color(0, 0, 0, 0.85f),
         };
         _entities.AddChild(lbl);
         _exits.Add((pos, ex.To, ex.Spawn));
@@ -378,65 +637,205 @@ public partial class WorldView3D : Node3D
 
     private void SpawnLandmark(MapsData.Landmark lm)
     {
-        var texPath = lm.Kind switch
+        var pos = CellTo3D(lm.Cell.X, lm.Cell.Y);
+        var labelY = 36f;
+        switch (lm.Kind)
         {
-            "tent" => "res://assets/LPC/Terrain/spr_tent.png",
-            "fence" => "res://assets/LPC/Terrain/spr_fence.png",
-            "barrel" => "res://assets/LPC/Terrain/spr_barrel.png",
-            "sacks" => "res://assets/LPC/Terrain/spr_sacks.png",
-            "grain" => "res://assets/LPC/Terrain/spr_grain.png",
-            "logs" => "res://assets/LPC/Terrain/spr_logs.png",
-            "cart" => "res://assets/LPC/Terrain/spr_cart.png",
-            "market" => "res://assets/LPC/Terrain/spr_sacks.png",
-            _ => "",
-        };
-        if (texPath.Length > 0)
-        {
-            var spr = SpawnBillboard(texPath, CellTo3D(lm.Cell.X, lm.Cell.Y), 1.2f);
-            if (lm.Kind == "market") spr.Modulate = new Color(1.1f, 1.0f, 0.8f);
+            case "tent":
+                SpawnBillboardSprite(LpcTex("spr_tent.png", 124, 147), pos, 0.48f, null, 64f, 34f);
+                labelY = 78f;
+                break;
+            case "fence":
+                SpawnBillboardSprite(LpcTex("spr_fence.png", 128, 25), pos, 0.42f, null, 44f, 12f);
+                break;
+            case "barrel":
+                SpawnBillboardSprite(LpcTex("spr_barrel.png", 58, 63), pos, 0.52f, null, 30f, 16f);
+                labelY = 40f;
+                break;
+            case "sacks":
+                SpawnBillboardSprite(LpcTex("spr_sacks.png", 60, 51), pos, 0.52f, null, 30f, 16f);
+                break;
+            case "grain":
+                SpawnBillboardSprite(LpcTex("spr_grain.png", 60, 51), pos, 0.54f, null, 30f, 16f);
+                break;
+            case "logs":
+                SpawnBillboardSprite(LpcTex("spr_logs.png", 52, 55), pos, 0.56f, null, 30f, 16f);
+                break;
+            case "cart":
+                SpawnBillboardSprite(LpcTex("spr_cart.png", 80, 55), pos, 0.52f, null, 36f, 18f);
+                break;
+            case "market":
+                SpawnBillboardSprite(Hd2DArt.MarketStall(), pos, 0.46f, null, 46f, 24f);
+                labelY = 94f;
+                break;
+            case "cherry":
+                SpawnBillboardSprite(Hd2DArt.CherryTree(), pos, 0.60f, new Color(1f, 0.95f, 0.97f), 46f, 24f);
+                labelY = 82f;
+                break;
         }
         if (lm.Label.Length > 0)
         {
             var lbl = new Label3D
             {
                 Text = lm.Label,
-                Position = CellTo3D(lm.Cell.X, lm.Cell.Y) + new Vector3(0, 60, 0),
+                Position = pos + new Vector3(0, labelY, 0),
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FontSize = 20,
-                };
+                PixelSize = 0.45f,
+                OutlineSize = 6,
+                OutlineModulate = new Color(0, 0, 0, 0.8f),
+            };
             _entities.AddChild(lbl);
         }
     }
 
+    private static Texture2D LpcTex(string file, int w, int h)
+    {
+        var path = "res://assets/LPC/Terrain/" + file;
+        return ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null!;
+    }
+
+    // 荒野初始镜头视野内的保证可见落点（spawn (20,4) 周围；均为 '.' 可行走格）
+    private static readonly Vector2I[] NearHerbCells =
+    {
+        new(17, 2), new(15, 3), new(19, 3), new(16, 5), new(18, 5),
+        new(21, 4), new(15, 7), new(20, 7), new(17, 8), new(21, 8),
+    };
+    private static readonly Vector2I[] NearBeastCells =
+    {
+        new(23, 4), new(16, 5), new(24, 6), new(14, 3), new(21, 8),
+    };
+
+    private static bool IsWildReserved(int x, int y)
+    {
+        if (x == 20 && y == 6) return true; // 兽径标记
+        foreach (var c in NearHerbCells) if (c.X == x && c.Y == y) return true;
+        foreach (var c in NearBeastCells) if (c.X == x && c.Y == y) return true;
+        return false;
+    }
+
+    private Vector2I NextWildCell(Vector2I[] near, HashSet<Vector2I> used, int seed)
+    {
+        foreach (var c in near)
+        {
+            if (!used.Contains(c) && MapsData.Wilds.Rows[c.Y][c.X] == '.')
+            {
+                used.Add(c);
+                return c;
+            }
+        }
+        // 视野外补位：全图 '.' 格按确定性序取（跳过已占格）
+        var free = new List<Vector2I>();
+        for (var y = 1; y < _rows - 1; y++)
+            for (var x = 1; x < _cols - 1; x++)
+                if (MapsData.Wilds.Rows[y][x] == '.' && !used.Contains(new Vector2I(x, y)))
+                    free.Add(new Vector2I(x, y));
+        if (free.Count == 0) return MapsData.Wilds.Spawn;
+        var pick = free[Math.Abs(seed) % free.Count];
+        used.Add(pick);
+        return pick;
+    }
+
+    private static Vector3 WildCellPos(Vector2I cell, int jitterSeed)
+    {
+        var jx = (jitterSeed % 7) - 3;
+        var jz = ((jitterSeed / 7) % 7) - 3;
+        return new Vector3(cell.X * Tile + Tile * 0.5f + jx, 0, cell.Y * Tile + Tile * 0.5f + jz);
+    }
+
     private void SpawnWildEntities()
     {
-        var rng = new Random(617);
-        foreach (var herb in _host.World.HerbsAt("聚居地"))
+        var used = new HashSet<Vector2I>();
+        var herbs = _host.World.HerbsAt("聚居地");
+        var hi = 0;
+        foreach (var herb in herbs)
         {
-            var mature = herb.Stored.Strands >= 100;
-            var pos = RandomWalkable3D(rng);
-            var spr = SpawnBillboard("res://assets/Terrain/Grass.png", pos, mature ? 1.0f : 0.5f,
-                mature ? new Color(0.7f, 1.0f, 0.55f) : new Color(0.5f, 0.65f, 0.45f, 0.7f));
-            if (mature)
-                _interactables.Add(($"采集野粟（远征一息·{herb.Stored.Strands} 缕整株易主）", pos, InteractRadius,
-                    () => { _log("▸ " + _host.GatherHerb(herb)); _refreshHud(); RefreshWildEntities(); }));
-        }
-        foreach (var beast in _host.World.BeastsAt("聚居地"))
-        {
-            var pos = RandomWalkable3D(rng);
-            var spr = SpawnBillboard("res://assets/Environment/Rock.png", pos, 0.7f, new Color(1.4f, 0.5f, 0.45f));
+            var strand = herb.Stored.Strands;
+            var mature = strand >= 100;
+            var nearly = strand >= 98;
+            var cell = NextWildCell(NearHerbCells, used, hi * 13 + 5);
+            var pos = WildCellPos(cell, hi * 31 + 7);
+            hi++;
+            SpawnBillboardSprite(Hd2DArt.HerbTexture(mature), pos, mature ? 0.74f : nearly ? 0.68f : 0.52f,
+                mature ? new Color(1f, 1f, 0.86f) : nearly ? new Color(0.96f, 1f, 0.82f) : new Color(0.80f, 0.92f, 0.76f),
+                24f, 12f);
             var lbl = new Label3D
             {
-                Text = $"兽·蕴灵 {beast.Stored.Strands}",
-                Position = pos + new Vector3(0, 40, 0),
+                Text = mature ? $"野草·{strand}缕（可采）" : nearly ? $"野草·{strand}缕（将熟）" : $"野草·{strand}缕",
+                Position = pos + new Vector3(0, 28, 0),
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                FontSize = 18,
-                    Modulate = new Color(1, 0.7f, 0.6f),
+                FontSize = 16,
+                PixelSize = 0.38f,
+                Modulate = mature ? new Color(1f, 0.93f, 0.55f) : nearly ? new Color(0.88f, 1f, 0.68f) : new Color(0.72f, 0.90f, 0.68f),
+                OutlineSize = 6,
+                OutlineModulate = new Color(0, 0, 0, 0.8f),
             };
             _entities.AddChild(lbl);
-            _interactables.Add(($"猎杀（远征一息·蕴灵 {beast.Stored.Strands} vs 战力 {_host.World.StrengthOf(_host.Player)}）",
-                pos, InteractRadius, () => { _log("▸ " + _host.HuntBeast(beast)); _refreshHud(); RefreshWildEntities(); }));
+            _interactables.Add(($"采野草（{strand} 缕·耗一息）", pos, InteractRadius,
+                () => { _log("▸ " + _host.GatherHerb(herb)); _refreshHud(); RefreshWildEntities(); }));
         }
+
+        var beasts = _host.World.BeastsAt("聚居地");
+        var bi = 0;
+        foreach (var beast in beasts)
+        {
+            var tier = beast.SpeciesTier;
+            if (tier <= 0) tier = beast.Stored.Strands switch { >= 800 => 4, >= 300 => 3, >= 100 => 2, _ => 1 };
+            var species = BeastCatalog.SpeciesOfTier(tier, (int)(beast.Stored.Strands + bi * 17));
+            var speciesName = species?.Name ?? "荒狼";
+            var cell = NextWildCell(NearBeastCells, used, bi * 23 + 11);
+            var pos = WildCellPos(cell, bi * 37 + 3);
+            bi++;
+            SpawnBillboardSprite(Hd2DArt.BeastTexture(tier), pos, 0.86f + tier * 0.08f, null,
+                42f + tier * 7f, 22f + tier * 5f);
+            var lbl = new Label3D
+            {
+                Text = $"妖兽·{speciesName}（T{tier}）·{beast.Stored.Strands}缕",
+                Position = pos + new Vector3(0, 46 + tier * 5, 0),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                FontSize = 17,
+                PixelSize = 0.36f,
+                Modulate = new Color(1f, 0.78f, 0.62f),
+                OutlineSize = 6,
+                OutlineModulate = new Color(0, 0, 0, 0.85f),
+            };
+            _entities.AddChild(lbl);
+            var power = _host.World.StrengthOf(_host.Player);
+            var canBeat = power >= beast.Stored.Strands;
+            _interactables.Add(($"猎杀妖兽（蕴灵 {beast.Stored.Strands} vs 战力 {power}{(canBeat ? "" : "·打不过")}·耗一息）",
+                pos, InteractRadius + 4,
+                () => { _log("▸ " + _host.HuntBeast(beast)); _refreshHud(); RefreshWildEntities(); }));
+        }
+
+        // 兽径（spawn→出口 路旁）：环顾兽情（远征一息）——推一息看新草/新兽（复刻 2D 版入口）
+        var post = WildCellPos(new Vector2I(20, 6), 0);
+        var postLbl = new Label3D
+        {
+            Text = "〔兽径〕E 环顾兽情",
+            Position = post + new Vector3(0, 12, 0),
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            FontSize = 14,
+            PixelSize = 0.34f,
+            Modulate = new Color(1f, 0.85f, 0.55f),
+            OutlineSize = 6,
+            OutlineModulate = new Color(0, 0, 0, 0.8f),
+        };
+        _entities.AddChild(postLbl);
+        var marker = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = 9, BottomRadius = 11, Height = 1.2f },
+            Position = post + new Vector3(0, 1.2f, 0),
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(0.78f, 0.62f, 0.32f, 0.45f),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                Roughness = 1f,
+                SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+            },
+        };
+        _entities.AddChild(marker);
+        _interactables.Add(("环顾兽情（耗一息）", post, InteractRadius + 8,
+            () => { _log("▸ " + _host.BeastReport()); _refreshHud(); RefreshWildEntities(); }));
     }
 
     private void SpawnHomeInteractables()
@@ -468,19 +867,6 @@ public partial class WorldView3D : Node3D
     {
         if (_currentMap != "wilds") return;
         GoTo("wilds", MapsData.Wilds.Spawn);
-    }
-
-    private Vector3 RandomWalkable3D(Random rng)
-    {
-        for (var guard = 0; guard < 200; guard++)
-        {
-            var x = rng.Next(4, Math.Max(5, _rows - 4));
-            var y = rng.Next(4, Math.Max(5, _rows - 4));
-            var ch = MapsData.Wilds.Rows[y][x];
-            if (ch is '.' or 'T' or 'R' or 'E')
-                return CellTo3D(x, y) + new Vector3(rng.Next(-8, 8), 0, rng.Next(-4, 8));
-        }
-        return CellTo3D(20, 14);
     }
 
     /// <summary>浮层打开时隐藏世界提示标签。</summary>
