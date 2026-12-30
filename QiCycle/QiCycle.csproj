@@ -13,6 +13,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="QiCycle.Tests" />
     <InternalsVisibleTo Include="dbg" />
+    <!-- 批十·2026-12-30：游戏本体（game-cs/Gams.CsGame）共享会话驱动——WorldHost 持
+         WildsSimSession（在场暂停/宿营 StepTicks(12)）；规则仍全走公共 API，internal 只开编排层 -->
+    <InternalsVisibleTo Include="Gams.CsGame" />
   </ItemGroup>
 
   <ItemGroup>
