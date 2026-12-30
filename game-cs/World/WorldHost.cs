@@ -35,15 +35,38 @@ public sealed class WorldHost
     {
         _sink = new StringWriter();
         Session = WildsSteadySim.WildsSimSession.Create(seed, fromZero: false, output: _sink);
-        // 开局口径：世界已运转至壮年（坊市深水·丹架有货·生态成流——预推期的涌现叙事留在收集器当开场播报）
-        while (Session.market == null && Session.Tick < 240) Session.StepTicks(12);
-        Session.StepTicks(PreRunTicks - Session.Tick);
-        Player = World.BirthMortal("玩家·远来客", Home);
+        // v2 异步加载：预推分片由 GameShell._Process 驱动（每帧 120 息）——同步阻塞 → 流畅进度条
     }
 
     /// <summary>开局预推息数（台架标定·第 200 年丰水窗：钱包 120 万〔吃空-回血周期取丰水点——
     /// 吃空期资源冻结是世界的真实 hardship〕·丹架深水·生态成流）。</summary>
     private const long PreRunTicks = 2400;
+
+    /// <summary>预推是否完成（完成前 GameShell 显示加载层）。</summary>
+    public bool PreRunDone => PreRunAdvanced >= PreRunTicks;
+    public long PreRunAdvanced { get; private set; }
+
+    /// <summary>
+    /// 推进一步预推（每帧调用）：市成立前推 12 息一步（等市）；市成后大步推进。
+    /// 返回本步推进的息数。完成时自动降生玩家。
+    /// </summary>
+    public long PreRunStep()
+    {
+        if (PreRunDone) return 0;
+        long step;
+        if (Session.market == null && Session.Tick < 240)
+            step = 12;   // 逐夜等市
+        else
+            step = Math.Min(120, PreRunTicks - PreRunAdvanced);   // 大步（每帧 120 息＝10 年）
+        Session.StepTicks(step);
+        PreRunAdvanced += step;
+        if (PreRunDone)
+            Player = World.BirthMortal("玩家·远来客", Home);
+        return step;
+    }
+
+    /// <summary>预推进度（0~1）。</summary>
+    public float PreRunProgress => (float)PreRunAdvanced / PreRunTicks;
 
     /// <summary>
     /// 远征（切片二·赶路一息）：BeginTick（世界演化——草长/兽来）→ 玩家回合（先手本息

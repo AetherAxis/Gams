@@ -21,13 +21,44 @@ public partial class GameShell : Control
     private Label? _hud;
     private RichTextLabel? _log;
     private Control? _openPanel;   // 当前浮层（背包/商店/百科）——TAB/Esc 关
+    private ProgressBar? _loadingBar;
+    private Label? _loadingLabel;
+    private Control? _loadingOverlay;
+    private bool _gameBuilt;
 
     public override void _Ready()
     {
-        BuildShell();
-        Append(_host.OpeningLog());
-        Append(_host.AuditLine());
-        RefreshHud();
+        // v2 异步加载：先显示加载层，每帧推一步预推，完成后建游戏
+        BuildLoadingOverlay();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_gameBuilt)
+        {
+            var step = _host.PreRunStep();
+            if (_loadingBar != null) _loadingBar.Value = _host.PreRunProgress;
+            if (_loadingLabel != null)
+            {
+                var year = _host.Session.Tick / 12;
+                _loadingLabel.Text = _host.Session.market == null
+                    ? $"等待坊市开张…（第 {year} 年）"
+                    : $"世界运转中…（第 {year} 年 · 推进 {step} 息）";
+            }
+            if (_host.PreRunDone)
+            {
+                if (_loadingOverlay != null)
+                {
+                    RemoveChild(_loadingOverlay);
+                    _loadingOverlay.QueueFree();
+                    _loadingOverlay = null;
+                }
+                _loadingBar = null;
+                _loadingLabel = null;
+                BuildGame();
+            }
+            return;
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -36,7 +67,41 @@ public partial class GameShell : Control
         else if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape }) ClosePanel();
     }
 
+    // ══════════ 加载层（v2 异步预推） ══════════
+
+    private void BuildLoadingOverlay()
+    {
+        var overlay = new CenterContainer();
+        overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        overlay.Modulate = new Color(0.05f, 0.05f, 0.08f, 1.0f);
+        _loadingOverlay = overlay;
+        AddChild(overlay);
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 12);
+        overlay.AddChild(box);
+        var title = new Label { Text = "修仙录 · 荒野垦殖" };
+        title.AddThemeFontSizeOverride("font_size", 28);
+        box.AddChild(title);
+        _loadingLabel = new Label { Text = "创世…", Modulate = new Color(0.7f, 0.7f, 0.7f) };
+        box.AddChild(_loadingLabel);
+        _loadingBar = new ProgressBar
+        {
+            MinValue = 0, MaxValue = 1, ShowPercentage = false,
+            CustomMinimumSize = new Vector2(400, 20),
+        };
+        box.AddChild(_loadingBar);
+    }
+
     // ══════════ 外壳布局 ══════════
+
+    private void BuildGame()
+    {
+        _gameBuilt = true;
+        BuildShell();
+        Append(_host.OpeningLog());
+        Append(_host.AuditLine());
+        RefreshHud();
+    }
 
     private void BuildShell()
     {
