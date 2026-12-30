@@ -69,6 +69,8 @@ internal static class MapsData
             new(new Vector2I(31, 18), "cart", ""),
             new(new Vector2I(7, 20), "cherry", ""),
             new(new Vector2I(23, 8), "market", "坊市（E 开店）"),
+            new(new Vector2I(16, 10), "grain", "灵田（E 耕作）"),
+            new(new Vector2I(24, 12), "barrel", "议事（E 社）"),
         },
         new Exit[]
         {
@@ -78,7 +80,7 @@ internal static class MapsData
         });
 
     internal static readonly MapDef Farm = new(
-        "药园（工坊切片待接）", new Vector2I(35, 15), 3, "forest",
+        "药园 · 灵田（E 耕作）", new Vector2I(35, 15), 3, "forest",
         new[]
         {
             "########################################",

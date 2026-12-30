@@ -115,19 +115,7 @@ public partial class CraftPanel : Control
 
     private void Craft(string productName)
     {
-        var market = _host.Market!;
-        var player = _host.Player;
-        Pill? result = _craftKind switch
-        {
-            "pill" => market.CraftPill(player, productName),
-            "good" => market.CraftGood(player, productName),
-            "array" => market.CraftArray(player, productName),
-            _ => null,
-        };
-        if (result != null)
-            _log($"▸ 炼成 {result.Name}（{result.Qi.Strands} 缕·{result.Grade}阶）——已上架（买家成交时工费全归你）");
-        else
-            _log($"▸ {productName} 未成（缺味或未掌握——学费照烧：料废归天）");
+        _log("▸ " + _host.Craft(_craftKind, productName));
         _refreshHud();
         RebuildList();
     }

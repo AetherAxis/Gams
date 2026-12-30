@@ -33,6 +33,8 @@ public partial class WorldView3D : Node3D
     private readonly Action _refreshHud;
     private readonly Action _openShop;
     private readonly Action<string> _openCraft;
+    private readonly Action _openFarm;
+    private readonly Action _openSociety;
 
     // 3D 节点
     private Camera3D _cam = new();
@@ -54,13 +56,16 @@ public partial class WorldView3D : Node3D
     private float _animAccum;
     private Label3D? _promptLabel;
 
-    public WorldView3D(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft)
+    public WorldView3D(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
+        Action openFarm, Action openSociety)
     {
         _host = host;
         _log = log;
         _refreshHud = refreshHud;
         _openShop = openShop;
         _openCraft = openCraft;
+        _openFarm = openFarm;
+        _openSociety = openSociety;
     }
 
     public override void _Ready()
@@ -287,6 +292,7 @@ public partial class WorldView3D : Node3D
         foreach (var lm in map.Landmarks) SpawnLandmark(lm);
         if (mapId == "wilds") SpawnWildEntities();
         if (mapId == "home") SpawnHomeInteractables();
+        if (mapId == "farm") SpawnFarmInteractable();
 
         // 玩家出生点
         _player.Position = CellTo3D(spawnCell.X, spawnCell.Y);
@@ -445,6 +451,17 @@ public partial class WorldView3D : Node3D
             () => _openCraft("good")));
         _interactables.Add(("进阵坊（布阵）", CellTo3D(31, 9), InteractRadius + 10,
             () => _openCraft("array")));
+        // v6 田与社：灵田地标→FarmPanel；议事地标→SocietyPanel
+        _interactables.Add(("进灵田（下种/收成/夺田）", CellTo3D(16, 10), InteractRadius + 10,
+            _openFarm));
+        _interactables.Add(("聚居地议事（投靠/请辞/决斗）", CellTo3D(24, 12), InteractRadius + 10,
+            _openSociety));
+    }
+
+    private void SpawnFarmInteractable()
+    {
+        _interactables.Add(("看灵田（下种/收成/夺田）", CellTo3D(20, 12), InteractRadius + 10,
+            _openFarm));
     }
 
     private void RefreshWildEntities()

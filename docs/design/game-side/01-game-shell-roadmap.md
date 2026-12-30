@@ -41,19 +41,22 @@ GameShell（根控件——常驻）
 
 | 步 | 内容 | 备注 |
 |---|---|---|
-| v1（已落） | Shell 骨架：HUD＋地点面板＋TAB 背包/配方＋坊市商店＋宿营＋远征动作 | 占位 UI |
-| v2 | 采/猎的反馈循环打磨：兽情面板、战利品入包播报、蕴藏进度条；**开局预推异步化**（2400 息同步预推 ≈ 100 秒——需加载态/后台线程） | — |
-| v3 | **场景化**：WorldView 换 2D 俯视占位场景（TileMap＋LPC sprite 行走——Demo2D 资产并入） | Demo2D 退役点 |
-| v4 | **HD-2D**：3D 小倾角正交＋sprite billboard＋光照烘焙（Demo3D 相机经验并入） | Demo3D 退役点；核显 gl_compatibility·不押后处理 |
-| v5 | 工坊切片：丹房/器坊实操合成（CraftPill/CraftByRecipe·学费照烧）＋TAB 配方表接实操 | — |
-| v6 | 田与社：下种/收成/夺田/雇佃/附庸/决斗（Society 系列） | — |
-| v7 | 存档（世界快照序列化）＋主菜单 | — |
-| v8 | 挖盖据点（卷二挖盖细则）＋传闻 ticker（事件流演出 b 档） | — |
+| v1（已落） | Shell 骨架：HUD＋地点面板＋TAB 背包/配方＋坊市商店＋宿营＋远征动作 | 占位 UI（`dc1fa44`） |
+| v2（已落） | 开局预推异步化：PreRunStep 分片＋加载层进度条（兽情汇报/战利品日志播报已有；独立蕴藏进度条未做） | `3ed550d` |
+| v3（已落） | **场景化**：2D 俯视 TileMap＋LPC 行走＋四地图（聚居地/药园/矿山/荒野） | `e56ccb0`；Demo2D 退役 |
+| v4（已落） | **HD-2D**：3D 小倾角正交＋sprite billboard＋光照＋F 键 2D/3D 切换 | `bdfb442`；Demo3D 退役 |
+| v5（已落） | 工坊切片：丹房/器坊/阵坊三路合炼面板（CraftPill/CraftGood/CraftArray）＋地标 E 交互 | `059feea` |
+| v6（已落） | 田与社：FarmPanel（下种/收成/夺田/雇佃/退佃）＋SocietyPanel（投靠/请辞/决斗）＋聚居地灵田/议事地标与药园 E 交互 | 全部走 FarmPlot/WildsWorld 公共 API |
+| v7（已落） | 主菜单（开始新游戏/继续读档/返回当前世界/退出）＋确定性重放存档：`World/SaveGame.cs`（`user://savegame.json`＝种子＋玩家行动日志）；读档＝预推＋重放行动还原全部世界账（不序列化 WildsWorld 内部态） | 改模拟规则须 bump `SaveSystem.CurrentVersion`；HUD 加「存档」「主菜单」 |
+| v8 | 挖盖据点（卷二挖盖细则）＋传闻 ticker（事件流演出 b 档） | 待做 |
 
 ## 4. 接手指引（未来 agent 读这段）
 
 - **文件地图**：`game-cs/Main.cs`（启动）· `game-cs/UI/GameShell.cs`（外壳）·
-  `game-cs/World/WorldHost.cs`（世界宿主·唯一逻辑层）· `game-cs/Content/`（内容包门面＋百科）。
+  `game-cs/World/WorldHost.cs`（世界宿主·唯一逻辑层）· `game-cs/Content/`（内容包门面＋百科）·
+  `game-cs/UI/FarmPanel.cs`（v6 灵田）· `game-cs/UI/SocietyPanel.cs`（v6 议事：投靠/请辞/决斗）·
+  `game-cs/UI/CraftPanel.cs`（v5 工坊）· `game-cs/UI/WorldView.cs`（2D）· `WorldView3D.cs`（HD-2D）·
+  `game-cs/World/SaveGame.cs`（v7 存档·种子＋行动日志重放）。
 - **不要**：在 Godot 侧写规则（宪法：业务规则只在 QiCycle）；重做 WorldHost；
   改 QiCycle Domain（除非走实验室先行流程）。
 - **验收**：`dotnet test`（仓库根·187 项）；`cd game-cs && godot-mono --headless --path . --quit-after 120`

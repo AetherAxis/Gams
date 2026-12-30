@@ -1,9 +1,11 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using QiCycle.Application.Sim;
+using QiCycle.Domain.Common;
 using QiCycle.Domain.Mortals;
 using QiCycle.Domain.Wilds;
 
@@ -27,16 +29,51 @@ public sealed class WorldHost
     internal Cultivator Player { get; private set; }
     private int _rebirthSeq;
 
+    // v7 存档：种子＋玩家行动日志——世界由种子完全确定，按序重放即还原（确定性重放存档）
+    private readonly List<SaveCommand> _commands = new();
+    private List<SaveCommand>? _replay;
+    private bool _replaying;
+    private bool _replayDone;
+
+    /// <summary>世界种子（存档正本）。</summary>
+    public ulong Seed { get; }
+
+    /// <summary>已记录的玩家行动（存档内容）。</summary>
+    public IReadOnlyList<SaveCommand> Commands => _commands;
+
+    /// <summary>待重放（读档恢复中）。</summary>
+    public bool HasPendingReplay => _replay != null && !_replayDone;
+
     /// <summary>开局世界息（宿营推进的世界时钟·12 息＝一夜＝一「天」）。</summary>
     public long Tick => Session.Tick;
     public long Year => Tick / 12;
 
     public WorldHost(ulong seed = 7)
     {
+        Seed = seed;
         _sink = new StringWriter();
         Session = WildsSteadySim.WildsSimSession.Create(seed, fromZero: false, output: _sink);
         // v2 异步加载：预推分片由 GameShell._Process 驱动（每帧 120 息）——同步阻塞 → 流畅进度条
     }
+
+    /// <summary>读档构造：种子建世界，预推完成后调用 <see cref="ReplayPending"/> 重放行动日志。</summary>
+    public WorldHost(SaveData save) : this(save.Seed)
+    {
+        var history = save.Commands ?? new();
+        foreach (var c in history)
+            _commands.Add(new SaveCommand { Op = c.Op, A = c.A, S = c.S });
+        _replay = history.Select(c => new SaveCommand { Op = c.Op, A = c.A, S = c.S }).ToList();
+    }
+
+    /// <summary>当前状态打包成存档。</summary>
+    public SaveData BuildSave() => new()
+    {
+        Version = SaveSystem.CurrentVersion,
+        Seed = Seed,
+        Year = Year,
+        Tick = Tick,
+        Commands = _commands.Select(c => new SaveCommand { Op = c.Op, A = c.A, S = c.S }).ToList(),
+    };
 
     /// <summary>开局预推息数（台架标定·第 200 年丰水窗：钱包 120 万〔吃空-回血周期取丰水点——
     /// 吃空期资源冻结是世界的真实 hardship〕·丹架深水·生态成流）。</summary>
@@ -68,6 +105,98 @@ public sealed class WorldHost
     /// <summary>预推进度（0~1）。</summary>
     public float PreRunProgress => (float)PreRunAdvanced / PreRunTicks;
 
+    // ══════════ v7 存档：行动日志记录与重放 ══════════
+
+    private void Rec(string op, long a = 0, string s = "")
+    {
+        if (_replaying) return;
+        _commands.Add(new SaveCommand { Op = op, A = a, S = s });
+    }
+
+    private static long IndexOfCarrier(IReadOnlyList<WildsCarrier> list, WildsCarrier target)
+    {
+        for (var i = 0; i < list.Count; i++) if (ReferenceEquals(list[i], target)) return i;
+        return -1;
+    }
+
+    private long IndexOfPlot(FarmPlot plot)
+    {
+        for (var i = 0; i < Plots.Count; i++) if (ReferenceEquals(Plots[i], plot)) return i;
+        return -1;
+    }
+
+    private FarmPlot? PlotAt(long i) => i >= 0 && i < Plots.Count ? Plots[(int)i] : null;
+
+    private Cultivator? BySerial(string s)
+        => long.TryParse(s, out var serial) ? World.Cultivators.FirstOrDefault(m => m.Id.Serial == serial) : null;
+
+    /// <summary>
+    /// 读档重放：预推完成后按序把行动日志重放一遍（回放期不再记录）。
+    /// 返回一条摘要（读档日志用）。
+    /// </summary>
+    public string ReplayPending()
+    {
+        if (_replay == null || _replayDone) return "";
+        var pending = _replay;
+        _replaying = true;
+        var count = 0;
+        try
+        {
+            foreach (var cmd in pending) { Apply(cmd); count++; }
+        }
+        finally
+        {
+            _replaying = false;
+            _replayDone = true;
+            _replay = null;
+        }
+        DrainLog(); // 丢掉重放期的世界播报（读档后不倒豆子）
+        return $"读档完成：重放 {count} 条行动（第 {Year} 年）";
+    }
+
+    private void Apply(SaveCommand cmd)
+    {
+        switch (cmd.Op)
+        {
+            case "gather":
+            {
+                var hs = World.HerbsAt(Home);
+                if (cmd.A >= 0 && cmd.A < hs.Count) GatherHerb(hs[(int)cmd.A]);
+                break;
+            }
+            case "gather_yusu": GatherAndConsignYeSu(); break;
+            case "hunt":
+            {
+                var bs = World.BeastsAt(Home);
+                if (cmd.A >= 0 && cmd.A < bs.Count) HuntBeast(bs[(int)cmd.A]);
+                break;
+            }
+            case "huntweak": HuntWeakest(); break;
+            case "beastreport": BeastReport(); break;
+            case "camp": Camp(); break;
+            case "buy_eat_blood": BuyAndEatBloodQi(); break;
+            case "buy_eat_ration": BuyAndEatRationPill(); break;
+            case "rebirth": Rebirth(); break;
+            case "plant": if (PlotAt(cmd.A) is { } p1) Plant(p1); break;
+            case "harvest": if (PlotAt(cmd.A) is { } p2) Harvest(p2); break;
+            case "seize": if (PlotAt(cmd.A) is { } p3) SeizePlot(p3); break;
+            case "hire":
+                if (PlotAt(cmd.A) is { } p4 && BySerial(cmd.S) is { } tenant) HireTenant(p4, tenant);
+                break;
+            case "cleartenant": if (PlotAt(cmd.A) is { } p5) ClearTenant(p5); break;
+            case "swear": if (BySerial(cmd.S) is { } liege) SwearTo(liege); break;
+            case "leave": LeaveLiege(); break;
+            case "duel": if (BySerial(cmd.S) is { } foe) DuelWith(foe); break;
+            case "buy_pill": BuyPill(cmd.S); break;
+            case "craft":
+            {
+                var parts = cmd.S.Split('|', 2);
+                if (parts.Length == 2) Craft(parts[0], parts[1]);
+                break;
+            }
+        }
+    }
+
     /// <summary>
     /// 远征（切片二·赶路一息）：BeginTick（世界演化——草长/兽来）→ 玩家回合（先手本息
     /// 新长成的草、新来窥地的兽）→ EndTick（众修行动收尾）。暂停世界里息间残渣全被
@@ -87,7 +216,9 @@ public sealed class WorldHost
     /// 折一份「野粟」寄售上架（买家成交时全款归卖家——成交发生在宿营推进的夜里）。
     /// </summary>
     public string GatherAndConsignYeSu()
-        => Excursion(() =>
+    {
+        Rec("gather_yusu");
+        return Excursion(() =>
         {
             if (Market == null) return "（无市时代——荒年自产自销，采草请走生食）";
             var herb = World.HerbsAt(Home).FirstOrDefault(h => h.Stored.Strands >= 100);
@@ -97,6 +228,7 @@ public sealed class WorldHost
                 return $"采下一株（{gathered.Strands} 缕入体）——未满一份不成「野粟」，攒够再卖";
             return $"采下一株长成野粟：{units} 份寄售上架（含灵 {gathered.Strands} 缕·买家成交时 100 灵晶/份全归你）";
         });
+    }
 
     /// <summary>
     /// 宿营一夜：世界推 12 息——药力蕴藏、作物长熟、兽袭据点、NPC 干活、你的寄售可能成交。
@@ -104,6 +236,7 @@ public sealed class WorldHost
     /// </summary>
     public string Camp()
     {
+        Rec("camp");
         var stonesBefore = Player.LiquidStones;
         var qiBefore = IsPlayerAlive ? Player.Qi.Strands : 0;
         Session.StepTicks(12);
@@ -132,13 +265,16 @@ public sealed class WorldHost
     /// <summary>转世重开：新降生一位自由身修士（0 气 0 灵晶从野采再起——世界与账目照旧）。</summary>
     public string Rebirth()
     {
+        Rec("rebirth");
         Player = World.BirthMortal($"玩家·再来人{++_rebirthSeq}", Home);
         return $"转世：新降生「{Player.LedgerName}」（血气 {Player.BloodPower} · 0 灵晶——从野采再起）";
     }
 
     /// <summary>猎林兽情（远征一息·a 档表现：兽在账上——给情报再决策，打不打由玩家定）。</summary>
     public string BeastReport()
-        => Excursion(() =>
+    {
+        Rec("beastreport");
+        return Excursion(() =>
         {
             var beasts = World.BeastsAt(Home).OrderBy(b => b.Stored.Strands).ToList();
             if (beasts.Count == 0) return "猎林静悄悄——游兽未至（每 20 息来一头）";
@@ -149,13 +285,16 @@ public sealed class WorldHost
             return $"猎林兽情：{beasts.Count} 头游兽（蕴灵 {string.Join("/", beasts.Select(b => b.Stored.Strands))}）· {verdict}"
                 + $" · 你的战力 {power}（随身灵气 {Player.Qi.Strands}＋血气 {Player.BloodPower}）";
         });
+    }
 
     /// <summary>
     /// 猎杀最弱兽（远征一息·胜负只看实力）：兽胜＝噬人（随身打包成储物袋落回猎林——死则袋律：
     /// 先到先得·消散归钱包）；人胜＝杀兽即吞（蕴藏炼化）＋按物种掉落表分解兽料入体。
     /// </summary>
     public string HuntWeakest()
-        => Excursion(() =>
+    {
+        Rec("huntweak");
+        return Excursion(() =>
         {
             var beasts = World.BeastsAt(Home).OrderBy(b => b.Stored.Strands).ToList();
             if (beasts.Count == 0) return "猎林无兽可猎";
@@ -168,10 +307,12 @@ public sealed class WorldHost
             return $"猎杀成功：{target.Stored.Strands} 缕游兽毙于你手——杀兽即吞（蕴藏炼化·宿营推进中到账）"
                 + (materials > 0 ? $"＋分解兽料入体 +{materials} 缕" : "（皮包骨——无整料可拆）");
         });
+    }
 
     /// <summary>买血气丹淬体（炼体是改造不是吸收：丹力归天·血气即刻上涨·不蕴藏不入灵气账）。</summary>
     public string BuyAndEatBloodQi()
     {
+        Rec("buy_eat_blood");
         if (!IsPlayerAlive) return DeadGuard();
         if (Market == null) return "（无市时代——无处买丹）";
         var pill = Market.BuyPill(Player, AlchemyRules.BloodQiPillName);
@@ -183,6 +324,7 @@ public sealed class WorldHost
     /// <summary>买口粮丹服下（对口丹全额——蕴藏 12 息，宿营推进中到账）。</summary>
     public string BuyAndEatRationPill()
     {
+        Rec("buy_eat_ration");
         if (!IsPlayerAlive) return DeadGuard();
         if (Market == null) return "（无市时代——无处买丹）";
         var pill = Market.BuyPill(Player, AlchemyRules.Standard.RationPillName);
@@ -198,7 +340,9 @@ public sealed class WorldHost
 
     /// <summary>定点采草（远征一息·对着账上那一株——整株易主·满 100 缕折一份寄售）。</summary>
     public string GatherHerb(WildsCarrier herb)
-        => Excursion(() =>
+    {
+        Rec("gather", IndexOfCarrier(World.HerbsAt(Home), herb));
+        return Excursion(() =>
         {
             if (Market == null) return "（无市时代——采草请自食）";
             var (gathered, units, _) = World.GatherHerbAndSell(Market, herb, Player);
@@ -206,10 +350,13 @@ public sealed class WorldHost
                 return $"采下一株（{gathered.Strands} 缕入体）——未满一份不成「野粟」，攒够再卖";
             return $"采下长成野粟：{units} 份寄售上架（含灵 {gathered.Strands} 缕·买家成交时 100 灵晶/份全归你）";
         });
+    }
 
     /// <summary>定点猎兽（远征一息·对着账上那头——胜负只看实力·兽胜＝噬人走死则袋律）。</summary>
     public string HuntBeast(WildsCarrier beast)
-        => Excursion(() =>
+    {
+        Rec("hunt", IndexOfCarrier(World.BeastsAt(Home), beast));
+        return Excursion(() =>
         {
             var qiBefore = Player.Qi.Strands;
             var alive = World.HuntBeast(beast, Player);
@@ -219,6 +366,192 @@ public sealed class WorldHost
             return $"猎杀成功：{beast.Stored.Strands} 缕游兽毙于你手——杀兽即吞（蕴藏炼化·宿营推进中到账）"
                 + (materials > 0 ? $"＋分解兽料入体 +{materials} 缕" : "（皮包骨——无整料可拆）");
         });
+    }
+
+    /// <summary>坊市买丹（v7 统一入口——记录进存档行动日志；返回买入结果文案）。</summary>
+    public string BuyPill(string name)
+    {
+        Rec("buy_pill", 0, name);
+        if (!IsPlayerAlive) return DeadGuard();
+        var market = Market;
+        if (market == null) return "（坊市尚未开张——荒年自产自销）";
+        var pill = market.BuyPill(Player, name);
+        return pill == null
+            ? $"坊市：{name} 无货或灵晶不足"
+            : $"买入 {pill.Name}（{pill.Qi.Strands} 缕·随身）——服下请在猎林行动后宿营蕴藏";
+    }
+
+    /// <summary>工坊合炼（v7 统一入口——记录进存档行动日志）：kind＝pill/good/array。</summary>
+    public string Craft(string kind, string productName)
+    {
+        Rec("craft", 0, kind + "|" + productName);
+        if (!IsPlayerAlive) return DeadGuard();
+        var market = Market;
+        if (market == null) return "（坊市未开张——无处开工）";
+        Pill? result = kind switch
+        {
+            "pill" => market.CraftPill(Player, productName),
+            "good" => market.CraftGood(Player, productName),
+            "array" => market.CraftArray(Player, productName),
+            _ => null,
+        };
+        return result != null
+            ? $"炼成 {result.Name}（{result.Qi.Strands} 缕·{result.Grade}阶）——已上架（买家成交时工费全归你）"
+            : $"{productName} 未成（缺味或未掌握——学费照烧：料废归天）";
+    }
+
+    // ══════════ v6 田与社（灵田 FarmPlot 系列＋Society 系列——全部走领域公共 API） ══════════
+
+    /// <summary>聚居地灵田（世界账·与 NPC 农夫同一批田）。</summary>
+    public IReadOnlyList<FarmPlot> Plots => Session.plots;
+
+    /// <summary>田主（无主返回 null）。</summary>
+    public Cultivator? HolderOf(FarmPlot plot)
+        => plot.Holder is { } id ? World.Cultivators.FirstOrDefault(m => m.Id == id) : null;
+
+    /// <summary>佃农（无佃返回 null）。</summary>
+    public Cultivator? TenantOf(FarmPlot plot)
+        => plot.Tenant is { } id ? World.Cultivators.FirstOrDefault(m => m.Id == id) : null;
+
+    /// <summary>同地修士（聚居地一域——除玩家外全部在世修士；a 档纯背景，可投靠/决斗）。</summary>
+    public IReadOnlyList<Cultivator> Neighbors
+        => World.Cultivators.Where(m => m.Id != Player.Id).ToList();
+
+    /// <summary>田况一行（面板展示用）。</summary>
+    public string PlotSummary(FarmPlot plot)
+    {
+        var holder = HolderOf(plot);
+        var tenant = TenantOf(plot);
+        var unitQi = GoodCatalog.Of(plot.Crop).QiPerUnit;
+        var capacity = FarmRules.Standard.PlotCapacity;
+        var ripe = plot.Crops.Count(c => plot.Tick - c.PlantedTick >= c.SeasonTicks);
+        var season = plot.HasSpiritGatherArray ? FarmRules.Standard.SkilledSeasonTicks : FarmRules.Standard.SeasonTicks;
+        return $"{plot.Name}（{plot.Crop}·种苗 {unitQi} 缕/株·季 {season} 息）· 主 {holder?.LedgerName ?? "无主"}"
+            + (tenant != null ? $" · 佃 {tenant.LedgerName}" : "")
+            + $" · 株 {plot.Crops.Count}/{capacity}（熟 {ripe}）";
+    }
+
+    /// <summary>下种一株（田·一：下种即占——无主田播种即成主；有主田他人整笔不成；一年一熟）。</summary>
+    public string Plant(FarmPlot plot)
+    {
+        Rec("plant", IndexOfPlot(plot));
+        if (!IsPlayerAlive) return DeadGuard();
+        var holder = HolderOf(plot);
+        if (holder != null && holder.Id != Player.Id)
+            return $"{plot.Name} 已有主（{holder.LedgerName}）——下种即占·先占先得；要田请走「夺田」";
+        if (plot.Crops.Count >= FarmRules.Standard.PlotCapacity)
+            return $"{plot.Name} 已满 {FarmRules.Standard.PlotCapacity} 株——先收成再下种";
+        var unitQi = GoodCatalog.Of(plot.Crop).QiPerUnit;
+        if (Player.Qi.Strands < unitQi)
+            return $"灵气不足：{plot.Crop} 一株种苗需 {unitQi} 缕（随身 {Player.Qi.Strands} 缕）";
+        var planted = plot.Plant(Player, Qi.Of(unitQi));
+        if (planted.Strands <= 0) return $"{plot.Name} 下种不成";
+        var season = plot.HasSpiritGatherArray ? FarmRules.Standard.SkilledSeasonTicks : FarmRules.Standard.SeasonTicks;
+        var claimed = holder == null ? "（下种即占——此田归你）" : "";
+        return $"在 {plot.Name} 下种 {plot.Crop} 一株：种苗 {planted.Strands} 缕入田{claimed}——{season} 息后成熟（宿营推进）";
+    }
+
+    /// <summary>收成（年满熟株全收：收成＝种苗＋年增益；有佃且佃收则佃五主五）。</summary>
+    public string Harvest(FarmPlot plot)
+    {
+        Rec("harvest", IndexOfPlot(plot));
+        if (!IsPlayerAlive) return DeadGuard();
+        var before = Player.Qi.Strands;
+        var got = plot.HarvestAll(Player);
+        if (got.Strands <= 0)
+        {
+            var season = plot.HasSpiritGatherArray ? FarmRules.Standard.SkilledSeasonTicks : FarmRules.Standard.SeasonTicks;
+            return $"{plot.Name} 无熟株（一季 {season} 息——宿营推进待熟；未熟不收）";
+        }
+        var delta = Player.Qi.Strands - before;
+        var isTenant = plot.Tenant == Player.Id;
+        return $"收成 {plot.Name} {plot.Crop}：入体 {delta} 缕（收成 {got.Strands} 缕"
+            + (isTenant ? "·佃五主五：另一半归田主" : "") + "）";
+    }
+
+    /// <summary>夺田（田·二：同地挑战在位持有者·实力高者胜·夺产不夺命·连株带苗带佃约随田走·同田 12 息冷却）。</summary>
+    public string SeizePlot(FarmPlot plot)
+    {
+        Rec("seize", IndexOfPlot(plot));
+        if (!IsPlayerAlive) return DeadGuard();
+        var holder = HolderOf(plot);
+        if (plot.Holder == Player.Id) return $"{plot.Name} 本就是你的田";
+        if (holder == null) return $"{plot.Name} 是无主田——下种即占（先占先得）";
+        var myPower = World.StrengthOf(Player);
+        var theirPower = World.StrengthOf(holder);
+        if (World.SeizeLand(plot, Player))
+            return $"夺田成功：{plot.Name} 易主归你（实力 {myPower} vs {holder.LedgerName} {theirPower}）——连株带苗带佃约随田走（夺产不夺命）";
+        if (World.Tick - plot.LastSeizedTick < LandRules.Standard.SeizeCooldownTicks)
+            return $"{plot.Name} 同田夺掠冷却中（{LandRules.Standard.SeizeCooldownTicks} 息一次）";
+        return $"夺田不成：{holder.LedgerName} 实力 {theirPower} ≥ 你 {myPower}（夺产不夺命——人无恙，只是田不动）";
+    }
+
+    /// <summary>雇佃（田·五：只有田主可雇·佃五主五·佃约随田走）。</summary>
+    public string HireTenant(FarmPlot plot, Cultivator tenant)
+    {
+        Rec("hire", IndexOfPlot(plot), tenant.Id.Serial.ToString());
+        if (!IsPlayerAlive) return DeadGuard();
+        if (plot.Holder != Player.Id) return $"只有田主可雇佃（{plot.Name} 不归你）";
+        if (tenant.Id == Player.Id) return "不可自佃";
+        if (!World.Cultivators.Contains(tenant)) return "荒野无此人";
+        return World.HireTenant(plot, Player, tenant)
+            ? $"雇佃：{tenant.LedgerName} 佃种 {plot.Name}（佃五主五——佃约随田走）"
+            : "雇佃不成";
+    }
+
+    /// <summary>退佃（佃约清空——新主可续佃可换佃）。</summary>
+    public string ClearTenant(FarmPlot plot)
+    {
+        Rec("cleartenant", IndexOfPlot(plot));
+        if (!IsPlayerAlive) return DeadGuard();
+        var tenant = TenantOf(plot);
+        if (tenant == null) return $"{plot.Name} 本无佃约";
+        return plot.ClearTenant(Player.Id)
+            ? $"退佃：{tenant.LedgerName} 的佃约已清（{plot.Name}）"
+            : "退佃不成（只有田主可退佃）";
+    }
+
+    /// <summary>投靠（社·附庸：同地投一主——一人一主·不互投·名分私契）。</summary>
+    public string SwearTo(Cultivator liege)
+    {
+        Rec("swear", 0, liege.Id.Serial.ToString());
+        if (!IsPlayerAlive) return DeadGuard();
+        if (liege.Id == Player.Id) return "不可自投";
+        if (!World.Cultivators.Contains(liege)) return "荒野无此人";
+        var current = World.LiegeOf(Player);
+        if (current != null) return $"你已投靠 {current.LedgerName}——一人一主（先请辞再改投）";
+        return World.SwearVassal(Player, liege)
+            ? $"投靠：你拜 {liege.LedgerName} 为主（岁首纳贡一成·主殁约自散）"
+            : "投靠不成（不互投·一人一主）";
+    }
+
+    /// <summary>请辞（去留自由——零残留，主无追索）。</summary>
+    public string LeaveLiege()
+    {
+        Rec("leave");
+        if (!IsPlayerAlive) return DeadGuard();
+        var liege = World.LiegeOf(Player);
+        if (liege == null) return "你未投靠任何人";
+        World.LeaveLiege(Player);
+        return $"请辞：你与 {liege.LedgerName} 的附庸之约已解（零残留）";
+    }
+
+    /// <summary>决斗（赌命：同地两人实力高者胜·败者身亡·随身＋名下田尽归胜者——无骰无冷却）。</summary>
+    public string DuelWith(Cultivator target)
+    {
+        Rec("duel", 0, target.Id.Serial.ToString());
+        if (!IsPlayerAlive) return DeadGuard();
+        if (target.Id == Player.Id) return "不可自斗";
+        if (!World.Cultivators.Contains(target)) return "荒野无此人";
+        var myPower = World.StrengthOf(Player);
+        var theirPower = World.StrengthOf(target);
+        var settled = World.Duel(Player, target);
+        if (settled.WinnerId == Player.Id)
+            return $"决斗胜：{target.LedgerName} 败亡（实力 {myPower} vs {theirPower}）"
+                + $"——随身灵气 {settled.Spoils.Strands} 缕·灵晶 {settled.Stones} 枚·名下田尽归你";
+        return $"决斗败：你败亡于 {target.LedgerName}（实力 {myPower} vs {theirPower}）"
+            + "——随身尽归胜者、名下田随胜者走；「转世重开」再入轮回";
+    }
 
     /// <summary>世界核账（玩家侧随时可验——恒等式分毫不差）。</summary>
     public string AuditLine()

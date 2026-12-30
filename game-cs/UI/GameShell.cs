@@ -9,15 +9,20 @@ using Gams.CsGame.Content;
 namespace Gams.CsGame.UI;
 
 /// <summary>
-/// 游戏外壳 v1（2026-12-30 拍板「先像游戏」——生存游戏式交互骨架，占位视觉）：
-///   HUD 顶栏（年份/灵晶/灵气/血气/战力）＋地点面板（坊市商店＝地点触发·猎林远征·宿营）
-///   ＋TAB 背包与合成配方表（content/recipes.yaml 全谱·实操在工坊地标 E 交互——v5 已接）
-///   ＋百科降级为菜单参考书。世界视图是可替换槽——v3/v4 换 2D/HD-2D 场景，逻辑层不动
+/// 游戏外壳（2026-12-30 拍板「先像游戏」——生存游戏式交互骨架）：
+///   v7 主菜单（开始新游戏/继续读档/返回当前世界/退出）＋确定性重放存档
+///   （种子＋玩家行动日志→user://savegame.json；读档＝预推＋重放行动还原世界账）＋HUD 顶栏
+///   （年份/灵晶/灵气/血气/战力·存档/主菜单）＋TAB 背包与合成配方表＋百科参考书。
+///   世界视图是可替换槽——v3/v4 换 2D/HD-2D 场景，逻辑层不动
 ///   （成长路线见 docs/design/game-side/01-game-shell-roadmap.md）。
 /// </summary>
 public partial class GameShell : Control
 {
-    private readonly WorldHost _host = new();
+    private WorldHost _host = null!;
+    private WorldHost? _pausedHost;   // 返回主菜单时世界留在内存（暂停——世界不推 tick）
+    private Control? _menuOverlay;
+    private bool _pendingRestore;     // 读档：预推完成后重放行动日志
+    private readonly System.Collections.Generic.List<Node> _shellNodes = new();
     private Label? _hud;
     private RichTextLabel? _log;
     private Control? _openPanel;   // 当前浮层（背包/商店/百科）——TAB/Esc 关
@@ -28,25 +33,114 @@ public partial class GameShell : Control
 
     public override void _Ready()
     {
-        // v2 异步加载：先显示加载层，每帧推一步预推，完成后建游戏
+        // v7 主菜单（新游戏/继续/退出）；无头冒烟直接新开局（沿用旧冒烟路径）
+        if (DisplayServer.GetName() == "headless") { StartNewGame(); return; }
+        ShowMainMenu();
+    }
+
+    // ══════════ v7 主菜单（新游戏 / 继续读档 / 返回当前世界 / 退出） ══════════
+
+    private void ShowMainMenu()
+    {
+        if (_menuOverlay != null) return;
+        var overlay = new CenterContainer();
+        overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        overlay.Modulate = new Color(0.05f, 0.05f, 0.08f, 1.0f);
+        AddChild(overlay);
+        _menuOverlay = overlay;
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 12);
+        overlay.AddChild(box);
+        var title = new Label { Text = "修仙录 · 荒野垦殖" };
+        title.AddThemeFontSizeOverride("font_size", 32);
+        box.AddChild(title);
+        box.AddChild(new Label { Text = "聚居地灵田 · 坊市丹架 · 十万大山猎草兽", Modulate = new Color(0.7f, 0.7f, 0.7f) });
+
+        if (_pausedHost != null)
+            box.AddChild(MakeMenuButton($"返回当前世界（第 {_pausedHost.Year} 年）", ResumePaused));
+        var save = SaveSystem.Load();
+        if (save != null)
+            box.AddChild(MakeMenuButton($"继续游戏（存档 · 第 {save.Year} 年 · {save.Commands.Count} 条行动）", ContinueFromSave));
+        else
+            box.AddChild(new Button { Text = "继续游戏（无存档）", Disabled = true, CustomMinimumSize = new Vector2(360, 38) });
+        box.AddChild(MakeMenuButton("开始新游戏", StartNewGame));
+        box.AddChild(MakeMenuButton("退出游戏", () => GetTree().Quit()));
+        var hint = new Label
+        {
+            Text = "存档＝世界种子＋行动日志（读档时重放还原世界账）",
+            Modulate = new Color(0.55f, 0.55f, 0.55f),
+        };
+        hint.AddThemeFontSizeOverride("font_size", 12);
+        box.AddChild(hint);
+    }
+
+    private static Button MakeMenuButton(string text, Action onClick)
+    {
+        var b = new Button { Text = text, CustomMinimumSize = new Vector2(360, 38) };
+        b.Pressed += onClick;
+        return b;
+    }
+
+    private void CloseMenu()
+    {
+        if (_menuOverlay == null) return;
+        RemoveChild(_menuOverlay);
+        _menuOverlay.QueueFree();
+        _menuOverlay = null;
+    }
+
+    private void StartNewGame()
+    {
+        CloseMenu();
+        _pausedHost = null;
+        _host = new WorldHost();
+        _pendingRestore = false;
+        _gameBuilt = false;
         BuildLoadingOverlay();
+    }
+
+    private void ContinueFromSave()
+    {
+        var save = SaveSystem.Load();
+        if (save == null) return;
+        CloseMenu();
+        _pausedHost = null;
+        _host = new WorldHost(save);
+        _pendingRestore = true;
+        _gameBuilt = false;
+        BuildLoadingOverlay();
+    }
+
+    private void ResumePaused()
+    {
+        if (_pausedHost == null) return;
+        CloseMenu();
+        _host = _pausedHost;
+        _pausedHost = null;
+        _pendingRestore = false;
+        _gameBuilt = false;
+        BuildGame(resumed: true);
     }
 
     public override void _Process(double delta)
     {
-        if (!_gameBuilt)
+        if (!_gameBuilt && _host != null)
         {
             var step = _host.PreRunStep();
             if (_loadingBar != null) _loadingBar.Value = _host.PreRunProgress;
             if (_loadingLabel != null)
             {
                 var year = _host.Session.Tick / 12;
-                _loadingLabel.Text = _host.Session.market == null
-                    ? $"等待坊市开张…（第 {year} 年）"
-                    : $"世界运转中…（第 {year} 年 · 推进 {step} 息）";
+                _loadingLabel.Text = _pendingRestore
+                    ? $"读取存档 · 重放世界…（第 {year} 年）"
+                    : _host.Session.market == null
+                        ? $"等待坊市开张…（第 {year} 年）"
+                        : $"世界运转中…（第 {year} 年 · 推进 {step} 息）";
             }
             if (_host.PreRunDone)
             {
+                var note = _pendingRestore ? _host.ReplayPending() : "";
+                _pendingRestore = false;
                 if (_loadingOverlay != null)
                 {
                     RemoveChild(_loadingOverlay);
@@ -56,6 +150,7 @@ public partial class GameShell : Control
                 _loadingBar = null;
                 _loadingLabel = null;
                 BuildGame();
+                if (note.Length > 0) Append("▸ " + note);
             }
             return;
         }
@@ -100,11 +195,16 @@ public partial class GameShell : Control
 
     // ══════════ 外壳布局 ══════════
 
-    private void BuildGame()
+    private void BuildGame(bool resumed = false)
     {
         _gameBuilt = true;
         BuildShell();
-        Append(_host.OpeningLog());
+        if (resumed)
+        {
+            _host.DrainLog();
+            Append($"▸ 回到世界（第 {_host.Year} 年 · {_host.World.Cultivators.Count} 位修士在世）");
+        }
+        else Append(_host.OpeningLog());
         Append(_host.AuditLine());
         RefreshHud();
     }
@@ -117,6 +217,7 @@ public partial class GameShell : Control
         // HUD 顶栏（覆盖层）
         var hudRow = new HBoxContainer();
         AddChild(hudRow);
+        _shellNodes.Add(hudRow);
         hudRow.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         hudRow.OffsetLeft = 12; hudRow.OffsetTop = 8;
         hudRow.AddThemeConstantOverride("separation", 10);
@@ -130,10 +231,13 @@ public partial class GameShell : Control
         hudRow.AddChild(MakeButton("核账", () => Append("▸ " + _host.AuditLine())));
         hudRow.AddChild(MakeButton("宿营一夜", () => Append("▸ " + _host.Camp())));
         hudRow.AddChild(MakeButton("转世重开", ActRebirth));
+        hudRow.AddChild(MakeButton("存档", ActSave));
+        hudRow.AddChild(MakeButton("主菜单", ActReturnToMenu));
 
         // 日志（世界播报流——底部覆盖层）
         _log = new RichTextLabel { ScrollFollowing = true };
         AddChild(_log);
+        _shellNodes.Add(_log);
         _log.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
         _log.OffsetTop = -190; _log.OffsetBottom = -10; _log.OffsetLeft = 12; _log.OffsetRight = -12;
         _log.Modulate = new Color(1, 1, 1, 0.92f);
@@ -150,15 +254,51 @@ public partial class GameShell : Control
         if (_use3D)
         {
             _worldView3D = new WorldView3D(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
-                craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)));
+                craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
+                () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
+                () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)));
             AddChild(_worldView3D);
+            _shellNodes.Add(_worldView3D);
         }
         else
         {
             _worldView2D = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
-                craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)));
+                craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
+                () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
+                () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)));
             AddChild(_worldView2D);
+            _shellNodes.Add(_worldView2D);
         }
+    }
+
+    // ══════════ v7 存档 / 主菜单 ══════════
+
+    private void ActSave()
+    {
+        if (!_gameBuilt) return;
+        var ok = SaveSystem.Write(_host.BuildSave());
+        Append(ok
+            ? $"▸ 存档完成（第 {_host.Year} 年 · {_host.Commands.Count} 条行动记录）"
+            : "▸ 存档失败（写入 user://savegame.json 失败）");
+    }
+
+    private void ActReturnToMenu()
+    {
+        if (!_gameBuilt) return;
+        ClosePanel();
+        _pausedHost = _host;
+        foreach (var n in _shellNodes)
+        {
+            RemoveChild(n);
+            n.QueueFree();
+        }
+        _shellNodes.Clear();
+        _worldView2D = null;
+        _worldView3D = null;
+        _hud = null;
+        _log = null;
+        _gameBuilt = false;
+        ShowMainMenu();
     }
 
     private void ActRebirth()
@@ -257,10 +397,7 @@ public partial class GameShell : Control
         buyRow.AddChild(input);
         buyRow.AddChild(MakeButton("买入一粒", () =>
         {
-            var pill = market.BuyPill(_host.Player, input.Text);
-            Append(pill == null
-                ? $"▸ 坊市：{input.Text} 无货或灵晶不足"
-                : $"▸ 买入 {pill.Name}（{pill.Qi.Strands} 缕·随身）——服下请在猎林行动后宿营蕴藏");
+            Append("▸ " + _host.BuyPill(input.Text));
             RefreshHud();
         }));
         box.AddChild(new Label { Text = $"你的灵晶 {_host.Player.LiquidStones} ｜ 寄售在队（野粟 FIFO——回款以年计，长线零钱）" });

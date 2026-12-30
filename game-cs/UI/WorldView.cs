@@ -65,6 +65,8 @@ public partial class WorldView : Node2D
     private readonly Action _refreshHud;
     private readonly Action _openShop;
     private readonly Action<string> _openCraft;
+    private readonly Action _openFarm;
+    private readonly Action _openSociety;
 
     private TileMapLayer _ground = new();
     private TileMapLayer _block = new();
@@ -83,13 +85,16 @@ public partial class WorldView : Node2D
     private readonly List<(Vector2 pos, string to, Vector2I spawn)> _exits = new();
     private bool _eHeld;
 
-    public WorldView(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft)
+    public WorldView(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
+        Action openFarm, Action openSociety)
     {
         _host = host;
         _log = log;
         _refreshHud = refreshHud;
         _openShop = openShop;
         _openCraft = openCraft;
+        _openFarm = openFarm;
+        _openSociety = openSociety;
     }
 
     public override void _Ready()
@@ -250,6 +255,7 @@ public partial class WorldView : Node2D
         foreach (var lm in map.Landmarks) SpawnLandmark(lm);
         if (mapId == "wilds") SpawnWildEntities();
         if (mapId == "home") SpawnHomeInteractables();
+        if (mapId == "farm") SpawnFarmInteractable();
 
         _player.GlobalPosition = CellCenter(spawnCell);
         _player.Velocity = Vector2.Zero;
@@ -314,6 +320,18 @@ public partial class WorldView : Node2D
             () => _openCraft("good")));
         _interactables.Add(new Interactable("进阵坊（布阵）", CellCenter(new Vector2I(31, 9)) + new Vector2(0, 18), InteractRadius + 10,
             () => _openCraft("array")));
+        // v6 田与社：灵田地标→FarmPanel；议事地标→SocietyPanel
+        _interactables.Add(new Interactable("进灵田（下种/收成/夺田）", CellCenter(new Vector2I(16, 10)) + new Vector2(0, 18), InteractRadius + 10,
+            _openFarm));
+        _interactables.Add(new Interactable("聚居地议事（投靠/请辞/决斗）", CellCenter(new Vector2I(24, 12)) + new Vector2(0, 18), InteractRadius + 10,
+            _openSociety));
+    }
+
+    /// <summary>v6 药园地图：田垄旁 E 开灵田面板（同一批世界账灵田）。</summary>
+    private void SpawnFarmInteractable()
+    {
+        _interactables.Add(new Interactable("看灵田（下种/收成/夺田）", CellCenter(new Vector2I(20, 12)), InteractRadius + 10,
+            _openFarm));
     }
 
     /// <summary>动作后刷新荒野实体（远征一息后世界账变了——草被采/兽被杀/新兽至）。</summary>
