@@ -84,6 +84,7 @@ public static partial class WildsSteadySim
         private long strongholdPeak;   // 据点峰值：历年同地炼气3层+修士最高数（据点主人数）
         private long highTierGathered; // 筑基采药：筑基+修士采集高阶野药（九叶凝神芝/龙纹血参）总数
         private long _tick;            // 已推息数（StepTicks 续推——会话可分步驱动）
+        private long _currentTick;     // 息内回合拆分（批十一·2026-12-30）：BeginTick/EndTick 之间的当息
 
         /// <summary>当前世界息（游戏侧读表/布景用）。</summary>
         internal long Tick => _tick;
@@ -184,21 +185,43 @@ public static partial class WildsSteadySim
         /// </summary>
         internal void StepTicks(long ticks)
         {
-            for (var t = _tick + 1; t <= _tick + ticks; t++)
+            for (var k = 0; k < ticks; k++)
             {
-                world.EvolveOneTick();
+                BeginTick();
+                EndTick();
+            }
+        }
 
-                // 层况总账：每息记录在世修士曾达之层（一人一层只计一次——历史到达数）
-                foreach (var m in world.Cultivators)
-                    if (everSeen.Add(((int)m.Id.Serial, m.RealmIndex, m.Layer)))
-                        everByStage[(m.RealmIndex, m.Layer)] = everByStage.GetValueOrDefault((m.RealmIndex, m.Layer)) + 1;
-                if (t % 12 == 0)
-                {
-                    // 亡者清账（2026-12-29 拍「内存泄漏修一下」）：everSeen 只需盯活人——亡者的到达数
-                    // 在世时已计入 everByStage，serial 死后永不复现，其元组留在集合里是无界积压。
-                    var living = new HashSet<int>(world.Cultivators.Select(c => (int)c.Id.Serial));
-                    everSeen.RemoveWhere(tu => !living.Contains(tu.Serial));
-                }
+        /// <summary>
+        /// 息之内·上半——世界演化（草长、兽来、蕴藏到账）。**玩家回合插在 BeginTick 与 EndTick
+        /// 之间**（切片二·2026-12-30「赶路一息」）：进猎林＝耗一息——玩家先手本息新长成的草、
+        /// 新来窥地的兽（「兽至一息窥地·次息方动」的机制本就是给猎人的窗口）；暂停世界里
+        /// 息间残渣全被众修剥净（熟草/在场兽在息内即被采集/猎杀——玩家行动须入息内才有活路）。
+        /// 实验室 StepTicks 两段连调——顺序与行为与旧单循环逐位一致（A/B 不变）。
+        /// </summary>
+        internal void BeginTick()
+        {
+            _currentTick = _tick + 1;
+            var t = _currentTick;
+            world.EvolveOneTick();
+
+            // 层况总账：每息记录在世修士曾达之层（一人一层只计一次——历史到达数）
+            foreach (var m in world.Cultivators)
+                if (everSeen.Add(((int)m.Id.Serial, m.RealmIndex, m.Layer)))
+                    everByStage[(m.RealmIndex, m.Layer)] = everByStage.GetValueOrDefault((m.RealmIndex, m.Layer)) + 1;
+            if (t % 12 == 0)
+            {
+                // 亡者清账（2026-12-29 拍「内存泄漏修一下」）：everSeen 只需盯活人——亡者的到达数
+                // 在世时已计入 everByStage，serial 死后永不复现，其元组留在集合里是无界积压。
+                var living = new HashSet<int>(world.Cultivators.Select(c => (int)c.Id.Serial));
+                everSeen.RemoveWhere(tu => !living.Contains(tu.Serial));
+            }
+        }
+
+        /// <summary>息之内·下半——众修行动（岁首全家桶→逐席代理→劫修→事件→审计→窗）。</summary>
+        internal void EndTick()
+        {
+            var t = _currentTick;
 
                 // 死则袋律：袋落原地，同地到达者先到先得整袋拾取（wiki·生死——不设最穷优先）
                 foreach (var bag in world.GroundBags.ToList())
@@ -502,8 +525,7 @@ public static partial class WildsSteadySim
                     _out.WriteLine($"        成品架[{shelfCounts}] · 粮仓 "
                         + string.Join("/", GoodCatalog.Edible.Select(u => FormatStack(market, u.Crop))));
                 }
-            }
-            _tick += ticks;
+            _tick = _currentTick;
         }
 
         /// <summary>终局报告与判据（原 RunFarmGroup 报告段平移）。返回账平与否（errMax==0）。</summary>
