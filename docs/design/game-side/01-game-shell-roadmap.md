@@ -59,8 +59,12 @@ GameShell（根控件——常驻）
   `game-cs/World/SaveGame.cs`（v7 存档·种子＋行动日志重放）。
 - **不要**：在 Godot 侧写规则（宪法：业务规则只在 QiCycle）；重做 WorldHost；
   改 QiCycle Domain（除非走实验室先行流程）。
-- **验收**：`dotnet test`（仓库根·187 项）；`cd game-cs && godot-mono --headless --path . --quit-after 120`
-  （注意用 **godot-mono**——裸 godot 是非 mono 版载不了 C#）；游戏内「核账」按钮恒等误差恒 0。
+- **验收**：一键 `tools/verify.sh`（编译 game-cs → `dotnet test` 187 项 → 无头冒烟 exit 0＋恒等误差 0
+  → `-- --selftest` 无头自检：新开局/采/兽情/宿营/传闻/买丹/合炼/服药/灵田/社/存档读档逐项比对/续玩）。
+  单独跑：`cd game-cs && /usr/local/bin/godot-mono --headless --path . --quit-after 120`（冒烟）·
+  `… --headless --path . -- --selftest`（自检，ALL PASS 退出码 0）。注意本机 dotnet 用
+  `/usr/local/share/dotnet/dotnet`（~/.dotnet 的 SDK9 编不了 net10）；Godot 必须 **godot-mono**。
+  游戏内「核账」按钮恒等误差恒 0（注意 `World.Audit()` 会结算挂账废料——已作为 `audit` 行动记入存档日志）。
 - **内容改动**：只改 `content/*.yaml`（正本·C# 与百科同读）。
 - **经济节奏已知项**：寄售 FIFO 队列长（玩家新寄野粟回款以年计）——玩家早期经济走
   「采草养战力→猎兽」；寄售回款与商店定价的玩家侧节奏是 v2 的调参课题（勿动领域规则）。

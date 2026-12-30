@@ -18,6 +18,17 @@ public partial class Main : Node
     {
         GD.Print($"修仙录 CS · QiCycle 引用链：{typeof(QiCycle.Domain.Wilds.WildsWorld).Assembly.GetName().Name}");
 
+        // 无头自检：godot-mono --headless --path game-cs -- --selftest
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg == "--selftest")
+            {
+                var ok = World.SelfTest.Run();
+                GetTree().Quit(ok ? 0 : 1);
+                return;
+            }
+        }
+
         // 游戏外壳 v1（2026-12-30 拍板「先像游戏」）：HUD＋地点面板＋TAB 背包/配方＋坊市商店（百科进菜单）
         var shell = new UI.GameShell();
         AddChild(shell);

@@ -103,6 +103,9 @@ Demo2D（LPC 行走/相机/输入→并入后退役）· Demo3D（3D 场景做�
 - ✅ v7（2026-12-30）：主菜单（开始新游戏/继续读档/返回当前世界·世界暂停/退出）＋确定性重放存档
   （`World/SaveGame.cs`：种子＋玩家行动日志→`user://savegame.json`，读档＝预推＋按序重放行动还原全账；
   自测经采草/宿营/买丹/合炼/投靠请辞/灵田 10 条行动重放逐项一致、恒等误差 0）。
+  2026-12-30 补：`World.Audit()` 会结算坊市挂账废料（有副作用）——`AuditLine()` 已作为 `audit`
+  行动记入存档日志，修复「核账后存档→读档漂移」；新增无头自检 `game-cs/World/SelfTest.cs`
+  （`-- --selftest`）与一键验收 `tools/verify.sh`。
 - ✅ v8（2026-12-30·部分）：传闻 ticker（`WildsSimSession.tickerEvents` 事件只读出口＋
   `WorldHost.DrainRumors`＋`GameShell` 右上角滚播，传闻含决斗/夺田/投靠岁贡/劫杀/兽噬/破境/坐化/
   遗袋/涌现）；服丹入口（背包〔服下一粒〕→ `EatPillFromBag` 走 `World.EatPill`，坊市

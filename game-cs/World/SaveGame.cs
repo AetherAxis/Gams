@@ -36,12 +36,13 @@ public static class SaveSystem
     public static string SavePath => ProjectSettings.GlobalizePath("user://savegame.json");
     public static bool Exists => File.Exists(SavePath);
 
-    public static SaveData? Load()
+    public static SaveData? Load(string? path = null)
     {
         try
         {
-            if (!File.Exists(SavePath)) return null;
-            var data = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(SavePath));
+            var p = path ?? SavePath;
+            if (!File.Exists(p)) return null;
+            var data = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(p));
             if (data == null || data.Version != CurrentVersion) return null;
             data.Commands ??= new();
             return data;
@@ -49,20 +50,26 @@ public static class SaveSystem
         catch { return null; }
     }
 
-    public static bool Write(SaveData data)
+    public static bool Write(SaveData data, string? path = null)
     {
         try
         {
-            var dir = Path.GetDirectoryName(SavePath);
+            var p = path ?? SavePath;
+            var dir = Path.GetDirectoryName(p);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllText(SavePath, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(p, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
             return true;
         }
         catch { return false; }
     }
 
-    public static void Delete()
+    public static void Delete(string? path = null)
     {
-        try { if (File.Exists(SavePath)) File.Delete(SavePath); } catch { /* 忽略 */ }
+        try
+        {
+            var p = path ?? SavePath;
+            if (File.Exists(p)) File.Delete(p);
+        }
+        catch { /* 忽略 */ }
     }
 }

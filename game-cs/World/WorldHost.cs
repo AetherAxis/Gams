@@ -197,6 +197,7 @@ public sealed class WorldHost
                 if (parts.Length == 2) Craft(parts[0], parts[1]);
                 break;
             }
+            case "audit": AuditLine(); break;
         }
     }
 
@@ -621,9 +622,16 @@ public sealed class WorldHost
             + "——随身尽归胜者、名下田随胜者走；「转世重开」再入轮回";
     }
 
-    /// <summary>世界核账（玩家侧随时可验——恒等式分毫不差）。</summary>
+    /// <summary>
+    /// 世界核账（玩家侧随时可验——恒等式分毫不差）。
+    /// 注意：World.Audit() 会先结算坊市挂账废料归天（有副作用·不是只读快照）——
+    /// 因此记入存档行动日志（"audit"），保证读档重放逐位一致。
+    /// </summary>
     public string AuditLine()
-        => $"恒等误差 {World.Audit().IdentityError}（任意时刻：立账之盘 == 钱包＋全部载体＋全部修士）";
+    {
+        Rec("audit");
+        return $"恒等误差 {World.Audit().IdentityError}（任意时刻：立账之盘 == 钱包＋全部载体＋全部修士）";
+    }
 
     /// <summary>取出会话收集器里攒下的世界播报（窗计/势力涌现/夺市——a 档表现层的事件通道）。</summary>
     public string DrainLog()
