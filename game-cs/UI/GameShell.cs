@@ -65,6 +65,12 @@ public partial class GameShell : Control
     {
         if (@event is InputEventKey { Pressed: true, Keycode: Key.Tab }) TogglePanel(BuildInventoryPanel);
         else if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape }) ClosePanel();
+        else if (@event is InputEventKey { Pressed: true, Keycode: Key.F } && _gameBuilt)
+        {
+            _use3D = !_use3D;
+            Append($"▸ 视图切换：{(_use3D ? "HD-2D 3D" : "2D 俯视")}");
+            BuildWorldView();
+        }
     }
 
     // ══════════ 加载层（v2 异步预推） ══════════
@@ -105,10 +111,8 @@ public partial class GameShell : Control
 
     private void BuildShell()
     {
-        // 世界视图 v3（2D 场景——主画布）：WASD 移动·E 交互·光门切图（占位视觉）
-        _worldView = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
-            craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)));
-        AddChild(_worldView);
+        // 世界视图 v4（HD-2D 3D 场景——默认）：F 键 2D/3D 切换
+        BuildWorldView();
 
         // HUD 顶栏（覆盖层）
         var hudRow = new HBoxContainer();
@@ -135,7 +139,27 @@ public partial class GameShell : Control
         _log.Modulate = new Color(1, 1, 1, 0.92f);
     }
 
-    private WorldView? _worldView;
+    private WorldView? _worldView2D;
+    private WorldView3D? _worldView3D;
+    private bool _use3D = true;   // v4 默认 HD-2D 3D 视图
+
+    private void BuildWorldView()
+    {
+        if (_worldView2D != null) { RemoveChild(_worldView2D); _worldView2D.QueueFree(); _worldView2D = null; }
+        if (_worldView3D != null) { RemoveChild(_worldView3D); _worldView3D.QueueFree(); _worldView3D = null; }
+        if (_use3D)
+        {
+            _worldView3D = new WorldView3D(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
+                craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)));
+            AddChild(_worldView3D);
+        }
+        else
+        {
+            _worldView2D = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
+                craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)));
+            AddChild(_worldView2D);
+        }
+    }
 
     private void ActRebirth()
     {
@@ -163,7 +187,8 @@ public partial class GameShell : Control
         ClosePanel();
         _openPanel = build();
         AddChild(_openPanel);
-        _worldView?.SetHudVisible(false);
+        _worldView3D?.SetHudVisible(false);
+        _worldView2D?.SetHudVisible(false);
     }
 
     private void TogglePanel(Func<Control> build)
@@ -177,7 +202,8 @@ public partial class GameShell : Control
         if (_openPanel == null) return;
         _openPanel.QueueFree();
         _openPanel = null;
-        _worldView?.SetHudVisible(true);
+        _worldView3D?.SetHudVisible(true);
+        _worldView2D?.SetHudVisible(true);
     }
 
     // ══════════ 背包＋合成配方（TAB） ══════════
