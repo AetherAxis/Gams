@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Gams.CsGame.UI;
 
 namespace Gams.CsGame.World;
 
@@ -83,15 +84,18 @@ public partial class LpcPlayer : CharacterBody2D
         var x = KeyAxis(Key.D, Key.Right, Key.A, Key.Left);
         var y = KeyAxis(Key.S, Key.Down, Key.W, Key.Up);
         var input = new Vector2(x, y);
+        if (MobileInput.Move.LengthSquared() > 0.0001f) input = MobileInput.Move;
+        if (input.LengthSquared() > 1f) input = input.Normalized();
 
-        if (Input.IsKeyPressed(Key.R) && !_rHeld)
+        var outfitDown = Input.IsKeyPressed(Key.R) || MobileInput.ConsumeOutfitPressed();
+        if (outfitDown && !_rHeld)
         {
             _rHeld = true;
             _outfitIndex = (_outfitIndex + 1) % Outfits.Length;
             ApplyOutfit();
             EnterSheet(_sheet);
         }
-        if (!Input.IsKeyPressed(Key.R)) _rHeld = false;
+        if (!outfitDown) _rHeld = false;
 
         var walking = input != Vector2.Zero;
         if (walking)
@@ -101,7 +105,7 @@ public partial class LpcPlayer : CharacterBody2D
         }
         else if (_walking) { _walking = false; EnterSheet("idle"); }
 
-        var speed = MoveSpeed * (Input.IsKeyPressed(Key.Shift) ? SprintMultiplier : 1f);
+        var speed = MoveSpeed * ((Input.IsKeyPressed(Key.Shift) || MobileInput.Sprint) ? SprintMultiplier : 1f);
         Velocity = input * speed;
         MoveAndSlide();
         AdvanceAnim(d);

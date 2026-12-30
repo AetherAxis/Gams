@@ -124,6 +124,7 @@ public partial class WorldView3D : Node3D
         // 交互提示（3D 标签）
         _promptLabel = new Label3D
         {
+            Font = GameFont.Regular,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
             FixedSize = false,
@@ -142,12 +143,15 @@ public partial class WorldView3D : Node3D
         ApplyRightInset();
         if (_lock > 0) _lock -= d;
 
-        // WASD 移动（3D 世界坐标——XZ 平面）
+        // 键盘 WASD/方向键与触屏虚拟摇杆合流（3D 世界坐标——XZ 平面）
         var x = KeyAxis(Key.D, Key.Right, Key.A, Key.Left);
         var z = KeyAxis(Key.S, Key.Down, Key.W, Key.Up);
-        var input = new Vector3(x, 0, z);
-        var speed = MoveSpeed * (Input.IsKeyPressed(Key.Shift) ? SprintMultiplier : 1f);
-        var velocity = input.Normalized() * speed * d;
+        var axis = new Vector2(x, z);
+        if (MobileInput.Move.LengthSquared() > 0.0001f) axis = MobileInput.Move;
+        if (axis.LengthSquared() > 1f) axis = axis.Normalized();
+        var input = new Vector3(axis.X, 0, axis.Y);
+        var speed = MoveSpeed * ((Input.IsKeyPressed(Key.Shift) || MobileInput.Sprint) ? SprintMultiplier : 1f);
+        var velocity = input * speed * d;
         _player.Position += velocity;
 
         // 钳制在地图内
@@ -168,13 +172,17 @@ public partial class WorldView3D : Node3D
             var dist = _player.Position.DistanceTo(it.Pos);
             if (dist <= it.Radius && dist < bestDist) { bestDist = dist; near = it; }
         }
+        MobileInput.InteractAvailable = near != null;
         if (_promptLabel != null)
         {
-            _promptLabel.Text = near == null ? "" : $"[E] {near.Value.Prompt}";
+            _promptLabel.Text = near == null ? ""
+                : MobileInput.TouchMode ? $"〔交互〕{near.Value.Prompt}" : $"[E] {near.Value.Prompt}";
             _promptLabel.Position = _player.Position + new Vector3(0, 42, 0);
         }
-        if (near != null && Input.IsKeyPressed(Key.E) && !_eHeld) { _eHeld = true; near.Value.Act(); }
-        if (!Input.IsKeyPressed(Key.E)) _eHeld = false;
+        var keyE = Input.IsKeyPressed(Key.E);
+        var interact = (keyE && !_eHeld) || MobileInput.ConsumeInteractPressed();
+        if (near != null && interact) near.Value.Act();
+        _eHeld = keyE;
 
         if (_lock > 0) return;
         foreach (var (pos, to, spawn) in _exits)
@@ -622,6 +630,7 @@ public partial class WorldView3D : Node3D
         _entities.AddChild(disc);
         var lbl = new Label3D
         {
+            Font = GameFont.Regular,
             Text = $"→ {ex.Label}",
             Position = pos + new Vector3(0, 74, 0),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -677,6 +686,7 @@ public partial class WorldView3D : Node3D
         {
             var lbl = new Label3D
             {
+                Font = GameFont.Regular,
                 Text = lm.Label,
                 Position = pos + new Vector3(0, labelY, 0),
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -761,6 +771,7 @@ public partial class WorldView3D : Node3D
                 24f, 12f);
             var lbl = new Label3D
             {
+                Font = GameFont.Regular,
                 Text = mature ? $"野草·{strand}缕（可采）" : nearly ? $"野草·{strand}缕（将熟）" : $"野草·{strand}缕",
                 Position = pos + new Vector3(0, 28, 0),
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -790,6 +801,7 @@ public partial class WorldView3D : Node3D
                 42f + tier * 7f, 22f + tier * 5f);
             var lbl = new Label3D
             {
+                Font = GameFont.Regular,
                 Text = $"妖兽·{speciesName}（T{tier}）·{beast.Stored.Strands}缕",
                 Position = pos + new Vector3(0, 46 + tier * 5, 0),
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -811,6 +823,7 @@ public partial class WorldView3D : Node3D
         var post = WildCellPos(new Vector2I(20, 6), 0);
         var postLbl = new Label3D
         {
+            Font = GameFont.Regular,
             Text = "〔兽径〕E 环顾兽情",
             Position = post + new Vector3(0, 12, 0),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -871,4 +884,9 @@ public partial class WorldView3D : Node3D
 
     /// <summary>浮层打开时隐藏世界提示标签。</summary>
     public void SetHudVisible(bool visible) => _promptLabel!.Visible = visible;
+
+    public override void _ExitTree()
+    {
+        MobileInput.InteractAvailable = false;
+    }
 }

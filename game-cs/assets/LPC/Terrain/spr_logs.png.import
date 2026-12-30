@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dj84rbg4fd043"
-path="res://.godot/imported/spr_logs.png-5decf972365f6042526d512a7466285a.ctex"
+path="res://.godot/imported/spr_logs.png-89758d5e9f8e29fb23bc9e8c2eec26e3.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/Terrain/spr_logs.png"
-dest_files=["res://.godot/imported/spr_logs.png-5decf972365f6042526d512a7466285a.ctex"]
+dest_files=["res://.godot/imported/spr_logs.png-89758d5e9f8e29fb23bc9e8c2eec26e3.ctex"]
 
 [params]
 

@@ -14,8 +14,42 @@ namespace Gams.CsGame;
 /// </summary>
 public partial class Main : Node
 {
+    private static readonly string[] ContentFiles =
+        { "goods.yaml", "recipes.yaml", "ecology.yaml", "manuals.yaml", "realms.yaml" };
+
+    /// <summary>
+    /// 移动端导出包内 content 在 PCK 里（res://content_data/*.yaml），System.IO 读不到——
+    /// 先释放到 user://content 再让 QiCycle.ContentPack 从那里读（桌面仍走仓库根定位）。
+    /// </summary>
+    private static void EnsureMobileContentPack()
+    {
+        var platform = OS.GetName();
+        if (platform != "iOS" && platform != "Android") return;
+        var dir = ProjectSettings.GlobalizePath("user://content");
+        DirAccess.MakeDirRecursiveAbsolute(dir);
+        foreach (var file in ContentFiles)
+        {
+            using var src = FileAccess.Open($"res://content_data/{file}", FileAccess.ModeFlags.Read);
+            if (src is null)
+            {
+                GD.PushError($"移动端内容包缺失：res://content_data/{file}");
+                continue;
+            }
+            using var dst = FileAccess.Open($"{dir}/{file}", FileAccess.ModeFlags.Write);
+            if (dst is null)
+            {
+                GD.PushError($"移动端内容包释放失败：{dir}/{file}");
+                continue;
+            }
+            dst.StoreBuffer(src.GetBuffer((int)src.GetLength()));
+        }
+        QiCycle.Content.ContentPack.OverrideDirectory = dir;
+        GD.Print($"移动端内容包已释放：{dir}");
+    }
+
     public override void _Ready()
     {
+        EnsureMobileContentPack();
         GD.Print($"修仙录 CS · QiCycle 引用链：{typeof(QiCycle.Domain.Wilds.WildsWorld).Assembly.GetName().Name}");
 
         // 无头自检：godot-mono --headless --path game-cs -- --selftest

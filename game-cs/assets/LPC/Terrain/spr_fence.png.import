@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfe2epd7l5phs"
-path="res://.godot/imported/spr_fence.png-9842b0696b6a67e5233f7107dc14dcff.ctex"
+path="res://.godot/imported/spr_fence.png-cd262459b6bc0900075839f357c2cf75.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/Terrain/spr_fence.png"
-dest_files=["res://.godot/imported/spr_fence.png-9842b0696b6a67e5233f7107dc14dcff.ctex"]
+dest_files=["res://.godot/imported/spr_fence.png-cd262459b6bc0900075839f357c2cf75.ctex"]
 
 [params]
 

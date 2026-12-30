@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cttlsubj0iy00"
-path="res://.godot/imported/spr_sacks.png-73d4c4bde05ef7eb26a73eabd0afb320.ctex"
+path="res://.godot/imported/spr_sacks.png-605ac1fda8775f7ac6ebbb4d0ff1fd31.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/Terrain/spr_sacks.png"
-dest_files=["res://.godot/imported/spr_sacks.png-73d4c4bde05ef7eb26a73eabd0afb320.ctex"]
+dest_files=["res://.godot/imported/spr_sacks.png-605ac1fda8775f7ac6ebbb4d0ff1fd31.ctex"]
 
 [params]
 

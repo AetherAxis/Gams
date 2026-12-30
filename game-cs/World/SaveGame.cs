@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Godot;
 
 namespace Gams.CsGame.World;
@@ -29,6 +30,13 @@ public sealed class SaveData
     public List<SaveCommand> Commands { get; set; } = new();
 }
 
+/// <summary>存档 JSON 源生成（iOS NativeAOT 禁反射——序列化/反序列化走编译期类型信息）。</summary>
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(SaveData))]
+internal partial class SaveJsonContext : JsonSerializerContext
+{
+}
+
 /// <summary>存档读写（user://savegame.json）。</summary>
 public static class SaveSystem
 {
@@ -42,7 +50,7 @@ public static class SaveSystem
         {
             var p = path ?? SavePath;
             if (!File.Exists(p)) return null;
-            var data = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(p));
+            var data = JsonSerializer.Deserialize(File.ReadAllText(p), SaveJsonContext.Default.SaveData);
             if (data == null || data.Version != CurrentVersion) return null;
             data.Commands ??= new();
             return data;
@@ -57,7 +65,7 @@ public static class SaveSystem
             var p = path ?? SavePath;
             var dir = Path.GetDirectoryName(p);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllText(p, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(p, JsonSerializer.Serialize(data, SaveJsonContext.Default.SaveData));
             return true;
         }
         catch { return false; }

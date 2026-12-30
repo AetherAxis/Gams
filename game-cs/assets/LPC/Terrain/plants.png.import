@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbjh6qu7v3k11"
-path="res://.godot/imported/plants.png-911c8e68e358b82e2f2389cdd792ed8a.ctex"
+path="res://.godot/imported/plants.png-9bd007595ff71b2578310287f86ff88f.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/Terrain/plants.png"
-dest_files=["res://.godot/imported/plants.png-911c8e68e358b82e2f2389cdd792ed8a.ctex"]
+dest_files=["res://.godot/imported/plants.png-9bd007595ff71b2578310287f86ff88f.ctex"]
 
 [params]
 

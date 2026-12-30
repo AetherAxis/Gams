@@ -130,6 +130,11 @@ public partial class WorldView : Node2D
     /// <summary>浮层（背包/商店/百科）打开时隐藏世界 HUD，避免两层 UI 叠印。</summary>
     public void SetHudVisible(bool visible) => _uiLayer.Visible = visible;
 
+    public override void _ExitTree()
+    {
+        MobileInput.InteractAvailable = false;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var d = (float)delta;
@@ -146,9 +151,13 @@ public partial class WorldView : Node2D
             var dist = _player.GlobalPosition.DistanceTo(it.Pos);
             if (dist <= it.Radius && dist < bestDist) { bestDist = dist; near = it; }
         }
-        _promptLabel.Text = near == null ? "" : $"〔E〕{near.Prompt}";
-        if (near != null && Input.IsKeyPressed(Key.E) && !_eHeld) { _eHeld = true; near.Act(); }
-        if (!Input.IsKeyPressed(Key.E)) _eHeld = false;
+        _promptLabel.Text = near == null ? ""
+            : MobileInput.TouchMode ? $"〔交互〕{near.Prompt}" : $"〔E〕{near.Prompt}";
+        MobileInput.InteractAvailable = near != null;
+        var keyE = Input.IsKeyPressed(Key.E);
+        var interact = (keyE && !_eHeld) || MobileInput.ConsumeInteractPressed();
+        if (near != null && interact) near.Act();
+        _eHeld = keyE;
 
         if (_lock > 0) return;
         foreach (var (pos, to, spawn) in _exits)
@@ -265,7 +274,9 @@ public partial class WorldView : Node2D
         _cam.LimitBottom = (int)_worldRect.End.Y;
         _cam.GlobalPosition = _player.GlobalPosition;
         _cam.ResetSmoothing();
-        _mapLabel.Text = $"{map.Title}  ·  WASD 移动 · Shift 疾行 · R 换装 · E 交互 · 走到光门切图";
+        _mapLabel.Text = MobileInput.TouchMode
+            ? $"{map.Title}  ·  摇杆移动 · 推到底疾行 · 点〔交互〕互动 · 走到光门切图"
+            : $"{map.Title}  ·  WASD 移动 · Shift 疾行 · R 换装 · E 交互 · 走到光门切图";
     }
 
     private static Vector2 CellCenter(Vector2I cell) => new(cell.X * Tile + Tile * 0.5f, cell.Y * Tile + Tile * 0.5f);

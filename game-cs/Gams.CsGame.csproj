@@ -8,5 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../QiCycle/QiCycle.csproj" />
+    <!-- YamlDotNet 反射反序列化 content DTO：iOS NativeAOT/裁剪下保留 QiCycle 元数据 -->
+    <TrimmerRootAssembly Include="QiCycle" />
+    <TrimmerRootDescriptor Include="ILLink.Descriptors.xml" />
   </ItemGroup>
 </Project>

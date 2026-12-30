@@ -36,15 +36,15 @@ public partial class SocietyPanel : Control
         bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var box = new VBoxContainer();
         AddChild(box);
-        box.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-        box.OffsetTop = -340; box.OffsetBottom = 340; box.OffsetLeft = -500; box.OffsetRight = 500;
+        box.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        box.OffsetLeft = 36; box.OffsetRight = -36; box.OffsetTop = 24; box.OffsetBottom = -24;
         box.AddThemeConstantOverride("separation", 2);
         var head = new Label { Text = "聚居地 · 议事（投靠 / 请辞 / 决斗）" };
         head.AddThemeFontSizeOverride("font_size", 20);
         box.AddChild(head);
         box.AddChild(new Label
         {
-            Text = "（Esc 关闭）——附庸：一人一主·岁首纳贡一成·主殁约自散 ｜ 决斗：实力高者胜·败者身亡·随身与名下田尽归胜者",
+            Text = "（点右上角「✕ 关闭」/ Esc 关闭）——附庸：一人一主·岁首纳贡一成·主殁约自散 ｜ 决斗：实力高者胜·败者身亡·随身与名下田尽归胜者",
             Modulate = new Color(0.7f, 0.7f, 0.7f),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         });

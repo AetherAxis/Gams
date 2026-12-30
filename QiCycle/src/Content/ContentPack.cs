@@ -286,9 +286,19 @@ public static class ContentPack
     public static PackSpecies? Beast(string id)
         => Ecology.Fauna.FirstOrDefault(f => f.Id == id);
 
+    /// <summary>
+    /// 移动端/导出版覆盖目录：宿主先把 content/*.yaml 释放到可读目录（如 Godot 的 user://content），
+    /// 再在首次访问内容包前调用本方法指定；null＝按输出目录向上定位（桌面开发默认）。
+    /// </summary>
+    public static string? OverrideDirectory { get; set; }
+
     /// <summary>从输出目录逐级向上找 content/goods.yaml（最多 10 级——测试与 SimRunner 的 bin 布局都覆盖）。</summary>
     private static string Locate()
     {
+        if (!string.IsNullOrEmpty(OverrideDirectory)
+            && File.Exists(Path.Combine(OverrideDirectory, "goods.yaml")))
+            return OverrideDirectory;
+
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 10 && dir is not null; i++, dir = dir.Parent)
         {

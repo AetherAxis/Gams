@@ -33,10 +33,24 @@ public partial class GameShell : Control
     private ProgressBar? _loadingBar;
     private Label? _loadingLabel;
     private Control? _loadingOverlay;
+    private TouchControls? _touchControls;
+    private Button? _panelCloseBtn;
     private bool _gameBuilt;
+
+    private static bool DetectTouchMode()
+    {
+        var os = OS.GetName();
+        if (os is "iOS" or "Android") return true;
+        if (DisplayServer.IsTouchscreenAvailable()) return true;
+        foreach (var arg in OS.GetCmdlineUserArgs())
+            if (arg == "--touch") return true;
+        return false;
+    }
 
     public override void _Ready()
     {
+        MobileInput.TouchMode = DetectTouchMode();
+        Theme = GameFont.CreateTheme();
         // v7 主菜单（新游戏/继续/退出）；无头冒烟直接新开局（沿用旧冒烟路径）
         if (DisplayServer.GetName() == "headless") { StartNewGame(); return; }
         ShowMainMenu();
@@ -68,7 +82,12 @@ public partial class GameShell : Control
         if (save != null)
             box.AddChild(MakeMenuButton($"继续游戏（存档 · 第 {save.Year} 年 · {save.Commands.Count} 条行动）", ContinueFromSave));
         else
-            box.AddChild(new Button { Text = "继续游戏（无存档）", Disabled = true, CustomMinimumSize = new Vector2(360, 38) });
+            box.AddChild(new Button
+            {
+                Text = "继续游戏（无存档）",
+                Disabled = true,
+                CustomMinimumSize = MobileInput.TouchMode ? new Vector2(440, 56) : new Vector2(360, 38),
+            });
         box.AddChild(MakeMenuButton("开始新游戏", StartNewGame));
         box.AddChild(MakeMenuButton("退出游戏", () => GetTree().Quit()));
         var hint = new Label
@@ -92,7 +111,13 @@ public partial class GameShell : Control
 
     private static Button MakeMenuButton(string text, Action onClick)
     {
-        var b = new Button { Text = text, CustomMinimumSize = new Vector2(360, 38) };
+        var touch = MobileInput.TouchMode;
+        var b = new Button
+        {
+            Text = text,
+            CustomMinimumSize = touch ? new Vector2(440, 56) : new Vector2(360, 38),
+        };
+        if (touch) b.AddThemeFontSizeOverride("font_size", 20);
         b.Pressed += onClick;
         return b;
     }
@@ -216,12 +241,15 @@ public partial class GameShell : Control
     {
         if (@event is InputEventKey { Pressed: true, Keycode: Key.Tab }) TogglePanel(BuildInventoryPanel);
         else if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape }) ClosePanel();
-        else if (@event is InputEventKey { Pressed: true, Keycode: Key.F } && _gameBuilt)
-        {
-            _use3D = !_use3D;
-            Append($"▸ 视图切换：{(_use3D ? "HD-2D 3D" : "2D 俯视")}");
-            BuildWorldView();
-        }
+        else if (@event is InputEventKey { Pressed: true, Keycode: Key.F } && _gameBuilt) ToggleView();
+    }
+
+    private void ToggleView()
+    {
+        if (!_gameBuilt || _openPanel != null) return;
+        _use3D = !_use3D;
+        Append($"▸ 视图切换：{(_use3D ? "HD-2D 3D" : "2D 俯视")}");
+        BuildWorldView();
     }
 
     // ══════════ 加载层（v2 异步预推） ══════════
@@ -281,25 +309,27 @@ public partial class GameShell : Control
         BuildWorldView();
 
         // HUD 顶栏（覆盖层·右侧给日志栏留位）
+        var touch = MobileInput.TouchMode;
         var hudRow = new HBoxContainer();
         AddChild(hudRow);
         _shellNodes.Add(hudRow);
         hudRow.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         hudRow.OffsetLeft = 12; hudRow.OffsetRight = -LogSidebarWidth - 8; hudRow.OffsetTop = 8;
-        hudRow.AddThemeConstantOverride("separation", 6);
-        hudRow.AddThemeFontSizeOverride("font_size", 14);
+        hudRow.AddThemeConstantOverride("separation", touch ? 4 : 6);
+        hudRow.AddThemeFontSizeOverride("font_size", touch ? 16 : 14);
         _hud = new Label { Text = "" };
-        _hud.AddThemeFontSizeOverride("font_size", 14);
+        _hud.AddThemeFontSizeOverride("font_size", touch ? 16 : 14);
         _hud.AddThemeColorOverride("font_outline_color", Colors.Black);
         _hud.AddThemeConstantOverride("outline_size", 4);
+        _hud.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         hudRow.AddChild(_hud);
-        hudRow.AddChild(MakeButton("背包（TAB）", () => TogglePanel(BuildInventoryPanel)));
+        hudRow.AddChild(MakeButton(touch ? "背包" : "背包（TAB）", () => TogglePanel(BuildInventoryPanel)));
         hudRow.AddChild(MakeButton("百科", () => OpenPanel(BuildGuidePanel)));
         hudRow.AddChild(MakeButton("核账", () => Append("▸ " + _host.AuditLine())));
-        hudRow.AddChild(MakeButton("宿营一夜", () => Append("▸ " + _host.Camp())));
-        hudRow.AddChild(MakeButton("转世重开", ActRebirth));
+        hudRow.AddChild(MakeButton(touch ? "宿营" : "宿营一夜", () => Append("▸ " + _host.Camp())));
+        hudRow.AddChild(MakeButton(touch ? "转世" : "转世重开", ActRebirth));
         hudRow.AddChild(MakeButton("存档", ActSave));
-        hudRow.AddChild(MakeButton("主菜单", ActReturnToMenu));
+        hudRow.AddChild(MakeButton(touch ? "菜单" : "主菜单", ActReturnToMenu));
 
         // 日志专用侧栏（右侧固定面板·不遮挡世界主画面；3D 相机会把视野中心左移让出侧栏）
         var sidebar = new PanelContainer();
@@ -339,7 +369,7 @@ public partial class GameShell : Control
         sidebarBox.AddChild(_log);
         var logHint = new Label
         {
-            Text = "TAB 背包 · E 交互 · F 切换 2D/3D",
+            Text = touch ? "摇杆移动 · 交互键互动 · 顶栏背包/百科" : "TAB 背包 · E 交互 · F 切换 2D/3D",
             Modulate = new Color(0.55f, 0.58f, 0.62f),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
@@ -351,10 +381,18 @@ public partial class GameShell : Control
         AddChild(_logCollapsedBtn);
         _shellNodes.Add(_logCollapsedBtn);
         _logCollapsedBtn.AnchorLeft = 1; _logCollapsedBtn.AnchorRight = 1;
-        _logCollapsedBtn.OffsetLeft = -66; _logCollapsedBtn.OffsetRight = -10;
-        _logCollapsedBtn.OffsetTop = 52; _logCollapsedBtn.OffsetBottom = 84;
+        if (touch)
+        {
+            _logCollapsedBtn.OffsetLeft = -100; _logCollapsedBtn.OffsetRight = -12;
+            _logCollapsedBtn.OffsetTop = 58; _logCollapsedBtn.OffsetBottom = 112;
+            _logCollapsedBtn.AddThemeFontSizeOverride("font_size", 19);
+        }
+        else
+        {
+            _logCollapsedBtn.OffsetLeft = -66; _logCollapsedBtn.OffsetRight = -10;
+            _logCollapsedBtn.OffsetTop = 52; _logCollapsedBtn.OffsetBottom = 84;
+        }
         _logCollapsedBtn.Pressed += () => SetLogSidebarOpen(true);
-        SetLogSidebarOpen(true);
 
         // v8 传闻 ticker（右上角·领域事件滚播——右侧日志栏以内）
         _ticker = new Label
@@ -372,6 +410,16 @@ public partial class GameShell : Control
         _ticker.OffsetLeft = -LogSidebarWidth - 440; _ticker.OffsetRight = -LogSidebarWidth - 12;
         _ticker.OffsetTop = 44; _ticker.OffsetBottom = 108;
         _shellNodes.Add(_ticker);
+
+        if (touch)
+        {
+            _touchControls = new TouchControls(ToggleView);
+            AddChild(_touchControls);
+            _shellNodes.Add(_touchControls);
+            _touchControls.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        }
+        // 手机端默认收起日志栏，把画面让给世界与触屏操作；随时点右缘「日志」展开。
+        SetLogSidebarOpen(!touch);
     }
 
     /// <summary>日志侧栏开合：展开占右侧 320px（3D 视野中心同步左移）；收起只留右缘「日志」小按钮。</summary>
@@ -381,6 +429,7 @@ public partial class GameShell : Control
         if (_logSidebar != null) _logSidebar.Visible = open;
         if (_logCollapsedBtn != null) _logCollapsedBtn.Visible = !open;
         _worldView3D?.SetRightInset(open ? LogSidebarWidth : 0f);
+        _touchControls?.SetRightInset(open ? LogSidebarWidth : 0f);
     }
 
     private WorldView? _worldView2D;
@@ -406,6 +455,7 @@ public partial class GameShell : Control
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
                 () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)));
             AddChild(_worldView3D);
+            MoveChild(_worldView3D, 0);
             _shellNodes.Add(_worldView3D);
             // HD-2D 屏幕暗角（只压四周边缘·不挡交互）
             _vignette = new TextureRect
@@ -416,6 +466,7 @@ public partial class GameShell : Control
             };
             _vignette.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             AddChild(_vignette);
+            MoveChild(_vignette, 1);
             _shellNodes.Add(_vignette);
         }
         else
@@ -425,6 +476,7 @@ public partial class GameShell : Control
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
                 () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)));
             AddChild(_worldView2D);
+            MoveChild(_worldView2D, 0);
             _shellNodes.Add(_worldView2D);
         }
     }
@@ -460,6 +512,9 @@ public partial class GameShell : Control
         _logCollapsedBtn = null;
         _logOpen = true;
         _ticker = null;
+        _touchControls = null;
+        _panelCloseBtn = null;
+        MobileInput.Reset();
         _gameBuilt = false;
         ShowMainMenu();
     }
@@ -490,8 +545,30 @@ public partial class GameShell : Control
         ClosePanel();
         _openPanel = build();
         AddChild(_openPanel);
+        // 触屏没有 Esc：所有浮层右上角固定一个可点关闭键（同时覆盖键盘 Esc）。
+        _panelCloseBtn = MakePanelCloseButton();
+        AddChild(_panelCloseBtn);
+        _touchControls?.SetEnabled(false);
         _worldView3D?.SetHudVisible(false);
         _worldView2D?.SetHudVisible(false);
+    }
+
+    private Button MakePanelCloseButton()
+    {
+        var b = new Button { Text = "✕ 关闭" };
+        b.AnchorLeft = 1; b.AnchorRight = 1; b.AnchorTop = 0; b.AnchorBottom = 0;
+        b.OffsetLeft = -144; b.OffsetRight = -16; b.OffsetTop = 12; b.OffsetBottom = 60;
+        b.AddThemeFontSizeOverride("font_size", 18);
+        b.AddThemeStyleboxOverride("normal", new StyleBoxFlat
+        {
+            BgColor = new Color(0.12f, 0.14f, 0.17f, 0.94f),
+            BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
+            BorderColor = new Color(0.75f, 0.62f, 0.34f, 0.8f),
+            CornerRadiusTopLeft = 8, CornerRadiusTopRight = 8,
+            CornerRadiusBottomLeft = 8, CornerRadiusBottomRight = 8,
+        });
+        b.Pressed += ClosePanel;
+        return b;
     }
 
     private void TogglePanel(Func<Control> build)
@@ -505,6 +582,12 @@ public partial class GameShell : Control
         if (_openPanel == null) return;
         _openPanel.QueueFree();
         _openPanel = null;
+        if (_panelCloseBtn != null)
+        {
+            _panelCloseBtn.QueueFree();
+            _panelCloseBtn = null;
+        }
+        if (_gameBuilt) _touchControls?.SetEnabled(true);
         _worldView3D?.SetHudVisible(true);
         _worldView2D?.SetHudVisible(true);
     }
@@ -609,10 +692,6 @@ public partial class GameShell : Control
         var guide = new GuideBrowser();
         overlay.AddChild(guide);
         guide.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var back = new Button { Text = "← 返回游戏（Esc）" };
-        overlay.AddChild(back);
-        back.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
-        back.Pressed += ClosePanel;
         return overlay;
     }
 
@@ -631,13 +710,18 @@ public partial class GameShell : Control
         var head = new Label { Text = title };
         head.AddThemeFontSizeOverride("font_size", 20);
         box.AddChild(head);
-        box.AddChild(new Label { Text = "（TAB / Esc 关闭）", Modulate = new Color(0.7f, 0.7f, 0.7f) });
+        box.AddChild(new Label { Text = "（点右上角「✕ 关闭」或按 Esc 关闭）", Modulate = new Color(0.7f, 0.7f, 0.7f) });
         return (overlay, box);
     }
 
     private static Button MakeButton(string text, Action onClick)
     {
         var b = new Button { Text = text };
+        if (MobileInput.TouchMode)
+        {
+            b.CustomMinimumSize = new Vector2(0, 42);
+            b.AddThemeFontSizeOverride("font_size", 17);
+        }
         b.Pressed += onClick;
         return b;
     }

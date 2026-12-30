@@ -1,0 +1,8 @@
+<linker>
+  <!-- YamlDotNet 反射反序列化 content/*.yaml 时会用 Activator 构造 List<T>/Dictionary<K,V>；
+       NativeAOT 裁掉泛型集合的无参构造元数据后会在 iOS 上抛 MissingMethodException。 -->
+  <assembly fullname="System.Private.CoreLib">
+    <type fullname="System.Collections.Generic.List`1" preserve="all" />
+    <type fullname="System.Collections.Generic.Dictionary`2" preserve="all" />
+  </assembly>
+</linker>

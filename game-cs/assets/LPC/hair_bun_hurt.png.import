@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csi6u3rq507l0"
-path="res://.godot/imported/hair_bun_hurt.png-9eae3523c8608f53cef0cdabe0db4523.ctex"
+path="res://.godot/imported/hair_bun_hurt.png-748464e0c51eb78ead61140f1e61575f.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/hair_bun_hurt.png"
-dest_files=["res://.godot/imported/hair_bun_hurt.png-9eae3523c8608f53cef0cdabe0db4523.ctex"]
+dest_files=["res://.godot/imported/hair_bun_hurt.png-748464e0c51eb78ead61140f1e61575f.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1pn2su1vva47"
-path="res://.godot/imported/head_hurt.png-150a6bfbf46dedc35fa229af03373451.ctex"
+path="res://.godot/imported/head_hurt.png-1c30a581426ac36d89d5eafc87733337.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/head_hurt.png"
-dest_files=["res://.godot/imported/head_hurt.png-150a6bfbf46dedc35fa229af03373451.ctex"]
+dest_files=["res://.godot/imported/head_hurt.png-1c30a581426ac36d89d5eafc87733337.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://by7e31cycw504"
-path="res://.godot/imported/torso_walk.png-d84ea4aa42c23fc00117bae385bb5126.ctex"
+path="res://.godot/imported/torso_walk.png-32a61bba39b268052b4ed7de7d5fa4bf.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/torso_walk.png"
-dest_files=["res://.godot/imported/torso_walk.png-d84ea4aa42c23fc00117bae385bb5126.ctex"]
+dest_files=["res://.godot/imported/torso_walk.png-32a61bba39b268052b4ed7de7d5fa4bf.ctex"]
 
 [params]
 

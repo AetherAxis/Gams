@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6wag378pkqv"
-path="res://.godot/imported/legs_walk.png-004a91d464ad090df359d1cfbea92b16.ctex"
+path="res://.godot/imported/legs_walk.png-2083d674bd5f8f032201e0268cc0a0bb.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/legs_walk.png"
-dest_files=["res://.godot/imported/legs_walk.png-004a91d464ad090df359d1cfbea92b16.ctex"]
+dest_files=["res://.godot/imported/legs_walk.png-2083d674bd5f8f032201e0268cc0a0bb.ctex"]
 
 [params]
 

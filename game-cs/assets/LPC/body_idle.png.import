@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://78x8cg84c7ar"
-path="res://.godot/imported/body_idle.png-78fc057d29efef1cd2d78651df384793.ctex"
+path="res://.godot/imported/body_idle.png-cd51d15ef54a69a521022751555b4aca.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/body_idle.png"
-dest_files=["res://.godot/imported/body_idle.png-78fc057d29efef1cd2d78651df384793.ctex"]
+dest_files=["res://.godot/imported/body_idle.png-cd51d15ef54a69a521022751555b4aca.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5wv0woglj5dl"
-path="res://.godot/imported/hair_bun_slash.png-bce168f7e7110ad1fc18a7f85dc7c1a2.ctex"
+path="res://.godot/imported/hair_bun_slash.png-90960e5bfa6a7c193a237c1866aab039.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/hair_bun_slash.png"
-dest_files=["res://.godot/imported/hair_bun_slash.png-bce168f7e7110ad1fc18a7f85dc7c1a2.ctex"]
+dest_files=["res://.godot/imported/hair_bun_slash.png-90960e5bfa6a7c193a237c1866aab039.ctex"]
 
 [params]
 

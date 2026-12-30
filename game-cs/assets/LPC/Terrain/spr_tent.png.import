@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6i84fij0tvr3"
-path="res://.godot/imported/spr_tent.png-7c61490093cbc7536dbabfcc80b4dbc2.ctex"
+path="res://.godot/imported/spr_tent.png-0e4e84b7cd06f374bc5af3200d3fa5a3.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/Terrain/spr_tent.png"
-dest_files=["res://.godot/imported/spr_tent.png-7c61490093cbc7536dbabfcc80b4dbc2.ctex"]
+dest_files=["res://.godot/imported/spr_tent.png-0e4e84b7cd06f374bc5af3200d3fa5a3.ctex"]
 
 [params]
 

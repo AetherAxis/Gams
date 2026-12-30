@@ -37,15 +37,15 @@ public partial class FarmPanel : Control
         bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var box = new VBoxContainer();
         AddChild(box);
-        box.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-        box.OffsetTop = -340; box.OffsetBottom = 340; box.OffsetLeft = -520; box.OffsetRight = 520;
+        box.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        box.OffsetLeft = 36; box.OffsetRight = -36; box.OffsetTop = 24; box.OffsetBottom = -24;
         box.AddThemeConstantOverride("separation", 2);
         var head = new Label { Text = "灵田 · 下种 / 收成 / 夺田 / 雇佃" };
         head.AddThemeFontSizeOverride("font_size", 20);
         box.AddChild(head);
         box.AddChild(new Label
         {
-            Text = "（Esc 关闭）——下种即占（无主田播种即成主）· 一年一熟（12 息·宿营推进）· 夺产不夺命 · 佃五主五",
+            Text = "（点右上角「✕ 关闭」/ Esc 关闭）——下种即占（无主田播种即成主）· 一年一熟（12 息·宿营推进）· 夺产不夺命 · 佃五主五",
             Modulate = new Color(0.7f, 0.7f, 0.7f)
         });
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };

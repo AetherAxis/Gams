@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvp5lrxtk7a2i"
-path="res://.godot/imported/hair_bun_walk.png-317fb29e27bc3a2001d17a479d56163d.ctex"
+path="res://.godot/imported/hair_bun_walk.png-88c66d4cef18a53d1d16687928a08807.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/hair_bun_walk.png"
-dest_files=["res://.godot/imported/hair_bun_walk.png-317fb29e27bc3a2001d17a479d56163d.ctex"]
+dest_files=["res://.godot/imported/hair_bun_walk.png-88c66d4cef18a53d1d16687928a08807.ctex"]
 
 [params]
 

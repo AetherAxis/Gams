@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3u0eeanps425"
-path="res://.godot/imported/head_walk.png-fbdd18fd06f96ff7604b950523017ecc.ctex"
+path="res://.godot/imported/head_walk.png-ceeeadf85304d6d1a30c72abee8cc084.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/head_walk.png"
-dest_files=["res://.godot/imported/head_walk.png-fbdd18fd06f96ff7604b950523017ecc.ctex"]
+dest_files=["res://.godot/imported/head_walk.png-ceeeadf85304d6d1a30c72abee8cc084.ctex"]
 
 [params]
 

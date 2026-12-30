@@ -48,15 +48,15 @@ public partial class CraftPanel : Control
         bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var box = new VBoxContainer();
         AddChild(box);
-        box.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-        box.OffsetTop = -340; box.OffsetBottom = 340; box.OffsetLeft = -480; box.OffsetRight = 480;
+        box.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        box.OffsetLeft = 36; box.OffsetRight = -36; box.OffsetTop = 24; box.OffsetBottom = -24;
         box.AddThemeConstantOverride("separation", 2);
         var head = new Label { Text = title };
         head.AddThemeFontSizeOverride("font_size", 20);
         box.AddChild(head);
         box.AddChild(new Label
         {
-            Text = "（Esc 关闭）——缺味不成·未掌握必败（学费照烧）·势满封炉（20 件/年）",
+            Text = "（点右上角「✕ 关闭」/ Esc 关闭）——缺味不成·未掌握必败（学费照烧）·势满封炉（20 件/年）",
             Modulate = new Color(0.7f, 0.7f, 0.7f)
         });
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };

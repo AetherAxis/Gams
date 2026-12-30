@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ode4q3ly0hm6"
-path="res://.godot/imported/hair_bun_idle.png-89874b5201a878f2917ff95ff235c53a.ctex"
+path="res://.godot/imported/hair_bun_idle.png-1610cf84397d8f93abb12595f159517a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/LPC/hair_bun_idle.png"
-dest_files=["res://.godot/imported/hair_bun_idle.png-89874b5201a878f2917ff95ff235c53a.ctex"]
+dest_files=["res://.godot/imported/hair_bun_idle.png-1610cf84397d8f93abb12595f159517a.ctex"]
 
 [params]
 
