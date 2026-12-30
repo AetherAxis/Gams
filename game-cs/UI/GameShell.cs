@@ -40,52 +40,36 @@ public partial class GameShell : Control
 
     private void BuildShell()
     {
-        var root = new VBoxContainer();
-        AddChild(root);
-        root.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        root.OffsetTop = 8; root.OffsetBottom = -8; root.OffsetLeft = 12; root.OffsetRight = -12;
-        root.AddThemeConstantOverride("separation", 8);
+        // 世界视图 v3（2D 场景——主画布）：WASD 移动·E 交互·光门切图（占位视觉）
+        _worldView = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel));
+        AddChild(_worldView);
 
-        // HUD 顶栏
+        // HUD 顶栏（覆盖层）
         var hudRow = new HBoxContainer();
+        AddChild(hudRow);
+        hudRow.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        hudRow.OffsetLeft = 12; hudRow.OffsetTop = 8;
         hudRow.AddThemeConstantOverride("separation", 10);
-        root.AddChild(hudRow);
         _hud = new Label { Text = "" };
-        _hud.AddThemeFontSizeOverride("font_size", 17);
+        _hud.AddThemeFontSizeOverride("font_size", 16);
+        _hud.AddThemeColorOverride("font_outline_color", Colors.Black);
+        _hud.AddThemeConstantOverride("outline_size", 4);
         hudRow.AddChild(_hud);
         hudRow.AddChild(MakeButton("背包（TAB）", () => TogglePanel(BuildInventoryPanel)));
         hudRow.AddChild(MakeButton("百科", () => OpenPanel(BuildGuidePanel)));
         hudRow.AddChild(MakeButton("核账", () => Append("▸ " + _host.AuditLine())));
+        hudRow.AddChild(MakeButton("宿营一夜", () => Append("▸ " + _host.Camp())));
+        hudRow.AddChild(MakeButton("转世重开", ActRebirth));
 
-        var title = new Label { Text = "修仙录 · 荒野垦殖（聚居地 · 第 {0} 年）" };
-        title.AddThemeFontSizeOverride("font_size", 21);
-        root.AddChild(title);
-
-        // 世界视图 v1：地点面板（占位——v3 换 2D 场景）
-        var world = new PanelContainer();
-        root.AddChild(world);
-        world.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        var worldRow = new HBoxContainer();
-        worldRow.AddThemeConstantOverride("separation", 10);
-        world.AddChild(worldRow);
-        worldRow.AddChild(MakeButton("🏪 坊市（开张·买卖丹药）", () => OpenPanel(BuildShopPanel)));
-        worldRow.AddChild(MakeButton("🌾 采野粟（远征一息·寄售）", () => Act(_host.GatherAndConsignYeSu)));
-        worldRow.AddChild(MakeButton("🐗 兽情（远征一息）", () => Act(_host.BeastReport)));
-        worldRow.AddChild(MakeButton("⚔ 猎杀最弱兽（远征一息）", () => Act(_host.HuntWeakest)));
-        worldRow.AddChild(MakeButton("💤 宿营一夜（世界推 12 息）", () => Act(_host.Camp)));
-        worldRow.AddChild(MakeButton("☠ 转世重开", ActRebirth));
-
-        // 日志（世界播报流）
-        _log = new RichTextLabel { SizeFlagsVertical = Control.SizeFlags.ExpandFill, ScrollFollowing = true };
-        root.AddChild(_log);
-        _log.SizeFlagsStretchRatio = 0.6f;
+        // 日志（世界播报流——底部覆盖层）
+        _log = new RichTextLabel { ScrollFollowing = true };
+        AddChild(_log);
+        _log.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+        _log.OffsetTop = -190; _log.OffsetBottom = -10; _log.OffsetLeft = 12; _log.OffsetRight = -12;
+        _log.Modulate = new Color(1, 1, 1, 0.92f);
     }
 
-    private void Act(Func<string> action)
-    {
-        Append("▸ " + action());
-        RefreshHud();
-    }
+    private WorldView? _worldView;
 
     private void ActRebirth()
     {
@@ -113,6 +97,7 @@ public partial class GameShell : Control
         ClosePanel();
         _openPanel = build();
         AddChild(_openPanel);
+        _worldView?.SetHudVisible(false);
     }
 
     private void TogglePanel(Func<Control> build)
@@ -126,6 +111,7 @@ public partial class GameShell : Control
         if (_openPanel == null) return;
         _openPanel.QueueFree();
         _openPanel = null;
+        _worldView?.SetHudVisible(true);
     }
 
     // ══════════ 背包＋合成配方（TAB） ══════════

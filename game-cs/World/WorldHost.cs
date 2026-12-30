@@ -173,6 +173,30 @@ public sealed class WorldHost
     private static string DeathLine()
         => "你身死道消——随身打包成储物袋落回猎林（死则袋律：先到先得·消散归钱包）。转世重开即再入轮回";
 
+    /// <summary>定点采草（远征一息·对着账上那一株——整株易主·满 100 缕折一份寄售）。</summary>
+    public string GatherHerb(WildsCarrier herb)
+        => Excursion(() =>
+        {
+            if (Market == null) return "（无市时代——采草请自食）";
+            var (gathered, units, _) = World.GatherHerbAndSell(Market, herb, Player);
+            if (units <= 0)
+                return $"采下一株（{gathered.Strands} 缕入体）——未满一份不成「野粟」，攒够再卖";
+            return $"采下长成野粟：{units} 份寄售上架（含灵 {gathered.Strands} 缕·买家成交时 100 灵晶/份全归你）";
+        });
+
+    /// <summary>定点猎兽（远征一息·对着账上那头——胜负只看实力·兽胜＝噬人走死则袋律）。</summary>
+    public string HuntBeast(WildsCarrier beast)
+        => Excursion(() =>
+        {
+            var qiBefore = Player.Qi.Strands;
+            var alive = World.HuntBeast(beast, Player);
+            if (!alive)
+                return $"你扑向 {beast.Stored.Strands} 缕蕴灵的游兽——反被噬！{DeathLine()}";
+            var materials = Player.Qi.Strands - qiBefore;
+            return $"猎杀成功：{beast.Stored.Strands} 缕游兽毙于你手——杀兽即吞（蕴藏炼化·宿营推进中到账）"
+                + (materials > 0 ? $"＋分解兽料入体 +{materials} 缕" : "（皮包骨——无整料可拆）");
+        });
+
     /// <summary>世界核账（玩家侧随时可验——恒等式分毫不差）。</summary>
     public string AuditLine()
         => $"恒等误差 {World.Audit().IdentityError}（任意时刻：立账之盘 == 钱包＋全部载体＋全部修士）";
