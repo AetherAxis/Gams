@@ -73,6 +73,9 @@ public sealed partial class WildsWorld
     /// </summary>
     public Qi GatherHerb(WildsCarrier herb, Cultivator gatherer, string subject = "野草", bool tally = true)
     {
+        // 荒·一·采【一岁一采】（2026-12-31 拍板）：真采（tally）每人采一株后 12 息冷却——
+        // 公地节律防一人竭泽而渔；系统过手（安家种本/野药年采·生成即采 tally=false）不受此律
+        if (tally && WildGatherCooldownLeft(gatherer) > 0) return Qi.Zero;
         if (!_herbs.Contains(herb)) return Qi.Zero;
         // 地点禀赋：野草长在哪个地点，就要走到哪个地点采（旧版不分区野草 Location=null 不受限）
         if (herb.Location != null && LocationOf(gatherer) != herb.Location) return Qi.Zero;
@@ -82,6 +85,7 @@ public sealed partial class WildsWorld
         {
             HerbGatheredTotal++;
             HerbGatheredStrandsTotal += qi.Strands;
+            gatherer.LastWildGatherTick = Tick;
         }
         if (qi.IsPositive)
         {
@@ -91,6 +95,12 @@ public sealed partial class WildsWorld
         if (tally) _events.Add(new WildsHerbGathered(Tick, gatherer.Id, herb.Grade, qi));
         return qi;
     }
+
+    /// <summary>一岁一采剩余冷却息数（0＝可采；未采过恒 0）——表现层友好提示用。</summary>
+    public long WildGatherCooldownLeft(Cultivator gatherer)
+        => _rules.WildGatherCooldownTicks <= 0 || gatherer.LastWildGatherTick < 0
+            ? 0
+            : Math.Max(0, _rules.WildGatherCooldownTicks - (Tick - gatherer.LastWildGatherTick));
 
     /// <summary>
     /// 野粟卖钱（野粟入货品目录）：野采一株野粟整株易主，按含灵折灵晶——

@@ -301,6 +301,7 @@ public sealed class WorldHost
     /// </summary>
     public string GatherAndConsignYeSu()
     {
+        if (CooldownGuard() is { } cd) return cd;
         Rec("gather_yusu");
         return Excursion(() =>
         {
@@ -312,6 +313,18 @@ public sealed class WorldHost
                 return $"采下一株（{gathered.Strands} 缕入体）——未满一份不成「野粟」，攒够再卖";
             return $"采下一株长成野粟：{units} 份寄售上架（含灵 {gathered.Strands} 缕·买家成交时 100 灵晶/份全归你）";
         });
+    }
+
+    /// <summary>
+    /// 荒·一·采【一岁一采】前置闸（v10·2026-12-31 拍板「去一次只能采一株」）：采过一株 12 恒息内
+    /// 不得再采（与田一年一熟/矿一年一采同拍·防一人竭泽而渔）——被拒不耗息（Excursion 未起）。
+    /// </summary>
+    private string? CooldownGuard()
+    {
+        var left = World.WildGatherCooldownLeft(Player);
+        return left > 0
+            ? $"草息未定——一岁一采：刚采过一株，还差 {left} 息（宿营推进·与田一年一熟同拍——公地节律，防竭泽而渔）"
+            : null;
     }
 
     /// <summary>
@@ -354,20 +367,25 @@ public sealed class WorldHost
         return $"转世：新降生「{Player.LedgerName}」（血气 {Player.BloodPower} · 0 灵晶——从野采再起）";
     }
 
-    /// <summary>猎林兽情（远征一息·a 档表现：兽在账上——给情报再决策，打不打由玩家定）。</summary>
+    /// <summary>猎林兽情（远征一息·a 档表现：兽在账上——给情报再决策，打不打由玩家定）。
+    /// v10 附草情：成株/将株株数（成株金环标识——野外采集的情报层）。</summary>
     public string BeastReport()
     {
         Rec("beastreport");
         return Excursion(() =>
         {
+            var herbs = World.HerbsAt(Home);
+            var mature = herbs.Count(h => h.Stored.Strands >= 100);
+            var nearly = herbs.Count(h => h.Stored.Strands >= 90 && h.Stored.Strands < 100);
+            var grass = $" · 草情：野草 {herbs.Count} 株（成株 {mature}·将熟 {nearly}——成株脚下金环，一岁一采）";
             var beasts = World.BeastsAt(Home).OrderBy(b => b.Stored.Strands).ToList();
-            if (beasts.Count == 0) return "猎林静悄悄——游兽未至（每 20 息来一头）";
+            if (beasts.Count == 0) return "猎林静悄悄——游兽未至（每 20 息来一头）" + grass;
             var power = World.StrengthOf(Player);
             var verdict = power >= beasts[0].Stored.Strands
                 ? $"**打得过**（战力 {power} ≥ 最弱兽蕴灵 {beasts[0].Stored.Strands}）"
                 : $"**打不过**（战力 {power} < 最弱兽蕴灵 {beasts[0].Stored.Strands}）——强攻有性命之危（兽噬走死则袋律）";
             return $"猎林兽情：{beasts.Count} 头游兽（蕴灵 {string.Join("/", beasts.Select(b => b.Stored.Strands))}）· {verdict}"
-                + $" · 你的战力 {power}（随身灵气 {Player.Qi.Strands}＋血气 {Player.BloodPower}）";
+                + $" · 你的战力 {power}（随身灵气 {Player.Qi.Strands}＋血气 {Player.BloodPower}）" + grass;
         });
     }
 
@@ -400,6 +418,7 @@ public sealed class WorldHost
     /// </summary>
     public string GatherHerbSelf(WildsCarrier herb)
     {
+        if (CooldownGuard() is { } cd) return cd;
         Rec("gather_self", IndexOfCarrier(World.HerbsAt(Home), herb));
         return Excursion(() =>
         {
@@ -654,6 +673,7 @@ public sealed class WorldHost
     /// <summary>定点采草（远征一息·对着账上那一株——整株易主·满 100 缕折一份寄售）。</summary>
     public string GatherHerb(WildsCarrier herb)
     {
+        if (CooldownGuard() is { } cd0) return cd0;
         Rec("gather", IndexOfCarrier(World.HerbsAt(Home), herb));
         return Excursion(() =>
         {

@@ -302,6 +302,12 @@ public partial class WorldView : Node2D
             spr.Scale = mature ? new Vector2(0.8f, 0.8f) : new Vector2(0.45f, 0.45f);
             spr.Modulate = mature ? new Color(0.7f, 1.0f, 0.55f) : new Color(0.55f, 0.7f, 0.5f, 0.8f);
             if (mature)
+            {
+                // v10 成株提示：金环脉动（远处可见——野外采集的目标标识）
+                var marker = new ExitMarker { Position = pos };
+                _entities.AddChild(marker);
+            }
+            if (mature)
                 _interactables.Add(new Interactable($"采集野粟寄售（远征一息·{herb.Stored.Strands} 缕整株易主）", pos, InteractRadius,
                     () => { Act(_host.GatherHerb(herb)); RefreshWildEntities(); }));
             else

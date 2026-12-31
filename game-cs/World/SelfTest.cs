@@ -50,6 +50,11 @@ public static class SelfTest
             if (herb != null) h.GatherHerb(herb);
             Check("远征：采草推进一息", herb != null && h.Tick == t0 + 1, $"tick {t0}->{h.Tick}");
 
+            // 一岁一采（v10）：冷却内再采被拒（不耗息——前置闸在远征之外）
+            var anyHerb = h.World.HerbsAt("聚居地").FirstOrDefault();
+            var cdMsg = anyHerb != null ? h.GatherHerb(anyHerb) : "";
+            Check("野采：一岁一采冷却内被拒不耗息", anyHerb != null && h.Tick == t0 + 1 && cdMsg.Contains("草息未定"), cdMsg);
+
             // 兽情（远征一息）
             t0 = h.Tick;
             h.BeastReport();

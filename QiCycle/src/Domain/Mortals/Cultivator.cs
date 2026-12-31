@@ -116,6 +116,9 @@ public sealed partial class Cultivator
     /// <summary>采集意愿余数（百万分之一缕）——攒够一缕才采。</summary>
     private long _harvestCarryMicro;
 
+    /// <summary>最近一次野采（真采·tally）的世界息——一岁一采节律用（-1＝从未采过）。</summary>
+    internal long LastWildGatherTick { get; set; } = -1;
+
     /// <summary>突破尝试倒计时（息）——空天梯局不用。</summary>
     internal double BreakTimer { get; set; }
 

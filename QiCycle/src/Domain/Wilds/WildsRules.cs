@@ -11,6 +11,10 @@ namespace QiCycle.Domain.Wilds;
 /// 一切显性产出都是劳动的结果。
 ///
 /// 荒·一【野草自生】：散生灵草慢自生（一息两缕）、限株封顶——野采是活路，不是主路。
+///   荒·一·采【一岁一采】（2026-12-31 拍板「去一次只能采一株·防一人竭泽而渔」）：
+///   野采（tally＝真采野外自生之草）每人采一株后 12 息内不得再采——公地节律：与灵田一年一熟、
+///   矿洞一年一采同拍；只约住连采的竭泽者（散修本就供给受限、节律不 binding），
+///   系统过手（安家种本/野药年采——生成即采 tally=false）不受此律。
 /// 荒·二【饿兽上门 · 游兽噬人】：冷启动第一息必至一头饿兽（自走棋野怪波）；之后灵兽
 /// 游荡而来、主动袭人——威胁催生修炼的需求。
 /// 田·四【事实首领】（2026-12-23 拍板「没有村长——占多少灵田」）：兽波额外一头直冲
@@ -22,6 +26,9 @@ public sealed record WildsRules(
     int HerbSproutEveryTicks = 24,
     int MaxWildHerbs = 3,
     long WildHerbIntakePerTick = 2,
+    /// <summary>一岁一采（2026-12-31 拍板）：野采（真采·tally）每人采一株后的冷却息数——
+    /// 12 息＝一次宿营日＝一「年」，与田一年一熟/矿一年一采同拍。0＝关闭（测试用）。</summary>
+    int WildGatherCooldownTicks = 12,
     long FirstBeastAtTick = 1,
     long FirstBeastQi = 3,
     int BeastArriveEveryTicks = 40,

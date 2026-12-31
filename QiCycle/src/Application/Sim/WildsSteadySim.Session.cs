@@ -175,6 +175,17 @@ public static partial class WildsSteadySim
             }
             // 从零起步（--from-zero）：0 人开野，82 席全空——逐年补员（核心席一年至多 9 人、散修席每 5 年一批）。
             // 万魂幡不预置：唯一来路是器坊合炼上架（五料守恒 2400 缕）→ 劫修攒灵晶买下装幡。
+            if (fromZero)
+            {
+                // 原生草甸（2026-12-31 拍板「冷启动野外空无一物·旷野本来就长满草」）：
+                // 从零开局一地初始即满株成株（禀赋上限 ×100 缕·经 SpawnWildResource 自钱包过手——守恒不破）。
+                // 人来了逐年剥薄、破土节律回填——「旷野承载极限」的丰饶→稀疏落差从此起步；
+                // 一岁一采节律（荒·一·采）保证没人一口气竭泽而渔。稳态局（fromZero=false）不铺——
+                // 均衡由破土节律自定，铺了也会在数息内被散修剥平。
+                for (var i = 0; i < sites[0].MaxWildHerbs; i++)
+                    world.SpawnWildResource(100, home, "原生草甸");
+                _out.WriteLine($"  原生草甸：{sites[0].MaxWildHerbs} 株成株立于旷野（各含灵 100 缕——冷启动的公共底仓）");
+            }
         }
 
         /// <summary>建会话（建世界＋初始人口＋头部打印）。</summary>

@@ -107,6 +107,76 @@ public class StageWildsTests
         Assert.True(poor.Audit().Passed);
     }
 
+    /// <summary>荒·一·采【一岁一采】（2026-12-31 拍板「去一次只能采一株·防一人竭泽而渔」）。</summary>
+    [Fact]
+    public void 荒一_一岁一采_冷却内不添一缕_十二息期满可再采()
+    {
+        var rules = WildsRules.Standard;
+        var world = new WildsWorld(rules, Qi.Of(100_000), new SeededRng(13));
+        world.RegisterSite(new WildsSiteRules("旷野", "测试",
+            MaxWildHerbs: 5, HerbSproutEveryTicks: 1, WildHerbIntakePerTick: 2,
+            MaxWildBeasts: 0, BeastArriveEveryTicks: 99999));
+        for (var t = 0; t < 60; t++) world.EvolveOneTick();   // 五株草长起（120 缕上下）
+        var m = world.BirthMortal("贪采人", "旷野");
+        var herbs = world.HerbsAt("旷野").Where(h => h.Stored.IsPositive).ToList();
+        Assert.True(herbs.Count >= 2, "备两株可采之草");
+
+        var first = world.GatherHerb(herbs[0], m);
+        Assert.True(first.IsPositive, "首采成功");
+        var qiAfter = m.Qi.Strands;
+
+        var second = world.GatherHerb(herbs[1], m);
+        Assert.Equal(0, second.Strands);                       // 冷却内再采：一缕不出
+        Assert.Contains(herbs[1], world.Herbs);                // 草还在（未被消耗）
+        Assert.Equal(qiAfter, m.Qi.Strands);                   // 人不动
+        Assert.True(world.WildGatherCooldownLeft(m) > 0, "冷却计时中");
+
+        for (var t = 0; t < rules.WildGatherCooldownTicks; t++) world.EvolveOneTick();
+        Assert.Equal(0, world.WildGatherCooldownLeft(m));      // 期满（草也又长了 12 息）
+        var third = world.GatherHerb(herbs[1], m);
+        Assert.True(third.IsPositive, "期满可再采");
+        Assert.True(world.Audit().Passed, $"账违例：{world.Audit()}");
+    }
+
+    /// <summary>一岁一采只约真采（tally）——系统过手（安家种本/野药年采·生成即采）不受节律，
+    /// 筑基岁采两味（一息两株）照旧；过手也不占野采节律。</summary>
+    [Fact]
+    public void 荒一_一岁一采_系统过手不受节律_一息两株照旧()
+    {
+        var world = new WildsWorld(WildsRules.Standard, Qi.Of(100_000), new SeededRng(13));
+        var m = world.BirthMortal("采药人");
+        // 同息两株（筑基岁采两味口径）：生成即采（tally=false）
+        var a = world.SpawnWildResource(900, null, "筑基采药");
+        var b = world.SpawnWildResource(500, null, "九叶凝神芝");
+        Assert.NotNull(a);
+        Assert.NotNull(b);
+        var drawnA = world.GatherHerb(a!, m, "筑基采药", tally: false);
+        var drawnB = world.GatherHerb(b!, m, "九叶凝神芝", tally: false);
+        Assert.Equal(900, drawnA.Strands);
+        Assert.Equal(500, drawnB.Strands);
+        // 过手不占节律：紧接着真采（tally=true）照常可采
+        var wild = world.SpawnWildResource(100, null, "野草");
+        Assert.NotNull(wild);
+        var drawn = world.GatherHerb(wild!, m, "野草");
+        Assert.Equal(100, drawn.Strands);
+        Assert.True(world.Audit().Passed, $"账违例：{world.Audit()}");
+    }
+
+    /// <summary>原生草甸（2026-12-31 拍板）：从零开局一地满株成株立旷野（经载体过手·守恒不破）；
+    /// 稳态局不铺——均衡由破土节律自定。</summary>
+    [Fact]
+    public void 荒一_原生草甸_从零满株成株_稳态不铺()
+    {
+        var zero = QiCycle.Application.Sim.WildsSteadySim.WildsSimSession.Create(7, fromZero: true, output: System.IO.TextWriter.Null);
+        var herbs = zero.world.HerbsAt("聚居地");
+        Assert.True(herbs.Count >= 40, $"从零开局应满株：实际 {herbs.Count}");
+        Assert.All(herbs, h => Assert.True(h.Stored.Strands >= 100, "草甸株株成株（≥100 缕）"));
+        Assert.True(zero.world.Audit().Passed, $"草甸账违例：{zero.world.Audit()}");
+
+        var steady = QiCycle.Application.Sim.WildsSteadySim.WildsSimSession.Create(7, fromZero: false, output: System.IO.TextWriter.Null);
+        Assert.Equal(0, steady.world.Herbs.Count);   // 稳态不预铺——破土节律自定均衡
+    }
+
     [Fact]
     public void 荒二_冷启动野怪波_一息饿兽上门_凡人毙之得蕴灵()
     {

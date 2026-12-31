@@ -775,6 +775,26 @@ public partial class WorldView3D : Node3D
             SpawnBillboardSprite(Hd2DArt.HerbTexture(mature), pos, mature ? 0.74f : nearly ? 0.68f : 0.52f,
                 mature ? new Color(1f, 1f, 0.86f) : nearly ? new Color(0.96f, 1f, 0.82f) : new Color(0.80f, 0.92f, 0.76f),
                 24f, 12f);
+            // v10 成株提示：金环地光（远处可见——野外采集的目标标识）
+            if (mature)
+            {
+                var glow = new MeshInstance3D
+                {
+                    Mesh = new CylinderMesh { TopRadius = 15, BottomRadius = 15, Height = 0.8f },
+                    Position = pos + new Vector3(0, 0.8f, 0),
+                    MaterialOverride = new StandardMaterial3D
+                    {
+                        AlbedoColor = new Color(1f, 0.86f, 0.4f, 0.34f),
+                        EmissionEnabled = true,
+                        Emission = new Color(1f, 0.82f, 0.32f),
+                        EmissionEnergyMultiplier = 1.1f,
+                        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    },
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
+                _entities.AddChild(glow);
+            }
             var lbl = new Label3D
             {
                 Font = GameFont.Regular,

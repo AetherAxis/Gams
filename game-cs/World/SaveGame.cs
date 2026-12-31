@@ -40,7 +40,9 @@ internal partial class SaveJsonContext : JsonSerializerContext
 /// <summary>存档读写（user://savegame.json）。</summary>
 public static class SaveSystem
 {
-    public const int CurrentVersion = 3;
+    /// <summary>版本 4（2026-12-31）：荒·一·采【一岁一采】入领域（NPC 散修采集节律随之收紧——
+    /// 同种子预推世界推导改变，旧档行动日志重放会漂移，作废重建）。</summary>
+    public const int CurrentVersion = 4;
     public static string SavePath => ProjectSettings.GlobalizePath("user://savegame.json");
     public static bool Exists => File.Exists(SavePath);
 
