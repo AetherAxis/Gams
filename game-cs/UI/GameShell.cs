@@ -438,6 +438,7 @@ public partial class GameShell : Control
     private WorldView? _worldView2D;
     private WorldView3D? _worldView3D;
     private Control? _vignette;
+    private static readonly bool VignetteEnabled = false;   // v0.2：关闭强暗角（统一第一版色彩）
     private bool _use3D = true;   // v4 默认 HD-2D 3D 视图
 
     private void BuildWorldView()
@@ -461,17 +462,20 @@ public partial class GameShell : Control
             AddChild(_worldView3D);
             MoveChild(_worldView3D, 0);
             _shellNodes.Add(_worldView3D);
-            // HD-2D 屏幕暗角（只压四周边缘·不挡交互）
-            _vignette = new TextureRect
+            // HD-2D 屏幕暗角（v0.2 关闭强暗角——统一第一版色彩，后续阶段按需以弱强度重新开启）
+            if (VignetteEnabled)
             {
-                Texture = Hd2DArt.VignetteTexture(),
-                StretchMode = TextureRect.StretchModeEnum.Scale,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            _vignette.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            _uiRoot.AddChild(_vignette);
-            _uiRoot.MoveChild(_vignette, 0);
-            _shellNodes.Add(_vignette);
+                _vignette = new TextureRect
+                {
+                    Texture = Hd2DArt.VignetteTexture(),
+                    StretchMode = TextureRect.StretchModeEnum.Scale,
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                _vignette.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+                _uiRoot.AddChild(_vignette);
+                _uiRoot.MoveChild(_vignette, 0);
+                _shellNodes.Add(_vignette);
+            }
         }
         else
         {

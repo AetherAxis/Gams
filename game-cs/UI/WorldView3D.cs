@@ -23,6 +23,11 @@ public partial class WorldView3D : Node3D
     private const float MoveSpeed = 220f;
     private const float SprintMultiplier = 1.8f;
 
+    // HD-2D 相机：小倾角正交（36° 俯角，能看见屋檐与树冠侧面）＋视野向北留量（避开顶栏 HUD）
+    private const float CameraPitchDeg = 36f;
+    private const float CameraOrthoSize = 252f;
+    private const float CameraNorthBias = -56f;
+
     // LPC 帧表（64×64·9 列×4 行·行序 上(0)/左(1)/下(2)/右(3)——Demo3D/LpcVisual.gd 平移）
     private const int FrameSize = 64;
     private const int WalkFrames = 9;
@@ -54,6 +59,7 @@ public partial class WorldView3D : Node3D
     private int _cols, _rows;
     private readonly List<(Vector3 pos, string to, Vector2I spawn)> _exits = new();
     private readonly List<(string Prompt, Vector3 Pos, float Radius, Action Act)> _interactables = new();
+    private readonly HashSet<Vector2I> _pathCells = new();
     private bool _interactHeld;
     private int _playerRow = RowDown;
     private int _playerFrame;
@@ -94,19 +100,32 @@ public partial class WorldView3D : Node3D
 
     public override void _Ready()
     {
-        // 光照（HD-2D 暖阳＋冷调环境光——明暗对比拉出纵深）
-        _sun.Rotation = new Vector3(Mathf.DegToRad(-52), Mathf.DegToRad(-38), 0);
-        _sun.LightColor = new Color(1.0f, 0.93f, 0.78f);
-        _sun.LightEnergy = 1.15f;
+        // 地面采样对照（v0.2）：-- --ground-nearest / --ground-linear / --ground-nearmip / --ground-linearmip
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            switch (arg)
+            {
+                case "--ground-nearest": Hd2DArt.GroundFilter = Hd2DArt.GroundFilterMode.Nearest; break;
+                case "--ground-linear": Hd2DArt.GroundFilter = Hd2DArt.GroundFilterMode.Linear; break;
+                case "--ground-nearmip": Hd2DArt.GroundFilter = Hd2DArt.GroundFilterMode.NearestMipmap; break;
+                case "--ground-linearmip": Hd2DArt.GroundFilter = Hd2DArt.GroundFilterMode.LinearMipmap; break;
+            }
+        }
+
+        // 光照（HD-2D 暖阳斜照＋冷调天光——明暗对比拉出纵深与屋檐投影）
+        _sun.Rotation = new Vector3(Mathf.DegToRad(-46), Mathf.DegToRad(-32), 0);
+        _sun.LightColor = new Color(1.0f, 0.92f, 0.75f);
+        _sun.LightEnergy = 1.28f;
         _sun.ShadowEnabled = true;
+        _sun.ShadowBlur = 1.4f;
         AddChild(_sun);
         var ambient = new WorldEnvironment();
         var env = new Godot.Environment();
         env.BackgroundMode = Godot.Environment.BGMode.Color;
-        env.BackgroundColor = new Color(0.05f, 0.08f, 0.08f);
+        env.BackgroundColor = new Color(0.06f, 0.10f, 0.10f);
         env.AmbientLightSource = Godot.Environment.AmbientSource.Color;
-        env.AmbientLightColor = new Color(0.52f, 0.60f, 0.72f);
-        env.AmbientLightEnergy = 0.62f;
+        env.AmbientLightColor = new Color(0.54f, 0.64f, 0.80f);
+        env.AmbientLightEnergy = 0.58f;
         ambient.Environment = env;
         AddChild(ambient);
 
@@ -115,13 +134,14 @@ public partial class WorldView3D : Node3D
         AddChild(_player);
 
         // 相机臂（Demo3D/CameraRig.gd 平移——SpringArm 防穿地）
-        // 正交相机沿视轴平移不改变成像，但相机必须抬到地面之上：视半高 96×cos38≈75.6，
-        // 臂长 240×sin38≈147.8 > 75.6，否则视锥下半截视点在路面以下→半屏只显示背景色（露底）。
-        _camRig.SpringLength = 240f;
-        _camRig.Rotation = new Vector3(Mathf.DegToRad(-38), 0, 0);   // HD-2D 俯角
+        // 正交相机沿视轴平移不改变成像，但相机必须抬到地面之上：视半高 124×cos36≈100，
+        // 臂长 250×sin36≈147 > 100，否则视锥下半截视点在路面以下→半屏只显示背景色（露底）。
+        _camRig.SpringLength = 250f;
+        _camRig.Rotation = new Vector3(Mathf.DegToRad(-CameraPitchDeg), 0, 0);   // HD-2D 俯角
+        _camRig.Position = new Vector3(0, 1.5f, CameraNorthBias);   // 视野略向北，让家/坊市/工坊落进顶栏下方
         _player.AddChild(_camRig);
         _cam.Projection = Camera3D.ProjectionType.Orthogonal;
-        _cam.Size = 224;   // 正交视野范围（世界单位：地面纵深约 12 格·宽 16 格 16:9，可见家/坊市/灵田/议事）
+        _cam.Size = CameraOrthoSize;   // 正交视野范围（世界单位：地面纵深约 9.6 格·宽约 15 格）
         _camRig.AddChild(_cam);
         ApplyRightInset();
 
@@ -291,6 +311,7 @@ public partial class WorldView3D : Node3D
         }
         _interactables.Clear();
         _exits.Clear();
+        _pathCells.Clear();
 
         // 远景底地（地图外森林脚下的深色大地，遮住世界边缘）
         var skirt = new MeshInstance3D
@@ -314,6 +335,10 @@ public partial class WorldView3D : Node3D
             MaterialOverride = Hd2DArt.GroundMaterial(mapId, _cols, _rows),
         };
         _entities.AddChild(ground);
+
+        // 土路先铺（同时登记路面格——散景不落在路上；聚居地连家/坊市/灵田/议事/出口，其余连 spawn→出口）
+        if (mapId == "home") SpawnHomePaths();
+        else SpawnPathToExit(spawnCell);
 
         // 地图内容（树/灌木/岩石/矿脉/灵田土块/岩柱）
         int soilMinX = int.MaxValue, soilMinY = int.MaxValue, soilMaxX = -1, soilMaxY = -1;
@@ -341,7 +366,8 @@ public partial class WorldView3D : Node3D
                                        || map.Landmarks.Any(l => l.Cell.X == x && l.Cell.Y == y)
                                        || map.Exits.Any(e => e.Cell.X == x && e.Cell.Y == y)
                                        || (mapId == "wilds" && IsWildReserved(x, y))
-                                       || (mapId == "mine" && IsMineReserved(x, y));
+                                       || (mapId == "mine" && IsMineReserved(x, y))
+                                       || _pathCells.Contains(new Vector2I(x, y));
                         if (!reserved) SpawnScatter(x, y, mapId, h);
                         break;
                 }
@@ -362,10 +388,6 @@ public partial class WorldView3D : Node3D
             _entities.AddChild(soil);
         }
 
-        // 土路（聚居地连接坊市/灵田/议事/出口；其余地图 spawn→出口）
-        if (mapId == "home") SpawnHomePaths();
-        else SpawnPathToExit(spawnCell);
-
         BuildBoundsVisual(mapId);
 
         foreach (var ex in map.Exits) SpawnExit(ex);
@@ -377,13 +399,13 @@ public partial class WorldView3D : Node3D
 
         // 玩家出生点
         _player.Position = CellTo3D(spawnCell.X, spawnCell.Y);
-        _camRig.GlobalPosition = _player.Position + new Vector3(0, 1.5f, 0);
+        _camRig.GlobalPosition = _player.Position + new Vector3(0, 1.5f, CameraNorthBias);
     }
 
     // ══════════ HD-2D 布景工厂 ══════════
 
     private void SpawnBillboardSprite(Texture2D tex, Vector3 pos, float pixelSize, Color? tint = null,
-        float shadowWidth = 0f, float shadowDepth = 0f)
+        float shadowWidth = 0f, float shadowDepth = 0f, bool withShadow = true)
     {
         var root = new Node3D { Position = pos };
         var hw = tex.GetWidth() * pixelSize;
@@ -396,14 +418,18 @@ public partial class WorldView3D : Node3D
             Shaded = true,
             DoubleSided = false,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = new Vector3(0, hh * 0.5f - 1.0f, 0),   // 脚底贴地
         };
         if (tint.HasValue) spr.Modulate = tint.Value;
         root.AddChild(spr);
-        var sw = shadowWidth > 0 ? shadowWidth : Math.Min(hw * 0.85f, Tile * 1.8f);
-        var sd = shadowDepth > 0 ? shadowDepth : Math.Min(hw * 0.5f, Tile * 1.0f);
-        if (sw > 2f) root.AddChild(Hd2DArt.CreateShadowQuad(sw, sd));
+        if (withShadow)
+        {
+            var sw = shadowWidth > 0 ? shadowWidth : Math.Min(hw * 0.85f, Tile * 1.8f);
+            var sd = shadowDepth > 0 ? shadowDepth : Math.Min(hw * 0.5f, Tile * 1.0f);
+            if (sw > 2f) root.AddChild(Hd2DArt.CreateShadowQuad(sw, sd));
+        }
         _entities.AddChild(root);
     }
 
@@ -450,22 +476,33 @@ public partial class WorldView3D : Node3D
                 new Color(0.62f, 0.62f, 0.64f), 16f, 9f);
             return;
         }
-        var kind = h % 100;
+        var kind = (h >> 5) % 100;
         if (mapId == "wilds")
         {
-            if (kind < 10) SpawnBillboardSprite(Hd2DArt.RoundBush(), pos, 0.34f + (h % 3) * 0.05f, new Color(0.85f, 0.95f, 0.85f), 22f, 12f);
-            else if (kind < 16) SpawnBillboardSprite(Hd2DArt.LeafyBush(), pos, 0.28f, new Color(0.8f, 0.98f, 0.7f), 20f, 11f);
-            else if (kind == 16) SpawnBillboardSprite(LpcTex("spr_ore.png", 64, 56), pos, 0.42f, new Color(0.7f, 0.72f, 0.74f), 24f, 13f);
+            if (kind < 22) SpawnBillboardSprite(Hd2DArt.GrassTuftTexture(h), pos, 0.62f + (h % 3) * 0.06f,
+                new Color(0.82f, 0.95f, 0.82f), withShadow: false);
+            else if (kind < 27) SpawnBillboardSprite(Hd2DArt.Flower(h), pos, 0.55f, new Color(0.85f, 0.92f, 0.82f), withShadow: false);
+            else if (kind < 36) SpawnBillboardSprite(Hd2DArt.RoundBush(), pos, 0.34f + (h % 3) * 0.05f, new Color(0.85f, 0.95f, 0.85f), 22f, 12f);
+            else if (kind < 43) SpawnBillboardSprite(Hd2DArt.LeafyBush(), pos, 0.28f, new Color(0.8f, 0.98f, 0.7f), 20f, 11f);
+            else if (kind == 43) SpawnBillboardSprite(LpcTex("spr_ore.png", 64, 56), pos, 0.42f, new Color(0.7f, 0.72f, 0.74f), 24f, 13f);
             return;
         }
-        if (kind < 4)
+        // 草甸细景：薄草簇/野花打散大片纯色草地；灌木与岩石保持低密度，松树偶尔成景
+        if (kind < 22)
+            SpawnBillboardSprite(Hd2DArt.GrassTuftTexture(h), pos, 0.60f + (h % 3) * 0.05f,
+                mapId == "farm" ? new Color(0.96f, 1.0f, 0.86f) : new Color(0.94f, 1.0f, 0.90f), withShadow: false);
+        else if (kind < 27)
+            SpawnBillboardSprite(Hd2DArt.Flower(h), pos, 0.56f, new Color(0.96f, 0.98f, 0.92f), withShadow: false);
+        else if (kind < 31)
             SpawnBillboardSprite(Hd2DArt.LeafyBush(), pos, (mapId == "farm" ? 0.26f : 0.22f) + (h % 3) * 0.03f,
                 new Color(0.86f, 1.0f, 0.8f), 18f, 10f);
-        else if (kind < 7)
+        else if (kind < 35)
             SpawnBillboardSprite(Hd2DArt.RoundBush(), pos, 0.26f + (h % 3) * 0.03f,
                 new Color(0.82f, 0.94f, 0.8f), 18f, 10f);
-        else if (kind == 7)
+        else if (kind == 35)
             SpawnBillboardSprite(LpcTex("spr_ore.png", 64, 56), pos, 0.36f, new Color(0.7f, 0.72f, 0.74f), 20f, 11f);
+        else if (kind == 36 && mapId == "home")
+            SpawnBillboardSprite(Hd2DArt.PineTree(), pos, 0.42f + (h % 3) * 0.04f, new Color(0.84f, 0.96f, 0.84f), 34f, 18f);
     }
 
     private void SpawnCliffBlock(int x, int y, string mapId, int h)
@@ -551,13 +588,22 @@ public partial class WorldView3D : Node3D
             Mesh = new PlaneMesh { Size = new Vector2(len, width) },
             Position = new Vector3((a.X + b.X) * 0.5f, 0.03f, (a.Z + b.Z) * 0.5f),
             Rotation = new Vector3(0, MathF.Atan2(-dz, dx), 0),
-            MaterialOverride = Hd2DArt.DirtMaterial(len / 22f, 1f),
+            MaterialOverride = Hd2DArt.DirtMaterial(len, width),
         };
         _entities.AddChild(strip);
     }
 
     private void SpawnPathCell(Vector2I a, Vector2I b, float width = 18f)
-        => SpawnPathBetween(CellTo3D(a.X, a.Y), CellTo3D(b.X, b.Y), width);
+    {
+        SpawnPathBetween(CellTo3D(a.X, a.Y), CellTo3D(b.X, b.Y), width);
+        var steps = Math.Max(1, Math.Max(Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y)));
+        for (var i = 0; i <= steps; i++)
+        {
+            var px = Mathf.RoundToInt(a.X + (b.X - a.X) * i / (float)steps);
+            var py = Mathf.RoundToInt(a.Y + (b.Y - a.Y) * i / (float)steps);
+            _pathCells.Add(new Vector2I(px, py));
+        }
+    }
 
     private void SpawnHomePaths()
     {
@@ -645,15 +691,96 @@ public partial class WorldView3D : Node3D
         _exits.Add((pos, ex.To, ex.Spawn));
     }
 
+    // ══════════ 3D 建筑（家/市集棚——真实受光体块：见墙、见檐、见投影） ══════════
+
+    private static MeshInstance3D AddBox(Node3D parent, Vector3 size, Vector3 localPos, Material mat, bool castShadow = false)
+    {
+        var mi = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = size },
+            Position = localPos,
+            MaterialOverride = mat,
+            CastShadow = castShadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        parent.AddChild(mi);
+        return mi;
+    }
+
+    /// <summary>家：石基＋米色墙＋木梁＋红瓦人字顶＋暖窗——正面朝南（+Z，镜头侧）。</summary>
+    private void SpawnHouse3D(Vector3 pos)
+    {
+        var root = new Node3D { Position = pos };
+        // 石基与墙身（约 2.5 倍人高——顶栏下方完整入镜）
+        AddBox(root, new Vector3(88, 6, 66), new Vector3(0, 3, 0), Hd2DArt.HouseStoneMaterial(), castShadow: true);
+        AddBox(root, new Vector3(80, 26, 58), new Vector3(0, 6 + 13, 0), Hd2DArt.HouseWallMaterial(), castShadow: true);
+        // 木构梁柱（四角＋檐下一圈）
+        var timber = Hd2DArt.HouseTimberMaterial();
+        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+            AddBox(root, new Vector3(4, 28, 4), new Vector3(sx * 38, 6 + 14, sz * 27), timber, castShadow: true);
+        AddBox(root, new Vector3(84, 3.5f, 62), new Vector3(0, 32.2f, 0), timber);
+        AddBox(root, new Vector3(84, 3, 62), new Vector3(0, 20, 0), timber);
+        // 红瓦人字顶（PrismMesh：屋脊沿 X，镜头侧露出整片坡屋面与山墙檐口）
+        var roof = new MeshInstance3D
+        {
+            Mesh = new PrismMesh { Size = new Vector3(96, 22, 70) },
+            Position = new Vector3(0, 6 + 26 + 11, 0),
+            MaterialOverride = Hd2DArt.HouseRoofMaterial(),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.On,
+        };
+        root.AddChild(roof);
+        // 烟囱
+        AddBox(root, new Vector3(9, 20, 9), new Vector3(24, 44, -12), Hd2DArt.HouseStoneMaterial(), castShadow: true);
+        // 正面门＋暖窗（+Z 面）
+        AddBox(root, new Vector3(17, 20, 2.5f), new Vector3(0, 6 + 10, 30.5f), Hd2DArt.DoorMaterial());
+        AddBox(root, new Vector3(19, 3, 3.5f), new Vector3(0, 27.5f, 30.8f), timber);
+        var glow = Hd2DArt.WindowGlowMaterial();
+        foreach (var wx in new[] { -24f, 24f })
+        {
+            AddBox(root, new Vector3(13, 9, 2.5f), new Vector3(wx, 21, 30.5f), glow);
+            AddBox(root, new Vector3(13, 2, 3.5f), new Vector3(wx, 25.6f, 30.8f), timber);
+            AddBox(root, new Vector3(2, 9, 3.5f), new Vector3(wx, 21, 30.8f), timber);
+        }
+        // 侧面窗（东西山墙）
+        foreach (var wx in new[] { -41f, 41f })
+            AddBox(root, new Vector3(2.5f, 9, 13), new Vector3(wx, 21, 2), glow);
+        // 门阶
+        AddBox(root, new Vector3(26, 3, 9), new Vector3(0, 1.5f, 34), Hd2DArt.HouseStoneMaterial());
+        _entities.AddChild(root);
+    }
+
+    /// <summary>市集棚：木台＋四柱＋条纹布篷＋货箱/果蔬——低模受光，与 2D 图集的摊位对应。</summary>
+    private void SpawnMarketStall3D(Vector3 pos)
+    {
+        var root = new Node3D { Position = pos };
+        var wood = Hd2DArt.HouseTimberMaterial();
+        var crate = Hd2DArt.CrateMaterial();
+        AddBox(root, new Vector3(76, 18, 30), new Vector3(0, 9, 0), crate, castShadow: true);
+        AddBox(root, new Vector3(82, 4, 34), new Vector3(0, 20, 0), wood, castShadow: true);
+        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+            AddBox(root, new Vector3(4, 42, 4), new Vector3(sx * 37, 21, sz * 15), wood, castShadow: true);
+        AddBox(root, new Vector3(64, 4, 8), new Vector3(0, 30, -12), wood);
+        // 条纹布篷（前低后高小坡）
+        var awning = AddBox(root, new Vector3(92, 4, 54), new Vector3(0, 45, 0), Hd2DArt.StallAwningMaterial(), castShadow: true);
+        awning.Rotation = new Vector3(Mathf.DegToRad(-5f), 0, 0);
+        // 台面货品：木箱＋三色果蔬
+        AddBox(root, new Vector3(15, 8, 12), new Vector3(-23, 26, 1), crate, castShadow: true);
+        AddBox(root, new Vector3(14, 7, 10), new Vector3(-23, 33.5f, 1), Hd2DArt.ProduceMaterial(new Color(0.86f, 0.30f, 0.22f), "red"), castShadow: true);
+        AddBox(root, new Vector3(14, 8, 10), new Vector3(0, 26, 1), Hd2DArt.ProduceMaterial(new Color(0.42f, 0.72f, 0.26f), "green"), castShadow: true);
+        AddBox(root, new Vector3(14, 9, 10), new Vector3(22, 26.5f, 1), Hd2DArt.ProduceMaterial(new Color(0.94f, 0.72f, 0.24f), "gold"), castShadow: true);
+        _entities.AddChild(root);
+    }
+
     private void SpawnLandmark(MapsData.Landmark lm)
     {
         var pos = CellTo3D(lm.Cell.X, lm.Cell.Y);
         var labelY = 36f;
+        var labelZ = 0f;
         switch (lm.Kind)
         {
             case "tent":
-                SpawnBillboardSprite(LpcTex("spr_tent.png", 124, 147), pos, 0.48f, null, 64f, 34f);
-                labelY = 78f;
+                SpawnHouse3D(pos);
+                labelY = 29f;   // 门楣木牌（避免高悬的标签被顶栏 HUD 遮住）
+                labelZ = 33f;
                 break;
             case "fence":
                 SpawnBillboardSprite(LpcTex("spr_fence.png", 128, 25), pos, 0.42f, null, 44f, 12f);
@@ -675,8 +802,9 @@ public partial class WorldView3D : Node3D
                 SpawnBillboardSprite(LpcTex("spr_cart.png", 80, 55), pos, 0.52f, null, 36f, 18f);
                 break;
             case "market":
-                SpawnBillboardSprite(Hd2DArt.MarketStall(), pos, 0.46f, null, 46f, 24f);
-                labelY = 94f;
+                SpawnMarketStall3D(pos);
+                labelY = 45f;   // 布篷前沿招牌
+                labelZ = 24f;
                 break;
             case "cherry":
                 SpawnBillboardSprite(Hd2DArt.CherryTree(), pos, 0.60f, new Color(1f, 0.95f, 0.97f), 46f, 24f);
@@ -711,10 +839,10 @@ public partial class WorldView3D : Node3D
             {
                 Font = GameFont.Regular,
                 Text = lm.Label,
-                Position = pos + new Vector3(0, labelY, 0),
+                Position = pos + new Vector3(0, labelY, labelZ),
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FontSize = 20,
-                PixelSize = 0.45f,
+                PixelSize = lm.Kind is "tent" or "market" ? 0.36f : 0.45f,
                 OutlineSize = 6,
                 OutlineModulate = new Color(0, 0, 0, 0.8f),
             };
