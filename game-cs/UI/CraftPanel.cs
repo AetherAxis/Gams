@@ -56,7 +56,7 @@ public partial class CraftPanel : Control
         box.AddChild(head);
         box.AddChild(new Label
         {
-            Text = "（点右上角「✕ 关闭」/ Esc 关闭）——缺味不成·未掌握必败（学费照烧）·势满封炉（20 件/年）",
+            Text = "（点右上角「✕ 关闭」）——缺味不成·未掌握必败（学费照烧）·势满封炉（20 件/年）",
             Modulate = new Color(0.7f, 0.7f, 0.7f)
         });
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };

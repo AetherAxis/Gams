@@ -59,7 +59,7 @@ internal static class MapsData
         },
         new Landmark[]
         {
-            new(new Vector2I(20, 8), "tent", "家（E 宿营）"),
+            new(new Vector2I(20, 8), "tent", "家"),
             new(new Vector2I(14, 10), "fence", ""),
             new(new Vector2I(26, 10), "fence", ""),
             new(new Vector2I(9, 9), "barrel", "丹台（工坊切片）"),
@@ -68,9 +68,9 @@ internal static class MapsData
             new(new Vector2I(33, 16), "logs", "器台（工坊切片）"),
             new(new Vector2I(31, 18), "cart", ""),
             new(new Vector2I(7, 20), "cherry", ""),
-            new(new Vector2I(23, 8), "market", "坊市（E 开店）"),
-            new(new Vector2I(16, 10), "grain", "灵田（E 耕作）"),
-            new(new Vector2I(24, 12), "barrel", "议事（E 社）"),
+            new(new Vector2I(23, 8), "market", "坊市"),
+            new(new Vector2I(16, 10), "grain", "灵田"),
+            new(new Vector2I(24, 12), "barrel", "议事"),
         },
         new Exit[]
         {
@@ -80,7 +80,7 @@ internal static class MapsData
         });
 
     internal static readonly MapDef Farm = new(
-        "药园 · 灵田（E 耕作）", new Vector2I(35, 15), 3, "forest",
+        "药园 · 灵田", new Vector2I(35, 15), 3, "forest",
         new[]
         {
             "########################################",
@@ -158,7 +158,7 @@ internal static class MapsData
         new Exit[] { new(new Vector2I(4, 13), "home", new Vector2I(35, 15), "家") });
 
     internal static readonly MapDef Wilds = new(
-        "十万大山 · 荒野（草与兽挂世界账——E 交互）", new Vector2I(20, 4), 0, "forest",
+        "十万大山 · 荒野（草与兽挂世界账）", new Vector2I(20, 4), 0, "forest",
         new[]
         {
             "########################################",

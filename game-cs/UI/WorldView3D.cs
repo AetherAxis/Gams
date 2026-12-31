@@ -35,6 +35,8 @@ public partial class WorldView3D : Node3D
     private readonly Action<string> _openCraft;
     private readonly Action _openFarm;
     private readonly Action _openSociety;
+    private readonly UiLayout _layout;
+    private readonly TouchControls? _touchControls;
 
     // 3D 节点
     private Camera3D _cam = new();
@@ -50,7 +52,7 @@ public partial class WorldView3D : Node3D
     private int _cols, _rows;
     private readonly List<(Vector3 pos, string to, Vector2I spawn)> _exits = new();
     private readonly List<(string Prompt, Vector3 Pos, float Radius, Action Act)> _interactables = new();
-    private bool _eHeld;
+    private bool _interactHeld;
     private int _playerRow = RowDown;
     private int _playerFrame;
     private float _animAccum;
@@ -73,7 +75,7 @@ public partial class WorldView3D : Node3D
     }
 
     public WorldView3D(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
-        Action openFarm, Action openSociety)
+        Action openFarm, Action openSociety, UiLayout layout, TouchControls? touchControls)
     {
         _host = host;
         _log = log;
@@ -82,6 +84,8 @@ public partial class WorldView3D : Node3D
         _openCraft = openCraft;
         _openFarm = openFarm;
         _openSociety = openSociety;
+        _layout = layout;
+        _touchControls = touchControls;
     }
 
     public override void _Ready()
@@ -143,14 +147,10 @@ public partial class WorldView3D : Node3D
         ApplyRightInset();
         if (_lock > 0) _lock -= d;
 
-        // 键盘 WASD/方向键与触屏虚拟摇杆合流（3D 世界坐标——XZ 平面）
-        var x = KeyAxis(Key.D, Key.Right, Key.A, Key.Left);
-        var z = KeyAxis(Key.S, Key.Down, Key.W, Key.Up);
-        var axis = new Vector2(x, z);
-        if (MobileInput.Move.LengthSquared() > 0.0001f) axis = MobileInput.Move;
-        if (axis.LengthSquared() > 1f) axis = axis.Normalized();
+        // InputMap 动作由键盘 WASD/方向键与触屏虚拟摇杆共同驱动（3D 世界坐标——XZ 平面）
+        var axis = Input.GetVector("move_left", "move_right", "move_up", "move_down", 0.12f);
         var input = new Vector3(axis.X, 0, axis.Y);
-        var speed = MoveSpeed * ((Input.IsKeyPressed(Key.Shift) || MobileInput.Sprint) ? SprintMultiplier : 1f);
+        var speed = MoveSpeed * (Input.IsActionPressed("sprint") ? SprintMultiplier : 1f);
         var velocity = input * speed * d;
         _player.Position += velocity;
 
@@ -172,17 +172,16 @@ public partial class WorldView3D : Node3D
             var dist = _player.Position.DistanceTo(it.Pos);
             if (dist <= it.Radius && dist < bestDist) { bestDist = dist; near = it; }
         }
-        MobileInput.InteractAvailable = near != null;
+        _touchControls?.SetInteractAvailable(near != null);
         if (_promptLabel != null)
         {
-            _promptLabel.Text = near == null ? ""
-                : MobileInput.TouchMode ? $"〔交互〕{near.Value.Prompt}" : $"[E] {near.Value.Prompt}";
+            _promptLabel.Text = near == null ? "" : _layout.FormatInteractPrompt(near.Value.Prompt, PromptBrackets.Square);
             _promptLabel.Position = _player.Position + new Vector3(0, 42, 0);
         }
-        var keyE = Input.IsKeyPressed(Key.E);
-        var interact = (keyE && !_eHeld) || MobileInput.ConsumeInteractPressed();
+        var held = Input.IsActionPressed("interact");
+        var interact = held && !_interactHeld;
         if (near != null && interact) near.Value.Act();
-        _eHeld = keyE;
+        _interactHeld = held;
 
         if (_lock > 0) return;
         foreach (var (pos, to, spawn) in _exits)
@@ -192,10 +191,6 @@ public partial class WorldView3D : Node3D
                 break;
             }
     }
-
-    private static float KeyAxis(Key positive, Key positiveAlt, Key negative, Key negativeAlt)
-        => (Input.IsKeyPressed(positive) || Input.IsKeyPressed(positiveAlt) ? 1 : 0)
-           - (Input.IsKeyPressed(negative) || Input.IsKeyPressed(negativeAlt) ? 1 : 0);
 
     // ══════════ 玩家 LPC ══════════
 
@@ -824,7 +819,7 @@ public partial class WorldView3D : Node3D
         var postLbl = new Label3D
         {
             Font = GameFont.Regular,
-            Text = "〔兽径〕E 环顾兽情",
+            Text = "〔兽径〕环顾兽情",
             Position = post + new Vector3(0, 12, 0),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             FontSize = 14,
@@ -887,6 +882,7 @@ public partial class WorldView3D : Node3D
 
     public override void _ExitTree()
     {
-        MobileInput.InteractAvailable = false;
+        if (_touchControls != null && GodotObject.IsInstanceValid(_touchControls))
+            _touchControls.SetInteractAvailable(false);
     }
 }

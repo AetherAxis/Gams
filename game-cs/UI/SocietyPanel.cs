@@ -44,7 +44,7 @@ public partial class SocietyPanel : Control
         box.AddChild(head);
         box.AddChild(new Label
         {
-            Text = "（点右上角「✕ 关闭」/ Esc 关闭）——附庸：一人一主·岁首纳贡一成·主殁约自散 ｜ 决斗：实力高者胜·败者身亡·随身与名下田尽归胜者",
+            Text = "（点右上角「✕ 关闭」）——附庸：一人一主·岁首纳贡一成·主殁约自散 ｜ 决斗：实力高者胜·败者身亡·随身与名下田尽归胜者",
             Modulate = new Color(0.7f, 0.7f, 0.7f),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         });

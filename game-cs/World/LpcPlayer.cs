@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using Gams.CsGame.UI;
 
 namespace Gams.CsGame.World;
 
@@ -81,13 +80,9 @@ public partial class LpcPlayer : CharacterBody2D
     public override void _PhysicsProcess(double delta)
     {
         var d = (float)delta;
-        var x = KeyAxis(Key.D, Key.Right, Key.A, Key.Left);
-        var y = KeyAxis(Key.S, Key.Down, Key.W, Key.Up);
-        var input = new Vector2(x, y);
-        if (MobileInput.Move.LengthSquared() > 0.0001f) input = MobileInput.Move;
-        if (input.LengthSquared() > 1f) input = input.Normalized();
+        var input = Input.GetVector("move_left", "move_right", "move_up", "move_down", 0.12f);
 
-        var outfitDown = Input.IsKeyPressed(Key.R) || MobileInput.ConsumeOutfitPressed();
+        var outfitDown = Input.IsActionPressed("outfit");
         if (outfitDown && !_rHeld)
         {
             _rHeld = true;
@@ -105,15 +100,11 @@ public partial class LpcPlayer : CharacterBody2D
         }
         else if (_walking) { _walking = false; EnterSheet("idle"); }
 
-        var speed = MoveSpeed * ((Input.IsKeyPressed(Key.Shift) || MobileInput.Sprint) ? SprintMultiplier : 1f);
+        var speed = MoveSpeed * (Input.IsActionPressed("sprint") ? SprintMultiplier : 1f);
         Velocity = input * speed;
         MoveAndSlide();
         AdvanceAnim(d);
     }
-
-    private static float KeyAxis(Key positive, Key positiveAlt, Key negative, Key negativeAlt)
-        => (Input.IsKeyPressed(positive) || Input.IsKeyPressed(positiveAlt) ? 1 : 0)
-           - (Input.IsKeyPressed(negative) || Input.IsKeyPressed(negativeAlt) ? 1 : 0);
 
     private bool _rHeld;
 

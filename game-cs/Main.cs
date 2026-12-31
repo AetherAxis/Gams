@@ -1,4 +1,5 @@
 using Godot;
+using Gams.CsGame.Platform;
 
 namespace Gams.CsGame;
 
@@ -23,8 +24,7 @@ public partial class Main : Node
     /// </summary>
     private static void EnsureMobileContentPack()
     {
-        var platform = OS.GetName();
-        if (platform != "iOS" && platform != "Android") return;
+        if (!DeviceProfile.Current.IsMobilePlatform) return;
         var dir = ProjectSettings.GlobalizePath("user://content");
         DirAccess.MakeDirRecursiveAbsolute(dir);
         foreach (var file in ContentFiles)
@@ -49,6 +49,7 @@ public partial class Main : Node
 
     public override void _Ready()
     {
+        DeviceProfile.Refresh();
         EnsureMobileContentPack();
         GD.Print($"修仙录 CS · QiCycle 引用链：{typeof(QiCycle.Domain.Wilds.WildsWorld).Assembly.GetName().Name}");
 
@@ -62,6 +63,9 @@ public partial class Main : Node
                 return;
             }
         }
+
+        // 设备画像：平台特性标签探测一次，GameShell 依此选择桌面/手机布局策略与 InputMap 动作
+        GD.Print("设备画像：" + DeviceProfile.Current.Describe());
 
         // 游戏外壳 v1（2026-12-30 拍板「先像游戏」）：HUD＋地点面板＋TAB 背包/配方＋坊市商店（百科进菜单）
         var shell = new UI.GameShell();

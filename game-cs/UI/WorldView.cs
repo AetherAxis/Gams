@@ -67,6 +67,8 @@ public partial class WorldView : Node2D
     private readonly Action<string> _openCraft;
     private readonly Action _openFarm;
     private readonly Action _openSociety;
+    private readonly UiLayout _layout;
+    private readonly TouchControls? _touchControls;
 
     private TileMapLayer _ground = new();
     private TileMapLayer _block = new();
@@ -83,10 +85,10 @@ public partial class WorldView : Node2D
     private int _cols, _rows;
     private readonly List<Interactable> _interactables = new();
     private readonly List<(Vector2 pos, string to, Vector2I spawn)> _exits = new();
-    private bool _eHeld;
+    private bool _interactHeld;
 
     public WorldView(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
-        Action openFarm, Action openSociety)
+        Action openFarm, Action openSociety, UiLayout layout, TouchControls? touchControls)
     {
         _host = host;
         _log = log;
@@ -95,6 +97,8 @@ public partial class WorldView : Node2D
         _openCraft = openCraft;
         _openFarm = openFarm;
         _openSociety = openSociety;
+        _layout = layout;
+        _touchControls = touchControls;
     }
 
     public override void _Ready()
@@ -113,12 +117,12 @@ public partial class WorldView : Node2D
         AddChild(_cam);
         var ui = _uiLayer;
         AddChild(ui);
-        _mapLabel.Position = new Vector2(360, 10);
+        _mapLabel.Position = _layout.MapLabelPosition;
         _mapLabel.AddThemeFontSizeOverride("font_size", 15);
         _mapLabel.AddThemeColorOverride("font_outline_color", Colors.Black);
         _mapLabel.AddThemeConstantOverride("outline_size", 4);
         ui.AddChild(_mapLabel);
-        _promptLabel.Position = new Vector2(360, 36);
+        _promptLabel.Position = _layout.PromptLabelPosition;
         _promptLabel.AddThemeFontSizeOverride("font_size", 15);
         _promptLabel.AddThemeColorOverride("font_color", new Color(1, 0.95f, 0.7f));
         _promptLabel.AddThemeColorOverride("font_outline_color", Colors.Black);
@@ -132,7 +136,8 @@ public partial class WorldView : Node2D
 
     public override void _ExitTree()
     {
-        MobileInput.InteractAvailable = false;
+        if (_touchControls != null && GodotObject.IsInstanceValid(_touchControls))
+            _touchControls.SetInteractAvailable(false);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -151,13 +156,12 @@ public partial class WorldView : Node2D
             var dist = _player.GlobalPosition.DistanceTo(it.Pos);
             if (dist <= it.Radius && dist < bestDist) { bestDist = dist; near = it; }
         }
-        _promptLabel.Text = near == null ? ""
-            : MobileInput.TouchMode ? $"〔交互〕{near.Prompt}" : $"〔E〕{near.Prompt}";
-        MobileInput.InteractAvailable = near != null;
-        var keyE = Input.IsKeyPressed(Key.E);
-        var interact = (keyE && !_eHeld) || MobileInput.ConsumeInteractPressed();
+        _promptLabel.Text = near == null ? "" : _layout.FormatInteractPrompt(near.Prompt, PromptBrackets.Corner);
+        _touchControls?.SetInteractAvailable(near != null);
+        var held = Input.IsActionPressed("interact");
+        var interact = held && !_interactHeld;
         if (near != null && interact) near.Act();
-        _eHeld = keyE;
+        _interactHeld = held;
 
         if (_lock > 0) return;
         foreach (var (pos, to, spawn) in _exits)
@@ -274,9 +278,7 @@ public partial class WorldView : Node2D
         _cam.LimitBottom = (int)_worldRect.End.Y;
         _cam.GlobalPosition = _player.GlobalPosition;
         _cam.ResetSmoothing();
-        _mapLabel.Text = MobileInput.TouchMode
-            ? $"{map.Title}  ·  摇杆移动 · 推到底疾行 · 点〔交互〕互动 · 走到光门切图"
-            : $"{map.Title}  ·  WASD 移动 · Shift 疾行 · R 换装 · E 交互 · 走到光门切图";
+        _mapLabel.Text = _layout.MapHint(map.Title);
     }
 
     private static Vector2 CellCenter(Vector2I cell) => new(cell.X * Tile + Tile * 0.5f, cell.Y * Tile + Tile * 0.5f);

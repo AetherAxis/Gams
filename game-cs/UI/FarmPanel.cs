@@ -45,7 +45,7 @@ public partial class FarmPanel : Control
         box.AddChild(head);
         box.AddChild(new Label
         {
-            Text = "（点右上角「✕ 关闭」/ Esc 关闭）——下种即占（无主田播种即成主）· 一年一熟（12 息·宿营推进）· 夺产不夺命 · 佃五主五",
+            Text = "（点右上角「✕ 关闭」）——下种即占（无主田播种即成主）· 一年一熟（12 息·宿营推进）· 夺产不夺命 · 佃五主五",
             Modulate = new Color(0.7f, 0.7f, 0.7f)
         });
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
