@@ -586,6 +586,13 @@ public sealed partial class ChiefMarket
     public long CraftDebtOf(Cultivator debtor)
         => _craftDebts.TryGetValue(debtor, out var debts) ? debts.Sum(d => (long)d.Stones) : 0;
 
+    /// <summary>某人某品种在途寄售（缕——只读读数·表现层用，不参与撮合：批次 FIFO·买家成交时付款）。
+    /// 2026-12-31 v12 玩家侧卖：坊市面板「寄售在途」显示同款口径。</summary>
+    public long ConsignedStrandsOf(Cultivator seller, string crop)
+        => _consignments.TryGetValue(crop, out var lots)
+            ? lots.Where(l => l.Seller == seller).Sum(l => l.Strands)
+            : 0;
+
     /// <summary>成品成交结算：买家付的挂价按货款分配表逐项付清（料主/无主归天/匠人工费），一枚不留。</summary>
     private void SettleListing(ShelfListing listing)
     {

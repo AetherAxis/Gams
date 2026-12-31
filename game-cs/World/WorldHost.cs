@@ -280,6 +280,7 @@ public sealed class WorldHost
             case "mine_harvest": if (MineAt(cmd.A) is { } m3) HarvestMine(m3); break;
             case "fish_cast": CastRod(); break;
             case "fish_slaughter": SlaughterFish(); break;
+            case "sell_goods": SellGoodsAtMarket(cmd.S, cmd.A); break;
         }
     }
 
@@ -634,9 +635,37 @@ public sealed class WorldHost
                 + $"——蓄满 {FishPondRules.Default.SlaughterQi} 缕再来；季末 ≥200 才繁殖翻倍）";
             var got = pond.SlaughterOne(Player);
             if (!got.IsPositive) return "捞大留小不成（规则拒绝）";
-            return $"捞大留小：宰一尾——灵鱼肉 1 份＋兽骨 1 根＝{got.Strands} 缕入体（要换灵晶待坊市卖货接线·自用养气即刻）"
+            return $"捞大留小：宰一尾——灵鱼肉 1 份＋兽骨 1 根＝{got.Strands} 缕入体（可在坊市寄售换灵晶·自用养气即刻）"
             + $" · 潭中余 {pond.FishCount} 尾（蓄灵 {pond.FishStored.Strands} 缕——留种不断）";
         });
+    }
+
+    // ══════════ v12 坊市玩家侧卖（寄售——与 NPC 卖货同一条路：SellGoodsOrConsignInUnits） ══════════
+
+    /// <summary>
+    /// 坊市寄售（v12·玩家侧卖·即时事务不耗息）：随身灵气折货品寄售上架——货入粮仓代管、
+    /// 记你的应收；买家成交那一刻全款归你（纯交易场所·市不垫灵晶不截留）；回款 FIFO 以年计
+    /// （宿营推进的夜里成交）。平价：1 缕灵气＝1 灵晶——卖什么货都同价，差的是仓容与货架构成。
+    /// </summary>
+    public string SellGoodsAtMarket(string crop, long units = 1)
+    {
+        Rec("sell_goods", units, crop);
+        if (!IsPlayerAlive) return DeadGuard();
+        var market = Market;
+        if (market == null) return "（坊市尚未开张——荒年自产自销）";
+        var unit = GoodCatalog.Of(crop);
+        var need = GoodCatalog.QiFor(crop, units);
+        if (Player.Qi.Strands < need)
+            return $"灵气不足：{crop} {units} {unit.Unit} 需 {need} 缕（随身 {Player.Qi.Strands} 缕）——收成/渔获/猎料先入体再来";
+        var qiBefore = Player.Qi.Strands;
+        var (sold, _) = market.SellGoodsOrConsignInUnits(Player, units, crop);
+        if (sold <= 0)
+            return $"{crop} 寄售不成（仓容已满——每品种 {ChiefMarket.GranaryCapPerCrop} 缕帽；余货自持下次再卖）";
+        var outQi = qiBefore - Player.Qi.Strands;
+        var inTransit = market.ConsignedStrandsOf(Player, crop);
+        return $"寄售上架：{crop} {sold} {unit.Unit}（出灵 {outQi} 缕·平价 {sold * unit.QiPerUnit} 灵晶）"
+            + $"——买家成交时全款归你（FIFO·回款以年计，宿营推进的夜里成交）"
+            + $" · 你在途 {GoodCatalog.UnitsIn(crop, inTransit)} {unit.Unit}";
     }
 
     /// <summary>买血气丹淬体（炼体是改造不是吸收：丹力归天·血气即刻上涨·不蕴藏不入灵气账）。</summary>

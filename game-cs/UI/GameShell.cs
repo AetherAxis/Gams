@@ -452,7 +452,7 @@ public partial class GameShell : Control
         }
         if (_use3D)
         {
-            _worldView3D = new WorldView3D(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
+            _worldView3D = new WorldView3D(_host, text => Append(text), RefreshHud, OpenShopPanel,
                 craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
                 () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)),
@@ -474,7 +474,7 @@ public partial class GameShell : Control
         }
         else
         {
-            _worldView2D = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
+            _worldView2D = new WorldView(_host, text => Append(text), RefreshHud, OpenShopPanel,
                 craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
                 () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)),
@@ -682,48 +682,9 @@ public partial class GameShell : Control
 
     // ══════════ 坊市商店（地点触发） ══════════
 
-    private Control BuildShopPanel()
-    {
-        var (overlay, box) = BuildOverlay("坊市 · 丹架（纯交易场所——买家付款当笔全归卖家）");
-        var market = _host.Market;
-        if (market == null)
-        {
-            box.AddChild(new Label { Text = "（坊市尚未开张——荒年自产自销）" });
-            return overlay;
-        }
-        var shelf = market.PillShelf.GroupBy(p => p.Name).OrderBy(g => g.Key).ToList();
-        var listing = new RichTextLabel { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        box.AddChild(listing);
-        listing.AppendText("在架：\n");
-        foreach (var g in shelf)
-            listing.AppendText($"  {g.Key} ×{g.Count()} · 价 {ChiefMarket.PriceOfPill(AlchemyRules.Standard, g.First())} 灵晶\n");
-
-        var buyRow = new HBoxContainer();
-        buyRow.AddThemeConstantOverride("separation", 8);
-        box.AddChild(buyRow);
-        var input = new LineEdit { Text = "纳气丹", CustomMinimumSize = new Vector2(160, 0) };
-        buyRow.AddChild(input);
-        buyRow.AddChild(MakeButton("买入一粒", () =>
-        {
-            Append("▸ " + _host.BuyPill(input.Text));
-            RefreshHud();
-        }));
-        var quickRow = new HBoxContainer();
-        quickRow.AddThemeConstantOverride("separation", 8);
-        box.AddChild(quickRow);
-        quickRow.AddChild(MakeButton("买血气丹·即服（淬体）", () =>
-        {
-            Append("▸ " + _host.BuyAndEatBloodQi());
-            RefreshHud();
-        }));
-        quickRow.AddChild(MakeButton("买口粮丹·即服（蕴藏）", () =>
-        {
-            Append("▸ " + _host.BuyAndEatRationPill());
-            RefreshHud();
-        }));
-        box.AddChild(new Label { Text = $"你的灵晶 {_host.Player.LiquidStones} ｜ 寄售在队（野粟 FIFO——回款以年计，长线零钱）" });
-        return overlay;
-    }
+    /// <summary>v12 玩家侧卖：坊市面板＝丹架买入（点选）＋寄售卖出＋在途状态（ShopPanel）。</summary>
+    private void OpenShopPanel()
+        => OpenPanel(() => new ShopPanel(_host, Append, RefreshHud));
 
     // ══════════ 百科（菜单参考书） ══════════
 

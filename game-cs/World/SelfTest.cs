@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using Godot;
+using QiCycle.Domain.Wilds;
 
 namespace Gams.CsGame.World;
 
@@ -124,6 +125,16 @@ public static class SelfTest
             var stonesBefore = h.Player.LiquidStones;
             var mineHarvestMsg = h.HarvestMine(ownMine);
             Check("矿：年满采掘入袋（增益自钱包）", h.Player.LiquidStones > stonesBefore, mineHarvestMsg);
+
+            // 坊市玩家侧卖（v12：随身灵气折货品寄售——与 NPC 卖货同一条路·平价·FIFO）
+            var riceBefore = h.Market!.GranaryUnitsOf(GoodCatalog.Rice.Crop);
+            var qiBeforeSell = h.Player.Qi.Strands;
+            var sellMsg = h.SellGoodsAtMarket(GoodCatalog.Rice.Crop, 1);
+            Check("坊市：寄售 1 束灵米（出灵 100 缕入仓·在途 1 束）",
+                h.Player.Qi.Strands == qiBeforeSell - 100
+                && h.Market!.GranaryUnitsOf(GoodCatalog.Rice.Crop) == riceBefore + 1
+                && h.Market!.ConsignedStrandsOf(h.Player, GoodCatalog.Rice.Crop) >= 100,
+                sellMsg);
 
             // 注意：核账走 AuditLine（内部 World.Audit 会结算作坊挂账废料——记入行动日志可重放）
             var audit1 = h.AuditLine();

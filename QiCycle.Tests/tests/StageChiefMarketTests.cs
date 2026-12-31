@@ -244,6 +244,10 @@ public class StageChiefMarketTests
         Assert.Equal(0, market.StoneStock);              // 坊市不持灵晶
         Assert.True(world.Audit().Passed);               // 灵气账仍平（货只是易主——粮仓计入审计）
 
+        // v12 在途寄售只读读数（表现层口径）：人各读各的——未成交批次按卖家累计
+        Assert.Equal(100, market.ConsignedStrandsOf(farmer, ChiefMarket.YeSuCrop));
+        Assert.Equal(0, market.ConsignedStrandsOf(miner, ChiefMarket.YeSuCrop));
+
         world.MintStonesForTest(miner, 1);               // 矿工劳动铸出 1 灵晶
         var (sold, paid) = market.BuyGoods(miner, Qi.Of(100), stonesPerStrand: 0.01);
 
