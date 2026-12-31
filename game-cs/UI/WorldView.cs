@@ -68,6 +68,7 @@ public partial class WorldView : Node2D
     private readonly Action _openFarm;
     private readonly Action _openSociety;
     private readonly Action _openMine;
+    private readonly Action _openFish;
     private readonly UiLayout _layout;
     private readonly TouchControls? _touchControls;
 
@@ -89,7 +90,7 @@ public partial class WorldView : Node2D
     private bool _interactHeld;
 
     public WorldView(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
-        Action openFarm, Action openSociety, Action openMine, UiLayout layout, TouchControls? touchControls)
+        Action openFarm, Action openSociety, Action openMine, Action openFish, UiLayout layout, TouchControls? touchControls)
     {
         _host = host;
         _log = log;
@@ -99,6 +100,7 @@ public partial class WorldView : Node2D
         _openFarm = openFarm;
         _openSociety = openSociety;
         _openMine = openMine;
+        _openFish = openFish;
         _layout = layout;
         _touchControls = touchControls;
     }
@@ -352,11 +354,20 @@ public partial class WorldView : Node2D
             _openSociety));
     }
 
-    /// <summary>v6 药园地图：田垄旁 E 开灵田面板（同一批世界账灵田）。</summary>
+    /// <summary>v6 药园地图：田垄旁 E 开灵田面板（同一批世界账灵田）；v11 鱼泽水畔 E 开渔面板。</summary>
     private void SpawnFarmInteractable()
     {
         _interactables.Add(new Interactable("看灵田（下种/收成/夺田）", CellCenter(new Vector2I(20, 12)), InteractRadius + 10,
             _openFarm));
+        if (_host.Pond is { } pond)
+        {
+            var pos = CellCenter(new Vector2I(5, 21));
+            var marker = new PondMarker { Position = pos };
+            _entities.AddChild(marker);
+            AddEntityLabelAt(pos, $"鱼泽 · {pond.FishCount} 尾 · 蓄灵 {pond.FishStored.Strands} 缕", 90f);
+            _interactables.Add(new Interactable("看鱼泽（下竿/捞大留小）", pos, InteractRadius + 10,
+                _openFish));
+        }
     }
 
     // ══════════ v9 矿山（在役矿洞情报位＋可掘之处＋自掘矿洞入口） ══════════
@@ -405,6 +416,16 @@ public partial class WorldView : Node2D
             Mathf.Clamp((int)(_player.GlobalPosition.X / Tile), 0, _cols - 1),
             Mathf.Clamp((int)(_player.GlobalPosition.Y / Tile), 0, _rows - 1));
         GoTo("mine", cell);
+    }
+
+    /// <summary>鱼泽动作后刷新药园图（玩家原地不动——鱼泽标签随账更新）。</summary>
+    public void RefreshFarmEntities()
+    {
+        if (_currentMap != "farm") return;
+        var cell = new Vector2I(
+            Mathf.Clamp((int)(_player.GlobalPosition.X / Tile), 0, _cols - 1),
+            Mathf.Clamp((int)(_player.GlobalPosition.Y / Tile), 0, _rows - 1));
+        GoTo("farm", cell);
     }
 
     /// <summary>动作后刷新荒野实体（远征一息后世界账变了——草被采/兽被杀/新兽至）。</summary>
@@ -581,6 +602,26 @@ public partial class WorldView : Node2D
             DrawCircle(Vector2.Zero, 26f, new Color(1f, 0.86f, 0.35f, 0.16f + 0.12f * pulse));
             DrawArc(Vector2.Zero, 22f, 0f, MathF.Tau, 32, new Color(1f, 0.9f, 0.45f, 0.85f), 3f);
             DrawArc(Vector2.Zero, 14f + pulse * 4f, 0f, MathF.Tau, 32, new Color(1f, 0.95f, 0.7f, 0.55f), 2f);
+        }
+    }
+
+    /// <summary>鱼泽水面（v11）：蓝盘微澜——缓脉动的深水色（区别于金环光门）。</summary>
+    private sealed partial class PondMarker : Node2D
+    {
+        private float _t;
+
+        public override void _Process(double delta)
+        {
+            _t += (float)delta;
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            var pulse = 0.5f + 0.5f * MathF.Sin(_t * 1.2f);
+            DrawCircle(Vector2.Zero, 30f, new Color(0.14f, 0.38f, 0.55f, 0.55f));
+            DrawArc(Vector2.Zero, 26f, 0f, MathF.Tau, 32, new Color(0.45f, 0.75f, 0.95f, 0.7f), 3f);
+            DrawArc(Vector2.Zero, 12f + pulse * 6f, 0f, MathF.Tau, 24, new Color(0.75f, 0.95f, 1f, 0.45f), 2f);
         }
     }
 }

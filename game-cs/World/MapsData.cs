@@ -80,7 +80,7 @@ internal static class MapsData
         });
 
     internal static readonly MapDef Farm = new(
-        "药园 · 灵田", new Vector2I(35, 15), 3, "forest",
+        "药园 · 灵田与鱼泽", new Vector2I(35, 15), 3, "forest",
         new[]
         {
             "########################################",
@@ -119,6 +119,7 @@ internal static class MapsData
             new(new Vector2I(10, 12), "cherry", ""),
             new(new Vector2I(30, 13), "grain", ""),
             new(new Vector2I(33, 17), "cart", ""),
+            new(new Vector2I(5, 21), "pond", ""),   // 活标签由 SpawnFarmInteractable 按世界账现挂
         },
         new Exit[] { new(new Vector2I(37, 15), "home", new Vector2I(4, 15), "家") });
 

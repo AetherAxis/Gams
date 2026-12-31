@@ -60,6 +60,20 @@ public static class SelfTest
             h.BeastReport();
             Check("远征：兽情推进一息", h.Tick == t0 + 1, $"tick {t0}->{h.Tick}");
 
+            // 渔（v11 渔路：鱼泽在册→下竿走鱼汛窗→捞大留小宰一尾——与 NPC 渔户同一套领域 API）
+            // 放在宿营前：潭未被本季渔户动过（4 尾·224 缕——第 18 年实测态），捞大留小可断言
+            Check("渔：鱼泽在册（潭中有鱼）",
+                h.Pond != null && h.Pond!.FishCount > 1 && h.Pond.FishStored.Strands >= 220,
+                h.PondSummary());
+            t0 = h.Tick;
+            var castMsg = h.CastRod();
+            Check("渔：下竿走规则（鱼汛窗/潭满皆有结论·远征一息）", castMsg.Length > 0 && h.Tick == t0 + 1,
+                $"{castMsg} · tick {t0}->{h.Tick}");
+            var qiBeforeFish = h.Player.Qi.Strands;
+            var fishMsg = h.SlaughterFish();
+            Check("渔：捞大留小宰一尾（220 缕入体·留种不断）",
+                h.Player.Qi.Strands == qiBeforeFish + 220, fishMsg);
+
             // 宿营一夜（12 息）
             t0 = h.Tick;
             var camp = h.Camp();

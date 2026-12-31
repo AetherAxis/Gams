@@ -36,6 +36,7 @@ public partial class WorldView3D : Node3D
     private readonly Action _openFarm;
     private readonly Action _openSociety;
     private readonly Action _openMine;
+    private readonly Action _openFish;
     private readonly UiLayout _layout;
     private readonly TouchControls? _touchControls;
 
@@ -76,7 +77,7 @@ public partial class WorldView3D : Node3D
     }
 
     public WorldView3D(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
-        Action openFarm, Action openSociety, Action openMine, UiLayout layout, TouchControls? touchControls)
+        Action openFarm, Action openSociety, Action openMine, Action openFish, UiLayout layout, TouchControls? touchControls)
     {
         _host = host;
         _log = log;
@@ -86,6 +87,7 @@ public partial class WorldView3D : Node3D
         _openFarm = openFarm;
         _openSociety = openSociety;
         _openMine = openMine;
+        _openFish = openFish;
         _layout = layout;
         _touchControls = touchControls;
     }
@@ -680,6 +682,28 @@ public partial class WorldView3D : Node3D
                 SpawnBillboardSprite(Hd2DArt.CherryTree(), pos, 0.60f, new Color(1f, 0.95f, 0.97f), 46f, 24f);
                 labelY = 82f;
                 break;
+            case "pond":
+            {
+                // v11 鱼泽水面：蓝盘微光（低粗糙度高光——水感靠光照反射，不靠后处理）
+                var water = new MeshInstance3D
+                {
+                    Mesh = new CylinderMesh { TopRadius = 46, BottomRadius = 46, Height = 0.6f },
+                    Position = pos + new Vector3(0, 0.35f, 0),
+                    MaterialOverride = new StandardMaterial3D
+                    {
+                        AlbedoColor = new Color(0.15f, 0.4f, 0.55f, 0.9f),
+                        EmissionEnabled = true,
+                        Emission = new Color(0.08f, 0.28f, 0.42f),
+                        EmissionEnergyMultiplier = 0.45f,
+                        Roughness = 0.12f,
+                        Metallic = 0.1f,
+                    },
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                };
+                _entities.AddChild(water);
+                labelY = 30f;
+                break;
+            }
         }
         if (lm.Label.Length > 0)
         {
@@ -905,6 +929,25 @@ public partial class WorldView3D : Node3D
     {
         _interactables.Add(("看灵田（下种/收成/夺田）", CellTo3D(20, 12), InteractRadius + 10,
             _openFarm));
+        // v11 鱼泽（药园水畔）：活标签＝世界账（尾数/群蕴灵）＋E 开渔面板
+        if (_host.Pond is { } pond)
+        {
+            var pos = CellTo3D(5, 21);
+            var lbl = new Label3D
+            {
+                Font = GameFont.Regular,
+                Text = $"鱼泽 · {pond.FishCount} 尾 · 蓄灵 {pond.FishStored.Strands} 缕",
+                Position = pos + new Vector3(0, 22, 0),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                FontSize = 16,
+                PixelSize = 0.36f,
+                Modulate = new Color(0.72f, 0.92f, 1f),
+                OutlineSize = 6,
+                OutlineModulate = new Color(0, 0, 0, 0.8f),
+            };
+            _entities.AddChild(lbl);
+            _interactables.Add(("看鱼泽（下竿/捞大留小）", pos, InteractRadius + 10, _openFish));
+        }
     }
 
     // ══════════ v9 矿山（在役矿洞情报位＋可掘之处＋自掘矿洞入口） ══════════
@@ -999,6 +1042,16 @@ public partial class WorldView3D : Node3D
             Mathf.Clamp((int)(_player.Position.X / Tile), 0, _cols - 1),
             Mathf.Clamp((int)(_player.Position.Z / Tile), 0, _rows - 1));
         GoTo("mine", cell);
+    }
+
+    /// <summary>鱼泽动作后刷新药园图（玩家原地不动——鱼泽标签随账更新）。</summary>
+    public void RefreshFarmEntities()
+    {
+        if (_currentMap != "farm") return;
+        var cell = new Vector2I(
+            Mathf.Clamp((int)(_player.Position.X / Tile), 0, _cols - 1),
+            Mathf.Clamp((int)(_player.Position.Z / Tile), 0, _rows - 1));
+        GoTo("farm", cell);
     }
 
     private void RefreshWildEntities()

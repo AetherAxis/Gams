@@ -57,6 +57,7 @@ GameShell（根控件——常驻）
 | v8（部分已落） | **传闻 ticker**：领域事件只读出口（`WildsSteadySim.Session.tickerEvents`——逐息排水顺带录一份，不入统计/不扰 A/B）→ `WorldHost.DrainRumors` 翻成传闻行 → `GameShell` 右上角滚播（4 秒一条）；另补服丹入口（背包〔服下一粒〕→ `EatPillFromBag`、坊市〔买血气丹/口粮丹·即服〕）。2026-12-30 荒野可见性修复：野草/妖兽改为程序化像素图（`Hd2DArt.HerbTexture/BeastTexture`）＋名称/蓄灵标签＋保证初始镜头内的落点（`NearHerbCells/NearBeastCells`，占位格不刷布景）＋荒野兽径「环顾兽情」入口；野草全株可交互（入息长一息，蓄满 100 缕可采）。**挖盖据点待做**（Domain 尚未建模房子——需实验室先行） | — |
 | v9（已落·2026-12-31） | **矿路**（冷启动五路第三路）：矿山图交互——在役矿洞 1~6 情报位（标签＝世界账·工晶/丰度/熟度，E 开 MinePanel）＋「可掘之处」自掘矿洞（`World.OpenMine`·同 sim 新拓轮换·无 NPC 席位绑定——在役洞年满被在役矿工「谁采归谁」先采，投彼为他人作嫁）＋ MinePanel（徒手投工 `InvestLabour`/投晶下井 `InvestStone`/年满采掘 `HarvestAll`——与 NPC 矿工同一套 API）；配套「采幼草自留」（`World.GatherHerb` 整株全额入体——矿路攒工本前置·幼草本不可寄售）；全部进 v7 行动日志（`digmine/mine_labour/mine_stone/mine_harvest/gather_self`）可重放；SelfTest 矿段（自留攒本→掘→投→宿营一年→采掘 40 灵晶→读档比对矿账） | `game-cs/UI/MinePanel.cs`；`WorldView3D/WorldView.SpawnMineInteractables`＋`RefreshMineEntities`（玩家原地不动）；`MapsData.NpcMineCells/DigCells` |
 | v10（已落·2026-12-31） | **野采节律＋草甸＋成株提示**（实验室先行·一条一测）：荒·一·采【一岁一采】入领域（`WildsRules.WildGatherCooldownTicks=12`·`Cultivator.LastWildGatherTick`——真采〔tally〕每人采一株后 12 息冷却，与田一年一熟/矿一年一采同拍·防一人竭泽而渔；系统过手 tally=false 不受此律）；**原生草甸**（从零开局满株成株·session 级经 SpawnWildResource 过手——稳态局不铺）；游戏侧镜像：冷却前置闸不耗息（「草息未定」文案）＋兽情报告附草情（成株/将熟株数）＋成株金环（3D 发光地环/2D 脉动圆环——野外采集目标标识）；**存档版本 bump 3→4**（散修采集节律收紧·同种子世界推导改变，旧档作废） | 领域 3 测入 `StageWildsTests.cs`（190 项全绿）；实测：第 18 年草数均衡 25 株不变（真闸是破土节律不是上限）、从零局 60 息人 54/田 15/矿 12 工——草甸冷启动成立 |
+| v11（已落·2026-12-31） | **渔路**（冷启动五路第四路·纯游戏侧·零领域改动）：药园鱼泽水畔（地图新地标＋水面视觉：3D 蓝盘低粗造度高光/2D PondMarker 蓝盘微澜）＋ FishPanel（`CastRod` 下竿·野钓入泽——鱼汛七季一至〔与 NPC 渔户同一条确定性公式 (季+序号)%7·镜像 15% 成数·重放安全〕·潭满不钓；`SlaughterFish` 捞大留小——220 缸入体·留种不断）；**竭泽自惩**内置（潭容 16＋蕴灵帽 1200＋留一尾——贪捞到 1 尾引擎自毁，不需另立冷却）；行动日志 `fish_cast/fish_slaughter` 可重放 | 与 NPC 渔户同一套 API：`FishPond.AddWildFish/SlaughterOne`；宰得之肉暂自用养气（换灵晶待 ⬜① 坊市玩家侧卖）；SelfTest 渔段（潭 4 尾 240 缕→宰 220 入体余 3 尾 36 缕——逐笔守恒） |
 
 ## 4. 接手指引（未来 agent 读这段）
 
@@ -64,6 +65,7 @@ GameShell（根控件——常驻）
   `game-cs/World/WorldHost.cs`（世界宿主·唯一逻辑层）· `game-cs/Content/`（内容包门面＋百科）·
   `game-cs/UI/FarmPanel.cs`（v6 灵田）· `game-cs/UI/SocietyPanel.cs`（v6 议事：投靠/请辞/决斗）·
   `game-cs/UI/CraftPanel.cs`（v5 工坊）· `game-cs/UI/MinePanel.cs`（v9 矿山）·
+  `game-cs/UI/FishPanel.cs`（v11 鱼泽）·
   `game-cs/UI/WorldView.cs`（2D）· `WorldView3D.cs`（HD-2D）·
   `game-cs/World/SaveGame.cs`（v7 存档·种子＋行动日志重放）。
 - **不要**：在 Godot 侧写规则（宪法：业务规则只在 QiCycle）；重做 WorldHost；

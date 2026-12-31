@@ -278,6 +278,8 @@ public sealed class WorldHost
             case "mine_labour": if (MineAt(cmd.A) is { } m1) InvestMineLabour(m1); break;
             case "mine_stone": if (MineAt(cmd.A) is { } m2) InvestMineStones(m2); break;
             case "mine_harvest": if (MineAt(cmd.A) is { } m3) HarvestMine(m3); break;
+            case "fish_cast": CastRod(); break;
+            case "fish_slaughter": SlaughterFish(); break;
         }
     }
 
@@ -573,6 +575,67 @@ public sealed class WorldHost
             if (dust > 0) sb.Append($"·矿尘入体 +{dust} 缕");
             sb.Append("（增益自钱包·矿脉衰 1%·下限 25%）");
             return sb.ToString();
+        });
+    }
+
+    // ══════════ v11 渔（渔路·与 NPC 渔户同一套领域 API：FishPond.AddWildFish/SlaughterOne） ══════════
+
+    /// <summary>鱼泽（世界一泽·共享天地钱包——捕而不杀·入泽自繁）。</summary>
+    public FishPond? Pond => World.Pond;
+
+    /// <summary>鱼泽一行况（面板/标签用）：尾数·群蕴灵·累计繁殖/宰取·潭容。</summary>
+    public string PondSummary()
+        => Pond is { } p
+            ? $"鱼泽：{p.FishCount} 尾（群蕴灵 {p.FishStored.Strands} 缕 · 潭容 {FishPondRules.Default.PopCap}）"
+              + $" · 累计繁殖 {p.BredTotal} 尾 · 宰取 {p.SlaughteredTotal} 尾"
+            : "（此地无泽）";
+
+    /// <summary>
+    /// 下竿·野钓入泽（远征一息·捕而不杀）：鱼汛七季一至——与 NPC 渔户同一条确定性公式
+    /// （(季＋修士序号) % 7＝0，镜像 WildFishery 15% 成数）；汛至则一尾灵鱼带籽入潭
+    /// （零蕴灵——泽中自吸长大）；潭满不钓。空竿也是一息（走了就是走了）。
+    /// </summary>
+    public string CastRod()
+    {
+        Rec("fish_cast");
+        return Excursion(() =>
+        {
+            var pond = Pond;
+            if (pond == null) return "（此地无泽——无竿可下）";
+            if (pond.FishCount >= FishPondRules.Default.PopCap)
+                return $"潭满不钓（{pond.FishCount} 尾＝潭容 {FishPondRules.Default.PopCap}——繁殖引擎自己会满，汛再至也无竿可下）";
+            var season = World.Tick / 12;
+            var inSeason = (season + Player.Id.Serial) % 7;
+            if (inSeason != 0)
+            {
+                var left = 7 - inSeason;
+                return $"空竿——本季鱼汛未至（七季一至·还有 {left} 季·宿营推进；空竿也耗了一息）";
+            }
+            if (!pond.AddWildFish()) return "空竿——这尾脱钩了（潭满？）";
+            return $"鱼汛至——一尾灵鱼上钩入泽（捕而不杀·零蕴灵入潭·泽中自吸长大）·潭中 {pond.FishCount} 尾"
+                + "（季末群蕴灵 ≥200 则繁殖翻倍——鱼泽的引擎是繁殖不是野钓）";
+        });
+    }
+
+    /// <summary>
+    /// 捞大留小·宰一尾（远征一息·家养之宰）：灵鱼肉 1 份＋鱼骨（＝兽骨）1 根＝220 缕入体；
+    /// 留种不断（至少一尾在泽续繁）。**竭泽自惩**：潭容 16＋蕴灵帽 1200＋留一尾——贪捞把潭
+    /// 捞到 1 尾，引擎自毁（繁殖需 季末≥200——恢复以年计）。
+    /// </summary>
+    public string SlaughterFish()
+    {
+        Rec("fish_slaughter");
+        return Excursion(() =>
+        {
+            var pond = Pond;
+            if (pond == null) return "（此地无泽——无鱼可捞）";
+            if (pond.FishCount <= 1 || pond.FishStored.Strands < FishPondRules.Default.SlaughterQi)
+                return $"潭里无大鱼可捞（留小续繁：{pond.FishCount} 尾·群蕴灵 {pond.FishStored.Strands} 缕"
+                + $"——蓄满 {FishPondRules.Default.SlaughterQi} 缕再来；季末 ≥200 才繁殖翻倍）";
+            var got = pond.SlaughterOne(Player);
+            if (!got.IsPositive) return "捞大留小不成（规则拒绝）";
+            return $"捞大留小：宰一尾——灵鱼肉 1 份＋兽骨 1 根＝{got.Strands} 缕入体（要换灵晶待坊市卖货接线·自用养气即刻）"
+            + $" · 潭中余 {pond.FishCount} 尾（蓄灵 {pond.FishStored.Strands} 缕——留种不断）";
         });
     }
 

@@ -456,7 +456,7 @@ public partial class GameShell : Control
                 craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
                 () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)),
-                OpenMinePanel, _layout, _touchControls);
+                OpenMinePanel, OpenFishPanel, _layout, _touchControls);
             AddChild(_worldView3D);
             MoveChild(_worldView3D, 0);
             _shellNodes.Add(_worldView3D);
@@ -478,7 +478,7 @@ public partial class GameShell : Control
                 craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
                 () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)),
-                OpenMinePanel, _layout, _touchControls);
+                OpenMinePanel, OpenFishPanel, _layout, _touchControls);
             AddChild(_worldView2D);
             MoveChild(_worldView2D, 0);
             _shellNodes.Add(_worldView2D);
@@ -495,6 +495,18 @@ public partial class GameShell : Control
     {
         _worldView3D?.RefreshMineEntities();
         _worldView2D?.RefreshMineEntities();
+    }
+
+    // ══════════ v11 渔路（药园鱼泽→FishPanel） ══════════
+
+    private void OpenFishPanel()
+        => OpenPanel(() => new FishPanel(_host, Append, RefreshHud, RefreshFarmViews));
+
+    /// <summary>鱼泽面板动作后刷新药园图（鱼泽标签随账更新——玩家原地不动）。</summary>
+    private void RefreshFarmViews()
+    {
+        _worldView3D?.RefreshFarmEntities();
+        _worldView2D?.RefreshFarmEntities();
     }
 
     // ══════════ v7 存档 / 主菜单 ══════════
