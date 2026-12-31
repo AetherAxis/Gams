@@ -237,6 +237,12 @@ public sealed class WorldHost
                 break;
             }
             case "gather_yusu": GatherAndConsignYeSu(); break;
+            case "gather_self":
+            {
+                var hs = World.HerbsAt(Home);
+                if (cmd.A >= 0 && cmd.A < hs.Count) GatherHerbSelf(hs[(int)cmd.A]);
+                break;
+            }
             case "hunt":
             {
                 var bs = World.BeastsAt(Home);
@@ -268,6 +274,10 @@ public sealed class WorldHost
                 break;
             }
             case "audit": AuditLine(); break;
+            case "digmine": DigMine(); break;
+            case "mine_labour": if (MineAt(cmd.A) is { } m1) InvestMineLabour(m1); break;
+            case "mine_stone": if (MineAt(cmd.A) is { } m2) InvestMineStones(m2); break;
+            case "mine_harvest": if (MineAt(cmd.A) is { } m3) HarvestMine(m3); break;
         }
     }
 
@@ -380,6 +390,170 @@ public sealed class WorldHost
             var materials = Player.Qi.Strands - qiBefore; // 分解兽料入体（杀兽即吞的蕴藏另在炼化中）
             return $"猎杀成功：{target.Stored.Strands} 缕游兽毙于你手——杀兽即吞（蕴藏炼化·宿营推进中到账）"
                 + (materials > 0 ? $"＋分解兽料入体 +{materials} 缕" : "（皮包骨——无整料可拆）");
+        });
+    }
+
+    /// <summary>
+    /// 采草自留（远征一息·对着账上那一株——整株易主全额入体）：NPC 野采自食走的同一条
+    /// <see cref="WildsWorld.GatherHerb(WildsCarrier, Cultivator, string, bool)"/>——幼草也采得
+    /// （自断留青：采光了幼草，这株没蓄满就没了）；不走市不折损。矿路冷启动的攒工本前置。
+    /// </summary>
+    public string GatherHerbSelf(WildsCarrier herb)
+    {
+        Rec("gather_self", IndexOfCarrier(World.HerbsAt(Home), herb));
+        return Excursion(() =>
+        {
+            var strands = herb.Stored.Strands;
+            var got = World.GatherHerb(herb, Player);
+            if (!got.IsPositive)
+                return "这株野草已不在了（入息被采或已消散）";
+            return strands >= 100
+                ? $"采下自留：{got.Strands} 缕全额入体（原株蓄灵 {strands} 缕——成株自食不出市，要换钱请走寄售）"
+                : $"采下自留：{got.Strands} 缕全额入体（幼株 {strands} 缕·自断留青——蓄满 100 缕再采不亏）";
+        });
+    }
+
+    // ══════════ v9 矿（矿路·与 NPC 矿工同一套领域 API：OpenMine/InvestLabour/InvestStone/HarvestAll） ══════════
+
+    /// <summary>自掘矿洞上限（矿山图「可掘之处」共 6 处——与 MapsData.DigCells 对齐）。</summary>
+    public const int MaxPlayerMines = 6;
+
+    /// <summary>世界全部矿洞（在役＋自掘——创建序稳定，索引即存档行动日志锚）。</summary>
+    public IReadOnlyList<StoneMine> Mines => World.Mines;
+
+    private readonly List<StoneMine> _playerMines = new();
+
+    /// <summary>
+    /// 自掘矿洞（玩家掘的——无 NPC 席位绑定）：在役六洞各有矿工席位、年满即被先采
+    /// （「谁采归谁」——投彼为他人作嫁）；自掘洞只有你来采。
+    /// </summary>
+    public IReadOnlyList<StoneMine> PlayerMines => _playerMines;
+
+    private int IndexOfMine(StoneMine mine)
+    {
+        for (var i = 0; i < Mines.Count; i++) if (ReferenceEquals(Mines[i], mine)) return i;
+        return -1;
+    }
+
+    private StoneMine? MineAt(long i) => i >= 0 && i < Mines.Count ? Mines[(int)i] : null;
+
+    /// <summary>矿洞一行况（面板用）：名·丰度·井位·每枚工晶（封灵＋熟度倒计时）。</summary>
+    public string MineSummary(StoneMine mine)
+    {
+        var sb = new StringBuilder();
+        sb.Append($"{mine.Name}（丰 {mine.YieldPercent}% · 井 {mine.Shaft.Count}/{MineRules.Standard.ShaftCapacity} 枚）");
+        foreach (var s in mine.Shaft)
+        {
+            var left = MineRules.Standard.SeasonTicks - (mine.Tick - s.InvestedTick);
+            sb.Append($" ｜工晶 {s.SeedStrands} 缕·{(left <= 0 ? "已熟" : $"{left} 息后熟")}");
+        }
+        if (mine.Shaft.Count == 0) sb.Append(" ｜井空——可投工");
+        return sb.ToString();
+    }
+
+    /// <summary>矿洞短标签（地图布景用）。</summary>
+    public string MineTag(StoneMine mine)
+    {
+        var sb = new StringBuilder();
+        sb.Append($"{mine.Name} · 工 {mine.Shaft.Count}/{MineRules.Standard.ShaftCapacity} · 丰 {mine.YieldPercent}%");
+        foreach (var s in mine.Shaft)
+        {
+            var left = MineRules.Standard.SeasonTicks - (mine.Tick - s.InvestedTick);
+            sb.Append(left <= 0 ? " · 有熟可采" : $" · {left}息熟");
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// 自掘矿洞（旷野挖盖口径·远征一息）：同 sim 新拓轮换的 <see cref="WildsWorld.OpenMine"/>——
+    /// 一锹一锹掘出一口洞（无 NPC 席位绑定，投工年满自采）；洞本身零灵气（矿是容器不是载体），
+    /// 产出全看投工（矿不自凝——没人投工矿一缕不出）。
+    /// </summary>
+    public string DigMine()
+    {
+        Rec("digmine");
+        return Excursion(() =>
+        {
+            if (_playerMines.Count >= MaxPlayerMines)
+                return $"矿山可掘之处已尽（{MaxPlayerMines} 口·一洞同时 {MineRules.Standard.ShaftCapacity} 枚工晶）";
+            var mine = World.OpenMine($"自掘矿洞{_playerMines.Count + 1}", Home);
+            _playerMines.Add(mine);
+            var seedQi = MineRules.Standard.SeedQiOf(Player.HasStartedCultivation);
+            var mode = Player.HasStartedCultivation ? "深采" : "浅挖";
+            return $"一锹一锹掘出矿洞：{mine.Name}（矿丰 {mine.YieldPercent}%）——{mode}工本 {seedQi} 缕/枚"
+            + $"·年满 {MineRules.Standard.SeasonTicks} 息可采（宿营推进）·矿脉每采衰 1%（下限 25%）";
+        });
+    }
+
+    /// <summary>
+    /// 徒手投工（远征一息）：随身灵气下井为工晶——未开脉浅挖 10 缕/枚·开脉深采 100 缕/枚
+    /// （投工门槛按身份自动取·年增益浅挖两倍/深采四倍×矿丰）。
+    /// </summary>
+    public string InvestMineLabour(StoneMine mine)
+    {
+        Rec("mine_labour", IndexOfMine(mine));
+        return Excursion(() =>
+        {
+            var cap = MineRules.Standard.ShaftCapacity;
+            if (mine.Shaft.Count >= cap)
+                return $"{mine.Name} 井位已满（{cap} 枚同时）——年满采掘后再投";
+            var seedQi = MineRules.Standard.SeedQiOf(Player.HasStartedCultivation);
+            if (Player.Qi.Strands < seedQi)
+                return $"灵气不足：{(Player.HasStartedCultivation ? "深采" : "浅挖")}工本 {seedQi} 缕（随身 {Player.Qi.Strands} 缕）"
+                + "——采幼草自留攒气，或猎兽/服丹后再来";
+            var labour = mine.InvestLabour(Player);
+            if (labour <= 0) return $"{mine.Name} 投工不成";
+            return $"徒手投工：{labour} 缕灵气下井为工晶（{mine.Name}）——{MineRules.Standard.SeasonTicks} 息年满采掘"
+            + "（宿营推进·连本带增益入袋）";
+        });
+    }
+
+    /// <summary>投晶下井（远征一息）：等值灵晶折工本（与徒手同构——晶在袋是钱，下井是矿种）。</summary>
+    public string InvestMineStones(StoneMine mine)
+    {
+        Rec("mine_stone", IndexOfMine(mine));
+        return Excursion(() =>
+        {
+            var cap = MineRules.Standard.ShaftCapacity;
+            if (mine.Shaft.Count >= cap)
+                return $"{mine.Name} 井位已满（{cap} 枚同时）——年满采掘后再投";
+            var seedQi = MineRules.Standard.SeedQiOf(Player.HasStartedCultivation);
+            var seedStones = Math.Max(1, seedQi / MineRules.Standard.StoneSealedQi);
+            if (Player.LiquidStones < seedStones)
+                return $"灵晶不足：工本 {seedStones} 灵晶（随身 {Player.LiquidStones}）——徒手投工走灵气（幼草自留攒）";
+            var invested = mine.InvestStone(Player);
+            if (invested <= 0) return $"{mine.Name} 投工不成";
+            return $"投晶下井：{seedStones} 灵晶折工本（{mine.Name}）——{MineRules.Standard.SeasonTicks} 息年满采掘"
+            + "（宿营推进·连本带增益入袋）";
+        });
+    }
+
+    /// <summary>
+    /// 年满采掘（远征一息）：熟晶整批易主归人（未熟不采——一年一采，急不来）。
+    /// 浅挖全折灵晶（每枚封灵 1）；深采大块出灵石实物（1 灵石＝100 灵晶）·碎块折灵晶·矿尘入体。
+    /// </summary>
+    public string HarvestMine(StoneMine mine)
+    {
+        Rec("mine_harvest", IndexOfMine(mine));
+        return Excursion(() =>
+        {
+            var ripe = mine.Shaft.Any(s => mine.Tick - s.InvestedTick >= MineRules.Standard.SeasonTicks);
+            if (!ripe)
+                return $"{mine.Name} 无熟晶（一年一采·{MineRules.Standard.SeasonTicks} 息——宿营推进待熟；急不来）";
+            var stonesBefore = Player.Stones;
+            var lingShiBefore = Player.LingShi;
+            var qiBefore = Player.Qi.Strands;
+            var total = mine.HarvestAll(Player);
+            if (total <= 0) return $"{mine.Name} 采掘不成";
+            var gotStones = Player.Stones - stonesBefore;
+            var gotLingShi = Player.LingShi - lingShiBefore;
+            var dust = Player.Qi.Strands - qiBefore;
+            var sb = new StringBuilder();
+            sb.Append($"采掘 {mine.Name}：入袋 {gotStones} 灵晶");
+            if (gotLingShi > 0) sb.Append($"＋{gotLingShi} 灵石（实物·1 灵石＝100 灵晶）");
+            if (dust > 0) sb.Append($"·矿尘入体 +{dust} 缕");
+            sb.Append("（增益自钱包·矿脉衰 1%·下限 25%）");
+            return sb.ToString();
         });
     }
 

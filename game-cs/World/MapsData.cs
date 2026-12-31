@@ -123,7 +123,7 @@ internal static class MapsData
         new Exit[] { new(new Vector2I(37, 15), "home", new Vector2I(4, 15), "家") });
 
     internal static readonly MapDef Mine = new(
-        "矿山（工坊切片待接）", new Vector2I(6, 15), 0, "stone",
+        "矿山 · 矿岭（在役矿洞与可掘之处）", new Vector2I(6, 15), 0, "stone",
         new[]
         {
             "########################################",
@@ -194,6 +194,17 @@ internal static class MapsData
         },
         new Landmark[] { new(new Vector2I(10, 12), "cherry", "") },
         new Exit[] { new(new Vector2I(20, 2), "home", new Vector2I(20, 25), "家") });
+
+    // ── v9 矿山布点：前 6 处悬崖坑口＝在役矿洞 1~6（各有矿工席位·情报位）；
+    //    可掘之处＝自掘矿洞落点（玩家掘井后成入口——依次点亮，共 6 口）。
+    internal static readonly Vector2I[] NpcMineCells =
+    {
+        new(6, 6), new(15, 6), new(28, 6), new(6, 11), new(15, 11), new(24, 11),
+    };
+    internal static readonly Vector2I[] DigCells =
+    {
+        new(8, 20), new(20, 20), new(9, 25), new(18, 25), new(31, 21), new(33, 16),
+    };
 
     internal static MapDef Of(string id) => id switch
     {

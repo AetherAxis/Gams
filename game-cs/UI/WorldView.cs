@@ -67,6 +67,7 @@ public partial class WorldView : Node2D
     private readonly Action<string> _openCraft;
     private readonly Action _openFarm;
     private readonly Action _openSociety;
+    private readonly Action _openMine;
     private readonly UiLayout _layout;
     private readonly TouchControls? _touchControls;
 
@@ -88,7 +89,7 @@ public partial class WorldView : Node2D
     private bool _interactHeld;
 
     public WorldView(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
-        Action openFarm, Action openSociety, UiLayout layout, TouchControls? touchControls)
+        Action openFarm, Action openSociety, Action openMine, UiLayout layout, TouchControls? touchControls)
     {
         _host = host;
         _log = log;
@@ -97,6 +98,7 @@ public partial class WorldView : Node2D
         _openCraft = openCraft;
         _openFarm = openFarm;
         _openSociety = openSociety;
+        _openMine = openMine;
         _layout = layout;
         _touchControls = touchControls;
     }
@@ -269,6 +271,7 @@ public partial class WorldView : Node2D
         if (mapId == "wilds") SpawnWildEntities();
         if (mapId == "home") SpawnHomeInteractables();
         if (mapId == "farm") SpawnFarmInteractable();
+        if (mapId == "mine") SpawnMineInteractables();
 
         _player.GlobalPosition = CellCenter(spawnCell);
         _player.Velocity = Vector2.Zero;
@@ -299,8 +302,11 @@ public partial class WorldView : Node2D
             spr.Scale = mature ? new Vector2(0.8f, 0.8f) : new Vector2(0.45f, 0.45f);
             spr.Modulate = mature ? new Color(0.7f, 1.0f, 0.55f) : new Color(0.55f, 0.7f, 0.5f, 0.8f);
             if (mature)
-                _interactables.Add(new Interactable($"采集野粟（远征一息·{herb.Stored.Strands} 缕整株易主）", pos, InteractRadius,
+                _interactables.Add(new Interactable($"采集野粟寄售（远征一息·{herb.Stored.Strands} 缕整株易主）", pos, InteractRadius,
                     () => { Act(_host.GatherHerb(herb)); RefreshWildEntities(); }));
+            else
+                _interactables.Add(new Interactable($"采幼草自留（{herb.Stored.Strands} 缕入体·自断留青·耗一息）", pos, InteractRadius,
+                    () => { Act(_host.GatherHerbSelf(herb)); RefreshWildEntities(); }));
         }
         // 兽：BeastsAt 逐头（占位石像＋蕴灵标签——真兽美术后置）
         foreach (var beast in _host.World.BeastsAt("聚居地"))
@@ -345,6 +351,54 @@ public partial class WorldView : Node2D
     {
         _interactables.Add(new Interactable("看灵田（下种/收成/夺田）", CellCenter(new Vector2I(20, 12)), InteractRadius + 10,
             _openFarm));
+    }
+
+    // ══════════ v9 矿山（在役矿洞情报位＋可掘之处＋自掘矿洞入口） ══════════
+
+    private void SpawnMineInteractables()
+    {
+        for (var i = 0; i < MapsData.NpcMineCells.Length && i < _host.Mines.Count; i++)
+        {
+            var mine = _host.Mines[i];
+            var pos = CellCenter(MapsData.NpcMineCells[i]);
+            AddEntityLabelAt(pos, _host.MineTag(mine), 100f);
+            _interactables.Add(new Interactable($"看矿务（{mine.Name}·在役矿工年满即采）", pos, InteractRadius + 8,
+                _openMine));
+        }
+
+        if (_host.PlayerMines.Count < MapsData.DigCells.Length)
+        {
+            var cell = MapsData.DigCells[_host.PlayerMines.Count];
+            var pos = CellCenter(cell);
+            var marker = new ExitMarker { Position = pos };
+            _entities.AddChild(marker);
+            AddEntityLabelAt(pos, "〔可掘之处〕掘一口矿洞（耗一息）", 120f);
+            _interactables.Add(new Interactable("掘一口矿洞（远征一息·无席位绑定——投工年满自采）", pos, InteractRadius + 6,
+                () => { Act(_host.DigMine()); RefreshMineEntities(); }));
+        }
+
+        for (var i = 0; i < _host.PlayerMines.Count; i++)
+        {
+            var mine = _host.PlayerMines[i];
+            var cell = MapsData.DigCells[i];
+            var pos = CellCenter(cell);
+            var spr = MakeWholeSprite(TexOre, pos + new Vector2(0, 16));
+            spr.Scale = new Vector2(1.25f, 1.25f);
+            spr.Modulate = new Color(1.05f, 0.98f, 0.84f);
+            AddEntityLabelAt(pos, _host.MineTag(mine), 100f);
+            _interactables.Add(new Interactable($"矿务（{mine.Name}·投工/采掘）", pos, InteractRadius + 6,
+                _openMine));
+        }
+    }
+
+    /// <summary>矿务动作后刷新矿山图（玩家原地不动——标签/入口/可掘之处随账更新）。</summary>
+    public void RefreshMineEntities()
+    {
+        if (_currentMap != "mine") return;
+        var cell = new Vector2I(
+            Mathf.Clamp((int)(_player.GlobalPosition.X / Tile), 0, _cols - 1),
+            Mathf.Clamp((int)(_player.GlobalPosition.Y / Tile), 0, _rows - 1));
+        GoTo("mine", cell);
     }
 
     /// <summary>动作后刷新荒野实体（远征一息后世界账变了——草被采/兽被杀/新兽至）。</summary>

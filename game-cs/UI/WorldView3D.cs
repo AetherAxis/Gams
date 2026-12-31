@@ -35,6 +35,7 @@ public partial class WorldView3D : Node3D
     private readonly Action<string> _openCraft;
     private readonly Action _openFarm;
     private readonly Action _openSociety;
+    private readonly Action _openMine;
     private readonly UiLayout _layout;
     private readonly TouchControls? _touchControls;
 
@@ -75,7 +76,7 @@ public partial class WorldView3D : Node3D
     }
 
     public WorldView3D(WorldHost host, Action<string> log, Action refreshHud, Action openShop, Action<string> openCraft,
-        Action openFarm, Action openSociety, UiLayout layout, TouchControls? touchControls)
+        Action openFarm, Action openSociety, Action openMine, UiLayout layout, TouchControls? touchControls)
     {
         _host = host;
         _log = log;
@@ -84,6 +85,7 @@ public partial class WorldView3D : Node3D
         _openCraft = openCraft;
         _openFarm = openFarm;
         _openSociety = openSociety;
+        _openMine = openMine;
         _layout = layout;
         _touchControls = touchControls;
     }
@@ -336,7 +338,8 @@ public partial class WorldView3D : Node3D
                         var reserved = (x == spawnCell.X && y == spawnCell.Y)
                                        || map.Landmarks.Any(l => l.Cell.X == x && l.Cell.Y == y)
                                        || map.Exits.Any(e => e.Cell.X == x && e.Cell.Y == y)
-                                       || (mapId == "wilds" && IsWildReserved(x, y));
+                                       || (mapId == "wilds" && IsWildReserved(x, y))
+                                       || (mapId == "mine" && IsMineReserved(x, y));
                         if (!reserved) SpawnScatter(x, y, mapId, h);
                         break;
                 }
@@ -368,6 +371,7 @@ public partial class WorldView3D : Node3D
         if (mapId == "wilds") SpawnWildEntities();
         if (mapId == "home") SpawnHomeInteractables();
         if (mapId == "farm") SpawnFarmInteractable();
+        if (mapId == "mine") SpawnMineInteractables();
 
         // 玩家出生点
         _player.Position = CellTo3D(spawnCell.X, spawnCell.Y);
@@ -719,6 +723,13 @@ public partial class WorldView3D : Node3D
         return false;
     }
 
+    private static bool IsMineReserved(int x, int y)
+    {
+        foreach (var c in MapsData.NpcMineCells) if (c.X == x && c.Y == y) return true;
+        foreach (var c in MapsData.DigCells) if (c.X == x && c.Y == y) return true;
+        return false;
+    }
+
     private Vector2I NextWildCell(Vector2I[] near, HashSet<Vector2I> used, int seed)
     {
         foreach (var c in near)
@@ -777,8 +788,13 @@ public partial class WorldView3D : Node3D
                 OutlineModulate = new Color(0, 0, 0, 0.8f),
             };
             _entities.AddChild(lbl);
-            _interactables.Add(($"采野草（{strand} 缕·耗一息）", pos, InteractRadius,
-                () => { _log("▸ " + _host.GatherHerb(herb)); _refreshHud(); RefreshWildEntities(); }));
+            // 幼草自留（全额入体·攒工本）——成株寄售（现状）·幼株本就不可寄（不满一份）
+            if (mature)
+                _interactables.Add(($"采野草寄售（{strand} 缕·耗一息）", pos, InteractRadius,
+                    () => { _log("▸ " + _host.GatherHerb(herb)); _refreshHud(); RefreshWildEntities(); }));
+            else
+                _interactables.Add(($"采幼草自留（{strand} 缕入体·自断留青·耗一息）", pos, InteractRadius,
+                    () => { _log("▸ " + _host.GatherHerbSelf(herb)); _refreshHud(); RefreshWildEntities(); }));
         }
 
         var beasts = _host.World.BeastsAt("聚居地");
@@ -869,6 +885,100 @@ public partial class WorldView3D : Node3D
     {
         _interactables.Add(("看灵田（下种/收成/夺田）", CellTo3D(20, 12), InteractRadius + 10,
             _openFarm));
+    }
+
+    // ══════════ v9 矿山（在役矿洞情报位＋可掘之处＋自掘矿洞入口） ══════════
+
+    private void SpawnMineInteractables()
+    {
+        // 在役矿洞 1~6（前 6 座——各有矿工席位在役）：标签即世界账（工晶枚数/丰度/熟度）
+        for (var i = 0; i < MapsData.NpcMineCells.Length && i < _host.Mines.Count; i++)
+        {
+            var mine = _host.Mines[i];
+            var pos = CellTo3D(MapsData.NpcMineCells[i].X, MapsData.NpcMineCells[i].Y);
+            var lbl = new Label3D
+            {
+                Font = GameFont.Regular,
+                Text = _host.MineTag(mine),
+                Position = pos + new Vector3(0, 40, -18),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                FontSize = 17,
+                PixelSize = 0.36f,
+                Modulate = new Color(0.82f, 0.84f, 0.92f),
+                OutlineSize = 6,
+                OutlineModulate = new Color(0, 0, 0, 0.85f),
+            };
+            _entities.AddChild(lbl);
+            _interactables.Add(($"看矿务（{mine.Name}·在役矿工年满即采）", pos, InteractRadius + 8, _openMine));
+        }
+
+        // 可掘之处（下一口）：矿不自凝——洞本身零灵气，产出全看投工
+        if (_host.PlayerMines.Count < MapsData.DigCells.Length)
+        {
+            var spot = MapsData.DigCells[_host.PlayerMines.Count];
+            var pos = CellTo3D(spot.X, spot.Y);
+            var marker = new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 10, BottomRadius = 12, Height = 1.2f },
+                Position = pos + new Vector3(0, 1.2f, 0),
+                MaterialOverride = new StandardMaterial3D
+                {
+                    AlbedoColor = new Color(0.82f, 0.66f, 0.34f, 0.45f),
+                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    Roughness = 1f,
+                    SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+                },
+            };
+            _entities.AddChild(marker);
+            var lbl = new Label3D
+            {
+                Font = GameFont.Regular,
+                Text = "〔可掘之处〕掘一口矿洞",
+                Position = pos + new Vector3(0, 16, 0),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                FontSize = 15,
+                PixelSize = 0.34f,
+                Modulate = new Color(1f, 0.85f, 0.55f),
+                OutlineSize = 6,
+                OutlineModulate = new Color(0, 0, 0, 0.8f),
+            };
+            _entities.AddChild(lbl);
+            _interactables.Add(("掘一口矿洞（远征一息·无席位绑定——投工年满自采）", pos, InteractRadius + 6,
+                () => { _log("▸ " + _host.DigMine()); _refreshHud(); RefreshMineEntities(); }));
+        }
+
+        // 自掘矿洞入口（已掘的每一口——依次落在可掘之处上）
+        for (var i = 0; i < _host.PlayerMines.Count; i++)
+        {
+            var mine = _host.PlayerMines[i];
+            var cell = MapsData.DigCells[i];
+            var pos = CellTo3D(cell.X, cell.Y);
+            SpawnBillboardSprite(LpcTex("spr_ore.png", 64, 56), pos, 0.92f, new Color(1.05f, 0.98f, 0.84f), 40f, 22f);
+            var lbl = new Label3D
+            {
+                Font = GameFont.Regular,
+                Text = _host.MineTag(mine),
+                Position = pos + new Vector3(0, 44, 0),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                FontSize = 17,
+                PixelSize = 0.36f,
+                Modulate = new Color(1f, 0.93f, 0.62f),
+                OutlineSize = 6,
+                OutlineModulate = new Color(0, 0, 0, 0.85f),
+            };
+            _entities.AddChild(lbl);
+            _interactables.Add(($"矿务（{mine.Name}·投工/采掘）", pos, InteractRadius + 6, _openMine));
+        }
+    }
+
+    /// <summary>矿务动作后刷新矿山图（玩家原地不动——标签/入口/可掘之处随账更新）。</summary>
+    public void RefreshMineEntities()
+    {
+        if (_currentMap != "mine") return;
+        var cell = new Vector2I(
+            Mathf.Clamp((int)(_player.Position.X / Tile), 0, _cols - 1),
+            Mathf.Clamp((int)(_player.Position.Z / Tile), 0, _rows - 1));
+        GoTo("mine", cell);
     }
 
     private void RefreshWildEntities()

@@ -55,13 +55,15 @@ GameShell（根控件——常驻）
 | v6（已落） | 田与社：FarmPanel（下种/收成/夺田/雇佃/退佃）＋SocietyPanel（投靠/请辞/决斗）＋聚居地灵田/议事地标与药园 E 交互 | 全部走 FarmPlot/WildsWorld 公共 API |
 | v7（已落） | 主菜单（开始新游戏/继续读档/返回当前世界/退出）＋确定性重放存档：`World/SaveGame.cs`（`user://savegame.json`＝种子＋玩家行动日志）；读档＝预推＋重放行动还原全部世界账（不序列化 WildsWorld 内部态） | 改模拟规则须 bump `SaveSystem.CurrentVersion`（2026-12-30 预演改为 220 息已 bump 到 3——旧档作废）；HUD 加「存档」「主菜单」 |
 | v8（部分已落） | **传闻 ticker**：领域事件只读出口（`WildsSteadySim.Session.tickerEvents`——逐息排水顺带录一份，不入统计/不扰 A/B）→ `WorldHost.DrainRumors` 翻成传闻行 → `GameShell` 右上角滚播（4 秒一条）；另补服丹入口（背包〔服下一粒〕→ `EatPillFromBag`、坊市〔买血气丹/口粮丹·即服〕）。2026-12-30 荒野可见性修复：野草/妖兽改为程序化像素图（`Hd2DArt.HerbTexture/BeastTexture`）＋名称/蓄灵标签＋保证初始镜头内的落点（`NearHerbCells/NearBeastCells`，占位格不刷布景）＋荒野兽径「环顾兽情」入口；野草全株可交互（入息长一息，蓄满 100 缕可采）。**挖盖据点待做**（Domain 尚未建模房子——需实验室先行） | — |
+| v9（已落·2026-12-31） | **矿路**（冷启动五路第三路）：矿山图交互——在役矿洞 1~6 情报位（标签＝世界账·工晶/丰度/熟度，E 开 MinePanel）＋「可掘之处」自掘矿洞（`World.OpenMine`·同 sim 新拓轮换·无 NPC 席位绑定——在役洞年满被在役矿工「谁采归谁」先采，投彼为他人作嫁）＋ MinePanel（徒手投工 `InvestLabour`/投晶下井 `InvestStone`/年满采掘 `HarvestAll`——与 NPC 矿工同一套 API）；配套「采幼草自留」（`World.GatherHerb` 整株全额入体——矿路攒工本前置·幼草本不可寄售）；全部进 v7 行动日志（`digmine/mine_labour/mine_stone/mine_harvest/gather_self`）可重放；SelfTest 矿段（自留攒本→掘→投→宿营一年→采掘 40 灵晶→读档比对矿账） | `game-cs/UI/MinePanel.cs`；`WorldView3D/WorldView.SpawnMineInteractables`＋`RefreshMineEntities`（玩家原地不动）；`MapsData.NpcMineCells/DigCells` |
 
 ## 4. 接手指引（未来 agent 读这段）
 
 - **文件地图**：`game-cs/Main.cs`（启动）· `game-cs/UI/GameShell.cs`（外壳）·
   `game-cs/World/WorldHost.cs`（世界宿主·唯一逻辑层）· `game-cs/Content/`（内容包门面＋百科）·
   `game-cs/UI/FarmPanel.cs`（v6 灵田）· `game-cs/UI/SocietyPanel.cs`（v6 议事：投靠/请辞/决斗）·
-  `game-cs/UI/CraftPanel.cs`（v5 工坊）· `game-cs/UI/WorldView.cs`（2D）· `WorldView3D.cs`（HD-2D）·
+  `game-cs/UI/CraftPanel.cs`（v5 工坊）· `game-cs/UI/MinePanel.cs`（v9 矿山）·
+  `game-cs/UI/WorldView.cs`（2D）· `WorldView3D.cs`（HD-2D）·
   `game-cs/World/SaveGame.cs`（v7 存档·种子＋行动日志重放）。
 - **不要**：在 Godot 侧写规则（宪法：业务规则只在 QiCycle）；重做 WorldHost；
   改 QiCycle Domain（除非走实验室先行流程）。
@@ -74,5 +76,8 @@ GameShell（根控件——常驻）
 - **内容改动**：只改 `content/*.yaml`（正本·C# 与百科同读）。
 - **经济节奏已知项**：寄售 FIFO 队列长（玩家新寄野粟回款以年计）——玩家早期经济走
   「采草养战力→猎兽」；寄售回款与商店定价的玩家侧节奏是 v2 的调参课题（勿动领域规则）。
+  v9 矿路补充：自掘矿洞不设开洞成本（Domain 口径——矿是零灵气容器、产出全看投工，
+  资本即上限）；玩家绕过矿工席位的在册投放闸（MoneySupplyTarget 只约束 NPC）——
+  若实测玩家侧铸币过快，调参走实验室（如开洞耗料），勿在 game-cs 侧私设规则。
 - **美术上限**：Intel 核显 gl_compatibility——氛围靠光照烘焙与构图，DOF/bloom 是奢求；
   占位美术先行，HD-2D 化在 v4。

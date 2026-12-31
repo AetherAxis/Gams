@@ -8,7 +8,8 @@ namespace Gams.CsGame.World;
 /// <summary>
 /// 无头自检（v8 验证补位）：`godot-mono --headless --path game-cs -- --selftest`
 /// 自动跑一遍核心流程——新开局（预推 220 息）→ 采草/兽情/宿营 → 买丹/合炼/服药
-/// → 灵田/议事 → 存档（独立自检档，不动玩家档）→ 读档重放逐项比对 → 续玩一息。
+/// → 灵田/议事 → 矿（自留攒工本/掘井/投工/年满采掘）→ 存档（独立自检档，不动玩家档）
+/// → 读档重放逐项比对 → 续玩一息。
 /// 每项打印 PASS/FAIL，最终 ALL PASS 退出码 0，否则退出码 1。
 /// </summary>
 public static class SelfTest
@@ -87,6 +88,24 @@ public static class SelfTest
             var leaveMsg = h.LeaveLiege();
             Check("社：请辞零残留", h.World.LiegeOf(h.Player) == null, leaveMsg);
 
+            // 矿（v9 矿路：幼草自留攒工本 → 掘井 → 徒手投工 → 宿营一年 → 年满采掘——与 NPC 矿工同一套领域 API）
+            for (var g = 0; g < 4 && h.Player.Qi.Strands < 10; g++)
+            {
+                var y = h.World.HerbsAt("聚居地").FirstOrDefault(x => x.Stored.Strands is >= 10 and < 100);
+                if (y == null) break;
+                h.GatherHerbSelf(y);
+            }
+            t0 = h.Tick;
+            var digMsg = h.DigMine();
+            Check("矿：掘井成洞（远征一息）", h.PlayerMines.Count == 1 && h.Tick == t0 + 1, digMsg);
+            var ownMine = h.PlayerMines[0];
+            var investMsg = h.InvestMineLabour(ownMine);
+            Check("矿：徒手投工下井（浅挖 10 缕工本）", ownMine.Shaft.Count == 1, investMsg);
+            h.Camp();   // 年满 12 息（宿营推进待熟）
+            var stonesBefore = h.Player.LiquidStones;
+            var mineHarvestMsg = h.HarvestMine(ownMine);
+            Check("矿：年满采掘入袋（增益自钱包）", h.Player.LiquidStones > stonesBefore, mineHarvestMsg);
+
             // 注意：核账走 AuditLine（内部 World.Audit 会结算作坊挂账废料——记入行动日志可重放）
             var audit1 = h.AuditLine();
             Check("行动后：核账恒等误差 0", audit1.Contains("恒等误差 0"), audit1);
@@ -111,6 +130,9 @@ public static class SelfTest
                 && restored.World.Herbs.Count == h.World.Herbs.Count
                 && restored.World.Beasts.Count == h.World.Beasts.Count
                 && restored.World.WalletBalance.Strands == h.World.WalletBalance.Strands
+                && restored.PlayerMines.Count == h.PlayerMines.Count
+                && restored.Mines.Count == h.Mines.Count
+                && restored.Mines.Sum(m => m.ShaftHoldings) == h.Mines.Sum(m => m.ShaftHoldings)
                 && restored.Commands.Count == h.Commands.Count;
             Check("读档：世界账逐项一致", same,
                 $"cultivators {h.World.Cultivators.Count}/{restored.World.Cultivators.Count} · herbs {h.World.Herbs.Count}/{restored.World.Herbs.Count} · beasts {h.World.Beasts.Count}/{restored.World.Beasts.Count} · wallet {h.World.WalletBalance.Strands}/{restored.World.WalletBalance.Strands}");

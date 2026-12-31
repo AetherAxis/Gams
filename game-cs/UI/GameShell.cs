@@ -455,7 +455,8 @@ public partial class GameShell : Control
             _worldView3D = new WorldView3D(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
                 craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
-                () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)), _layout, _touchControls);
+                () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)),
+                OpenMinePanel, _layout, _touchControls);
             AddChild(_worldView3D);
             MoveChild(_worldView3D, 0);
             _shellNodes.Add(_worldView3D);
@@ -476,11 +477,24 @@ public partial class GameShell : Control
             _worldView2D = new WorldView(_host, text => Append(text), RefreshHud, () => OpenPanel(BuildShopPanel),
                 craftKind => OpenPanel(() => new CraftPanel(_host, Append, RefreshHud, craftKind)),
                 () => OpenPanel(() => new FarmPanel(_host, Append, RefreshHud)),
-                () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)), _layout, _touchControls);
+                () => OpenPanel(() => new SocietyPanel(_host, Append, RefreshHud)),
+                OpenMinePanel, _layout, _touchControls);
             AddChild(_worldView2D);
             MoveChild(_worldView2D, 0);
             _shellNodes.Add(_worldView2D);
         }
+    }
+
+    // ══════════ v9 矿路（矿山图→MinePanel） ══════════
+
+    private void OpenMinePanel()
+        => OpenPanel(() => new MinePanel(_host, Append, RefreshHud, RefreshMineViews));
+
+    /// <summary>矿务面板动作后刷新矿山图（在役/自掘标签与可掘之处——玩家原地不动）。</summary>
+    private void RefreshMineViews()
+    {
+        _worldView3D?.RefreshMineEntities();
+        _worldView2D?.RefreshMineEntities();
     }
 
     // ══════════ v7 存档 / 主菜单 ══════════

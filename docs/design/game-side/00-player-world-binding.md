@@ -44,8 +44,9 @@ Demo2D（LPC 行走/相机/输入→并入后退役）· Demo3D（3D 场景做�
 
 | 玩家动作 | 领域调用 | 场景 |
 |---|---|---|
-| 采草 | `GatherHerb`/`GatherHerbAndSell` | 荒野对着草交互 |
+| 采草 | `GatherHerb`/`GatherHerbAndSell` | 荒野对着草交互（成株寄售·幼株自留全额入体——v9） |
 | 猎兽 | `HuntBeast`（胜负按 `PowerOf` 实力——武装/血气/灵气全计入） | 荒野对着兽交互 |
+| 挖矿 | `World.OpenMine`（自掘）＋`StoneMine.InvestLabour/InvestStone/HarvestAll` | 矿山（在役洞仅情报——各有矿工席位，年满被先采） |
 | 买/卖/寄售/挂单 | ChiefMarket 系列 | 坊市 |
 | 服丹/吃食 | `EatPill`/`EatRawHerb` | 任意（快捷栏） |
 | 炼丹/学艺/炼器/绘符 | market 工坊系列（学费照烧） | 丹房/器坊 |
@@ -113,7 +114,18 @@ Demo2D（LPC 行走/相机/输入→并入后退役）· Demo3D（3D 场景做�
   `WorldHost.DrainRumors`＋`GameShell` 右上角滚播，传闻含决斗/夺田/投靠岁贡/劫杀/兽噬/破境/坐化/
   遗袋/涌现）；服丹入口（背包〔服下一粒〕→ `EatPillFromBag` 走 `World.EatPill`，坊市
   〔买血气丹/口粮丹·即服〕→ `BuyAndEat*`——均进 v7 行动日志可重放）。
+- ✅ v9（2026-12-31）：**矿路**（冷启动五路第三路）——矿山图交互全接：
+  在役矿洞 1~6 情报位（标签＝世界账·工晶/丰度/熟度）·「可掘之处」自掘矿洞（`World.OpenMine`
+  ——同 sim 新拓轮换口径，无 NPC 席位绑定；在役洞年满被在役矿工「谁采归谁」先采，投彼为
+  他人作嫁）·`MinePanel`（徒手投工/投晶下井/年满采掘——`StoneMine.InvestLabour/InvestStone/
+  HarvestAll`，与 NPC 矿工同一套 API）；**采幼草自留**（`World.GatherHerb` 整株全额入体——
+  矿路攒工本前置·白名单 §4 既有项）；行动日志 `digmine/mine_labour/mine_stone/mine_harvest/
+  gather_self` 可重放（读档比对含矿洞数与井内工晶）；SelfTest 26 项全绿（自留攒本→掘→投→
+  宿营一年→采掘 40 灵晶＝10 本金＋30 增益〔浅挖 2×矿丰 150%〕）。
 - ⬜ 未接（按优先级）：① 坊市玩家侧卖/挂单/行情操作（现仅丹架买入＋采草自动寄售）；
-  ② 换线/换业；③ 悬赏榜/义仓 UI；④ `EatRawHerb`（生食野草）玩家入口；⑤ 守护兽/阵法按世界账布景；
-  ⑥ 荒野四境（矿岭/猎林/阳坡/寒泉——现地图为聚居地/药园/矿山/荒野，矿山图无交互）；
-  ⑦ 挖盖据点（DESIGN 卷二细则已有·Domain 未建模房子，需实验室先行）＋b/c 档演出。
+  ② 换线/换业；③ 悬赏榜/义仓 UI；④ `EatRawHerb`（生食野草·半损 70%）玩家入口与成株
+  「自留 vs 寄售」显式选择（现成株寄售·幼株自留）；⑤ 守护兽/阵法按世界账布景；
+  ⑥ 荒野四境细分（矿岭已可用〔矿山图〕——缺猎林/阳坡/寒泉细分）＋钓灵鱼
+  （`WildFishery.Cast` API 就绪未接）；
+  ⑦ 挖盖据点（DESIGN 卷二细则已有·Domain 未建模房子，需实验室先行——v9 自掘矿洞即
+  旷野挖盖口径的第一块落地）＋b/c 档演出。
