@@ -87,6 +87,11 @@ public static class SelfTest
             // 坊市买丹 / 工坊合炼 / 服药——无钱无料时应被规则拒绝，不得崩溃
             var buyMsg = h.BuyPill("纳气丹");
             Check("坊市：买丹走规则（无钱则拒绝）", buyMsg.Length > 0, buyMsg);
+
+            // 道途页（v13·只读位置读数）：凡体未开脉→下一道门指向引气丹（含架上实况）
+            var dao = h.DaoPosition();
+            Check("道途：位置读数（凡体未开脉·下一道门引气丹·架上实况）",
+                dao.Contains("凡体未开脉") && dao.Contains("引气丹") && dao.Contains("架上"), dao);
             var craftMsg = h.Craft("pill", "纳气丹");
             Check("工坊：合炼走规则（无料/未掌握则拒绝）", craftMsg.Length > 0, craftMsg);
             var eatMsg = h.EatPillFromBag("纳气丹");

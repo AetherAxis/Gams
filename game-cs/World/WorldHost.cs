@@ -668,6 +668,64 @@ public sealed class WorldHost
             + $" · 你在途 {GoodCatalog.UnitsIn(crop, inTransit)} {unit.Unit}";
     }
 
+    // ══════════ v13 道途（位置读数——道途页顶块；九门阶梯渲染在 UI/DaoPanel） ══════════
+
+    /// <summary>
+    /// 道途位置读数（v13·只读）：现在在哪＋下一道门缺什么（门丹/对口丹的架上实况与价）。
+    /// 九门阶梯的完整渲染在 UI/DaoPanel（content 正本现场读）；此处只算「你的位置」——
+    /// 不立任务不设脚本（靠涌现不靠预设）：只把已有的解锁阶梯照给玩家看。
+    /// </summary>
+    public string DaoPosition()
+    {
+        if (!IsPlayerAlive)
+            return $"【现在】第 {Year} 年 · 已身死（袋落原地）——「转世重开」再入轮回\n【下一道门】转世后从野采再起（世界照旧运转·你的在途寄售还在架上）";
+        var p = Player;
+        var head = $"【现在】第 {Year} 年 · 灵晶 {p.LiquidStones} · 随身灵气 {p.Qi.Strands} 缕 · 血气 {p.BloodPower} · 战力 {World.StrengthOf(p)}"
+            + $" · 灵根 {p.Root.Name}（×{p.Root.Mult}——资质只决定快慢，不是水龙头）";
+        if (!p.HasStartedCultivation)
+        {
+            var pill = Gams.CsGame.Content.GameContent.Goods.FirstOrDefault(g => g.PillRole == "ignition");
+            if (pill == null) return head + "\n【位置】凡体未开脉（开脉丹未入册——内容包缺 ignition 角色）";
+            return head
+                + "\n【位置】凡体未开脉——修行之门是一粒引气丹（吃了才踏上修行路，攒得再满也压不动层）"
+                + $"\n【下一道门】{pill.Name}{PillLiveText(pill.Name)}——坊市买入服下即开脉；或丹房自炼（{pill.Origin}·学费照烧）"
+                + "\n【过渡】血气丹 3 灵晶淬体（等门丹的中间站：血气 5→10 活过兽袭）"
+                + "\n【钱从哪来】五路任走：野采寄售 · 猎兽卖料 · 自掘矿洞 · 鱼泽捞大留小 · 工坊学艺（全通）";
+        }
+        var realms = Gams.CsGame.Content.GameContent.Realms;
+        var realm = realms[Math.Min(p.RealmIndex, realms.Count - 1)];
+        var layerName = p.Layer < realm.LayerNames!.Count ? realm.LayerNames[p.Layer] : $"第{p.Layer + 1}层";
+        var sb = new StringBuilder();
+        sb.Append(head);
+        sb.Append($"\n【位置】{realm.Name}·{layerName}（需求＝基数 {realm.Base} 缕 × 1.35^层——对口丹气一缕缕顶满，层进掷骰看成数 {realm.BreakChance:P0}）");
+        var enter = p.Layer + 2;   // 下一层的「进入层号」（1 起）
+        var stage = realm.StageList?.FirstOrDefault(s => enter >= s.FromEnter && enter <= s.ToEnter);
+        var subGate = realm.StageList?.FirstOrDefault(s => s.SubGatePill.Length > 0 && p.Layer + 1 == s.ToEnter);
+        if (subGate != null)
+            sb.Append($"\n【子门】{layerName}末→下一段：{subGate.SubGatePill}{PillLiveText(subGate.SubGatePill)}——一粒开门（掷骰·败者疗伤）");
+        else if (stage != null)
+            sb.Append($"\n【下一层】入 {enter} 层对口：{string.Join("/", stage.Sources)}（生食半损 70%·丹食全额——口粮便宜丹快）");
+        else if (p.Layer + 1 >= realm.Layers && realm.GatePill.Length > 0)
+            sb.Append($"\n【下一道门】{realm.Name}圆满→下一境：{realm.GatePill}{PillLiveText(realm.GatePill)}"
+                + $"（窗 {realm.GateWindow![0]}~{realm.GateWindow![1]} 岁·成数 {realm.GateChance:P0}·限 {realm.GateAttempts} 次·败散 {realm.GateFailDissipate:P0}）");
+        else
+            sb.Append($"\n【下一层】{realm.Name}末层圆满（本境无门——{(p.RealmIndex + 1 < realms.Count ? "下一境" : "人间至境")}）");
+        return sb.ToString();
+    }
+
+    /// <summary>丹药实况一行（价·架上有无）——门丹/对口丹的「你缺什么」（道途页渲染用）。</summary>
+    public string PillLiveText(string pillName)
+    {
+        var onShelf = Market?.PillShelf.FirstOrDefault(x => x.Name == pillName);
+        var price = onShelf != null
+            ? ChiefMarket.PriceOfPill(AlchemyRules.Standard, onShelf).ToString()
+            : Gams.CsGame.Content.GameContent.Good(pillName) is { } g
+                ? Gams.CsGame.Content.GameContent.PriceOf(g).ToString()
+                : "？";
+        var stock = Market?.PillShelf.Count(x => x.Name == pillName) ?? 0;
+        return $"（价 {price} 灵晶·架上 {stock} 粒）";
+    }
+
     /// <summary>买血气丹淬体（炼体是改造不是吸收：丹力归天·血气即刻上涨·不蕴藏不入灵气账）。</summary>
     public string BuyAndEatBloodQi()
     {

@@ -59,6 +59,7 @@ GameShell（根控件——常驻）
 | v10（已落·2026-12-31） | **野采节律＋草甸＋成株提示**（实验室先行·一条一测）：荒·一·采【一岁一采】入领域（`WildsRules.WildGatherCooldownTicks=12`·`Cultivator.LastWildGatherTick`——真采〔tally〕每人采一株后 12 息冷却，与田一年一熟/矿一年一采同拍·防一人竭泽而渔；系统过手 tally=false 不受此律）；**原生草甸**（从零开局满株成株·session 级经 SpawnWildResource 过手——稳态局不铺）；游戏侧镜像：冷却前置闸不耗息（「草息未定」文案）＋兽情报告附草情（成株/将熟株数）＋成株金环（3D 发光地环/2D 脉动圆环——野外采集目标标识）；**存档版本 bump 3→4**（散修采集节律收紧·同种子世界推导改变，旧档作废） | 领域 3 测入 `StageWildsTests.cs`（190 项全绿）；实测：第 18 年草数均衡 25 株不变（真闸是破土节律不是上限）、从零局 60 息人 54/田 15/矿 12 工——草甸冷启动成立 |
 | v11（已落·2026-12-31） | **渔路**（冷启动五路第四路·纯游戏侧·零领域改动）：药园鱼泽水畔（地图新地标＋水面视觉：3D 蓝盘低粗造度高光/2D PondMarker 蓝盘微澜）＋ FishPanel（`CastRod` 下竿·野钓入泽——鱼汛七季一至〔与 NPC 渔户同一条确定性公式 (季+序号)%7·镜像 15% 成数·重放安全〕·潭满不钓；`SlaughterFish` 捞大留小——220 缸入体·留种不断）；**竭泽自惩**内置（潭容 16＋蕴灵帽 1200＋留一尾——贪捞到 1 尾引擎自毁，不需另立冷却）；行动日志 `fish_cast/fish_slaughter` 可重放 | 与 NPC 渔户同一套 API：`FishPond.AddWildFish/SlaughterOne`；宰得之肉暂自用养气（换灵晶待 ⬜① 坊市玩家侧卖）；SelfTest 渔段（潭 4 尾 240 缕→宰 220 入体余 3 尾 36 缕——逐笔守恒） |
 | v12（已落·2026-12-31） | **坊市玩家侧卖**（⬜① 主体）：ShopPanel 重制（替代 GameShell 内联占位——旧 LineEdit 手输丹名退役）——①丹架买入点选列表＋快捷即服两键；②**寄售卖出**（`SellGoodsOrConsignInUnits`——与 NPC 卖货同一条路·随身灵气折货品上架·平价 1 缕＝1 灵晶·全原料谱按族列行·仓满禁用·「寄售 1/全部寄售」双键）；③**寄售在途**（`ChiefMarket.ConsignedStrandsOf` 新只读读数〔照 CraftDebtOf 先例〕——人各读各的 FIFO 批次）；行动日志 `sell_goods`（A=数量·S=品种）可重放；即时事务不耗息 | 领域仅加只读访问器（读数断言并入既有市六测试·190 项全绿）；实测：灵米仓 0→寄售即成、野粟仓 1500/1500 满仓禁用（FIFO 长队现状即提示）；挂单（喊价撮合）仍 ⬜——NPC 粮单撮合是既有域机制，玩家侧挂单待拍板 |
+| v13（已落·2026-12-31） | **道途页**（只读参考书·HUD「道途」进）：从凡体到金丹的九道门阶梯——UNLOCKS 阶梯的游戏内镜像。①「你的位置」实时算（`WorldHost.DaoPosition`：凡体/境界层＋下一道门缺什么——门丹/对口丹的架上实况与价·灵根倍率·五路钱从哪来）；②门前两阶（旷野五路/开脉三门 A买服 B自炼 C血气过渡——蒸馏自 UNLOCKS 第 0/1 层）；③境界阶梯（content 正本现场读：层段对口/子门/大门参数＋`PillLiveText` 架上实况）；④未来境界（元婴/化神/炼虚一行）；**不立任务不设脚本**（靠涌现不靠预设——只照给你看，路由玩家走）；GameContent 补 `StageRow` 结构化层段 | `game-cs/UI/DaoPanel.cs`；SelfTest 位置读数检查（32 项）；把「一堆按钮」变「一条修行路」的观感质变——后续悬赏榜/四境/据点天然挂载点 |
 
 ## 4. 接手指引（未来 agent 读这段）
 
@@ -66,7 +67,8 @@ GameShell（根控件——常驻）
   `game-cs/World/WorldHost.cs`（世界宿主·唯一逻辑层）· `game-cs/Content/`（内容包门面＋百科）·
   `game-cs/UI/FarmPanel.cs`（v6 灵田）· `game-cs/UI/SocietyPanel.cs`（v6 议事：投靠/请辞/决斗）·
   `game-cs/UI/CraftPanel.cs`（v5 工坊）· `game-cs/UI/MinePanel.cs`（v9 矿山）·
-  `game-cs/UI/FishPanel.cs`（v11 鱼泽）·
+  `game-cs/UI/FishPanel.cs`（v11 鱼泽）· `game-cs/UI/ShopPanel.cs`（v12 坊市）·
+  `game-cs/UI/DaoPanel.cs`（v13 道途）·
   `game-cs/UI/WorldView.cs`（2D）· `WorldView3D.cs`（HD-2D）·
   `game-cs/World/SaveGame.cs`（v7 存档·种子＋行动日志重放）。
 - **不要**：在 Godot 侧写规则（宪法：业务规则只在 QiCycle）；重做 WorldHost；

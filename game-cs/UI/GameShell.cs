@@ -328,6 +328,7 @@ public partial class GameShell : Control
         _hud.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         hudRow.AddChild(_hud);
         hudRow.AddChild(MakeButton(_layout.HudInventoryText, () => TogglePanel(BuildInventoryPanel)));
+        hudRow.AddChild(MakeButton("道途", () => OpenPanel(() => new DaoPanel(_host))));
         hudRow.AddChild(MakeButton("百科", () => OpenPanel(BuildGuidePanel)));
         hudRow.AddChild(MakeButton("核账", () => Append("▸ " + _host.AuditLine())));
         hudRow.AddChild(MakeButton(_layout.HudCampText, () => Append("▸ " + _host.Camp())));

@@ -88,7 +88,11 @@ public static class GameContent
         long BonusLifeYears, int LifespanYears, string GateSummary, string StageSummary,
         IReadOnlyList<string>? LayerNames = null, string GatePill = "",
         IReadOnlyList<int>? GateWindow = null, double GateChance = 0, int GateAttempts = 0,
-        int GateCooldownYears = 0, double GateTauYears = 0, double GateFailDissipate = 0);
+        int GateCooldownYears = 0, double GateTauYears = 0, double GateFailDissipate = 0,
+        IReadOnlyList<StageRow>? StageList = null);
+
+    /// <summary>层段一行（道途页用）：入层范围（1 起）＋对口来源＋子门丹（无则空）。</summary>
+    public sealed record StageRow(int FromEnter, int ToEnter, IReadOnlyList<string> Sources, string SubGatePill);
 
     /// <summary>未来放出境界（寿元预置，未入局）。</summary>
     public sealed record FutureRealmRow(string Name, int LifespanYears, string GatePill, string Note);
@@ -168,7 +172,10 @@ public static class GameContent
             r.Gate?.Attempts ?? 0,
             r.Gate?.CooldownYears ?? 0,
             r.Gate?.TauYears ?? 0,
-            r.Gate?.FailDissipate ?? 0)).ToArray());
+            r.Gate?.FailDissipate ?? 0,
+            r.Stages.Select(s => new StageRow(
+                s.FromEnter, s.ToEnter, s.Sources.ToArray(),
+                s.SubGate?.Pill ?? "")).ToArray())).ToArray());
 
     private static readonly Lazy<IReadOnlyList<FutureRealmRow>> FutureRealmRows = new(() =>
         QiCycle.Content.ContentPack.Realms.FutureRealms
